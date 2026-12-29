@@ -3,7 +3,7 @@
 <html lang="zh-CN"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
 <title>LLaMA3 自学笔记 · w434</title>
 <meta content="#fbf7ef" name="theme-color"/><link href="/favicon.svg" rel="icon"/>
-<link href="/design.css?v=18fa3490e7" rel="stylesheet"/><script defer="" src="/site.js?v=57789d0f14"></script><link href="/read.css?v=48001b0671" rel="stylesheet"/><link href="/math/katex.min.css" rel="stylesheet"/><script defer="" src="/math/katex.min.js"></script><link href="/sketches.css?v=e00c1d3fc5" rel="stylesheet"/><script defer="" src="/illustrations.js?v=f54aba39a2"></script><script defer="" src="/charts.js?v=d97198591e"></script><script defer="" src="/notebook.js?v=78896fb0fb"></script><script defer="" src="/read.js?v=ca457b8b08"></script><link href="/lecture.css?v=2f2e0a0f9c" rel="stylesheet"/><link href="/volumes.css?v=e4a6028856" rel="stylesheet"/></head>
+<link href="/design.css?v=edf36bf54c" rel="stylesheet"/><script defer="" src="/site.js?v=56c10e4e0e"></script><link href="/read.css?v=854c7ca8b5" rel="stylesheet"/><link href="/math/katex.min.css" rel="stylesheet"/><script defer="" src="/math/katex.min.js"></script><link href="/sketches.css?v=e00c1d3fc5" rel="stylesheet"/><script defer="" src="/illustrations.js?v=265909b599"></script><script defer="" src="/charts.js?v=d97198591e"></script><script defer="" src="/notebook.js?v=78896fb0fb"></script><script defer="" src="/read.js?v=de74ad6daa"></script><link href="/lecture.css?v=2f2e0a0f9c" rel="stylesheet"/><link href="/volumes.css?v=e4a6028856" rel="stylesheet"/></head>
 <body class="article-page project lectures"><nav aria-label="站点" id="top"><div><a class="brand" href="/"><svg aria-hidden="true" fill="none" height="35" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85" viewbox="0 0 48 42" width="40"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"></path><path d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0" fill="#bc744a" stroke="none"></path></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a href="/notes/">课程笔记</a><a aria-current="page" href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a aria-label="搜索笔记" class="find" href="/notes/?search"><svg aria-hidden="true" fill="none" height="21" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" viewbox="0 0 24 24" width="21"><circle cx="10.5" cy="10.5" r="6.9"></circle><path d="m16 16 5.2 5.2"></path></svg></a></div></div></nav><main id="reader"><article data-course="papers" data-slug="e080db9"><header class="mast"><div><div class="crumb"><a href="/notes/?papers">← 论文</a><a class="source" href="https://arxiv.org/abs/2407.21783">arXiv ↗</a><a class="source" href="https://arxiv.org/pdf/2407.21783">PDF ↗</a></div><h1 id="LLaMA3模型">Llama 3</h1><p class="paper-name" lang="en">The Llama 3 Herd of Models</p></div><i aria-hidden="true" class="stamp" style="--x:75%;--y:25%"></i></header><nav aria-label="本篇目录" class="tabs"><div><div class="tablinks"><a href="#training">Llama 3 模型</a><a href="#bpe">Tokenizer 的更换</a><a href="#tokenizer">词表扩展</a><a href="#encoding">长文本与特殊标记</a><a href="#source">tokenizer.py</a><a href="#evidence">模型与结果</a></div><button aria-pressed="false" class="spread" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section aria-label="Llama 3 模型" class="chapter" id="training"><h2 class="part-label">Llama 3 模型</h2><div class="standfirst"><p>Llama 3 延续 Llama 2 的 Decoder-only Transformer、RoPE 和 SwiGLU。变化集中在训练数据、分词方式和推理配置。以下先看 2024 年 4 月首发的 8B、70B，再对照后来技术报告中的模型。</p>
 </div><h2 data-outline="" id="section-1">数据规模与架构</h2>
 <p>原笔记估计预训练语料约 50 TB。按 <a href="https://ai.meta.com/blog/meta-llama-3/">Meta 首发说明</a> 的口径，预训练使用超过 15T tokens，规模约为 Llama 2 的 7 倍，代码数据约为原来的 4 倍。高质量非英语数据占比超过 5%，覆盖 30 多种语言。</p>
@@ -40,7 +40,7 @@
 </tbody>
 </table></div>
 <p>增大的词表能让部分常用语义单元合并到单个 token，降低相同文本的序列长度。切分边界由统计规则确定，不一定对应完整词义。推理速度还取决于词表投影、模型大小与运行硬件。</p>
-<a class="continue" href="#bpe">Tokenizer 的更换 →</a></section><section aria-label="Tokenizer 的更换" class="chapter" id="bpe"><h2 class="part-label">Tokenizer 的更换</h2><h2 data-outline="" id="tokenizer改进">从 SentencePiece 到 tiktoken</h2>
+<a class="continue" href="#bpe">Tokenizer 的更换 →</a></section><section aria-label="Tokenizer 的更换" class="chapter" id="bpe"><h2 class="part-label">Tokenizer 的更换</h2><h2 data-outline="" id="tokenizer改进"><span class="group-anchor" id="分词工具的更换"></span>从 SentencePiece 到 tiktoken</h2>
 <p>Llama 2 用 <code>SentencePieceProcessor</code> 载入模型，直接调用 <code>encode</code> 与 <code>decode</code> 完成文本和编号的转换。</p>
 <details class="fold"><summary>Llama 2 · 加载 SentencePiece 模型并编码</summary><div>
 <pre><code class="language-python"><span class="line" style="--hanging:3ch"><span class="built_in">self</span>.<wbr/>sp_model = <span class="type">SentencePieceProcessor</span>(<wbr/>model_file=model_path)</span>
@@ -76,7 +76,7 @@
 <p>训练时统计语料中相邻符号对，合并后再更新统计量。编码时使用已经学到的优先级。示意图中的排名仅用于展示算法。</p>
 </div>
 <div class="sketch" data-args="" data-demo="bpe"></div>
-</div><a class="continue" href="#tokenizer">词表扩展 →</a></section><section aria-label="词表扩展" class="chapter" id="tokenizer"><h2 class="part-label">词表扩展</h2><h2 data-outline="" id="分词工具的更换">普通词元与特殊词元</h2>
+</div><a class="continue" href="#tokenizer">词表扩展 →</a></section><section aria-label="词表扩展" class="chapter" id="tokenizer"><h2 class="part-label">词表扩展</h2><h2 data-outline="" id="heading-4"><span class="group-anchor" id="词汇表（字典）的扩展"></span>普通词元与特殊词元</h2>
 <p>Llama 2 的词表大小由已加载的 SentencePiece 模型给出。</p>
 <details class="fold"><summary>Llama 2 · vocab_size()</summary><div>
 <pre><code class="language-python"><span class="line" style="--hanging:3ch"><span class="built_in">self</span>.<wbr/>n_words: <span class="built_in">int</span> = <span class="built_in">self</span>.<wbr/>sp_model.<wbr/>vocab_size(<wbr/>)</span>
@@ -106,7 +106,7 @@
 </code></pre>
 </div></details>
 <p>原版代码先显式列出 10 个标记，再由 <code>range(5, 251)</code> 生成 246 个预留项。若 <code>num_base_tokens</code> 为 128,000，总词表大小为 128,256。<code>&lt;|eot_id|&gt;</code> 的偏移为 9，对应编号 128,009。</p>
-<h2 data-outline="" id="词汇表（字典）的扩展">按字符数比较压缩率</h2>
+<h2 data-outline="" id="heading-5">按字符数比较压缩率</h2>
 <p><a href="https://arxiv.org/pdf/2407.21783#page=7">技术报告第 3.2 节</a> 在英文样本上测得平均每个 token 的字符数从 3.17 增至 3.94。相同的 4,096 个 token 约能容纳 12,984 与 16,138 个字符。</p>
 <div class="table"><table>
 <thead>
@@ -148,7 +148,7 @@
 </code></pre>
 </div></details>
 <p>例如连续 25,001 个无空格字符会在第 25,000 个之后断开。这项保护提高了分词器处理超长字符串的稳定性，同时可能阻止一次跨边界的合并。模型能同时处理多长的序列，要在编码后按 token 数重新检查。</p>
-<h2 data-outline="" id="section-7">BOS、EOS 与控制标记</h2>
+<h2 data-outline="" id="section-7"><span class="group-anchor" id="特殊-Token-处理的灵活性"></span>BOS、EOS 与控制标记</h2>
 <p>Llama 2 的两个布尔参数决定是否在首尾添加 Begin-of-Sequence 和 End-of-Sequence。</p>
 <details class="fold"><summary>Llama 2 · encode 接口</summary><div>
 <pre><code class="language-python"><span class="line" style="--hanging:3ch"><span class="keyword">def</span> <span class="type">encode</span>(<wbr/><span class="built_in">self</span>,<wbr/> s: str,<wbr/> bos: bool,<wbr/> eos: bool) -&gt; <span class="type">List</span>[<span class="built_in">int</span>]:</span>
@@ -191,11 +191,11 @@
 </tr>
 </tbody>
 </table></div>
-<h2 data-outline="" id="特殊-Token-处理的灵活性">ChatFormat 的编码顺序</h2>
+<h2 data-outline="" id="heading-8">ChatFormat 的编码顺序</h2>
 <p>整个对话开头只添加一次 <code>&lt;|begin_of_text|&gt;</code>。每条消息先写入 Header，依次为起始标记、角色名、结束标记和两个换行。正文去除首尾空白后编码，再追加 <code>&lt;|eot_id|&gt;</code> 表示本轮结束。</p>
 <ol class="route"><li>BOS</li><li>User Header</li><li>Content</li><li>End of Turn</li><li>Assistant Header</li></ol>
 <p>最后一个 Assistant Header 后面留空，由模型继续生成。<code>stop_tokens</code> 同时包含文本结束和轮次结束两个 ID。将用户消息按普通文本编码、由模板单独插入边界，可以保持两类内容的语义分离。</p>
-<a class="continue" href="#source">tokenizer.py →</a></section><section aria-label="tokenizer.py" class="chapter" id="source"><h2 class="part-label">tokenizer.py</h2><h2 data-outline="" id="section-9">早期版本的完整实现</h2>
+<a class="continue" href="#source">tokenizer.py →</a></section><section aria-label="tokenizer.py" class="chapter" id="source"><h2 class="part-label">tokenizer.py</h2><h2 data-outline="" id="section-9"><span class="group-anchor" id="LLaMA3-tokenizer-py"></span>早期版本的完整实现</h2>
 <p><code>Tokenizer</code> 处理字节与 ID 的转换，<code>ChatFormat</code> 负责将 <code>system</code>、<code>user</code> 和 <code>assistant</code> 消息组织为对话序列。更换模型版本时，词表、特殊标记和对话模板需要与检查点匹配。</p>
 <details class="fold"><summary>tokenizer.py · Tokenizer、Message 与 ChatFormat</summary><div>
 <pre><code class="language-python"><span class="line" style="--hanging:3ch"><span class="comment"># Copyright (c) Meta Platforms, Inc. and affiliates.</span></span>
@@ -430,7 +430,7 @@
 </code></pre>
 </div></details><a class="continue" href="#evidence">模型与结果 →</a></section><section aria-label="模型与结果" class="chapter" id="evidence"><h2 class="part-label">模型与结果</h2><div class="front">
 <div class="text">
-<h2 data-outline="" id="LLaMA3-tokenizer-py">Llama 3.1 的扩展</h2>
+<h2 data-outline="" id="heading-10">Llama 3.1 的扩展</h2>
 <p>后续技术报告给出约 15.6T tokens 的训练规模。8B、70B、405B 分别使用 32、64、128 个 Q 头，都有 8 个 KV 头。RoPE 基数为 500,000，经过长上下文继续训练后窗口扩至 128K。</p>
 <p><a href="https://arxiv.org/pdf/2407.21783#page=31">表 3 与表 13</a> 给出模型配置和评估。图中 AGIEval 与 BB Hard 仅绘制点估计。三个模型采用同一分词方案，不能将分数差距单独归因于 Tokenizer。</p>
 </div>

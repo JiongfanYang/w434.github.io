@@ -3,26 +3,26 @@
 <html lang="zh-CN"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
 <title>计算机视觉 11 Photometric Stereo · w434</title>
 <meta content="#fbf7ef" name="theme-color"/><link href="/favicon.svg" rel="icon"/>
-<link href="/design.css?v=18fa3490e7" rel="stylesheet"/><script defer="" src="/site.js?v=57789d0f14"></script><link href="/read.css?v=48001b0671" rel="stylesheet"/><link href="/math/katex.min.css" rel="stylesheet"/><script defer="" src="/math/katex.min.js"></script><link href="/sketches.css?v=e00c1d3fc5" rel="stylesheet"/><script defer="" src="/illustrations.js?v=f54aba39a2"></script><script defer="" src="/notebook.js?v=78896fb0fb"></script><script defer="" src="/read.js?v=ca457b8b08"></script><link href="/lecture.css?v=2f2e0a0f9c" rel="stylesheet"/><link href="/volumes.css?v=e4a6028856" rel="stylesheet"/></head>
-<body class="article-page learn lectures"><nav aria-label="站点" id="top"><div><a class="brand" href="/"><svg aria-hidden="true" fill="none" height="35" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85" viewbox="0 0 48 42" width="40"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"></path><path d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0" fill="#bc744a" stroke="none"></path></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a aria-current="page" href="/notes/">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a aria-label="搜索笔记" class="find" href="/notes/?search"><svg aria-hidden="true" fill="none" height="21" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" viewbox="0 0 24 24" width="21"><circle cx="10.5" cy="10.5" r="6.9"></circle><path d="m16 16 5.2 5.2"></path></svg></a></div></div></nav><main id="reader"><article data-course="vision" data-slug="562227b1"><header class="mast"><div><div class="crumb"><a href="/notes/#vision">← 计算机视觉 · 11</a></div><h1>光度立体法 <em>Photometric Stereo</em></h1></div><i aria-hidden="true" class="stamp" style="--x:0%;--y:0%"></i></header><nav aria-label="本篇目录" class="tabs"><div><div class="tablinks"><a href="#lighting">Photometric Stereo</a><a href="#normals">Surface Normal</a><a href="#solve">Photometric Stereo 求解</a><a href="#integrate">Shape from Normals</a><a href="#shading">Shape from Shading</a></div><button aria-pressed="false" class="spread" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section aria-label="Photometric Stereo" class="chapter" id="lighting"><h2 class="part-label">Photometric Stereo</h2><h2 data-outline="" id="section-1">固定相机与多光源观测</h2>
+<link href="/design.css?v=edf36bf54c" rel="stylesheet"/><script defer="" src="/site.js?v=56c10e4e0e"></script><link href="/read.css?v=854c7ca8b5" rel="stylesheet"/><link href="/math/katex.min.css" rel="stylesheet"/><script defer="" src="/math/katex.min.js"></script><link href="/sketches.css?v=e00c1d3fc5" rel="stylesheet"/><script defer="" src="/illustrations.js?v=265909b599"></script><script defer="" src="/notebook.js?v=78896fb0fb"></script><script defer="" src="/read.js?v=de74ad6daa"></script><link href="/lecture.css?v=2f2e0a0f9c" rel="stylesheet"/><link href="/volumes.css?v=e4a6028856" rel="stylesheet"/></head>
+<body class="article-page learn lectures"><nav aria-label="站点" id="top"><div><a class="brand" href="/"><svg aria-hidden="true" fill="none" height="35" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85" viewbox="0 0 48 42" width="40"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"></path><path d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0" fill="#bc744a" stroke="none"></path></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a aria-current="page" href="/notes/">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a aria-label="搜索笔记" class="find" href="/notes/?search"><svg aria-hidden="true" fill="none" height="21" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" viewbox="0 0 24 24" width="21"><circle cx="10.5" cy="10.5" r="6.9"></circle><path d="m16 16 5.2 5.2"></path></svg></a></div></div></nav><main id="reader"><article data-course="vision" data-slug="562227b1"><header class="mast"><div><div class="crumb"><a href="/notes/#vision">← 计算机视觉 · 11</a></div><h1>光度立体法 <em>Photometric Stereo</em></h1></div><i aria-hidden="true" class="stamp" style="--x:0%;--y:0%"></i></header><nav aria-label="本篇目录" class="tabs"><div><div class="tablinks"><a href="#lighting">Photometric Stereo</a><a href="#normals">Surface Normal</a><a href="#solve">Photometric Stereo 求解</a><a href="#integrate">Shape from Normals</a><a href="#shading">Shape from Shading</a></div><button aria-pressed="false" class="spread" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section aria-label="Photometric Stereo" class="chapter" id="lighting"><h2 class="part-label">Photometric Stereo</h2><h2 data-outline="" id="section-1"><span class="group-anchor" id="Photometric-Stereo"></span>固定相机与多光源观测</h2>
 <p>Photometric Stereo（光度立体）在不同光照条件下观察同一物体，先估计逐像素的表面法向，再恢复三维形状。法向决定表面如何接受入射光，因此与成像颜色有关。另一方面，法向可以转换为表面梯度，进而积分得到曲面。</p>
 <p>输入是多张由<strong>固定相机</strong>拍摄的图像。物体和相机保持不动，只改变光源，因而各幅图中同一像素观察同一表面位置。</p>
 <figure class="plate" id="fig-1"><img alt="图 1 · 固定机位的多光照采集" data-index="1" decoding="async" height="571" loading="lazy" src="/media/e491f7a4d2eea093e9f2.webp" tabindex="0" width="1855"/><figcaption id="figures"><em>01</em> 固定机位的多光照采集</figcaption></figure>
 <div class="exhibit">
 <figure class="plate" id="fig-2"><img alt="图 2 · 光源、表面和相机" data-index="2" decoding="async" height="465" loading="lazy" src="/media/b535a28796419ffdec83.webp" tabindex="0" width="1046"/><figcaption><em>02</em> 光源、表面和相机</figcaption></figure>
 <div class="text">
-<h3 id="Image-Intensity"><span class="group-anchor" id="Image-Intensity-Constraint"></span>Image Intensity</h3>
+<h3 id="Image-Intensity">Image Intensity</h3>
 <div class="math equation">I=f(\text{Light},\text{Reflectance},\text{Normal}).</div><p>强度 <span class="math inline unit">I</span> 是已知观测，标定后的光源已知。Surface reflectance 由材质决定，可能未知。要求的是 surface normal。</p>
 <p>一个像素的一次亮度测量通常约束不足。两种补充信息的方式是增加不同光照下的观测，或对材质与形状引入假设和约束。</p>
 </div>
 </div>
-<h2 data-outline="" id="Surface-Reflectance"><span class="group-anchor" id="Surface-Reflectance-BRDF"></span>Surface Reflectance</h2>
+<h2 data-outline="" id="Surface-Reflectance">Surface Reflectance</h2>
 <p>Specular reflection 中，理想镜面反射方向与入射方向关于法向对称。Diffuse reflection 将能量散射到多个方向，理想漫反射的出射辐亮度与观察方向无关。真实介质中还可能有 refraction、subsurface scattering 和 phosphorescence。</p>
 <div class="pair">
 <figure class="plate" id="fig-3"><img alt="图 3 · 镜面与漫反射" data-index="3" decoding="async" height="491" loading="lazy" src="/media/3408633c5a28dce68645.webp" tabindex="0" width="1912"/><figcaption><em>03</em> 镜面与漫反射</figcaption></figure>
 <figure class="plate" id="fig-4"><img alt="图 4 · 折射、次表面散射和磷光" data-index="4" decoding="async" height="527" loading="lazy" src="/media/2dff5bc32c3c9efa1905.webp" tabindex="0" width="1911"/><figcaption><em>04</em> 折射、次表面散射和磷光</figcaption></figure>
 </div>
-<h3 id="section-4">Bidirectional Reflectance Distribution Function</h3>
+<h3 id="section-4"><span class="group-anchor" id="Surface-Reflectance-BRDF"></span>Bidirectional Reflectance Distribution Function</h3>
 <p>BRDF 表示某一方向的入射辐照度微元，在给定观察方向上产生多少出射辐亮度。设 <span class="math inline unit">i</span> 表示入射、<span class="math inline unit">e</span> 表示出射，每个方向用半球上的极角与方位角参数化。</p>
 <div class="math equation">f_r(\theta_i,\phi_i,\theta_e,\phi_e)
 =\frac{dL_e(\theta_e,\phi_e)}{dE_i(\theta_i,\phi_i)} .</div>
@@ -62,7 +62,7 @@
 </tbody>
 </table></div>
 <p>各光源强度若不一致，需要逐一标定。背光时不产生负亮度，直接照明项应使用 <span class="math inline unit">\rho\max(0,n^\top S)</span>。</p>
-<a class="continue" href="#normals">Surface Normal →</a></section><section aria-label="Surface Normal" class="chapter" id="normals"><h2 class="part-label">Surface Normal</h2><h2 data-outline="" id="Surface-Gradient-and-Normal"><span class="group-anchor" id="Shape-from-Normals-本质：做积分"></span>Surface Gradient and Normal</h2>
+<a class="continue" href="#normals">Surface Normal →</a></section><section aria-label="Surface Normal" class="chapter" id="normals"><h2 class="part-label">Surface Normal</h2><h2 data-outline="" id="Surface-Gradient-and-Normal">Surface Gradient and Normal</h2>
 <p>令 <span class="math inline unit">z=z(x,y)</span> 表示三维曲面，沿表面取任意可微曲线 <span class="math inline unit">\gamma(t)=(x(t),y(t),z(x(t),y(t)))</span>。对 <span class="math inline unit">t</span> 求导，</p>
 <div class="math equation">\begin{aligned}
 \frac{dz}{dt}&amp;=z_xx'(t)+z_yy'(t),\\
@@ -88,7 +88,7 @@
 <figure class="plate" id="fig-12"><img alt="图 12 · 等亮度曲线" data-index="12" decoding="async" height="701" loading="lazy" src="/media/a3df086d1284401ebc33.webp" tabindex="0" width="1908"/><figcaption><em>12</em> 等亮度曲线</figcaption></figure>
 </div>
 <p>法线与光照方向一致时最亮。保持与光源方向的夹角相同，亮度就相同。在 <span class="math inline unit">pq</span> 平面上，这些方向形成 iso-brightness contours。图中的椭圆状等亮线说明一个亮度值可以对应多个不同的法向。</p>
-<a class="continue" href="#solve">Photometric Stereo 求解 →</a></section><section aria-label="Photometric Stereo 求解" class="chapter" id="solve"><h2 class="part-label">Photometric Stereo 求解</h2><h2 data-outline="" id="section-9">多条等亮线的交点</h2>
+<a class="continue" href="#solve">Photometric Stereo 求解 →</a></section><section aria-label="Photometric Stereo 求解" class="chapter" id="solve"><h2 class="part-label">Photometric Stereo 求解</h2><h2 data-outline="" id="section-9"><span class="group-anchor" id="Photometric-Stereo-1"></span>多条等亮线的交点</h2>
 <p>对第 <span class="math inline unit">i</span> 个光源，方向由 <span class="math inline unit">(p_{s_i},q_{s_i})</span> 给出。根据光源和 BRDF 构造 <span class="math inline unit">R_i(p,q)</span>。像素 <span class="math inline unit">(x,y)</span> 在第 <span class="math inline unit">i</span> 张图像中的读数 <span class="math inline unit">I_i(x,y)</span>，限定一条曲线 <span class="math inline unit">R_i(p,q)=I_i(x,y)</span>。</p>
 <figure class="plate" id="fig-13"><img alt="图 13 · 多条亮度约束" data-index="13" decoding="async" height="740" loading="lazy" src="/media/18ccfda1f384f92c5995.webp" tabindex="0" width="1893"/><figcaption><em>13</em> 多条亮度约束</figcaption></figure>
 <p>例如三次测量分别为 <span class="math inline unit">0.9,0.7,0.4</span>。每增加一个已知光源就增加一条约束，在同一 <span class="math inline unit">pq</span> 平面寻找共同交点，得到该像素的法向。对所有像素重复即可获得 normal map。需要的最小光源数 <span class="math inline unit">K</span> 取决于反射模型。对反照率未知的 Lambertian 情形，一般需要三个线性独立的照明方向。</p>
@@ -118,12 +118,12 @@ S^\top S\hat b&amp;=S^\top I,\qquad
 </div>
 <div class="sketch" data-args="" data-demo="photoNormals"></div>
 </div>
-<h2 data-outline="" id="Photometric-Stereo"><span class="group-anchor" id="Calibration-based-Photometric-Stereo"></span><span class="group-anchor" id="Photometric-Stereo-1"></span>Calibration-based Photometric Stereo</h2>
+<h2 data-outline="" id="heading-12"><span class="group-anchor" id="Calibration-based-Photometric-Stereo"></span>Calibration-based Photometric Stereo</h2>
 <p>一般材质未必满足 Lambertian 假设。可制作一个与目标材质相同、几何形状和大小已知的标定物，例如球体。忽略全局照明，在观察方向和入射条件一致时，具有相同法向和反射性质的点应给出相同的一组强度。</p>
 <figure class="plate" id="fig-17"><img alt="图 17 · 标定球与目标物体" data-index="17" decoding="async" height="477" loading="lazy" src="/media/c7b16a3f7a2d40a43af4.webp" tabindex="0" width="1876"/><figcaption><em>17</em> 标定球与目标物体</figcaption></figure>
 <p>先在 <span class="math inline unit">K&gt;3</span> 个不同光源下拍摄标定球。利用已知球心、半径求各位置的法向，建立查找表</p>
 <div class="math equation">(I_1,I_2,\ldots,I_K)\longmapsto(p,q).</div><p>再在同样的 <span class="math inline unit">K</span> 个照明条件下拍摄目标，将每个像素的亮度向量与表中记录比较，读取最接近的法向。这种方法把复杂反射模型的拟合转化成事先标定的响应匹配。</p>
-<a class="continue" href="#integrate">Shape from Normals →</a></section><section aria-label="Shape from Normals" class="chapter" id="integrate"><h2 class="part-label">Shape from Normals</h2><h2 data-outline="" id="section-13">从法向图到高度图</h2>
+<a class="continue" href="#integrate">Shape from Normals →</a></section><section aria-label="Shape from Normals" class="chapter" id="integrate"><h2 class="part-label">Shape from Normals</h2><h2 data-outline="" id="section-13"><span class="group-anchor" id="Shape-from-Normals-本质：做积分"></span>从法向图到高度图</h2>
 <p>输入为梯度图或法向图，输出为深度或形状图。对曲面求导获得梯度，反过来从梯度恢复高度，本质上是积分。</p>
 <figure class="plate" id="fig-18"><img alt="图 18 · 从高度求梯度与逆向积分" data-index="18" decoding="async" height="762" loading="lazy" src="/media/5081ea955a1d6648fcbf.webp" tabindex="0" width="1862"/><figcaption><em>18</em> 从高度求梯度与逆向积分</figcaption></figure>
 <h3 id="Shape-from-Normals-Integration-based-Method">Integration-based Method</h3>
@@ -168,10 +168,10 @@ S^\top S\hat b&amp;=S^\top I,\qquad
 <figure class="plate source-eq" id="fig-22"><img alt="图 22 · 最小二乘曲面恢复" data-index="22" decoding="async" height="320" loading="lazy" src="/media/46ebc2836e9957ec9eb8.webp" tabindex="0" width="1716"/><figcaption><em>22</em> 最小二乘曲面恢复</figcaption></figure>
 <p>对 <span class="math inline unit">z</span> 作微小变化，分部积分后令内部的一阶变分为零，得到 <span class="math inline unit">(z_x+p)_x+(z_y+q)_y=0</span>，即 <strong>Poisson equation</strong></p>
 <div class="math equation">\Delta z=-p_x-q_y .</div><p>在网格上以相邻高度差替代偏导即可得到稀疏线性最小二乘问题。梯度无法确定整体高度偏移，需要固定参考点或平均高度。</p>
-<a class="continue" href="#shading">Shape from Shading →</a></section><section aria-label="Shape from Shading" class="chapter" id="shading"><h2 class="part-label">Shape from Shading</h2><h2 data-outline="" id="section-18">单幅图像的形状约束</h2>
+<a class="continue" href="#shading">Shape from Shading →</a></section><section aria-label="Shape from Shading" class="chapter" id="shading"><h2 class="part-label">Shape from Shading</h2><h2 data-outline="" id="section-18"><span class="group-anchor" id="Shape-from-Shading"></span>单幅图像的形状约束</h2>
 <p>Shape from Shading 可视作只使用一幅图像的 photometric stereo。输入是图像 <span class="math inline unit">I</span>、光源方向 <span class="math inline unit">s</span> 和反射模型，希望恢复各像素的表面梯度 <span class="math inline unit">(p,q)</span>。一个亮度值只确定反射率图上的一条曲线，必须加入其他约束。</p>
 <figure class="plate" id="fig-23"><img alt="图 23 · 单图的多解性" data-index="23" decoding="async" height="467" loading="lazy" src="/media/b408fc442089ecb9c3d8.webp" tabindex="0" width="1849"/><figcaption><em>23</em> 单图的多解性</figcaption></figure>
-<h3 id="Shape-from-Shading"><span class="group-anchor" id="Shape-from-Shading-1"></span><span class="group-anchor" id="Constraints-from-Human-Perception"></span>Constraints from Human Perception</h3>
+<h3 id="heading-19"><span class="group-anchor" id="Constraints-from-Human-Perception"></span>Constraints from Human Perception</h3>
 <p>人眼常假设光从上方照来（Light from Above）。即使局部明暗梯度相同，改变外边界也会改变凹凸判断。连续、平缓的明暗变化和周围物体的关系都会影响对形状的感知。</p>
 <div class="pair">
 <figure class="plate" id="fig-24"><img alt="图 24 · 光从上方照来的先验" data-index="24" decoding="async" height="711" loading="lazy" src="/media/c045e6f1404c1fc28ef7.webp" tabindex="0" width="1893"/><figcaption><em>24</em> 光从上方照来的先验</figcaption></figure>
@@ -188,22 +188,22 @@ g&amp;=\frac{2n_y}{1+n_z}=\frac{2q}{1+\sqrt{p^2+q^2+1}} .
 <figure class="plate" id="fig-27"><img alt="图 27 · 可见半球对应的圆盘" data-index="27" decoding="async" height="629" loading="lazy" src="/media/985ec3a943c099d80a22.webp" tabindex="0" width="1847"/><figcaption><em>27</em> 可见半球对应的圆盘</figcaption></figure>
 </div>
 <p><span class="math inline unit">\,f^2+g^2=4(1-n_z)/(1+n_z)</span>，可见半球 <span class="math inline unit">n_z\ge0</span> 映射到半径为 2 的闭圆盘。反射率图相应改写为 <span class="math inline unit">I=R_s(f,g)</span>。</p>
-<h2 data-outline="" id="Occluding-Boundaries-Constraint-边界约束"><span class="group-anchor" id="Smoothness-Constraint"></span>Occluding Boundaries Constraint</h2>
+<h2 data-outline="" id="Occluding-Boundaries-Constraint-边界约束">Occluding Boundaries Constraint</h2>
 <p>在遮挡轮廓上，表面法向 <span class="math inline unit">n</span> 同时垂直于轮廓切向 <span class="math inline unit">e</span> 和视线方向 <span class="math inline unit">v</span>。以叉积 <span class="math inline unit">e\times v</span> 归一化，并按物体外侧选定符号，就可求得轮廓处的法向。此时 <span class="math inline unit">n_z=0</span>，相应 <span class="math inline unit">(f,g)</span> 位于圆周上，作为固定边界条件。</p>
 <figure class="plate" id="fig-28"><img alt="图 28 · 遮挡边界的方向" data-index="28" decoding="async" height="520" loading="lazy" src="/media/ca9b478e829baf8e1e20.webp" tabindex="0" width="1901"/><figcaption><em>28</em> 遮挡边界的方向</figcaption></figure>
 <div class="twin">
-<aside class="case"><h3>Image Intensity Constraint</h3>
+<aside class="case"><h3><span class="group-anchor" id="Image-Intensity-Constraint"></span>Image Intensity Constraint</h3>
 <p>观测亮度应与反射率图的预测一致。数据项惩罚两者的误差。</p>
 <div class="math equation">e_r=\iint (I(x,y)-R_s(f,g))^2\,dx\,dy.</div>
 <figure class="plate source-eq" id="fig-29"><img alt="图 29 · 亮度残差" data-index="29" decoding="async" height="264" loading="lazy" src="/media/bfd43e9b5bd8252db5be.webp" tabindex="0" width="1829"/><figcaption><em>29</em> 亮度残差</figcaption></figure>
 </aside>
-<aside class="note"><h3>Smoothness Constraint</h3>
+<aside class="note"><h3><span class="group-anchor" id="Smoothness-Constraint"></span>Smoothness Constraint</h3>
 <p>物体表面通常局部平滑。惩罚 <span class="math inline unit">f,g</span> 在水平与垂直方向上的快速变化。</p>
 <div class="math equation">e_s=\iint (f_x^2+f_y^2+g_x^2+g_y^2)\,dx\,dy.</div>
 <figure class="plate source-eq" id="fig-30"><img alt="图 30 · 表面方向的平滑惩罚" data-index="30" decoding="async" height="335" loading="lazy" src="/media/fe66478b4048fb892278.webp" tabindex="0" width="1840"/><figcaption><em>30</em> 表面方向的平滑惩罚</figcaption></figure>
 </aside>
 </div>
-<h3 id="section-22">数值迭代</h3>
+<h3 id="section-22"><span class="group-anchor" id="Shape-from-Shading-1"></span>数值迭代</h3>
 <p>联合优化 <span class="math inline unit">e=e_s+\lambda e_r</span>。权重 <span class="math inline unit">\lambda</span> 越大，越重视亮度观测。记 <span class="math inline unit">u_{ij}=(f_{ij},g_{ij})^\top</span>，用向前差分表示水平和垂直梯度。</p>
 <div class="math equation">\begin{aligned}
 e_{s,ij}&amp;=\tfrac14(\Vert u_{i+1,j}-u_{ij}\Vert ^2+\Vert u_{i,j+1}-u_{ij}\Vert ^2),\\

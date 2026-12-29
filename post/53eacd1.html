@@ -3,12 +3,12 @@
 <html lang="zh-CN"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
 <title>自然语言处理 lec4-1 pre · w434</title>
 <meta content="#fbf7ef" name="theme-color"/><link href="/favicon.svg" rel="icon"/>
-<link href="/design.css?v=18fa3490e7" rel="stylesheet"/><script defer="" src="/site.js?v=57789d0f14"></script><link href="/read.css?v=48001b0671" rel="stylesheet"/><link href="/math/katex.min.css" rel="stylesheet"/><script defer="" src="/math/katex.min.js"></script><link href="/sketches.css?v=e00c1d3fc5" rel="stylesheet"/><script defer="" src="/illustrations.js?v=f54aba39a2"></script><script defer="" src="/notebook.js?v=78896fb0fb"></script><script defer="" src="/read.js?v=ca457b8b08"></script><link href="/lecture.css?v=2f2e0a0f9c" rel="stylesheet"/><link href="/volumes.css?v=e4a6028856" rel="stylesheet"/></head>
+<link href="/design.css?v=edf36bf54c" rel="stylesheet"/><script defer="" src="/site.js?v=56c10e4e0e"></script><link href="/read.css?v=854c7ca8b5" rel="stylesheet"/><link href="/math/katex.min.css" rel="stylesheet"/><script defer="" src="/math/katex.min.js"></script><link href="/sketches.css?v=e00c1d3fc5" rel="stylesheet"/><script defer="" src="/illustrations.js?v=265909b599"></script><script defer="" src="/notebook.js?v=78896fb0fb"></script><script defer="" src="/read.js?v=de74ad6daa"></script><link href="/lecture.css?v=2f2e0a0f9c" rel="stylesheet"/><link href="/volumes.css?v=e4a6028856" rel="stylesheet"/></head>
 <body class="article-page learn lectures"><nav aria-label="站点" id="top"><div><a class="brand" href="/"><svg aria-hidden="true" fill="none" height="35" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85" viewbox="0 0 48 42" width="40"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"></path><path d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0" fill="#bc744a" stroke="none"></path></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a aria-current="page" href="/notes/">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a aria-label="搜索笔记" class="find" href="/notes/?search"><svg aria-hidden="true" fill="none" height="21" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" viewbox="0 0 24 24" width="21"><circle cx="10.5" cy="10.5" r="6.9"></circle><path d="m16 16 5.2 5.2"></path></svg></a></div></div></nav><main id="reader"><article data-course="nlp" data-slug="53eacd1"><header class="mast"><div><div class="crumb"><a href="/notes/#nlp">← 自然语言处理 · 4-1</a></div><h1>分类评估与语言模型初步 <em>Preliminaries</em></h1></div><i aria-hidden="true" class="stamp" style="--x:75%;--y:0%"></i></header><nav aria-label="本篇目录" class="tabs"><div><div class="tablinks"><a href="#collar">分类模型</a><a href="#validation">模型评估</a><a href="#fluency">语言模型</a><a href="#surprisal">Surprisal</a></div><button aria-pressed="false" class="spread" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section aria-label="分类模型" class="chapter" id="collar"><h2 class="part-label">分类模型</h2><h2 data-outline="" id="More-About-Classification">More About Classification</h2>
-<h3 data-outline="" id="Generative-Models-and-Discriminative-Models"><span class="group-anchor" id="Examples-from-Dan-Jurafsky"></span>Generative Models and Discriminative Models</h3>
+<h3 data-outline="" id="Generative-Models-and-Discriminative-Models">Generative Models and Discriminative Models</h3>
 <div class="front">
 <div class="text">
-<p>Dan Jurafsky 的例子是区分猫和狗的图片。输入 <span class="math inline unit">x</span> 是图像，输出类别为 <span class="math inline unit">y\in\{\mathrm{cat},\mathrm{dog}\}</span>。光线、遮挡、清晰度以及照片与动画之间的画风差异，都会改变能观察到的特征。</p>
+<p><span class="group-anchor" id="Examples-from-Dan-Jurafsky"></span>Dan Jurafsky 的例子是区分猫和狗的图片。输入 <span class="math inline unit">x</span> 是图像，输出类别为 <span class="math inline unit">y\in\{\mathrm{cat},\mathrm{dog}\}</span>。光线、遮挡、清晰度以及照片与动画之间的画风差异，都会改变能观察到的特征。</p>
 </div>
 <figure class="plate" id="fig-1"><img alt="图 1 · ImageNet 样本。类别相同的图像也可能具有很大的外观差异" data-index="1" decoding="async" height="873" loading="lazy" src="/media/038ab86a33222c24587d.webp" tabindex="0" width="2353"/><figcaption id="figures"><em>01</em> ImageNet 样本。类别相同的图像也可能具有很大的外观差异</figcaption></figure>
 </div>
@@ -19,13 +19,13 @@
 <figure class="plate" id="fig-2"><img alt="图 2 · 分别描述猫和狗的可能外观。图中列出毛色、体型、胡须长度与眼睛形状等线索" data-index="2" decoding="async" height="1316" loading="lazy" src="/media/0b6644ebf22745a545be.webp" tabindex="0" width="2337"/><figcaption><em>02</em> 分别描述猫和狗的可能外观。图中列出毛色、体型、胡须长度与眼睛形状等线索</figcaption></figure>
 </div>
 <div class="text">
-<h3 data-outline="" id="Generative-Models-v-s-Discriminative-Models">Discriminative Models</h3>
+<h3 data-outline="" id="heading-4">Discriminative Models</h3>
 <p>直接学习 <span class="math inline unit">p(y\mid x)</span> 或分类边界，重点是对区分类别有用的特征。样本中若狗更常戴项圈，“是否有项圈”就可能成为强判别特征，即使它并不描述动物本身的外观。</p>
 <figure class="plate" id="fig-3"><img alt="图 3 · 图中用红圈标出项圈。这个特征的判别能力取决于训练和应用环境" data-index="3" decoding="async" height="1317" loading="lazy" src="/media/454ba708050b333909a1.webp" tabindex="0" width="2349"/><figcaption><em>03</em> 图中用红圈标出项圈。这个特征的判别能力取决于训练和应用环境</figcaption></figure>
 </div>
 </div>
 <p>当训练和测试来自相同分布、标注充足时，判别式模型可以把容量集中在类别差异上，常有较好的分类表现。若换到宠物猫也普遍戴项圈的环境，这一线索就可能失效。</p>
-<h2 data-outline="" id="section-5">生成式与判别式的分类规则</h2>
+<h2 data-outline="" id="section-5"><span class="group-anchor" id="Generative-Models-v-s-Discriminative-Models"></span>生成式与判别式的分类规则</h2>
 <h3 data-outline="" id="section-6">Naive Bayes</h3>
 <p>对给定 <span class="math inline unit">x</span>，贝叶斯公式中的分母 <span class="math inline unit">p(x)</span> 与 <span class="math inline unit">y</span> 无关，</p>
 <div class="math equation" data-small="\footnotesize g(x)=\arg\max_y p(y\mid x)=\arg\max_y p(y)p(x\mid y).">g(x)=\arg\max_y p(y\mid x)=\arg\max_y p(y)p(x\mid y).</div>
@@ -42,7 +42,7 @@
 <p>设 <span class="math inline unit">f_i(x,y)</span> 为输入与标签的联合特征，<span class="math inline unit">\lambda_i</span> 为学习到的权重。定义</p>
 <div class="math equation" data-narrow="\begin{gathered}s(x,y)=\sum_i\lambda_i f_i(x,y),\\p(y\mid x)=\frac{\exp s(x,y)}{\sum_{y'}\exp s(x,y')}.\end{gathered}">s(x,y)=\sum_i\lambda_i f_i(x,y),\qquad
 p(y\mid x)=\frac{\exp s(x,y)}{\sum_{y'}\exp s(x,y')}.</div><p>对固定输入，归一化常数相同，指数函数严格单调，所以 <span class="math inline">g(x)=\arg\max_y p(y\mid x)=\arg\max_y s(x,y)</span>。</p>
-<figure class="plate source-eq" id="fig-5"><img alt="图 5 · Log-linear 分类器的打分与归一化。分母对所有候选类别求和，条件方向为给定输入预测类别" data-index="5" decoding="async" height="274" loading="lazy" src="/media/7fa2b68cbf8d317868ca.webp" tabindex="0" width="1959"/><figcaption><em>05</em> Log-linear 分类器的打分与归一化。分母对所有候选类别求和，条件方向为给定输入预测类别</figcaption></figure><a class="continue" href="#validation">模型评估 →</a></section><section aria-label="模型评估" class="chapter" id="validation"><h2 class="part-label">模型评估</h2><h2 data-outline="" id="Model-Evaluation">Model Evaluation</h2>
+<figure class="plate source-eq" id="fig-5"><img alt="图 5 · Log-linear 分类器的打分与归一化。分母对所有候选类别求和，条件方向为给定输入预测类别" data-index="5" decoding="async" height="274" loading="lazy" src="/media/7fa2b68cbf8d317868ca.webp" tabindex="0" width="1959"/><figcaption><em>05</em> Log-linear 分类器的打分与归一化。分母对所有候选类别求和，条件方向为给定输入预测类别</figcaption></figure><a class="continue" href="#validation">模型评估 →</a></section><section aria-label="模型评估" class="chapter" id="validation"><h2 class="part-label">模型评估</h2><h2 data-outline="" id="Model-Evaluation"><span class="group-anchor" id="Training-and-Test-Sets"></span><span class="group-anchor" id="Held-out-Data-and-Hyper-Parameter-Estimations"></span>Model Evaluation</h2>
 <p>通常只拿到一组训练数据，分类器最终要提交到未知的测试集上评估。设计与实施过程中需要留出独立数据，以免把开发中的反复选择误当成最终性能。</p>
 <ol class="route"><li>设计模型</li><li>实施系统</li><li>在开发集评估和优化</li><li>固定配置</li><li>独立测试</li></ol>
 <div class="table"><table>
@@ -80,7 +80,7 @@ p(y\mid x)=\frac{\exp s(x,y)}{\sum_{y'}\exp s(x,y')}.</div><p>对固定输入，
 <div class="sketch" data-args="" data-demo="folds"></div>
 </div>
 <p>图中左侧展示十折划分，右侧用五折展示计数和均值。实际任务可按类别分层、按来源分组，或使用不等大小的时间段。数据合成和加噪需要在各轮训练部分内进行，以免同一原始样本的变体泄露到验证集。</p>
-<a class="continue" href="#fluency">语言模型 →</a></section><section aria-label="语言模型" class="chapter" id="fluency"><h2 class="part-label">语言模型</h2><h2 data-outline="" id="Training-and-Test-Sets"><span class="group-anchor" id="What-are-Language-Models"></span><span class="group-anchor" id="Held-out-Data-and-Hyper-Parameter-Estimations"></span>What are Language Models?</h2>
+<a class="continue" href="#fluency">语言模型 →</a></section><section aria-label="语言模型" class="chapter" id="fluency"><h2 class="part-label">语言模型</h2><h2 data-outline="" id="heading-10"><span class="group-anchor" id="What-are-Language-Models"></span>What are Language Models?</h2>
 <p>给定一个词串，希望判断它在英语中是否自然。可考虑语法结构、词汇搭配、语用和前后句的关系，但很难穷举所有判断依据。语言建模将问题改写为从语料估计词串的概率。</p>
 <h3 data-outline="" id="Formally">Formally</h3>
 <p>给定有限词表 <span class="math inline">\mathcal V=\{\text{a, an, dog, cat, bite, bark},\ldots,\text{zoo}\}</span>。每个词串长度有限，所有可能词串的集合可写作 <span class="math inline">\mathcal S=\bigcup_{n\ge0}\mathcal V^n</span>。在没有长度上限时，<span class="math inline unit">\mathcal S</span> 为可数无限集。语言模型为每个完整词串分配概率，</p>

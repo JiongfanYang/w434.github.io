@@ -3,7 +3,7 @@
 <html lang="zh-CN"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
 <title>LLaMA2 自学笔记 · w434</title>
 <meta content="#fbf7ef" name="theme-color"/><link href="/favicon.svg" rel="icon"/>
-<link href="/design.css?v=18fa3490e7" rel="stylesheet"/><script defer="" src="/site.js?v=57789d0f14"></script><link href="/read.css?v=48001b0671" rel="stylesheet"/><link href="/math/katex.min.css" rel="stylesheet"/><script defer="" src="/math/katex.min.js"></script><link href="/sketches.css?v=e00c1d3fc5" rel="stylesheet"/><script defer="" src="/illustrations.js?v=f54aba39a2"></script><script defer="" src="/charts.js?v=d97198591e"></script><script defer="" src="/draw-papers.js?v=537ce9cb46"></script><script defer="" src="/notebook.js?v=78896fb0fb"></script><script defer="" src="/read.js?v=ca457b8b08"></script><link href="/lecture.css?v=2f2e0a0f9c" rel="stylesheet"/><link href="/volumes.css?v=e4a6028856" rel="stylesheet"/></head>
+<link href="/design.css?v=edf36bf54c" rel="stylesheet"/><script defer="" src="/site.js?v=56c10e4e0e"></script><link href="/read.css?v=854c7ca8b5" rel="stylesheet"/><link href="/math/katex.min.css" rel="stylesheet"/><script defer="" src="/math/katex.min.js"></script><link href="/sketches.css?v=e00c1d3fc5" rel="stylesheet"/><script defer="" src="/illustrations.js?v=265909b599"></script><script defer="" src="/charts.js?v=d97198591e"></script><script defer="" src="/draw-papers.js?v=537ce9cb46"></script><script defer="" src="/notebook.js?v=78896fb0fb"></script><script defer="" src="/read.js?v=de74ad6daa"></script><link href="/lecture.css?v=2f2e0a0f9c" rel="stylesheet"/><link href="/volumes.css?v=e4a6028856" rel="stylesheet"/></head>
 <body class="article-page project lectures"><nav aria-label="站点" id="top"><div><a class="brand" href="/"><svg aria-hidden="true" fill="none" height="35" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85" viewbox="0 0 48 42" width="40"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"></path><path d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0" fill="#bc744a" stroke="none"></path></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a href="/notes/">课程笔记</a><a aria-current="page" href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a aria-label="搜索笔记" class="find" href="/notes/?search"><svg aria-hidden="true" fill="none" height="21" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" viewbox="0 0 24 24" width="21"><circle cx="10.5" cy="10.5" r="6.9"></circle><path d="m16 16 5.2 5.2"></path></svg></a></div></div></nav><main id="reader"><article data-course="papers" data-slug="9307eccf"><header class="mast"><div><div class="crumb"><a href="/notes/?papers">← 论文</a><a class="source" href="https://arxiv.org/abs/2307.09288">arXiv ↗</a><a class="source" href="https://arxiv.org/pdf/2307.09288">PDF ↗</a></div><h1 id="LLaMA2模型">Llama 2</h1><p class="paper-name" lang="en">Llama 2: Open Foundation and Fine-Tuned Chat Models</p></div><i aria-hidden="true" class="stamp" style="--x:75%;--y:25%"></i></header><nav aria-label="本篇目录" class="tabs"><div><div class="tablinks"><a href="#cache">Llama 2 模型</a><a href="#evidence">Grouped-Query Attention</a><a href="#alignment">Proximal Policy Optimization</a><a href="#sampling">Rejection Sampling</a><a href="#walkthrough">model.py</a><a href="#modules">关键模块解析</a></div><button aria-pressed="false" class="spread" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section aria-label="Llama 2 模型" class="chapter" id="cache"><h2 class="part-label">Llama 2 模型</h2><div class="standfirst"><p>Llama 2 延续了初代用充足数据训练相对小的模型的思路，进一步扩充语料的语言与领域覆盖。原表估计语料约 7 TB。<a href="https://arxiv.org/pdf/2307.09288#page=5">论文表 1</a> 报告的训练量为 2T tokens，上下文从 2,048 扩展至 4,096。</p>
 </div><h2 data-outline="" id="section-1">预训练与对话微调</h2>
 <p>模型仍是 Pre-Norm 的 Decoder-only Transformer，使用 RMSNorm、RoPE 和 SwiGLU。对话版本在预训练后进行 Supervised Fine-Tuning（SFT），再利用人类对回答的偏好训练 Reward Model，结合 Rejection Sampling Fine-Tuning 与 Proximal Policy Optimization（PPO）更新模型。</p>
@@ -60,7 +60,7 @@
 <div class="math equation">\begin{aligned}M_{\rm KV}&amp;=2wnb(s+o)H_{kv}d_h,\\
 \frac{M_{\rm KV}}{M_{\rm MHA}}&amp;=\frac{H_{kv}}{H_q}.\end{aligned}</div><p>式中的分母与分子采用相同精度。实际峰值还包括权重、临时激活与缓存预分配。</p>
 <a class="continue" href="#evidence">Grouped-Query Attention →</a></section><section aria-label="Grouped-Query Attention" class="chapter" id="evidence"><h2 class="part-label">Grouped-Query Attention</h2><h2 data-outline="" id="分组查询注意力">MHA、MQA 与 GQA</h2>
-<p>Multi-Query Attention（MQA）和 Google 提出的 <a href="https://arxiv.org/abs/2305.13245">GQA</a> 都改变了多头注意力中 Query 与 Key、Value 的对应关系。记 <span class="math inline unit">r=H_q/H_{kv}</span>，从 0 开始编号。查询头 <span class="math inline unit">i</span> 对应的键值组为 <span class="math inline unit">g=\lfloor i/r\rfloor</span>。</p>
+<p>Multi-Query Attention（MQA）和 Google 提出的 <a href="https://arxiv.org/abs/2305.13245">GQA</a> 都改变了多头注意力中 Query、Key 与 Value（QKV）的对应关系。记 <span class="math inline unit">r=H_q/H_{kv}</span>，从 0 开始编号。查询头 <span class="math inline unit">i</span> 对应的键值组为 <span class="math inline unit">g=\lfloor i/r\rfloor</span>。</p>
 <div class="math equation">Z_i=\mathrm{softmax}\left(\frac{Q_iK_g^\top}{\sqrt{d_h}}+M\right)V_g.</div><p>各个 <span class="math inline unit">Z_i</span> 仍沿特征维拼接，再经 <span class="math inline unit">W_O</span> 投影。不同的 <span class="math inline unit">Q_i</span> 即使使用相同的 K、V，也会算出不同的注意力分布。</p>
 <figure class="plate" id="fig-3"><img alt="图 3 · Q 头独立计算注意力，连线表示各头读取的键值组" data-index="3" decoding="async" height="442" loading="lazy" src="/media/cca40a2f18629db27635.webp" tabindex="0" width="1068"/><figcaption><em>03</em> Q 头独立计算注意力，连线表示各头读取的键值组</figcaption></figure>
 <div class="table"><table>
@@ -185,8 +185,8 @@
 <div class="sketch" data-args="注意力结构消融 · 表 18|MMLU ↑,32,,28.0,26.5,26.9|TriviaQA ↑,50,,44.7,42.8,46.2|HumanEval ↑,10,,7.9,7.3,7.9|HellaSwag ↑,85,,75.1,74.5,75.4" data-chart="MHA,MQA,GQA"></div>
 </div>
 <p>图 24 固定输出 128 个 token。小批量下延迟接近，批量增加后 MHA 更早耗尽显存。用 8 张卡做 Tensor Parallel 时，单个 KV 头无法沿头维切给 8 张卡。实验直接把 MQA 的 K、V 复制到每张卡，因而总缓存量与 8 组 GQA 接近。沿批次切分也可行，但会给小批量推理带来额外限制。</p>
-<a class="continue" href="#alignment">Proximal Policy Optimization →</a></section><section aria-label="Proximal Policy Optimization" class="chapter" id="alignment"><h2 class="part-label">Proximal Policy Optimization</h2><h2 data-outline="" id="section-7">从策略梯度到近端策略优化</h2>
-<p><a href="https://spinningup.openai.com/en/latest/algorithms/ppo.html">Spinning Up 的 PPO</a> 讨论与 TRPO 相同的步长问题。在旧策略 <span class="math inline unit">\pi_k</span> 采集的数据上，梯度指示局部改进方向。学习率 <span class="math inline unit">\alpha</span> 过小时优化慢，过大时新旧策略差异会破坏局部近似，性能可能突降。</p>
+<a class="continue" href="#alignment">Proximal Policy Optimization →</a></section><section aria-label="Proximal Policy Optimization" class="chapter" id="alignment"><h2 class="part-label">Proximal Policy Optimization</h2><h2 data-outline="" id="section-7"><span class="group-anchor" id="近似策略优化（Proximal-Policy-Optimization-PPO）"></span>从策略梯度到近端策略优化</h2>
+<p><a href="https://spinningup.openai.com/en/latest/algorithms/ppo.html">OpenAI Spinning Up 的 PPO</a> 讨论与 TRPO 相同的步长问题。在旧策略 <span class="math inline unit">\pi_k</span> 采集的数据上，梯度指示局部改进方向。学习率 <span class="math inline unit">\alpha</span> 过小时优化慢，过大时新旧策略差异会破坏局部近似，性能可能突降。</p>
 <p>TRPO 对代理目标作一阶近似，对平均 KL 散度约束作二阶近似，借助曲率信息在信赖域内更新。PPO 用一阶优化器和易于计算的代理目标降低实现成本。两者追求类似的稳定性，实际表现随任务而变。</p>
 <div class="table"><table>
 <thead>
@@ -206,7 +206,7 @@
 </tr>
 </tbody>
 </table></div>
-<h2 data-outline="" id="近似策略优化（Proximal-Policy-Optimization-PPO）"><span class="group-anchor" id="什么是拒绝采样（Rejection-Sampling）"></span><span class="group-anchor" id="拒绝采样（Rejection-Sampling）"></span><span class="group-anchor" id="基于Clip的PPO"></span>Clipped Surrogate Objective</h2>
+<h2 data-outline="" id="heading-8"><span class="group-anchor" id="基于Clip的PPO"></span>Clipped Surrogate Objective</h2>
 <p>令 <span class="math inline unit">\hat A_t</span> 是用旧策略估算的 Advantage，在本轮优化期间将其视作常数。固定旧状态分布，对动作分布作重要性加权，得到概率比和未裁剪项</p>
 <div class="math equation" data-narrow="\begin{gathered}r_t(\theta)=\frac{\pi_\theta(a_t\mid s_t)}{\pi_k(a_t\mid s_t)},\\\ell_t=r_t\hat A_t.\end{gathered}">r_t(\theta)=\frac{\pi_\theta(a_t\mid s_t)}{\pi_k(a_t\mid s_t)},\qquad \ell_t=r_t\hat A_t.</div><p>因为 <span class="math inline">\nabla_\theta r_t=r_t\nabla_\theta\log\pi_\theta(a_t\mid s_t)</span>，在 <span class="math inline unit">\theta=\theta_k</span> 时 <span class="math inline unit">r_t=1</span>，该项给出熟悉的策略梯度方向。更新多步后 <span class="math inline unit">r_t</span> 可能远离 1。设 <span class="math inline unit">0&lt;\epsilon&lt;1</span>，定义</p>
 <div class="math equation">c_t=\mathrm{clip}(r_t,1-\epsilon,1+\epsilon),</div><div class="math equation">L^{\rm clip}=\mathbb E_t\left[\min(r_t\hat A_t,c_t\hat A_t)\right].</div>
@@ -240,12 +240,12 @@
 <p>初始化策略参数 <span class="math inline unit">\theta_0</span> 和价值函数参数 <span class="math inline unit">\phi_0</span>。第 <span class="math inline unit">k</span> 轮用 <span class="math inline unit">\pi_k</span> 与环境交互，收集轨迹集合 <span class="math inline unit">D_k</span>。以终止回合为例，先计算 Reward-to-go，再减去不依赖当前动作的价值基线以降低方差。</p>
 <div class="math equation" data-narrow="\begin{gathered}\hat R_t=\sum_{j=t}^{T-1}\gamma^{j-t}r_j^{\rm env},\\\hat A_t=\hat R_t-V_{\phi_k}(s_t).\end{gathered}">\hat R_t=\sum_{j=t}^{T-1}\gamma^{j-t}r_j^{\rm env},\quad \hat A_t=\hat R_t-V_{\phi_k}(s_t).</div><p>也可改用 GAE 估计优势。令 <span class="math inline unit">N</span> 为所有轨迹中有效时间步的总数。Actor 最大化裁剪目标，若用梯度下降则把它取负作为 Loss。Critic 用回报作回归目标。</p>
 <div class="math equation">\theta_{k+1}\approx\arg\max_\theta\frac1N\sum_{\tau,t}\ell_t^{\rm clip}(\theta),</div><div class="math equation">\phi_{k+1}\approx\arg\min_\phi\frac1N\sum_{\tau,t}\left(V_\phi(s_t)-\hat R_t\right)^2.</div><p>在固定旧策略的对数概率和优势估计后，用 Adam 进行若干次小批量更新。以新策略重新采样，进入下一轮。</p>
-<figure class="plate" id="fig-8"><img alt="图 8 · Algorithm 1 · PPO-Clip 的采样、优势估计、策略更新和价值回归" data-index="8" decoding="async" height="657" loading="lazy" src="/media/9d6049f6d20d3853f227.webp" tabindex="0" width="1057"/><figcaption><em>08</em> Algorithm 1 · PPO-Clip 的采样、优势估计、策略更新和价值回归</figcaption></figure><a class="continue" href="#sampling">Rejection Sampling →</a></section><section aria-label="Rejection Sampling" class="chapter" id="sampling"><h2 class="part-label">Rejection Sampling</h2><h2 data-outline="" id="LLaMA2-model-py">Llama 2-Chat 的候选筛选</h2>
+<figure class="plate" id="fig-8"><img alt="图 8 · Algorithm 1 · PPO-Clip 的采样、优势估计、策略更新和价值回归" data-index="8" decoding="async" height="657" loading="lazy" src="/media/9d6049f6d20d3853f227.webp" tabindex="0" width="1057"/><figcaption><em>08</em> Algorithm 1 · PPO-Clip 的采样、优势估计、策略更新和价值回归</figcaption></figure><a class="continue" href="#sampling">Rejection Sampling →</a></section><section aria-label="Rejection Sampling" class="chapter" id="sampling"><h2 class="part-label">Rejection Sampling</h2><h2 data-outline="" id="heading-13"><span class="group-anchor" id="拒绝采样（Rejection-Sampling）"></span>Llama 2-Chat 的候选筛选</h2>
 <p>模型生成的回答可能出现事实、逻辑或推理错误。直接将这些回答用于下一轮监督训练，会把错误模式引入训练集。筛选的作用是把同一 Prompt 下质量更高的候选作为监督目标。</p>
 <p><a href="https://arxiv.org/pdf/2307.09288#page=13">论文第 3 节</a> 中，早期 SFT 使用公开指令集合，随后转向精选的 27,540 条标注。偏好数据由成对比较得到。对同一输入 <span class="math inline unit">x</span>，令 <span class="math inline unit">y_w</span> 为更受偏好的回答，<span class="math inline unit">y_l</span> 为另一回答，基本排序模型写为</p>
 <div class="math equation">P(y_w\succ y_l\mid x)=\sigma(R(x,y_w)-R(x,y_l)).</div><p>作者分别训练 Helpfulness 与 Safety 奖励模型。用 70B 模型为每个输入采样 <span class="math inline unit">K</span> 条回答，按相应的奖励评分选出 <span class="math inline unit">y^*</span>，再用选中样本微调，也将结果蒸馏给小模型。</p>
 <div class="math equation">y^*=\arg\max_{y_i,\ 1\le i\le K} R(x,y_i).</div><p>从 RLHF-V4 起，筛选微调与 PPO 结合使用。PPO 的旧策略是当前轮采样时的策略，奖励中 KL 惩罚的参考策略 <span class="math inline unit">\pi_0</span> 则用于限制整体偏离。两者可以同时存在。奖励模型的排序仍可能有偏差，需要独立的人类评价。</p>
-<h2 data-outline="" id="拒绝采样的核心思想">经典拒绝采样的接受概率</h2>
+<h2 data-outline="" id="拒绝采样的核心思想"><span class="group-anchor" id="什么是拒绝采样（Rejection-Sampling）"></span>经典拒绝采样的接受概率</h2>
 <p>设目标密度为 <span class="math inline unit">p(x)</span>，选取容易采样的提议密度 <span class="math inline unit">q(x)</span>。找到常数 <span class="math inline unit">M</span> 使得 <span class="math inline unit">Mq(x)\ge p(x)</span> 对所有位置成立。独立生成 <span class="math inline unit">X\sim q</span> 和 <span class="math inline unit">U\sim\mathrm{Uniform}(0,1)</span>，在下列条件成立时接受 <span class="math inline unit">X</span>，否则重新采样，直到样本足够。</p>
 <div class="math equation">U\le\alpha(X)=\frac{p(X)}{Mq(X)}.</div>
 <figure class="plate source-eq" id="fig-9"><img alt="图 9 · 经典 Rejection Sampling 的五个步骤" data-index="9" decoding="async" height="343" loading="lazy" src="/media/5adcf660b80b54a147c6.png" tabindex="0" width="1138"/><figcaption><em>09</em> 经典 Rejection Sampling 的五个步骤</figcaption></figure>
@@ -258,7 +258,7 @@
 <div class="sketch" data-args="" data-panel="rsEnvelope"></div>
 </div>
 <p>按奖励取 Best-of-<span class="math inline unit">K</span> 不要求知道目标密度和包络常数，因而无法由上述推导断言入选回答精确服从某个给定的目标分布。</p>
-<a class="continue" href="#walkthrough">model.py →</a></section><section aria-label="model.py" class="chapter" id="walkthrough"><h2 class="part-label">model.py</h2><h2 data-outline="" id="Grouped-Query-Attention-GQA-的引入">Grouped-Query Attention 的引入</h2>
+<a class="continue" href="#walkthrough">model.py →</a></section><section aria-label="model.py" class="chapter" id="walkthrough"><h2 class="part-label">model.py</h2><h2 data-outline="" id="Grouped-Query-Attention-GQA-的引入"><span class="group-anchor" id="LLaMA2-model-py"></span>Grouped-Query Attention 的引入</h2>
 <p><code>ModelArgs.n_kv_heads</code> 为空时回退到普通 MHA。有 <span class="math inline unit">P</span> 个模型并行分片时，每个分片负责 <span class="math inline unit">H_q/P</span> 个查询头与 <span class="math inline unit">H_{kv}/P</span> 个键值头。需要确认本地 KV 头数非零且分组可整除。</p>
 <details class="fold"><summary>ModelArgs、Attention 与 repeat_kv 的配置关系</summary><div>
 <pre><code class="language-python"><span class="line" style="--hanging:3ch"><span class="comment"># ModelArgs中新增n_kv_heads参数</span></span>
@@ -284,7 +284,7 @@
 <span class="line" style="--hanging:3ch">hidden_dim = multiple_of * (<wbr/>(<wbr/>hidden_dim + multiple_of - <span class="number">1</span>) // multiple_of)  <span class="comment"># 确保为multiple_of的倍数</span></span>
 </code></pre>
 </div></details>
-<h2 data-outline="" id="section-18">Rotary Positional Embedding</h2>
+<h2 data-outline="" id="section-18"><span class="group-anchor" id="旋转位置编码（RoPE）优化"></span>Rotary Positional Embedding</h2>
 <p><code>precompute_freqs_cis</code> 预计算 <code>2 * max_seq_len</code> 行旋转相位，初代代码中也有这一处理。可用上下文还受缓存容量和训练长度限制。预分配更多相位不会自动完成位置插值或 ALiBi 外推。</p>
 <p><code>apply_rotary_emb</code> 将相邻两维配成复数，旋转后用 <code>view_as_real</code> 还原。<code>flatten(3)</code> 将末两维 <span class="math inline unit">(d_h/2,2)</span> 合回 <span class="math inline unit">d_h</span>。</p>
 <details class="fold"><summary>相位表与实数维度的还原</summary><div>
@@ -298,7 +298,7 @@
 <span class="line" style="--hanging:3ch">xq_out = <span class="built_in">torch</span>.<wbr/>view_as_real(<wbr/>xq_ * freqs_cis).<wbr/>flatten(<wbr/><span class="number">3</span>)  <span class="comment"># 合并最后两个维度</span></span>
 </code></pre>
 </div></details>
-<h2 data-outline="" id="模型并行与参数初始化"><span class="group-anchor" id="推理优化"></span>Model Parallelism 与初始化</h2>
+<h2 data-outline="" id="模型并行与参数初始化">Model Parallelism 与初始化</h2>
 <p><code>ColumnParallelLinear</code> 对输出特征分片，<code>RowParallelLinear</code> 对输入特征分片并汇总部分结果。<code>init_method=lambda x: x</code> 原样返回张量，推理依赖加载已有权重。从头训练时必须另行初始化。</p>
 <details class="fold"><summary>并行投影与本地头数</summary><div>
 <pre><code class="language-python"><span class="line" style="--hanging:3ch"><span class="comment"># 并行线性层使用lambda初始化</span></span>
@@ -313,7 +313,7 @@
 <span class="line" style="--hanging:3ch"><span class="built_in">self</span>.<wbr/>n_local_heads = args.<wbr/>n_heads // model_parallel_size</span>
 </code></pre>
 </div></details>
-<h2 data-outline="" id="section-20">Inference Mode</h2>
+<h2 data-outline="" id="section-20"><span class="group-anchor" id="推理优化"></span>Inference Mode</h2>
 <p><code>@torch.inference_mode()</code> 在 <code>no_grad</code> 的基础上进一步关闭视图跟踪、版本计数等开销，适用于纯推理。调用前仍需按模型需要设置 <code>eval()</code>。</p>
 <details class="fold"><summary>Transformer.forward 的推理装饰器</summary><div>
 <pre><code class="language-python"><span class="line" style="--hanging:3ch">@<span class="built_in">torch</span>.<wbr/>inference_mode(<wbr/>)  <span class="comment"># 更高效的推理模式</span></span>
@@ -321,7 +321,7 @@
 <span class="line" style="--hanging:7ch">    .<wbr/>.<wbr/>.<wbr/></span>
 </code></pre>
 </div></details>
-<h2 data-outline="" id="section-21">Causal Mask 的尺寸</h2>
+<h2 data-outline="" id="section-21"><span class="group-anchor" id="掩码生成优化"></span>Causal Mask 的尺寸</h2>
 <p>已有 <span class="math inline unit">P</span> 个历史位置，新片段长 <span class="math inline unit">T</span>。每个新查询可访问 <span class="math inline unit">P</span> 个历史位置和新片段中不晚于自身的位置。加性掩码有 <span class="math inline unit">T</span> 行、<span class="math inline unit">P+T</span> 列，第 <span class="math inline unit">i</span> 行满足 <span class="math inline unit">j&gt;P+i</span> 的列为 <span class="math inline unit">-\infty</span>。</p>
 <div class="math equation">M_{P=3,T=2}=\begin{bmatrix}0&amp;0&amp;0&amp;0&amp;-\infty\\0&amp;0&amp;0&amp;0&amp;0\end{bmatrix}.</div><p>单 token 增量解码时所有缓存位置均可见，省略掩码。分块输入时，<code>torch.triu</code> 的对角偏移量为 <code>start_pos + 1</code>，同时需要补齐左边的历史列。</p>
 <details class="fold"><summary>适配分块 Prefill 的 causal_mask</summary><div>
@@ -335,7 +335,7 @@
 <span class="line" style="--hanging:7ch">    )</span>
 <span class="line" style="--hanging:7ch">    <span class="keyword">return</span> <span class="built_in">torch</span>.<wbr/>triu(<wbr/>mask,<wbr/> diagonal=start_pos + <span class="number">1</span>)</span>
 </code></pre>
-</div></details><a class="continue" href="#modules">关键模块解析 →</a></section><section aria-label="关键模块解析" class="chapter" id="modules"><h2 class="part-label">关键模块解析</h2><h2 data-outline="" id="旋转位置编码（RoPE）优化"><span class="group-anchor" id="关键模块解析"></span>参数、归一化与位置编码</h2>
+</div></details><a class="continue" href="#modules">关键模块解析 →</a></section><section aria-label="关键模块解析" class="chapter" id="modules"><h2 class="part-label">关键模块解析</h2><h2 data-outline="" id="heading-22"><span class="group-anchor" id="关键模块解析"></span>参数、归一化与位置编码</h2>
 <p><code>ModelArgs</code> 决定词表、维度、层数、缓存上限与并行分组。RMSNorm 在浮点精度下完成均方归一化，然后恢复输入类型并逐元素缩放。</p>
 <details class="fold"><summary>ModelArgs · 模型参数</summary><div>
 <pre><code class="language-python"><span class="line" style="--hanging:3ch">@dataclass</span>
@@ -641,7 +641,7 @@
 <span class="line" style="--hanging:11ch">        <span class="keyword">return</span> output</span>
 </code></pre>
 </div></details>
-<h2 data-outline="" id="掩码生成优化"><span class="group-anchor" id="programs"></span><span class="group-anchor" id="完整代码"></span>完整源码</h2>
+<h2 data-outline="" id="heading-24"><span class="group-anchor" id="programs"></span><span class="group-anchor" id="完整代码"></span>完整源码</h2>
 <p>下面保留原笔记的完整版本，使用 FairScale 并行层与 CUDA 缓存。原版的方形掩码适用于首次整段输入、后续每次一个 token 的调用。已有历史且继续输入多个 token 时，使用上面覆盖历史列的实现。</p>
 <details class="fold"><summary>model.py · 原版完整实现</summary><div>
 <pre><code class="language-python"><span class="line" style="--hanging:3ch"><span class="comment"># Copyright (c) Meta Platforms, Inc. and affiliates.</span></span>

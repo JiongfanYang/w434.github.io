@@ -153,7 +153,7 @@ experiments.stCapacity=c=>{
   for(let j=0;j<=1;j++){
    const x=112+230*j,Y=k=>213-k*33,t=h-1+j;
    for(let k=0;k<5;k++)g+=stLabel(x,Y(k),92,k<h?'abcde'[k]:'',k<h?leaf:'#eee8db','',29)+text(x-63,Y(k)+5,k,'legend');
-   g+=stArrow(x+93,Y(t),x+49,Y(t),clay,2.5)+text(x,Y(t)+5,t,'legend','middle',t<0||t===5?'':'opacity="0"');
+   g+=stArrow(x+93,Y(t),x+49,Y(t),clay,2.5)+(t<0||t===5?text(x,Y(t)+5,t,'legend'):'');
   }
   return [g,stats(['栈顶',h-1],['首空',h],['元素数',h],['状态',i===6?'上溢':h===5?'满':h?'非空':'空',true])];
  },[...stNext(7),['上溢',()=>[6]]]);

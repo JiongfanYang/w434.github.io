@@ -3,18 +3,18 @@
 <html lang="zh-CN"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
 <title>PERSONALIZED VISUAL INSTRUCTION TUNING · w434</title>
 <meta content="#fbf7ef" name="theme-color"/><link href="/favicon.svg" rel="icon"/>
-<link href="/design.css?v=18fa3490e7" rel="stylesheet"/><script defer="" src="/site.js?v=57789d0f14"></script><link href="/read.css?v=48001b0671" rel="stylesheet"/><link href="/math/katex.min.css" rel="stylesheet"/><script defer="" src="/math/katex.min.js"></script><link href="/sketches.css?v=e00c1d3fc5" rel="stylesheet"/><script defer="" src="/illustrations.js?v=f54aba39a2"></script><script defer="" src="/charts.js?v=d97198591e"></script><script defer="" src="/notebook.js?v=78896fb0fb"></script><script defer="" src="/read.js?v=ca457b8b08"></script><link href="/lecture.css?v=2f2e0a0f9c" rel="stylesheet"/><link href="/volumes.css?v=e4a6028856" rel="stylesheet"/></head>
-<body class="article-page project lectures"><nav aria-label="站点" id="top"><div><a class="brand" href="/"><svg aria-hidden="true" fill="none" height="35" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85" viewbox="0 0 48 42" width="40"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"></path><path d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0" fill="#bc744a" stroke="none"></path></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a href="/notes/">课程笔记</a><a aria-current="page" href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a aria-label="搜索笔记" class="find" href="/notes/?search"><svg aria-hidden="true" fill="none" height="21" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" viewbox="0 0 24 24" width="21"><circle cx="10.5" cy="10.5" r="6.9"></circle><path d="m16 16 5.2 5.2"></path></svg></a></div></div></nav><main id="reader"><article data-course="papers" data-slug="4f1c98ac"><header class="mast"><div><div class="crumb"><a href="/notes/?papers">← 论文</a><a class="source" href="https://arxiv.org/abs/2410.07113">arXiv ↗</a><a class="source" href="https://arxiv.org/pdf/2410.07113">PDF ↗</a></div><h1 id="PERSONALIZED-VISUAL-INSTRUCTION-TUNING">Personalized Visual Instruction Tuning</h1><p class="paper-name" lang="en">Personalized Visual Instruction Tuning</p></div><i aria-hidden="true" class="stamp" style="--x:75%;--y:25%"></i></header><nav aria-label="本篇目录" class="tabs"><div><div class="tablinks"><a href="#intro">个性化对话</a><a href="#context">问题定义</a><a href="#pipeline">数据构造</a><a href="#benchmark">P-Bench</a><a href="#evidence">主结果与消融</a><a href="#evaluation">训练配置与讨论</a></div><button aria-pressed="false" class="spread" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section aria-label="个性化对话" class="chapter" id="intro"><h2 class="part-label">个性化对话</h2><div class="standfirst"><p>论文用 “face blindness” 描述一种具体的模型失败。即使提供了某人的参考照片和姓名，MLLM 也可能在多人场景中把问题答到别人身上。Personalized Visual Instruction Tuning（PVIT）将资料和场景组织成多模态上下文，训练模型按当前指代生成回答。</p>
-</div><h2 data-outline="" id="ABSTRACT"><span class="group-anchor" id="1-INTRODUCTION"></span>Introduction</h2>
-<p>预训练 LLM 积累了语言和世界知识，MLLM 再用 Vision Transformer 等视觉编码器将图像映射到语言模型可处理的 token 序列。这类模型已用于图像对话、驾驶场景理解与助手研究。个性化对话要求把场景中的人对应到用户当前提供的个人资料，仅有通用描述能力还不够。</p>
+<link href="/design.css?v=edf36bf54c" rel="stylesheet"/><script defer="" src="/site.js?v=56c10e4e0e"></script><link href="/read.css?v=854c7ca8b5" rel="stylesheet"/><link href="/math/katex.min.css" rel="stylesheet"/><script defer="" src="/math/katex.min.js"></script><link href="/sketches.css?v=e00c1d3fc5" rel="stylesheet"/><script defer="" src="/illustrations.js?v=265909b599"></script><script defer="" src="/charts.js?v=d97198591e"></script><script defer="" src="/notebook.js?v=78896fb0fb"></script><script defer="" src="/read.js?v=de74ad6daa"></script><link href="/lecture.css?v=2f2e0a0f9c" rel="stylesheet"/><link href="/volumes.css?v=e4a6028856" rel="stylesheet"/></head>
+<body class="article-page project lectures"><nav aria-label="站点" id="top"><div><a class="brand" href="/"><svg aria-hidden="true" fill="none" height="35" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85" viewbox="0 0 48 42" width="40"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"></path><path d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0" fill="#bc744a" stroke="none"></path></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a href="/notes/">课程笔记</a><a aria-current="page" href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a aria-label="搜索笔记" class="find" href="/notes/?search"><svg aria-hidden="true" fill="none" height="21" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" viewbox="0 0 24 24" width="21"><circle cx="10.5" cy="10.5" r="6.9"></circle><path d="m16 16 5.2 5.2"></path></svg></a></div></div></nav><main id="reader"><article data-course="papers" data-slug="4f1c98ac"><header class="mast"><div><div class="crumb"><a href="/notes/?papers">← 论文</a><a class="source" href="https://arxiv.org/abs/2410.07113">arXiv ↗</a><a class="source" href="https://arxiv.org/pdf/2410.07113">PDF ↗</a></div><h1 id="PERSONALIZED-VISUAL-INSTRUCTION-TUNING">Personalized Visual Instruction Tuning</h1><p class="paper-name" lang="en">Personalized Visual Instruction Tuning</p></div><i aria-hidden="true" class="stamp" style="--x:75%;--y:25%"></i></header><nav aria-label="本篇目录" class="tabs"><div><div class="tablinks"><a href="#intro">个性化对话</a><a href="#context">问题定义</a><a href="#pipeline">数据构造</a><a href="#benchmark">P-Bench</a><a href="#evidence">主结果与消融</a><a href="#evaluation">训练配置与讨论</a></div><button aria-pressed="false" class="spread" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section aria-label="个性化对话" class="chapter" id="intro"><h2 class="part-label">个性化对话</h2><div class="standfirst"><p><span class="group-anchor" id="ABSTRACT"></span>论文用 “face blindness” 描述一种具体的模型失败。即使提供了某人的参考照片和姓名，MLLM 也可能在多人场景中把问题答到别人身上。Personalized Visual Instruction Tuning（PVIT）将资料和场景组织成多模态上下文，训练模型按当前指代生成回答。</p>
+</div><h2 data-outline="" id="heading-1"><span class="group-anchor" id="一、研究背景与问题"></span><span class="group-anchor" id="1-INTRODUCTION"></span>Introduction</h2>
+<p>预训练语言模型（LLM）积累了语言和世界知识，多模态大语言模型（Multimodal Large Language Model，MLLM）再用 Vision Transformer 等视觉编码器将图像映射到语言模型可处理的 token 序列。这类模型已用于图像对话、驾驶场景理解与助手研究。个性化对话要求把场景中的人对应到用户当前提供的个人资料，仅有通用描述能力还不够。</p>
 <p>此前的 Personalized MLLM（P-MLLM）可以用少量样本、新的可调模块或词汇来学习给定主体。当目标个体频繁变化时，每增加一个人就重新收集训练数据、优化参数，成本很高。有时甚至只有临时提供的一张参考照片。</p>
 <p>自回归模型以已有前缀为条件生成回答。由 In-context Learning 出发，可以把个人资料直接放进模型前缀，推理时更换资料即可。不过现有模型即使经过交错图文训练，也可能忽略这些信息。作者推测普通多模态训练数据缺少明确的跨图身份关联监督。</p>
 <h2 data-outline="" id="section-2">Contributions</h2>
 <ol class="route"><li>个人照片与介绍</li><li>场景图像</li><li>指向具体个人的请求</li><li>个性化回应</li></ol>
-<p>PVIT 给每个人的图像、文字加上成对边界标记，训练一次使用这套上下文的能力。之后可以换入新个体，推理时无需逐人重新调参。</p>
+<p>PVIT 给每个人的图像、文字加上成对边界标记，模型通过跨人物的训练样本学习如何使用这套上下文。之后可以换入新个体，推理时无需逐人重新调参。</p>
 <p>论文还提出自动化数据构造流程，结合视觉专家、图像生成模型、MLLM 和 LLM，合成不同复杂度的个性化对话。P-Bench 进一步将个体识别、描述、场景复杂度和证据缺失分开评测。</p>
 <h2 data-outline="" id="2-RELATED-WORK"><span class="group-anchor" id="Multi-Modal-Large-Language-Model"></span>Related Work</h2>
-<p>个性化文生图常微调概念嵌入，以少数参考图再现目标细节。个性化描述也可能只关心用户的写作风格。这里的任务要求在新的场景图像中找到被指代的人，将其信息和当下行为准确结合。它与个人助手、定制推荐及家庭机器人等场景相关。</p>
+<p><span class="group-anchor" id="Model-Personalization"></span>个性化文生图常微调概念嵌入，以少数参考图再现目标细节。个性化描述也可能只关心用户的写作风格。这里的任务要求在新的场景图像中找到被指代的人，将其信息和当下行为准确结合。论文将个人助手、定制推荐、家庭机器人和个性化医疗助手列为潜在的应用场景。P-Bench 评估的是图像中的指代和描述能力。</p>
 <div class="table"><table>
 <thead>
 <tr>
@@ -25,7 +25,7 @@
 </thead>
 <tbody>
 <tr>
-<td><a href="/post/84d5925f.html">MyVLM</a></td>
+<td><span class="group-anchor" id="Personalized-MLLMs"></span><a href="/post/84d5925f.html">MyVLM</a></td>
 <td data-col="主体信息存放位置">外部 Concept Head 与中间嵌入，BLIP-2 版本通过 Q-Former 传达</td>
 <td data-col="加入新主体">适配识别模块与概念表示</td>
 </tr>
@@ -41,7 +41,7 @@
 </tr>
 </tbody>
 </table></div>
-<a class="continue" href="#context">问题定义 →</a></section><section aria-label="问题定义" class="chapter" id="context"><h2 class="part-label">问题定义</h2><h2 data-outline="" id="3-PROBLEM-FORMULATION"><span class="group-anchor" id="Person-Augmentation"></span>Problem Formulation</h2>
+<a class="continue" href="#context">问题定义 →</a></section><section aria-label="问题定义" class="chapter" id="context"><h2 class="part-label">问题定义</h2><h2 data-outline="" id="3-PROBLEM-FORMULATION"><span class="group-anchor" id="二、核心方法：PVIT框架"></span>Problem Formulation</h2>
 <p>在场景图像 <span class="math inline unit">I_s^i</span> 和用户请求 <span class="math inline unit">q^i</span> 前提供 <span class="math inline unit">K^i</span> 组个人资料。每组包含一张参考图 <span class="math inline unit">I_{p_k}^i</span> 和介绍 <span class="math inline unit">t_{p_k}^i</span>，目标响应为 <span class="math inline unit">r^i</span>。</p>
 <figure class="plate" id="fig-1"><img alt="图 1 · 不同参考资料与场景组合下的个性化输入。普通 MLLM 可能忽略目标而描述整幅图像" data-index="1" decoding="async" height="1097" loading="lazy" src="/media/c925e83dcb7baa2f3f0b.webp" tabindex="0" width="1068"/><figcaption id="figures"><em>01</em> 不同参考资料与场景组合下的个性化输入。普通 MLLM 可能忽略目标而描述整幅图像</figcaption></figure>
 <div class="math equation">P^i=\{(I_{p_k}^i,t_{p_k}^i)\}_{k=1}^{K^i}</div><div class="math equation">\mathcal D=\{(r^i,q^i,I_s^i,P^i)\}_{i=1}^N</div>
@@ -49,30 +49,30 @@
 <p>将上下文序列记为 <span class="math inline">C_{i,j}=\mathcal F(r^i_{&lt;j},q^i,I_s^i,P^i)</span>。第 <span class="math inline unit">i</span> 条回答有 <span class="math inline unit">L^i</span> 个 token，训练最小化自回归负对数似然。</p>
 <div class="math equation">\mathcal L=-\frac1N\sum_{i=1}^N\sum_{j=1}^{L^i}\log p_\theta(r^i_j\mid C_{i,j})</div>
 <figure class="plate source-eq" id="fig-3"><img alt="图 3 · 原文式 1，生成的每一步都受个人资料、场景、请求和已有回答约束" data-index="3" decoding="async" height="121" loading="lazy" src="/media/edf2acf141b156f1a1c6.png" tabindex="0" width="1474"/><figcaption><em>03</em> 原文式 1，生成的每一步都受个人资料、场景、请求和已有回答约束</figcaption></figure>
-<h2 data-outline="" id="Model-Personalization"><span class="group-anchor" id="Personal-Pronoun-人称代词"></span><span class="group-anchor" id="Name-Swapping"></span><span class="group-anchor" id="4-3-1-PERSONALIZED-MULTIMODAL-PREFIX-个性化多模态前缀"></span><span class="group-anchor" id="Personalized-Wrapper-Tokens"></span><span class="group-anchor" id="Personalized-MLLMs"></span>Personalized Wrapper Tokens</h2>
+<h2 data-outline="" id="heading-5"><span class="group-anchor" id="1-核心创新"></span><span class="group-anchor" id="Personalized-Wrapper-Tokens"></span>Personalized Wrapper Tokens</h2>
 <p>若交替输入照片和简介，处于两张照片中间的姓名可能被归到前一人或后一人。为每个资料单元增加一对共享标记。</p>
 <p><code>&lt;|person_start|&gt; {photo} {text_intro} &lt;|person_end|&gt;</code></p>
 <p>同一边界中的内容属于一个人。两个标记对所有人复用，名字与照片的具体绑定由当次输入指定。边界解决了分组问题，如何学习跨图定位及证据不足时如何响应，仍取决于训练数据。</p>
-<a class="continue" href="#pipeline">数据构造 →</a></section><section aria-label="数据构造" class="chapter" id="pipeline"><h2 class="part-label">数据构造</h2><h2 data-outline="" id="4-DATA-CONSTRUCTION">Data Construction</h2>
+<a class="continue" href="#pipeline">数据构造 →</a></section><section aria-label="数据构造" class="chapter" id="pipeline"><h2 class="part-label">数据构造</h2><h2 data-outline="" id="4-DATA-CONSTRUCTION"><span class="group-anchor" id="2-数据生成流程（PVIT-3M）"></span>Data Construction</h2>
 <ol class="route"><li>Visual Concept Curation</li><li>Dual-level Fusion</li><li>PVIT Dataset Generation</li></ol>
 <figure class="plate" id="fig-4"><img alt="图 4 · 自动标注的三个阶段。先获得视觉参考，再融合个体及场景描述，最后构造不同类型的对话" data-index="4" decoding="async" height="1009" loading="lazy" src="/media/f90a217663821b78d23a.webp" tabindex="0" width="2082"/><figcaption><em>04</em> 自动标注的三个阶段。先获得视觉参考，再融合个体及场景描述，最后构造不同类型的对话</figcaption></figure>
-<h2 data-outline="" id="4-1-VISUAL-CONCEPT-CURATION"><span class="group-anchor" id="Person-Identification"></span>1　Visual Concept Curation</h2>
-<p><strong>Person Identification</strong>　对场景图像使用开放词汇检测器 Grounding DINO，以 <code>a person</code> 为文本提示定位人物，再检测相应面部。保存人物与面部的裁剪图对，未检测到面部的实例不进入这一流程。</p>
-<p><strong>Person Augmentation</strong>　若直接取原场景中的面部作为参考，两张图的局部外观几乎完全重合，现实中的参考照通常来自不同时间和视角。论文用 PhotoMaker 合成同一身份在其他视角与环境下的参考图，增加个体输入的多样性。</p>
-<h2 data-outline="" id="4-2-DUAL-LEVEL-TEXTUAL-INFORMATION-EXTRACTION-AND-FUSION-双级文本信息提取与融合"><span class="group-anchor" id="Dual-Level-Information-Fusion-双级信息融合"></span><span class="group-anchor" id="Holistic-Information-Extraction-整体信息提取"></span><span class="group-anchor" id="Personal-Information-Extraction"></span>2　Dual-Level Textual Information Extraction and Fusion</h2>
+<h2 data-outline="" id="4-1-VISUAL-CONCEPT-CURATION">1　Visual Concept Curation</h2>
+<p><span class="group-anchor" id="Person-Identification"></span><strong>Person Identification</strong>　对场景图像使用开放词汇检测器 Grounding DINO，以 <code>a person</code> 为文本提示定位人物，再检测相应面部。保存人物与面部的裁剪图对，未检测到面部的实例不进入这一流程。</p>
+<p><span class="group-anchor" id="Person-Augmentation"></span><strong>Person Augmentation</strong>　若直接取原场景中的面部作为参考，两张图的局部外观几乎完全重合，现实中的参考照通常来自不同时间和视角。论文用 PhotoMaker 合成同一身份在其他视角与环境下的参考图，增加个体输入的多样性。</p>
+<h2 data-outline="" id="4-2-DUAL-LEVEL-TEXTUAL-INFORMATION-EXTRACTION-AND-FUSION-双级文本信息提取与融合">2　Dual-Level Textual Information Extraction and Fusion</h2>
 <div class="twin">
-<aside class="case"><h3>Personal Information</h3>
+<aside class="case"><h3><span class="group-anchor" id="Personal-Information-Extraction"></span>Personal Information</h3>
 <p>只向 MLLM 提供单人裁剪图，提取衣着、外貌、姿态等局部细节，降低多人场景中把不同人物属性混写的风险。</p>
 </aside>
-<aside class="note"><h3>Holistic Information</h3>
+<aside class="note"><h3><span class="group-anchor" id="Holistic-Information-Extraction-整体信息提取"></span>Holistic Information</h3>
 <p>从完整图像中描述主要人物、相互关系、所在位置和与周围物体的交互，保留裁剪图之外的信息。</p>
 </aside>
 </div>
-<p><strong>Fusion</strong>　利用衣着、动作等描述匹配两层信息，把局部外观和完整场景中的行为对应起来。合并后的文本为 LLM 生成个性化对话提供依据。若匹配阶段把两人混淆，下游生成的问答即使语言流畅，也可能有错误的身份标签。</p>
-<h2 data-outline="" id="4-3-PVIT-DATASET-GENERATION">3　PVIT Dataset Generation</h2>
+<p><span class="group-anchor" id="Dual-Level-Information-Fusion-双级信息融合"></span><strong>Fusion</strong>　利用衣着、动作等描述匹配两层信息，把局部外观和完整场景中的行为对应起来。合并后的文本为 LLM 生成个性化对话提供依据。若匹配阶段把两人混淆，下游生成的问答即使语言流畅，也可能有错误的身份标签。</p>
+<h2 data-outline="" id="4-3-PVIT-DATASET-GENERATION"><span class="group-anchor" id="4-3-1-PERSONALIZED-MULTIMODAL-PREFIX-个性化多模态前缀"></span>3　PVIT Dataset Generation</h2>
 <p>每条样本由 Personalized Multimodal Prefix、Scene Image 和 Personalized QA 组成。参考照片可取原面部裁剪或 PhotoMaker 增强图。介绍主要提供姓名，也可以在以后加入用户给出的爱好、性格或职业。</p>
-<p><strong>Name Swapping</strong>　先用 <code>&lt;name&gt;</code> 占位，再从 ChatGPT 整理的约 600 个姓名中随机替换。同一模板可多次换名，降低把某张固定照片和某个名字永久绑定的风险。</p>
-<p><strong>Personal Pronoun</strong>　训练包含“我、你、他”等指代。用户说“我的爸爸”时，助手需要依据说话者角色改成“你的爸爸”，保持同一人物指代。</p>
+<p><span class="group-anchor" id="Name-Swapping"></span><strong>Name Swapping</strong>　先用 <code>&lt;name&gt;</code> 占位，再从 ChatGPT 整理的约 600 个姓名中随机替换。同一模板可多次换名，降低把某张固定照片和某个名字永久绑定的风险。</p>
+<p><span class="group-anchor" id="Personal-Pronoun-人称代词"></span><strong>Personal Pronoun</strong>　训练包含“我、你、他”等指代。用户说“我的爸爸”时，助手需要依据说话者角色改成“你的爸爸”，保持同一人物指代。</p>
 <h2 data-outline="" id="Adversarial-Introduction-对抗性介绍">Adversarial Introduction</h2>
 <div class="front">
 <div class="text">
@@ -83,7 +83,7 @@
 </div>
 <div class="sketch" data-args="" data-demo="pvit"></div>
 </div>
-<h2 data-outline="" id="4-3-2-SCENE-IMAGE"><span class="group-anchor" id="4-3-3-PERSONALIZED-QA"></span>Scene Image 与 Personalized QA</h2>
+<h2 data-outline="" id="4-3-2-SCENE-IMAGE">Scene Image 与 Personalized QA</h2>
 <p>原始完整场景保留人与环境的交互。将不同人物的裁剪图拼成新场景，则能增加相似候选，专门考察主体匹配。基于融合文本和少量上下文示范，LLM 构造三类任务。</p>
 <div class="table"><table>
 <thead>
@@ -94,7 +94,7 @@
 </thead>
 <tbody>
 <tr>
-<td>Personalized Description</td>
+<td><span class="group-anchor" id="4-3-3-PERSONALIZED-QA"></span>Personalized Description</td>
 <td data-col="">根据指定名字聚焦该个体，描述其外观与行为</td>
 </tr>
 <tr>
@@ -108,8 +108,8 @@
 </tbody>
 </table></div>
 <p>最终构成约 <strong>300 万</strong> 条对话的 PVIT-3M，覆盖不同参考图、场景、人数及可回答条件。</p>
-<a class="continue" href="#benchmark">P-Bench →</a></section><section aria-label="P-Bench" class="chapter" id="benchmark"><h2 class="part-label">P-Bench</h2><h2 data-outline="" id="5-1-MULTIPLE-CHOICE-MC-QUESTIONS"><span class="group-anchor" id="7-CONCLUSION"></span>Multiple-choice Questions</h2>
-<p>P-Bench 经过人工检查。多选题统计准确率，并按输入类型及人数分别报告。</p>
+<a class="continue" href="#benchmark">P-Bench →</a></section><section aria-label="P-Bench" class="chapter" id="benchmark"><h2 class="part-label">P-Bench</h2><h2 data-outline="" id="5-1-MULTIPLE-CHOICE-MC-QUESTIONS"><span class="group-anchor" id="5-EVALUATION-USING-P-BENCH"></span><span class="group-anchor" id="Evaluation-Metrics-评估指标"></span><span class="group-anchor" id="三、评估与实验"></span><span class="group-anchor" id="1-P-Bench基准"></span>Multiple-choice Questions</h2>
+<p>P-Bench 先用 GPT-4o 为场景中的个体生成候选问题，再由人工核验问题并匹配人物。选择题（Multiple Choice，MC）统计准确率，按输入类型和场景人数分别报告。前四类可回答（Answerable），后两类缺少必要证据（Unanswerable）。</p>
 <div class="table"><table>
 <thead>
 <tr>
@@ -120,7 +120,7 @@
 </thead>
 <tbody>
 <tr>
-<td>Crop</td>
+<td><span class="group-anchor" id="Answerable-Questions"></span>Crop</td>
 <td data-col="条件">直接使用原场景中的面部裁剪</td>
 <td data-col="考察点">同图匹配</td>
 </tr>
@@ -135,7 +135,7 @@
 <td data-col="考察点">多候选干扰</td>
 </tr>
 <tr>
-<td>Adv-Name</td>
+<td><span class="group-anchor" id="Unanswerable-Questions"></span>Adv-Name</td>
 <td data-col="条件">查询者未介绍目标姓名</td>
 <td data-col="考察点">资料不足时拒答</td>
 </tr>
@@ -146,24 +146,28 @@
 </tr>
 </tbody>
 </table></div>
-<h2 data-outline="" id="Answerable-Questions"><span class="group-anchor" id="6-EXPERIMENTS"></span><span class="group-anchor" id="Evaluation-Metrics"></span><span class="group-anchor" id="5-2-DESCRIPTIVE-QUESTIONS-描述性问题"></span><span class="group-anchor" id="Evaluation-Metrics-评估指标"></span><span class="group-anchor" id="Unanswerable-Questions"></span>Descriptive Questions</h2>
+<h2 data-outline="" id="heading-13"><span class="group-anchor" id="Evaluation-Metrics"></span><span class="group-anchor" id="5-2-DESCRIPTIVE-QUESTIONS-描述性问题"></span>Descriptive Questions</h2>
 <p>描述题要求对特定个体作答。对可回答的问题，用 LongCLIP 比较目标人物图像和模型生成描述，分数越高表示在该嵌入空间越接近。对不可回答的问题，统计模型拒答的百分比。</p>
 <p>一律拒答可以在不可回答子集取得很高分，但会破坏正常任务。分别报告两组，才能检查模型是否真正根据前缀和场景决定回答。</p>
-<a class="continue" href="#evidence">主结果与消融 →</a></section><section aria-label="主结果与消融" class="chapter" id="evidence"><h2 class="part-label">主结果与消融</h2><h2 data-outline="" id="5-EVALUATION-USING-P-BENCH"><span class="group-anchor" id="1-P-Bench基准"></span><span class="group-anchor" id="6-1-MAIN-RESULTS-ON-P-BENCH"></span>Main Results on P-Bench</h2>
-<figure class="plate" id="fig-5"><img alt="图 5 · 原论文表 1、2。上半为多选题准确率，下半为可回答描述的相似度及不可回答描述的拒答率" data-index="5" decoding="async" height="922" loading="lazy" src="/media/abb157bc7bbcc51e71c1.png" tabindex="0" width="2088"/><figcaption><em>05</em> 原论文表 1、2。上半为多选题准确率，下半为可回答描述的相似度及不可回答描述的拒答率</figcaption></figure>
+<details class="fold"><summary>P-Bench 的样本数与平均方式</summary><div>
+<p><a href="https://arxiv.org/pdf/2410.07113#page=15">附录 B</a> 列出 915 道选择题。其中 Crop 有 415 道，Aug-In、Aug-Sc-2、Aug-Sc-3、Adv-Image 和 Adv-Name 各 100 道。用于人数分组的 415 幅图中，1 人、2 人、3 人、至少 4 人的图分别有 221、85、48、61 幅。</p>
+<p>100 道描述题中，60 道可回答，另两组不可回答题各 20 道。后面结果表给出的四类可回答选择题均值对<strong>类型</strong>等权。若要评价在某一用户样本分布上的期望准确率，需按各类出现频率重新加权。</p>
+</div></details>
+<a class="continue" href="#evidence">主结果与消融 →</a></section><section aria-label="主结果与消融" class="chapter" id="evidence"><h2 class="part-label">主结果与消融</h2><h2 data-outline="" id="heading-14"><span class="group-anchor" id="6-EXPERIMENTS"></span><span class="group-anchor" id="2-实验结果"></span><span class="group-anchor" id="6-1-MAIN-RESULTS-ON-P-BENCH"></span>Main Results on P-Bench</h2>
+<figure class="plate" id="fig-5"><img alt="图 5 · 原论文表 1、2。上半为选择题准确率，下半为可回答描述的相似度及不可回答描述的拒答率" data-index="5" decoding="async" height="922" loading="lazy" src="/media/abb157bc7bbcc51e71c1.png" tabindex="0" width="2088"/><figcaption><em>05</em> 原论文表 1、2。上半为选择题准确率，下半为可回答描述的相似度及不可回答描述的拒答率</figcaption></figure>
 <div class="front">
 <div class="text">
-<p>P-LLaVA 在四类可回答多选题上依次为 95.42%、97.23%、96.48%、97.62%，平均 <strong>96.69%</strong>。原笔记提到的 63.13% 对应 DeepSeek-VL-7B-Chat。同表对照中 LLaVA-OneVision-7B 的平均为 80.71%。</p>
-<p>不可回答多选题的均值为 99.72%，两类条件是目标不在图中和名字没有被介绍。</p>
+<p>P-LLaVA 在四类可回答选择题上依次为 95.42%、97.23%、96.48%、97.62%，平均 <strong>96.69%</strong>。原笔记提到的 63.13% 对应 DeepSeek-VL-7B-Chat。同表对照中 LLaVA-OneVision-7B 的平均为 80.71%。</p>
+<p>不可回答选择题的均值为 99.72%，两类条件是目标不在图中和名字没有被介绍。</p>
 </div>
 <div class="sketch" data-args="选择题主结果 · 表 1|可回答均值 ↑,100,%,80.71,96.69|不可回答均值 ↑,100,%,12.60,99.72|名字未知 ↑,100,%,1.07,100.00|目标缺席 ↑,100,%,24.12,99.43" data-chart="LLaVA-OneVision-7B,P-LLaVA"></div>
 </div>
-<p>描述任务的 LongCLIP 均值是 82.55，人数从 1 增加到至少 4 时由 85.24 降至 78.71。P-LLaVA 在两类不可回答描述中的拒答率均为 100%，同表其他模型的平均拒答率均低于 20%。这些数值不能与多选题分数混用。</p>
-<h2 data-outline="" id="6-2-1-PERFORMANCE-FOR-VAIROUS-NUMBER-OF-PERSON"><span class="group-anchor" id="一、研究背景与问题"></span><span class="group-anchor" id="DeepSeek论文要点总结"></span>Number of People</h2>
-<figure class="plate" id="fig-6"><img alt="图 6 · 表 3 依场景中的人数统计多选题表现" data-index="6" decoding="async" height="354" loading="lazy" src="/media/1a4479338fc28e188a12.webp" tabindex="0" width="1261"/><figcaption><em>06</em> 表 3 依场景中的人数统计多选题表现</figcaption></figure>
+<p>描述任务的 LongCLIP 均值是 82.55，人数从 1 增加到至少 4 时由 85.24 降至 78.71。P-LLaVA 在两类不可回答描述中的拒答率均为 100%，同表其他模型的平均拒答率均低于 20%。这些数值不能与选择题分数混用。</p>
+<h2 data-outline="" id="6-2-1-PERFORMANCE-FOR-VAIROUS-NUMBER-OF-PERSON"><span class="group-anchor" id="6-2-ABLATION-STUDY"></span>Number of People</h2>
+<figure class="plate" id="fig-6"><img alt="图 6 · 表 3 依场景中的人数统计选择题表现" data-index="6" decoding="async" height="354" loading="lazy" src="/media/1a4479338fc28e188a12.webp" tabindex="0" width="1261"/><figcaption><em>06</em> 表 3 依场景中的人数统计选择题表现</figcaption></figure>
 <div class="sketch" data-args="P-Bench · 按场景人数分组|P-LLaVA ↑,100,%,98.71,95.03,94.90,95.32|LLaVA-OneVision ↑,100,%,88.72,83.23,80.37,76.31|Qwen-VL ↑,100,%,74.67,58.71,57.38,37.32" data-chart="1 人,2 人,3 人,至少 4 人"></div>
 <p>多人图像有更多可能与前缀匹配的候选。P-LLaVA 从单人到至少四人相差 3.39 个百分点，LLaVA-OneVision 相差 12.41 个百分点。分组成绩表明训练后的模型在多人场景中保持了较高准确率。</p>
-<h2 data-outline="" id="6-2-ABLATION-STUDY"><span class="group-anchor" id="1-核心创新"></span><span class="group-anchor" id="6-2-2-DATA-ABLATION"></span>Data Ablation</h2>
+<h2 data-outline="" id="heading-16"><span class="group-anchor" id="6-2-2-DATA-ABLATION"></span>Data Ablation</h2>
 <div class="pair">
 <div class="text">
 <p>去掉 PhotoMaker 增强后，增强输入的识别成绩由 95.32% 降至 88.43%。去掉对抗性样本后，不可回答准确率从 99.78% 降到 1.12%，而 Crop 仅下降 0.51 个百分点。</p>
@@ -172,11 +176,12 @@
 <div class="sketch" data-args="P-Bench 选择题消融 · 表 4|不可回答 ↑,100,%,99.78,98.73,1.12|裁剪图 ↑,100,%,96.43,94.93,95.92|增强图 ↑,100,%,95.32,88.43,92.48" data-chart="完整训练,去掉图片增强,去掉缺失样本"></div>
 </div>
 <figure class="plate" id="fig-7"><img alt="图 7 · 表 4 逐项移除人像增强和对抗性数据" data-index="7" decoding="async" height="339" loading="lazy" src="/media/ccb3885c2a4292b78326.webp" tabindex="0" width="869"/><figcaption><em>07</em> 表 4 逐项移除人像增强和对抗性数据</figcaption></figure>
-<h2 data-outline="" id="6-2-3-IMPACT-OF-DATA-SCALE-AND-NAME-REPETITION-数据规模和姓名重复的影响"><span class="group-anchor" id="2-实验结果"></span><span class="group-anchor" id="三、评估与实验"></span><span class="group-anchor" id="2-数据生成流程（PVIT-3M）"></span><span class="group-anchor" id="二、核心方法：PVIT框架"></span>Data Scale and Name Repetition</h2>
+<h2 data-outline="" id="6-2-3-IMPACT-OF-DATA-SCALE-AND-NAME-REPETITION-数据规模和姓名重复的影响">Data Scale and Name Repetition</h2>
 <figure class="plate" id="fig-8"><img alt="图 8 · 横轴每个数据单位含 8,000 条样本，末端标出在同一模板上更换姓名的额外实验" data-index="8" decoding="async" height="429" loading="lazy" src="/media/414766bcb9a5e22dbe91.webp" tabindex="0" width="934"/><figcaption><em>08</em> 横轴每个数据单位含 8,000 条样本，末端标出在同一模板上更换姓名的额外实验</figcaption></figure>
 <p>扩大训练集能提高准确率。保持模板不变、仅更换姓名并重复构造样本也能继续提高成绩，支持姓名多样性有助于学习动态绑定的解释。</p>
-<a class="continue" href="#evaluation">训练配置与讨论 →</a></section><section aria-label="训练配置与讨论" class="chapter" id="evaluation"><h2 class="part-label">训练配置与讨论</h2><h2 data-outline="" id="四、贡献与意义"><span class="group-anchor" id="五、附录补充"></span>Training Details</h2>
-<p><a href="https://arxiv.org/pdf/2410.07113#page=16">论文附录 D</a> 区分了构建数据量与实际训练量。P-LLaVA 从 LLaVA-7B 出发，使用 PVIT-3M 中 <strong>100 万条子集</strong>，在 8 张 80 GB A100 上训练约 30 小时。</p>
+<p>姓名替换与视角增强针对两种不同的错误。只改变姓名时，图像中的人物和行为保持不变，输出的称呼应随前缀改变。只改变参考照片的视角时，名字和场景保持不变，描述的对象也应保持不变。</p>
+<a class="continue" href="#evaluation">训练配置与讨论 →</a></section><section aria-label="训练配置与讨论" class="chapter" id="evaluation"><h2 class="part-label">训练配置与讨论</h2><h2 data-outline="" id="heading-18"><span class="group-anchor" id="五、附录补充"></span>Training Details</h2>
+<p><a href="https://arxiv.org/pdf/2410.07113#page=16">论文附录 D</a> 区分了构建数据量与实际训练量。P-LLaVA 从 LLaVA-7B 出发，使用 PVIT-3M 中 <strong>100 万条子集</strong>，在 8 张显存各为 80 GB 的 A100 GPU 上训练约 30 小时。</p>
 <div class="table"><table>
 <thead>
 <tr>
@@ -207,7 +212,7 @@
 </tr>
 </tbody>
 </table></div>
-<aside class="result"><h3>Conclusion</h3>
+<aside class="result"><h3><span class="group-anchor" id="7-CONCLUSION"></span><span class="group-anchor" id="DeepSeek论文要点总结"></span><span class="group-anchor" id="四、贡献与意义"></span>Conclusion</h3>
 <p>PVIT 把跨图身份匹配、资料分组和证据不足时的响应作为可以迁移的指令能力来训练。家庭机器人和个性化助手需要在频繁变化的资料中保持正确指代。检验这一能力时，可固定照片交换姓名，再固定姓名移除场景中的目标，分别检查回答是否跟随新的映射以及是否能识别证据缺失。</p>
 </aside>
 <div class="related"><a href="/post/84d5925f.html">论文 · MyVLM ↗</a><a href="/post/2c51f7b2.html">论文 · Yo’LLaVA ↗</a><a href="/post/1dfc20ef.html">论文 · Visual Instruction Tuning ↗</a></div></section></div></article><nav aria-label="前后篇" class="neighbours"><a href="/post/84d5925f.html">← MyVLM</a><a href="/post/1c1af71d.html">LLaMA →</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>

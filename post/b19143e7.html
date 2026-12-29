@@ -3,7 +3,7 @@
 <html lang="zh-CN"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
 <title>可视计算与交互概论 notes整理第5-7章 · w434</title>
 <meta content="#fbf7ef" name="theme-color"/><link href="/favicon.svg" rel="icon"/>
-<link href="/design.css?v=18fa3490e7" rel="stylesheet"/><script defer="" src="/site.js?v=57789d0f14"></script><link href="/read.css?v=48001b0671" rel="stylesheet"/><link href="/math/katex.min.css" rel="stylesheet"/><script defer="" src="/math/katex.min.js"></script><link href="/sketches.css?v=e00c1d3fc5" rel="stylesheet"/><script defer="" src="/draw-graphics.js?v=025e791758"></script><script defer="" src="/notebook.js?v=78896fb0fb"></script><script defer="" src="/read.js?v=ca457b8b08"></script><link href="/lecture.css?v=2f2e0a0f9c" rel="stylesheet"/><link href="/volumes.css?v=e4a6028856" rel="stylesheet"/></head>
+<link href="/design.css?v=edf36bf54c" rel="stylesheet"/><script defer="" src="/site.js?v=56c10e4e0e"></script><link href="/read.css?v=854c7ca8b5" rel="stylesheet"/><link href="/math/katex.min.css" rel="stylesheet"/><script defer="" src="/math/katex.min.js"></script><link href="/sketches.css?v=e00c1d3fc5" rel="stylesheet"/><script defer="" src="/draw-graphics.js?v=025e791758"></script><script defer="" src="/notebook.js?v=78896fb0fb"></script><script defer="" src="/read.js?v=de74ad6daa"></script><link href="/lecture.css?v=2f2e0a0f9c" rel="stylesheet"/><link href="/volumes.css?v=e4a6028856" rel="stylesheet"/></head>
 <body class="article-page learn lectures"><nav aria-label="站点" id="top"><div><a class="brand" href="/"><svg aria-hidden="true" fill="none" height="35" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85" viewbox="0 0 48 42" width="40"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"></path><path d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0" fill="#bc744a" stroke="none"></path></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a aria-current="page" href="/notes/">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a aria-label="搜索笔记" class="find" href="/notes/?search"><svg aria-hidden="true" fill="none" height="21" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" viewbox="0 0 24 24" width="21"><circle cx="10.5" cy="10.5" r="6.9"></circle><path d="m16 16 5.2 5.2"></path></svg></a></div></div></nav><main id="reader"><article data-course="graphics" data-slug="b19143e7"><header class="mast"><div><div class="crumb"><a href="/notes/#graphics">← 可视计算与交互概论</a></div><h1>第 5–7 章</h1></div><i aria-hidden="true" class="stamp" style="--x:100%;--y:50%"></i></header><nav aria-label="本篇目录" class="tabs"><div><div class="tablinks"><a href="#sampling">05 反走样</a><a href="#curves">06 曲线</a><a href="#bezier">Bézier 曲线</a><a href="#splines">样条曲线</a><a href="#image">07 图像表示</a><a href="#filtering">点处理与滤波</a><a href="#poisson">泊松编辑</a><a href="#matting">分割与抠图</a></div><button aria-pressed="false" class="spread" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section aria-label="05 反走样" class="chapter" id="sampling"><h2 class="part-label">05 反走样</h2><h2 data-outline="" id="第五章-反走样"><span class="group-anchor" id="走样与反走样"></span>Aliasing 与 Anti-Aliasing</h2>
 <p>像素足够密集时，图形在正常观看距离下近似连续。降低像素密度或放大局部，可以看到斜边的阶梯、细线的混淆与重复纹理产生的摩尔纹（Moiré Pattern）。</p>
 <p>连续信号离散化时，采样点之间的变化可能无法从样本恢复。光栅化、图像处理和三维渲染中都会遇到这种走样（aliasing）。减轻或避免走样的一类技术统称为反走样。</p>
@@ -41,7 +41,7 @@
 </div>
 <figure class="plate" id="fig-4"><img alt="图 4 · 图 5.9 · 先限制信号带宽，再以较低频率采样。" data-index="4" decoding="async" height="499" loading="lazy" src="/media/2346f349e2df62c3f8f6.webp" tabindex="0" width="1828"/><figcaption><em>04</em> 图 5.9 · 先限制信号带宽，再以较低频率采样。</figcaption></figure>
 <p>先按目标分辨率直接取样、再模糊已经走样的图像，通常无法恢复原频谱。SSAA 也遵循同样次序，先在高分辨率下取得信息，低通后再降到最终像素网格。</p>
-<p>多重采样抗锯齿（MSAA）可以让多个覆盖样本共享部分着色计算。时间抗锯齿（TAA）利用多帧抖动采样与历史信息，需处理运动重投影和历史失效。</p>
+<p>多重采样抗锯齿（Multisample Anti-Aliasing，MSAA）可以让多个覆盖样本共享部分着色计算。时间抗锯齿（Temporal Anti-Aliasing，TAA）利用多帧抖动采样与历史信息，需处理运动重投影和历史失效。</p>
 <a class="continue" href="#curves">06 曲线 →</a></section><section aria-label="06 曲线" class="chapter" id="curves"><h2 class="part-label">06 曲线</h2><h2 data-outline="" id="第六章-曲线">显式与隐式表示</h2>
 <p>多段折线能近似曲线，但要获得平滑外观，常需大量线段、计算和存储。局部放大还能显露折点，光栅化时也可能出现走样。</p>
 <div class="table"><table>
@@ -184,7 +184,7 @@ N_{i,p}(t)={}&amp;\frac{t-t_i}{t_{i+p}-t_i}N_{i,p-1}(t)\\
 <p><strong>夹持 B 样条（Clamped B-Spline）</strong>　首尾节点各重复 <span class="math inline unit">p+1</span> 次时，曲线经过两端控制点，端点切向平行于相邻控制边。若除两个端点外只剩 <span class="math inline unit">p-1</span> 个内部控制点，就得到一段 <span class="math inline unit">p</span> 次 Bézier 曲线。</p>
 <p><strong>闭合 B 样条（Closed B-Spline）</strong>　使用周期延拓的节点与重复的首尾控制点，使曲线在接缝处闭合，并保持相应连续性。</p>
 <h2 data-outline="" id="section-26">NURBS</h2>
-<p>Non-Uniform Rational B-Spline 允许节点非等距分布，并为控制点设置权重 <span class="math inline unit">w_i</span>。先在齐次坐标中用 <span class="math inline unit">(w_iP_i,w_i)</span> 组合，再除以最后一个分量，</p>
+<p>Non-Uniform Rational B-Spline 允许节点非等距分布，并为控制点设置权重 <span class="math inline unit">w_i</span>。先在齐次坐标（Homogeneous Coordinates）中用 <span class="math inline unit">(w_iP_i,w_i)</span> 组合，再除以最后一个分量，</p>
 <div class="math equation">S(t)=\frac{\sum_{i=0}^q N_{i,p}(t)w_iP_i}{\sum_{i=0}^q N_{i,p}(t)w_i}.</div>
 <figure class="plate source-eq" id="fig-11"><img alt="图 11 · 非均匀有理 B 样条的分子、分母。" data-index="11" decoding="async" height="136" loading="lazy" src="/media/c097659cd9aeb9006436.webp" tabindex="0" width="961"/><figcaption><em>11</em> 非均匀有理 B 样条的分子、分母。</figcaption></figure>
 <p>权值全部为 1 时由单位分解恢复普通 B 样条。提高某个正权值会增强相应控制点在其支撑上的影响，不必为调节吸引程度反复插入节点。权值改变与节点重数改变对连续性的作用需要区分。可查阅 <a href="https://pages.mtu.edu/~shene/COURSES/cs3621/NOTES/spline/B-spline/bspline-basis.html">Michigan Tech · B-Spline Basis Functions</a>。</p>
@@ -266,7 +266,7 @@ e_{xy}&amp;=F(x+1,y+1).
 <p>把连续图像离散成像素网格，用二维数组保存亮度、颜色和透明度等。光栅式 CRT 按固定扫描模式显示这组像素。</p>
 </div>
 </div>
-<h2 data-outline="" id="光栅图的存储"><span class="group-anchor" id="一些图像文件格式"></span>光栅图存储</h2>
+<h2 data-outline="" id="光栅图的存储">光栅图存储</h2>
 <p>每个像素可用 <span class="math inline unit">(R,G,B)</span> 表示。若使用 24 bit，每个分量占 8 bit，取值 <span class="math inline unit">0,\ldots,255</span>，共可编码</p>
 <div class="math equation">256^3=2^{24}=16\,777\,216</div><p>种 RGB 组合。若每个像素只有 8 bit，可以将 256 种值作为调色板索引，使用查找表（Look-Up Table, LUT）获取实际颜色。颜色映射（colormap）可以是灰阶、预选色表，或根据图像内容自适应选择的颜色集合。</p>
 <div class="table"><table>
@@ -278,7 +278,7 @@ e_{xy}&amp;=F(x+1,y+1).
 </thead>
 <tbody>
 <tr>
-<td>JPEG</td>
+<td><span class="group-anchor" id="一些图像文件格式"></span>JPEG</td>
 <td data-col="">Joint Photographic Experts Group，常用有损照片编码</td>
 </tr>
 <tr>
@@ -315,9 +315,9 @@ e_{xy}&amp;=F(x+1,y+1).
 <figure class="plate source-eq" id="fig-12"><img alt="图 12 · 原有序抖动矩阵。矩阵内的 0 到 8 指定九个位置被点亮的次序。" data-index="12" decoding="async" height="247" loading="lazy" src="/media/613ce9c123212a1cd944.webp" tabindex="0" width="1009"/><figcaption><em>12</em> 原有序抖动矩阵。矩阵内的 0 到 8 指定九个位置被点亮的次序。</figcaption></figure>
 <p>若 <span class="math inline unit">v&gt;M_{ij}/9</span> 就点亮第 <span class="math inline unit">(i,j)</span> 格。灰度区间 <span class="math inline unit">\{0\},(0,1/9],\ldots,(8/9,1]</span> 分别对应点亮 0 至 9 个子像素，平均亮度有 10 级。这种做法将更高的空间分辨率用于表现灰度。</p>
 <p>当屏幕与原图分辨率相同时，在原图上平铺 <span class="math inline unit">3\times3</span> 的阈值矩阵。像素 <span class="math inline unit">(x,y)</span> 使用下标 <span class="math inline unit">(y\bmod3,x\bmod3)</span>。这等效于叠加一个有周期的阈值偏移后再二值化。若采用“大于等于”的判定，要注意阈值恰为 0 时纯黑也会点亮一个格子。图中沿用严格大于的约定。</p>
-<h3 id="基于噪声的抖动"><span class="group-anchor" id="蓝噪声"></span><span class="group-anchor" id="白噪声"></span>Dithering with Noise</h3>
+<h3 id="基于噪声的抖动"><span class="group-anchor" id="白噪声"></span>Dithering with Noise</h3>
 <p>令 <span class="math inline unit">u</span> 在 <span class="math inline unit">[-0.5,0.5]</span> 上均匀分布。把 <span class="math inline unit">v+u</span> 与 0.5 比较，得到白噪声抖动。输出 <span class="math inline unit">B</span> 的期望为</p>
-<div class="math equation">\mathbb E[B]=P(u&gt;0.5-v)=v.</div><p>因此平均亮度可以接近原图，即使某个像素与原值相差更大。白噪声的功率近似均匀地分布在各频率，低频聚集容易形成明显斑点。蓝噪声（Blue Noise）削弱低频，把能量更多地集中到高频，在常见观看条件下会显得更细密，相同采样数时通常更接近原来的灰度感。</p>
+<div class="math equation">\mathbb E[B]=P(u&gt;0.5-v)=v.</div><p><span class="group-anchor" id="蓝噪声"></span>因此平均亮度可以接近原图，即使某个像素与原值相差更大。白噪声的功率近似均匀地分布在各频率，低频聚集容易形成明显斑点。蓝噪声（Blue Noise）削弱低频，把能量更多地集中到高频，在常见观看条件下会显得更细密，相同采样数时通常更接近原来的灰度感。</p>
 <h3 id="基于误差扩散的抖动">Floyd–Steinberg Dithering</h3>
 <p>按从左到右、从上到下的次序扫描。当前像素经前面传来的误差修正后为 <span class="math inline unit">v'</span>，将其二值化为 <span class="math inline unit">q</span>，以 <span class="math inline unit">e=v'-q</span> 表示量化误差。只向尚未处理的邻居传播，</p>
 <div class="table"><table>

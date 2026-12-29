@@ -3,7 +3,7 @@
 <html lang="zh-CN"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
 <title>AI中的编程 Parallel Programming · w434</title>
 <meta content="#fbf7ef" name="theme-color"/><link href="/favicon.svg" rel="icon"/>
-<link href="/design.css?v=18fa3490e7" rel="stylesheet"/><script defer="" src="/site.js?v=57789d0f14"></script><link href="/read.css?v=48001b0671" rel="stylesheet"/><link href="/math/katex.min.css" rel="stylesheet"/><script defer="" src="/math/katex.min.js"></script><link href="/sketches.css?v=e00c1d3fc5" rel="stylesheet"/><script defer="" src="/draw-aicode.js?v=c84edeb764"></script><script defer="" src="/notebook.js?v=78896fb0fb"></script><script defer="" src="/read.js?v=ca457b8b08"></script><link href="/lecture.css?v=2f2e0a0f9c" rel="stylesheet"/><link href="/volumes.css?v=e4a6028856" rel="stylesheet"/></head>
+<link href="/design.css?v=edf36bf54c" rel="stylesheet"/><script defer="" src="/site.js?v=56c10e4e0e"></script><link href="/read.css?v=854c7ca8b5" rel="stylesheet"/><link href="/math/katex.min.css" rel="stylesheet"/><script defer="" src="/math/katex.min.js"></script><link href="/sketches.css?v=e00c1d3fc5" rel="stylesheet"/><script defer="" src="/draw-aicode.js?v=c84edeb764"></script><script defer="" src="/notebook.js?v=78896fb0fb"></script><script defer="" src="/read.js?v=de74ad6daa"></script><link href="/lecture.css?v=2f2e0a0f9c" rel="stylesheet"/><link href="/volumes.css?v=e4a6028856" rel="stylesheet"/></head>
 <body class="article-page learn lectures"><nav aria-label="站点" id="top"><div><a class="brand" href="/"><svg aria-hidden="true" fill="none" height="35" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85" viewbox="0 0 48 42" width="40"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"></path><path d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0" fill="#bc744a" stroke="none"></path></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a aria-current="page" href="/notes/">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a aria-label="搜索笔记" class="find" href="/notes/?search"><svg aria-hidden="true" fill="none" height="21" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" viewbox="0 0 24 24" width="21"><circle cx="10.5" cy="10.5" r="6.9"></circle><path d="m16 16 5.2 5.2"></path></svg></a></div></div></nav><main id="reader"><article data-course="ai-code" data-slug="9c2d776c"><header class="mast"><div><div class="crumb"><a href="/notes/#ai-code">← AI中的编程</a></div><h1>并行编程</h1></div><i aria-hidden="true" class="stamp" style="--x:0%;--y:50%"></i></header><nav aria-label="本篇目录" class="tabs"><div><div class="tablinks"><a href="#parallel">并行编程</a><a href="#relu">第一个 CUDA 程序</a><a href="#grid">Kernel Launch</a><a href="#memory">Tensor 与内存</a></div><button aria-pressed="false" class="spread" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section aria-label="并行编程" class="chapter" id="parallel"><h2 class="part-label">并行编程</h2><h2 data-outline="" id="并行编程的介绍-："><span class="group-anchor" id="CPU-vs-GPU-："></span>CPU vs. GPU</h2>
 <p>CPU 的复杂控制逻辑、分支预测与缓存能降低单个任务的等待时间，适合控制流不规则的通用程序。代价在于芯片面积和功耗。GPU 用相对简单的控制逻辑组织大量计算单元，将更多电路用于并行运算。在有足够数据并行性的任务上，通常能获得更高的吞吐量与每瓦性能，编程模型也更受约束。</p>
 <div class="table"><table>
@@ -31,7 +31,7 @@
 <h2 data-outline="" id="CUDA-is-Written-in-C-with-Extensions-：">CUDA C/C++ Extensions</h2>
 <p>CUDA 编译器将一个程序中的 host code 和 device code 分别交给 CPU 与 GPU 执行。CPU 一侧使用主存，独立 GPU 一侧使用设备显存。先通过 <code>cudaMalloc</code> 为输入和输出分配设备空间，再将数据移入，启动 kernel，最后把结果移回。</p>
 <ol class="route"><li>设备分配</li><li>Host → Device</li><li>Kernel</li><li>Device → Host</li><li>释放</li></ol>
-<h2 data-outline="" id="A-Typical-CUDA-Program-："><span class="group-anchor" id="The-first-CUDA-program"></span>A Typical CUDA Program</h2>
+<h2 data-outline="" id="A-Typical-CUDA-Program-：">A Typical CUDA Program</h2>
 <div class="twin">
 <div class="text">
 <h3 data-outline="" id="section-4">Host</h3>
@@ -43,7 +43,7 @@
 </div>
 </div>
 <p>Kernel 对 host 通常是异步提交的。同一 stream 上按序执行的操作有先后约束，跨 stream 且无依赖的 kernel 在资源允许时可以重叠。示例使用同一默认流，阻塞的 Device → Host 复制返回后，CPU 才读取输出。</p>
-<a class="continue" href="#relu">第一个 CUDA 程序 →</a></section><section aria-label="第一个 CUDA 程序" class="chapter" id="relu"><h2 class="part-label">第一个 CUDA 程序</h2><h2 data-outline="" id="Review-Implement-LeNet">Review · Implement LeNet</h2>
+<a class="continue" href="#relu">第一个 CUDA 程序 →</a></section><section aria-label="第一个 CUDA 程序" class="chapter" id="relu"><h2 class="part-label">第一个 CUDA 程序</h2><h2 data-outline="" id="Review-Implement-LeNet"><span class="group-anchor" id="第一个CUDA程序-："></span>Review · Implement LeNet</h2>
 <p>LeNet 的 <code>forward</code> 中，卷积与全连接之后多次调用 <code>torch.nn.functional.relu</code>。先从这个不需要相邻元素通信的操作入手。</p>
 <details class="fold"><summary>复习 LeNet 的 forward</summary><div>
 <pre><code class="language-python"><span class="line" style="--hanging:3ch"><span class="keyword">import</span> <span class="built_in">torch</span></span>
@@ -70,7 +70,7 @@
 <span class="line" style="--hanging:11ch">        <span class="keyword">return</span> x</span>
 </code></pre>
 </div></details>
-<h2 data-outline="" id="第一个CUDA程序-：">ReLU on CPU and GPU</h2>
+<h2 data-outline="" id="heading-7"><span class="group-anchor" id="The-first-CUDA-program"></span>ReLU on CPU and GPU</h2>
 <p>对本例的有限浮点输入，</p>
 <div class="math equation">y_i=\operatorname{ReLU}(x_i)=\max(0,x_i).</div><p>CPU 版的循环变量 <span class="math inline unit">i</span> 依次走过所有元素。约定以 <code>h_</code> 表示 host 缓冲区，<code>d_</code> 表示 device 缓冲区。</p>
 <pre><code class="language-cpp"><span class="line" style="--hanging:3ch"><span class="comment">// ReLU on CPU · h_ 表示 host 端的数组</span></span>
@@ -146,7 +146,7 @@
 </code></pre>
 </div></details>
 <p><code>cudaGetLastError</code> 检查启动参数等即时错误。后续同步点仍需检查执行错误。示例在失败时直接退出整个进程，封装为库时应改用有明确资源所有权的对象。</p>
-<a class="continue" href="#grid">Kernel Launch →</a></section><section aria-label="Kernel Launch" class="chapter" id="grid"><h2 class="part-label">Kernel Launch</h2><h2 data-outline="" id="section-9">Grid、Block 与 Thread</h2>
+<a class="continue" href="#grid">Kernel Launch →</a></section><section aria-label="Kernel Launch" class="chapter" id="grid"><h2 class="part-label">Kernel Launch</h2><h2 data-outline="" id="section-9"><span class="group-anchor" id="Configure-the-Kernel-Launch"></span>Grid、Block 与 Thread</h2>
 <p>代码指定一次 launch 的 grid 形状与 block 形状。运行时将各个 block 分派到可用的 Streaming Multiprocessor（SM）上。大问题通常会启动很多个 block，实际驻留的数量受寄存器、共享内存和硬件上限限制。</p>
 <div class="table"><table>
 <thead>
@@ -200,7 +200,7 @@ t&amp;=i+16j,\\
 <span class="line" style="--hanging:3ch"><span class="comment">// relu_grid&lt;&lt;&lt;dim3(4, 6, 8), dim3(16, 16)&gt;&gt;&gt;(d_in, d_out, n);</span></span>
 </code></pre>
 </div></details>
-<h2 data-outline="" id="Configure-the-Kernel-Launch">Grid-stride Loop</h2>
+<h2 data-outline="" id="heading-10">Grid-stride Loop</h2>
 <p>每个 block 有 <span class="math inline unit">T</span> 个线程时，取 <span class="math inline unit">B=\lceil N/T\rceil</span> 即可覆盖 <span class="math inline unit">N</span> 项。<span class="math inline unit">N&gt;0</span> 时用整数运算 <span class="math inline unit">(N-1)/T+1</span> 向下取整实现，避免 <span class="math inline unit">N+T-1</span> 在上界附近溢出。<span class="math inline unit">N=0</span> 直接跳过启动。</p>
 <div class="pair">
 <div class="text">
@@ -257,7 +257,7 @@ t&amp;=i+16j,\\
 </code></pre>
 </div></details>
 <p>若照例子取 <span class="math inline unit">B=\lceil N/T\rceil</span>，每个活跃线程只执行一轮。给 <span class="math inline unit">B</span> 再设一个更小的上限，才会观察到多轮复用。</p>
-<a class="continue" href="#memory">Tensor 与内存 →</a></section><section aria-label="Tensor 与内存" class="chapter" id="memory"><h2 class="part-label">Tensor 与内存</h2><h2 data-outline="" id="implement-a-class-Tensorto-circumvent-this-issue">Tensor Class</h2>
+<a class="continue" href="#memory">Tensor 与内存 →</a></section><section aria-label="Tensor 与内存" class="chapter" id="memory"><h2 class="part-label">Tensor 与内存</h2><h2 data-outline="" id="implement-a-class-Tensorto-circumvent-this-issue"><span class="group-anchor" id="GPU-Memory-and-Hardware-："></span>Tensor Class</h2>
 <p>手工管理输入和输出需要反复申请、复制与释放。将形状、设备、元素类型、存储指针和所有权封装为 Tensor，可以在构造时分配，在析构时释放。跨 CPU 与 GPU 的深拷贝需要独立存储，视图则可共享原存储。</p>
 <details class="fold"><summary>Tensor 接口示意与对应的手工步骤</summary><div>
 <pre><code class="language-cpp"><span class="line" style="--hanging:3ch"><span class="comment">// 接口示意。Tensor 为自定义的 RAII 封装，非 CUDA 内置类</span></span>
@@ -324,7 +324,7 @@ t&amp;=i+16j,\\
 </tbody>
 </table></div>
 <p>本例可直接变换视图。非连续张量若原 stride 与新形状不兼容，<code>reshape</code> 会复制到新存储。</p>
-<h2 data-outline="" id="GPU-Memory-and-Hardware-："><span class="group-anchor" id="GPU-Memory-Model"></span>GPU Memory Model</h2>
+<h2 data-outline="" id="heading-15"><span class="group-anchor" id="GPU-Memory-Model"></span>GPU Memory Model</h2>
 <p>从可访问范围看，线程私有标量、block 内共享的数据、设备全局数组以及主机内存承担不同的职责。</p>
 <div class="table"><table>
 <thead>
@@ -384,7 +384,7 @@ t&amp;=i+16j,\\
 </code></pre>
 </div></details>
 <p>例中 <code>t</code> 是私有标量，<code>tile[i] = t</code> 将值写入共享数组。其他线程读取邻项之前需要同步。<code>b = a</code> 和 <code>y[i] = x[i]</code> 分别描述共享数据传递和全局复制，精确耗时还受编译优化、访问模式和缓存命中影响。</p>
-<h2 data-outline="" id="Highlight-Coalesced-Global-Memory-Access"><span class="group-anchor" id="Highlight-Coalesced-Global-Memory-Access-1"></span>Coalesced Global Memory Access</h2>
+<h2 data-outline="" id="Highlight-Coalesced-Global-Memory-Access">Coalesced Global Memory Access</h2>
 <p>Warp 中各线程执行同一条访存指令时，硬件将地址合并到若干内存事务中。按常见的 32 B 对齐段计数，一个 <code>float</code> 占 4 B，8 个相邻元素可以恰好占满一段。</p>
 <div class="front">
 <div class="text">
@@ -394,7 +394,7 @@ t&amp;=i+16j,\\
 </div>
 <div class="sketch" data-args="" data-art-from="2" data-panel="coalesceLine" id="fig-2"></div>
 </div>
-<details class="fold"><summary>三条访存指令与各自的数组范围</summary><div>
+<details class="fold"><summary><span class="group-anchor" id="Highlight-Coalesced-Global-Memory-Access-1"></span>三条访存指令与各自的数组范围</summary><div>
 <pre><code class="language-cuda"><span class="line" style="--hanging:3ch"><span class="comment">// 演示地址模式。按三组互不别名的数组分别观察</span></span>
 <span class="line" style="--hanging:3ch"><span class="comment">// x 长度 N，stride2 至少 2*N，shifted 至少 N+1</span></span>
 <span class="line" style="--hanging:3ch"><span class="keyword">__global__</span> <span class="type">void</span> access_patterns(<wbr/><span class="keyword">const</span> <span class="type">float</span>* x,<wbr/> <span class="type">float</span>* stride2,<wbr/></span>

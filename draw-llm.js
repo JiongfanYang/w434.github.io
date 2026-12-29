@@ -134,9 +134,9 @@ experiments.gptFeature=c=>{
   let d=grid(40,45,184,184,46,46);
   const poly=b>=1?[[lo,1],[1,1],[1,lo]]:[[0,1],[1,1],[1,0],[hi,0],[0,hi]];
   d+='<polygon fill="#afccbb88" points="'+poly.map(([x,y])=>[X(x),Y(y)]).join(' ')+'"/>';
-  d+=text(41,25,'v','legend')+text(225,255,'u','legend')+seg(X(lo),Y(hi),X(hi),Y(lo),ink,2)+seg(X(u),Y(v),X(u),Y(0),line)+seg(X(u),Y(v),X(0),Y(v),line)+dot(X(u),Y(v),6,clay);
+  d+=text(41,25,'v','legend')+text(132,269,'u','legend')+seg(X(lo),Y(hi),X(hi),Y(lo),ink,2)+seg(X(u),Y(v),X(u),Y(0),line)+seg(X(u),Y(v),X(0),Y(v),line)+dot(X(u),Y(v),6,clay);
   for(let i=0;i<3;i++)d+=text(X(i/2),247,i/2,'legend')+text(30,Y(i/2)+5,i/2,'legend','end');
-  d+=grid(264,45,176,184,44,46)+text(351,25,'ReLU(u + v − b)','legend')+text(264,247,'0','legend')+text(440,247,'2','legend')+text(351,261,'u + v','legend')+path('M264 229L'+(264+88*b)+' 229L440 '+Y((2-b)/2),ink,2.4)+dot(264+88*(u+v),Y(n/2),6,clay);
+  d+=grid(264,45,176,184,44,46)+text(351,25,'ReLU(u + v − b)','legend')+text(264,247,'0','legend')+text(440,247,'2','legend')+text(351,269,'u + v','legend')+path('M264 229L'+(264+88*b)+' 229L440 '+Y((2-b)/2),ink,2.4)+dot(264+88*(u+v),Y(n/2),6,clay);
   return [d,stats(['证据和',fmt(u+v,2)],['偏置后',fmt(u+v-b,2)],['写入系数',fmt(n,2),true])];
  },[['单个特征',()=>[0,1,1.5]],['联合特征',()=>[1,1,1.5]],['降低阈值',()=>[0,1,.6]]]);
 };

@@ -3,9 +3,9 @@
 <html lang="zh-CN"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
 <title>MyVLM:Personalizing VLMs for User-Specific Queries · w434</title>
 <meta content="#fbf7ef" name="theme-color"/><link href="/favicon.svg" rel="icon"/>
-<link href="/design.css?v=18fa3490e7" rel="stylesheet"/><script defer="" src="/site.js?v=57789d0f14"></script><link href="/read.css?v=48001b0671" rel="stylesheet"/><link href="/math/katex.min.css" rel="stylesheet"/><script defer="" src="/math/katex.min.js"></script><link href="/sketches.css?v=e00c1d3fc5" rel="stylesheet"/><script defer="" src="/illustrations.js?v=f54aba39a2"></script><script defer="" src="/charts.js?v=d97198591e"></script><script defer="" src="/draw-papers.js?v=537ce9cb46"></script><script defer="" src="/notebook.js?v=78896fb0fb"></script><script defer="" src="/read.js?v=ca457b8b08"></script><link href="/lecture.css?v=2f2e0a0f9c" rel="stylesheet"/><link href="/volumes.css?v=e4a6028856" rel="stylesheet"/></head>
-<body class="article-page project lectures"><nav aria-label="站点" id="top"><div><a class="brand" href="/"><svg aria-hidden="true" fill="none" height="35" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85" viewbox="0 0 48 42" width="40"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"></path><path d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0" fill="#bc744a" stroke="none"></path></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a href="/notes/">课程笔记</a><a aria-current="page" href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a aria-label="搜索笔记" class="find" href="/notes/?search"><svg aria-hidden="true" fill="none" height="21" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" viewbox="0 0 24 24" width="21"><circle cx="10.5" cy="10.5" r="6.9"></circle><path d="m16 16 5.2 5.2"></path></svg></a></div></div></nav><main id="reader"><article data-course="papers" data-slug="84d5925f"><header class="mast"><div><div class="crumb"><a href="/notes/?papers">← 论文</a><a class="source" href="https://arxiv.org/abs/2403.14599">arXiv ↗</a><a class="source" href="https://arxiv.org/pdf/2403.14599">PDF ↗</a></div><h1 id="MyVLM-Personalizing-VLMs-for-User-Specific-Queries">MyVLM</h1><p class="paper-name" lang="en">MyVLM: Personalizing VLMs for User-Specific Queries</p></div><i aria-hidden="true" class="stamp" style="--x:75%;--y:25%"></i></header><nav aria-label="本篇目录" class="tabs"><div><div class="tablinks"><a href="#background">研究背景</a><a href="#prelim">视觉语言接口</a><a href="#head">识别主体</a><a href="#inject">嵌入与正则化</a><a href="#applications">任务扩展</a><a href="#experiments">实验与评估</a><a href="#evidence">召回与消融</a><a href="#limits">失败模式与结论</a></div><button aria-pressed="false" class="spread" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section aria-label="研究背景" class="chapter" id="background"><h2 class="part-label">研究背景</h2><div class="standfirst"><p>MyVLM 把个性化视觉语言任务分成识别与表达。外部 Concept Head 判断特定主体是否在场，学到的 Concept Embedding 把主体信息接入冻结的 Vision-Language Model（VLM），让名字自然地出现在符合场景的回答中。</p>
-</div><h2 data-outline="" id="Abstract"><span class="group-anchor" id="1-Introduction"></span>Introduction</h2>
+<link href="/design.css?v=edf36bf54c" rel="stylesheet"/><script defer="" src="/site.js?v=56c10e4e0e"></script><link href="/read.css?v=854c7ca8b5" rel="stylesheet"/><link href="/math/katex.min.css" rel="stylesheet"/><script defer="" src="/math/katex.min.js"></script><link href="/sketches.css?v=e00c1d3fc5" rel="stylesheet"/><script defer="" src="/illustrations.js?v=265909b599"></script><script defer="" src="/charts.js?v=d97198591e"></script><script defer="" src="/draw-papers.js?v=537ce9cb46"></script><script defer="" src="/notebook.js?v=78896fb0fb"></script><script defer="" src="/read.js?v=de74ad6daa"></script><link href="/lecture.css?v=2f2e0a0f9c" rel="stylesheet"/><link href="/volumes.css?v=e4a6028856" rel="stylesheet"/></head>
+<body class="article-page project lectures"><nav aria-label="站点" id="top"><div><a class="brand" href="/"><svg aria-hidden="true" fill="none" height="35" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85" viewbox="0 0 48 42" width="40"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"></path><path d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0" fill="#bc744a" stroke="none"></path></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a href="/notes/">课程笔记</a><a aria-current="page" href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a aria-label="搜索笔记" class="find" href="/notes/?search"><svg aria-hidden="true" fill="none" height="21" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" viewbox="0 0 24 24" width="21"><circle cx="10.5" cy="10.5" r="6.9"></circle><path d="m16 16 5.2 5.2"></path></svg></a></div></div></nav><main id="reader"><article data-course="papers" data-slug="84d5925f"><header class="mast"><div><div class="crumb"><a href="/notes/?papers">← 论文</a><a class="source" href="https://arxiv.org/abs/2403.14599">arXiv ↗</a><a class="source" href="https://arxiv.org/pdf/2403.14599">PDF ↗</a></div><h1 id="MyVLM-Personalizing-VLMs-for-User-Specific-Queries">MyVLM</h1><p class="paper-name" lang="en">MyVLM: Personalizing VLMs for User-Specific Queries</p></div><i aria-hidden="true" class="stamp" style="--x:75%;--y:25%"></i></header><nav aria-label="本篇目录" class="tabs"><div><div class="tablinks"><a href="#background">研究背景</a><a href="#prelim">视觉语言接口</a><a href="#head">识别主体</a><a href="#inject">嵌入与正则化</a><a href="#applications">任务扩展</a><a href="#experiments">实验与评估</a><a href="#evidence">召回与消融</a><a href="#limits">失败模式与结论</a></div><button aria-pressed="false" class="spread" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section aria-label="研究背景" class="chapter" id="background"><h2 class="part-label">研究背景</h2><div class="standfirst"><p><span class="group-anchor" id="Abstract"></span>MyVLM 把个性化视觉语言任务分成识别与表达。外部 Concept Head 判断特定主体是否在场，学到的 Concept Embedding 把主体信息接入冻结的 Vision-Language Model（VLM），让名字自然地出现在符合场景的回答中。</p>
+</div><h2 data-outline="" id="heading-1"><span class="group-anchor" id="一、研究背景与动机"></span><span class="group-anchor" id="1-Introduction"></span>Introduction</h2>
 <p>LLM 提供与文本交互的界面，VLM 进一步允许用户询问画面里的内容。通用模型能描述“一只狗”，但用户需要知道自己的狗在做什么，或某位熟悉的人出现在怎样的情境里。任务从类别识别延伸到了个体身份、视觉属性和关系的表达。</p>
 <p>为每个用户重新微调模型的成本高，也有 Catastrophic Forgetting 风险。LLM 的 Model Editing 可以修正给定查询的响应，个性化 VLM 还需在新环境、姿态和服饰下提取相同主体，并让输出与当前画面一致。
 预训练视觉特征有时难以分辨语义相近的对象。MyVLM 增加独立的概念头，识别到目标时将相应向量附加到视觉表示。使用约 3 至 5 张不同情境下的照片及带名字的描述优化这个向量，再通过注意力正则减少它对原场景信息的干扰。</p>
@@ -14,7 +14,7 @@
 <h2 data-outline="" id="2-Related-Works">Related Work</h2>
 <h3 data-outline="" id="Vision-Language-Models-VLMs">Vision-Language Models</h3>
 <p>Flamingo 在冻结视觉及语言模型的条件下，用 Cross-Attention 融合图文。BLIP-2 用 Q-Former 查询视觉特征。LLaVA 与 MiniGPT-4 将预训练视觉表示接到指令模型，早期 LLaVA 以单层线性投影完成映射。VLM 也被用于强化学习和图像生成等下游任务。MyVLM 选择保留已有先验，在中间表示上扩展个体概念。</p>
-<h3 data-outline="" id="Personalization"><span class="group-anchor" id="3-1-Preliminaries-预备知识"></span>Personalization</h3>
+<h3 data-outline="" id="Personalization">Personalization</h3>
 <div class="table"><table>
 <thead>
 <tr>
@@ -41,10 +41,10 @@
 </tr>
 </tbody>
 </table></div>
-<h3 data-outline="" id="Model-Editing"><span class="group-anchor" id="3-Method"></span>Model Editing</h3>
+<h3 data-outline="" id="Model-Editing">Model Editing</h3>
 <p>模型部署后可能出现事实过期或幻觉。模型编辑寻求局部修正并尽量减少对其他输入的影响，方法包括 Hypernetwork、参数高效更新以及 Hartvigsen 等在中间表示中建立可扩展的键值码本。RAG 还可以从外部检索知识。</p>
 <p>将“法国首都”关联到“巴黎”有明确的目标响应。个性化视觉概念要在不同照片中保持身份，区分衣着和环境等可变因素，再生成符合当前场景的语言。识别、跨场景泛化与语境表达需要分别检验。</p>
-<a class="continue" href="#prelim">视觉语言接口 →</a></section><section aria-label="视觉语言接口" class="chapter" id="prelim"><h2 class="part-label">视觉语言接口</h2><h2 data-outline="" id="BLIP-2">BLIP-2 与 Q-Former</h2>
+<a class="continue" href="#prelim">视觉语言接口 →</a></section><section aria-label="视觉语言接口" class="chapter" id="prelim"><h2 class="part-label">视觉语言接口</h2><h2 data-outline="" id="BLIP-2"><span class="group-anchor" id="3-Method"></span><span class="group-anchor" id="3-1-Preliminaries-预备知识"></span>BLIP-2 与 Q-Former</h2>
 <p>BLIP-2 包含预训练视觉编码器、预训练语言模型和连接二者的 Querying Transformer。原笔记以 ViT-L/14 为例。Q-Former 有 32 个可学习查询，每个维度为 768，结构包括 Self-Attention、Cross-Attention 与 Feed-Forward 层。隔一个 Transformer Block 引入一次与图像的交叉注意力。</p>
 <p>设图像特征矩阵为 <span class="math inline unit">H</span>，查询表示为 <span class="math inline unit">U</span>。将图像投影到键、值空间，查询 token 投影为 <span class="math inline unit">Q</span>。</p>
 <div class="math equation" data-narrow="\begin{gathered}K=HW_K,\\V=HW_V,\\Q=UW_Q.\end{gathered}">K=HW_K,\quad V=HW_V,\quad Q=UW_Q.</div><p>对于第 <span class="math inline unit">i</span> 个查询 <span class="math inline unit">q_i</span>，令 <span class="math inline unit">d</span> 表示当前注意力头的键维数。</p>
@@ -53,18 +53,18 @@
 <p>写成 <span class="math inline unit">A_i=\sum_j a_{ij}v_j</span> 后，可以分别考察键对注意力分配 <span class="math inline unit">a_{ij}</span> 的影响，和值对实际传递内容 <span class="math inline unit">v_j</span> 的影响。后文的归一化同时处理这两个量。</p>
 <h2 data-outline="" id="LLaVA">LLaVA</h2>
 <p>LLaVA 将 CLIP ViT-L/14 提取的图像特征用线性层映射到 Vicuna 的词嵌入空间。投影后的视觉 token 与语言指令一起传给语言模型。这一架构没有 Q-Former，因此概念向量的插入位置和正则项都要调整。</p>
-<a class="continue" href="#head">识别主体 →</a></section><section aria-label="识别主体" class="chapter" id="head"><h2 class="part-label">识别主体</h2><h2 data-outline="" id="3-2-MyVLM"><span class="group-anchor" id="MyVLM论文核心总结"></span><span class="group-anchor" id="3-4-MyVLM-for-Additional-Applications"></span>MyVLM</h2>
+<a class="continue" href="#head">识别主体 →</a></section><section aria-label="识别主体" class="chapter" id="head"><h2 class="part-label">识别主体</h2><h2 data-outline="" id="3-2-MyVLM"><span class="group-anchor" id="二、核心创新点"></span>MyVLM</h2>
 <p>给定少数图像 <span class="math inline unit">I_i</span>，目标描述 <span class="math inline unit">t_i</span> 包含标识符 <span class="math inline unit">S_*</span>。新场景处理分为 <strong>Recognizing</strong> 与 <strong>Communicating</strong>。前者决定是否附加概念向量，后者让生成模型在句子中正确使用该标识符。</p>
 <figure class="plate" id="fig-3"><img alt="图 3 · 概念头独立判断，命中后把匹配的 Concept Embedding 与图像特征一同送入主干" data-index="3" decoding="async" height="687" loading="lazy" src="/media/bb1844de253d58e3e325.webp" tabindex="0" width="1784"/><figcaption><em>03</em> 概念头独立判断，命中后把匹配的 Concept Embedding 与图像特征一同送入主干</figcaption></figure>
-<h2 data-outline="" id="Personalized-Referring-Expression-Comprehension"><span class="group-anchor" id="4-Experiments"></span>External Concept Heads</h2>
-<p>直接微调冻结视觉编码器可能改变原有的整体场景表示。独立概念头允许按对象类型选用专门的识别方法。原论文对物体在 CLIP 特征上训练线性分类器，对特定人物使用预训练的人脸识别模型。每个概念有各自的头，可逐个增添。</p>
+<h2 data-outline="" id="heading-9"><span class="group-anchor" id="Recognizing"></span>External Concept Heads</h2>
+<p>直接微调冻结视觉编码器可能改变原有的整体场景表示。独立概念头允许按对象类型选用专门的识别方法。原论文对物体在 CLIP 特征上训练线性分类器，对特定人物使用预训练的人脸识别模型。每个概念有各自的头，可逐个增添。同一主干因此能维护多个概念，命中的概念决定了当前图像引入哪些额外向量。</p>
 <div class="front">
 <div class="text">
 <p>设目标概念的分数为 <span class="math inline unit">s(I)</span>，阈值为 <span class="math inline unit">\tau</span>。用一个简化的决策规则表示输入。</p>
 <div class="math equation">H'=\begin{cases}[H;e_*],&amp;s(I)\geq\tau\\ H,&amp;s(I)&lt;\tau\end{cases}</div><p>图中六个分数用于说明阈值效应。C 是目标却低于非目标 D。单独调节阈值无法同时接纳 C 并排除 D，识别误差会继续影响后面的语言输出。</p>
 </div>
 <div class="sketch" data-args="" data-demo="concept"></div>
-</div><a class="continue" href="#inject">嵌入与正则化 →</a></section><section aria-label="嵌入与正则化" class="chapter" id="inject"><h2 class="part-label">嵌入与正则化</h2><h2 data-outline="" id="Recognizing"><span class="group-anchor" id="Communicating"></span>Communicating</h2>
+</div><a class="continue" href="#inject">嵌入与正则化 →</a></section><section aria-label="嵌入与正则化" class="chapter" id="inject"><h2 class="part-label">嵌入与正则化</h2><h2 data-outline="" id="heading-10"><span class="group-anchor" id="Communicating"></span>Communicating</h2>
 <p>在 BLIP-2 里，将单个概念嵌入 <span class="math inline unit">e</span> 附加到冻结视觉编码器输出，经 Q-Former 交叉注意力送入冻结语言模型。参照 DreamBooth，物体标识符选用词表中较罕见的已有词，人物使用短名称。</p>
 <p>使用不同情境下的图像及包含标识符的目标描述优化向量。令 <span class="math inline unit">o(I_i,e)</span> 表示模型对描述的预测，<span class="math inline unit">N</span> 为训练样本数。</p>
 <div class="math equation">e_*=\arg\min_e\sum_{i=1}^{N}\mathcal L_{\rm CE}(t_i,o(I_i,e))</div>
@@ -91,15 +91,15 @@
 <figure class="plate" id="fig-7"><img alt="图 7 · 从概念位置读取各图像 Patch 的自注意力分布，观察高权重区域与主体的位置关系" data-index="7" decoding="async" height="814" loading="lazy" src="/media/5d19ebca053293dba9f2.webp" tabindex="0" width="908"/><figcaption><em>07</em> 从概念位置读取各图像 Patch 的自注意力分布，观察高权重区域与主体的位置关系</figcaption></figure>
 <p>正则关注的是其他位置到概念的权重。图中可视化的是概念位置向图像位置读取信息的权重，两个方向需要分开理解。注意力图可以帮助检查空间对应，不能单独证明某个 Patch 对答案具有因果作用。</p>
 <a class="continue" href="#applications">任务扩展 →</a></section><section aria-label="任务扩展" class="chapter" id="applications"><h2 class="part-label">任务扩展</h2><div class="twin">
-<aside class="case"><h3>Personalized VQA</h3>
+<aside class="case"><h3><span class="group-anchor" id="3-4-MyVLM-for-Additional-Applications"></span><span class="group-anchor" id="Personalized-Vision-Question-Answering"></span>Personalized VQA</h3>
 <p>描述任务采用固定指令。为适应更开放的问题，另定义 10 组关于主体颜色、位置、衣着等属性的问答，每步随机抽取一组作为当前优化目标，让向量在更多查询中起作用。</p>
 </aside>
-<aside class="note"><h3>Referring Expression Comprehension</h3>
+<aside class="note"><h3><span class="group-anchor" id="Personalized-Referring-Expression-Comprehension"></span>Referring Expression Comprehension</h3>
 <p>对结构类似 LLaVA 的 MiniGPT-v2，优化时只使用 <code>[caption]</code> 与带 <span class="math inline unit">S_*</span> 的描述监督。推理时切换到 <code>[refer]</code> 并指定 <span class="math inline unit">S_*</span>，模型返回目标边界框坐标。这里复用的是基础模型已经具备的多任务定位能力。</p>
 </aside>
 </div>
 <p>例如同一只带私人称呼的杯子可用于描述其所在位置、核对其外观或按名字定位。REC 的迁移实验没有为新主体额外标注框，个性化 VQA 实验则另外使用了问答监督。</p>
-<a class="continue" href="#experiments">实验与评估 →</a></section><section aria-label="实验与评估" class="chapter" id="experiments"><h2 class="part-label">实验与评估</h2><h2 data-outline="" id="Dataset">Dataset</h2>
+<a class="continue" href="#experiments">实验与评估 →</a></section><section aria-label="实验与评估" class="chapter" id="experiments"><h2 class="part-label">实验与评估</h2><h2 data-outline="" id="Dataset"><span class="group-anchor" id="4-Experiments"></span><span class="group-anchor" id="三、实验验证"></span>Dataset</h2>
 <p>共 45 个概念、680 张图像，配有包含标识符的个性化描述。</p>
 <div class="table"><table>
 <thead>
@@ -122,23 +122,24 @@
 </tr>
 </tbody>
 </table></div>
-<h2 data-outline="" id="Evaluation-Metrics"><span class="group-anchor" id="6-Conclusions"></span>Evaluation Metrics</h2>
+<h2 data-outline="" id="Evaluation-Metrics">Evaluation Metrics</h2>
 <p>主体标识符在目标图像的生成描述中至少出现一次即记为一次召回。设 <span class="math inline unit">\hat t_i</span> 为生成描述。</p>
 <div class="math equation">\mathrm{Recall}=\frac1N\sum_i\mathbf1[S_*\in\hat t_i]</div><p>为了评估描述的内容而非名称本身，将标识符还原为类别词。一项指标是生成文本与输入图像之间的 CLIPScore，另一项对生成和目标描述的句子嵌入计算平均余弦相似度。</p>
 <div class="math equation">\mathrm{Sim}_{\rm text}=\frac1N\sum_i\cos(E(\hat t_i),E(t_i))</div><p>只要写出名字就能提高召回。模型将某人站立的地点或正在进行的动作写错时，仍可能获得这项分数，因此需要同时看图文和文本相似度。</p>
-<h2 data-outline="" id="Baselines"><span class="group-anchor" id="DeepSeek要点总结"></span>Baselines</h2>
+<h2 data-outline="" id="Baselines">Baselines</h2>
 <p><strong>Simple Replacement</strong>　先由冻结模型生成通用描述。用物体的裁剪图让 GPT-4V 提供三个关键词，人物用“男人”或“女人”作为关键词。若原描述出现关键词，则替换成标识符。</p>
 <p><strong>LLM-Guided</strong>　将原描述与关键词交给语言模型，让它在匹配时自然地插入标识符。这允许更灵活的句法调整，但还是依赖原始描述包含足够的目标信息。</p>
 <p><strong>GPT-4V</strong>　直接给出目标概念的图像和名称，再要求描述一张可能含有目标的新照片。附录还比较了支持交错图文输入的 OpenFlamingo。</p>
-<h2 data-outline="" id="Personalized-Vision-Question-Answering"><span class="group-anchor" id="Personalized-Referring-Expression-Comprehension-1"></span><span class="group-anchor" id="Personalized-Visual-Question-Answering"></span><span class="group-anchor" id="4-1-Personalized-Captioning"></span>Personalized Captioning</h2>
-<figure class="plate" id="fig-8"><img alt="图 8 · LLaVA 通用描述与 MyVLM 个性化描述，多人同框和多物体场景分别考察身份及位置" data-index="8" decoding="async" height="832" loading="lazy" src="/media/03916ba1fce3d67db83f.webp" tabindex="0" width="1763"/><figcaption><em>08</em> LLaVA 通用描述与 MyVLM 个性化描述，多人同框和多物体场景分别考察身份及位置</figcaption></figure>
+<h2 data-outline="" id="heading-17"><span class="group-anchor" id="4-1-Personalized-Captioning"></span>Personalized Captioning</h2>
+<figure class="plate" id="fig-8"><span class="group-anchor" id="Qualitative-Evaluation"></span><img alt="图 8 · LLaVA 通用描述与 MyVLM 个性化描述，多人同框和多物体场景分别考察身份及位置" data-index="8" decoding="async" height="832" loading="lazy" src="/media/03916ba1fce3d67db83f.webp" tabindex="0" width="1763"/><figcaption><em>08</em> LLaVA 通用描述与 MyVLM 个性化描述，多人同框和多物体场景分别考察身份及位置</figcaption></figure>
 <p>原图最右侧的陶瓷杯在通用描述中被略过，个性化输出却说明了杯子的位置。若原始句子中根本没有相应物体，事后替换不会产生这部分空间信息。</p>
-<figure class="plate" id="fig-9"><img alt="图 9 · 与 LLM-Guided 基线的比较，同一张图中的多个主体可能共享关键词" data-index="9" decoding="async" height="795" loading="lazy" src="/media/f68de0079418381e2e26.webp" tabindex="0" width="1778"/><figcaption><em>09</em> 与 LLM-Guided 基线的比较，同一张图中的多个主体可能共享关键词</figcaption></figure>
+<figure class="plate" id="fig-9"><span class="group-anchor" id="Qualitative-Comparison"></span><img alt="图 9 · 与 LLM-Guided 基线的比较，同一张图中的多个主体可能共享关键词" data-index="9" decoding="async" height="795" loading="lazy" src="/media/f68de0079418381e2e26.webp" tabindex="0" width="1778"/><figcaption><em>09</em> 与 LLM-Guided 基线的比较，同一张图中的多个主体可能共享关键词</figcaption></figure>
 <p>若两个对象都符合关键词，语言模型仅凭句子无法可靠选出用户指定的实例。此时视觉识别和语言表达要共同发挥作用，尤其在主体仅占很小区域时。</p>
 <figure class="plate" id="fig-10"><img alt="图 10 · 提供参考图的 GPT-4V 与 MyVLM，在文本描述相近的反例上的表现" data-index="10" decoding="async" height="625" loading="lazy" src="/media/257b1ef48b7fbb31e091.webp" tabindex="0" width="1787"/><figcaption><em>10</em> 提供参考图的 GPT-4V 与 MyVLM，在文本描述相近的反例上的表现</figcaption></figure>
 <p>GPT-4V 可泛化到新照片，但样例中把描述相近的非目标认成了目标。论文据此提出文字描述可能对识别有较大影响。这是由部分错误样例得到的解释，并不能直接确定闭源模型内部采用了哪种表征。</p>
-<a class="continue" href="#evidence">召回与消融 →</a></section><section aria-label="召回与消融" class="chapter" id="evidence"><h2 class="part-label">召回与消融</h2><h2 data-outline="" id="Qualitative-Evaluation"><span class="group-anchor" id="二、核心创新点"></span><span class="group-anchor" id="一、研究背景与动机"></span><span class="group-anchor" id="Quantitative-Comparison"></span><span class="group-anchor" id="Qualitative-Comparison"></span>Quantitative Comparison</h2>
+<a class="continue" href="#evidence">召回与消融 →</a></section><section aria-label="召回与消融" class="chapter" id="evidence"><h2 class="part-label">召回与消融</h2><h2 data-outline="" id="heading-18"><span class="group-anchor" id="Quantitative-Comparison"></span>Quantitative Comparison</h2>
 <p>原论文将重采样过程描述为无放回的 Bootstrap。具体协议是每个概念随机抽取五组训练集，每组内部选四张不同图像，剩余图像用作相应验证集。重复训练并汇总各折的描述结果，同一图像可能在不同折中再次出现。</p>
+<p><a href="https://arxiv.org/pdf/2403.14599#page=16">附录中的数据划分</a> 还有两项限制。人物的四张训练照片取自主体独自出镜的子集。对物体，线性分类器与概念嵌入使用同一组训练图，避免验证样本通过识别分支进入训练。</p>
 <figure class="plate" id="fig-11"><img alt="图 11 · 表 1 按物体、人物及全部概念分别列出标识符召回率" data-index="11" decoding="async" height="433" loading="lazy" src="/media/2a4c5e88b028a428c4c6.webp" tabindex="0" width="894"/><figcaption><em>11</em> 表 1 按物体、人物及全部概念分别列出标识符召回率</figcaption></figure>
 <div class="front">
 <div class="text">
@@ -148,7 +149,41 @@
 <div class="sketch" data-args="描述包含标识符的比例 · 表 1|LLaVA 全部 ↑,100,%,21.68,46.23,95.97|BLIP-2 全部 ↑,100,%,59.33,54.37,87.11|BLIP-2 人物 ↑,100,%,84.33,56.91,79.76|LLaVA 物体 ↑,100,%,25.86,65.38,94.76" data-chart="直接替换,语言模型引导,MyVLM"></div>
 </div>
 <p><a href="https://arxiv.org/pdf/2403.14599#page=20">附录表 4</a> 的 OpenFlamingo 物体召回为 49.77%，人物为 74.81%。它在某些图像相似度列上的表现仍很强，说明标识符召回和语义对齐的排序可以不同。</p>
-<h2 data-outline="" id="三、实验验证">Number of Training Samples</h2>
+<details class="fold"><summary>Attention Regularization 与数据增强的逐项消融</summary><div>
+<p><a href="https://arxiv.org/pdf/2403.14599#page=20">附录表 5</a> 选取 5 个物体和 5 位人物，用固定的 BLIP-2 基座比较三种设置。只在这组验证集内作差。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>设置</th>
+<th>Recall ↑</th>
+<th>文本相似度 ↑</th>
+<th>图文相似度 ↑</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>无增强、无正则</td>
+<td data-col="Recall ↑">25.88%</td>
+<td data-col="文本相似度 ↑">56.32</td>
+<td data-col="图文相似度 ↑">24.76</td>
+</tr>
+<tr>
+<td>加入正则</td>
+<td data-col="Recall ↑">72.77%</td>
+<td data-col="文本相似度 ↑">55.03</td>
+<td data-col="图文相似度 ↑">24.00</td>
+</tr>
+<tr>
+<td>正则与增强并用</td>
+<td data-col="Recall ↑">84.87%</td>
+<td data-col="文本相似度 ↑">58.68</td>
+<td data-col="图文相似度 ↑">24.65</td>
+</tr>
+</tbody>
+</table></div>
+<p>加入正则后召回率提高 46.89 个百分点，继续做图像和目标描述增强又提高 12.10 个百分点。最终的图文相似度与起点相差 −0.11，说明“说出名字”与“保留图像语义”要分开报告。表中没有只加增强的一行，不能从中估计正则与增强的完整交互效应。</p>
+</div></details>
+<h2 data-outline="" id="heading-19">Number of Training Samples</h2>
 <figure class="plate" id="fig-12"><img alt="图 12 · 保持验证集一致，比较用 1、2、4 张参考图优化概念嵌入后的三项指标" data-index="12" decoding="async" height="469" loading="lazy" src="/media/ea9cf2acae0293960a77.webp" tabindex="0" width="924"/><figcaption><em>12</em> 保持验证集一致，比较用 1、2、4 张参考图优化概念嵌入后的三项指标</figcaption></figure>
 <div class="pair">
 <div class="sketch" data-args="学习概念向量时的参考图数量 · 表 2|LLaVA 召回率 ↑,100,%,88.93,92.88,95.97|BLIP-2 召回率 ↑,100,%,75.42,84.27,87.11|LLaVA 图像相似度 ↑,30,,23.44,24.43,25.24" data-chart="1 张,2 张,4 张"></div>
@@ -157,12 +192,12 @@
 <p>BLIP-2 文本相似度从 57.37 提高到 62.61，LLaVA 从 50.39 提高到 56.98。更多不同环境的示例可以减少将固定背景误记为主体特征的机会。</p>
 </div>
 </div>
-<h2 data-outline="" id="4-2-My-VLM-fo-rAdditional-Applications"><span class="group-anchor" id="六、创新价值"></span><span class="group-anchor" id="五、局限性"></span><span class="group-anchor" id="四、应用场景"></span>Additional Applications</h2>
-<figure class="plate" id="fig-13"><img alt="图 13 · 个性化视觉问答，在多主体或小目标条件下判断位置、衣着和其他属性" data-index="13" decoding="async" height="658" loading="lazy" src="/media/16a8e318697da945af3d.webp" tabindex="0" width="1779"/><figcaption><em>13</em> 个性化视觉问答，在多主体或小目标条件下判断位置、衣着和其他属性</figcaption></figure>
+<h2 data-outline="" id="4-2-My-VLM-fo-rAdditional-Applications"><span class="group-anchor" id="四、应用场景"></span>Additional Applications</h2>
+<figure class="plate" id="fig-13"><span class="group-anchor" id="Personalized-Visual-Question-Answering"></span><img alt="图 13 · 个性化视觉问答，在多主体或小目标条件下判断位置、衣着和其他属性" data-index="13" decoding="async" height="658" loading="lazy" src="/media/16a8e318697da945af3d.webp" tabindex="0" width="1779"/><figcaption><em>13</em> 个性化视觉问答，在多主体或小目标条件下判断位置、衣着和其他属性</figcaption></figure>
 <p>例图中模型能够从同框的多位人物里选择目标，也能对小区域内的个体作答，例如描述某只宠物的衣着。该实验展示可行样例，拥挤场景的整体可靠性还需要独立评估。</p>
-<figure class="plate" id="fig-14"><img alt="图 14 · MiniGPT-v2 的个性化描述和指代表达定位结果，概念向量仅接受描述监督" data-index="14" decoding="async" height="591" loading="lazy" src="/media/e40ff7be93a1b3ee2386.webp" tabindex="0" width="1781"/><figcaption><em>14</em> MiniGPT-v2 的个性化描述和指代表达定位结果，概念向量仅接受描述监督</figcaption></figure>
-<p>在同一个嵌入上切换任务标记后，模型能够从生成描述转向返回边界框。例如可以在一组物品中定位用户为某个玩具指定的名字。能迁移到 REC 还依赖原模型对定位指令的理解。</p>
-<a class="continue" href="#limits">失败模式与结论 →</a></section><section aria-label="失败模式与结论" class="chapter" id="limits"><h2 class="part-label">失败模式与结论</h2><h2 data-outline="" id="5-Limitations"><span class="group-anchor" id="七、资源开放"></span>Limitations</h2>
+<figure class="plate" id="fig-14"><span class="group-anchor" id="Personalized-Referring-Expression-Comprehension-1"></span><img alt="图 14 · MiniGPT-v2 的个性化描述和指代表达定位结果，概念向量仅接受描述监督" data-index="14" decoding="async" height="591" loading="lazy" src="/media/e40ff7be93a1b3ee2386.webp" tabindex="0" width="1781"/><figcaption><em>14</em> MiniGPT-v2 的个性化描述和指代表达定位结果，概念向量仅接受描述监督</figcaption></figure>
+<p>在同一个嵌入上切换任务标记后，模型能够从生成描述转向返回边界框。例如可以用某个玩具的专属名称在一组物品中定位该玩具。能迁移到 REC 还依赖原模型对定位指令的理解。</p>
+<a class="continue" href="#limits">失败模式与结论 →</a></section><section aria-label="失败模式与结论" class="chapter" id="limits"><h2 class="part-label">失败模式与结论</h2><h2 data-outline="" id="5-Limitations"><span class="group-anchor" id="五、局限性"></span>Limitations</h2>
 <div class="table"><table>
 <thead>
 <tr>
@@ -190,10 +225,10 @@
 </tbody>
 </table></div>
 <figure class="plate" id="fig-15"><img alt="图 15 · 训练上下文泄漏、实体混淆和过度推断等失败案例" data-index="15" decoding="async" height="751" loading="lazy" src="/media/b12e849aa84ad96e9ad8.webp" tabindex="0" width="889"/><figcaption><em>15</em> 训练上下文泄漏、实体混淆和过度推断等失败案例</figcaption></figure>
-<aside class="result"><h3>Conclusions</h3>
+<aside class="result"><h3><span class="group-anchor" id="6-Conclusions"></span><span class="group-anchor" id="DeepSeek要点总结"></span><span class="group-anchor" id="MyVLM论文核心总结"></span><span class="group-anchor" id="六、创新价值"></span>Conclusions</h3>
 <p>MyVLM 用模块化识别头与中间特征嵌入完成少样本个性化，保留预训练模型原有权重。对象是否被识别、名字是否被写入、描述能否准确反映当前场景，是三个需要分别衡量的环节。向 BLIP-2、LLaVA 和 MiniGPT-v2 迁移时，主要变化发生在嵌入位置及其正则方式。</p>
 </aside>
-<p><a href="https://snap-research.github.io/MyVLM/">项目主页、代码与公开物体数据</a></p>
+<p><span class="group-anchor" id="七、资源开放"></span><a href="https://snap-research.github.io/MyVLM/">项目主页、代码与公开物体数据</a></p>
 <div class="related"><a href="/post/2c51f7b2.html">论文 · Yo’LLaVA ↗</a><a href="/post/4f1c98ac.html">论文 · Personalized Visual Instruction Tuning ↗</a></div></section></div></article><nav aria-label="前后篇" class="neighbours"><a href="/post/2c51f7b2.html">← Yo’LLaVA</a><a href="/post/4f1c98ac.html">Personalized Visual Instruction Tuning →</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
 <a aria-label="回到开头" class="up" hidden="" href="#top">↑</a>
 <dialog aria-label="查看插图" id="zoom"><div class="zoom-body"><img alt=""/></div><div class="zoom-tools"><button aria-label="上一张" data-move="-1">←</button><span></span><button aria-label="下一张" data-move="1">→</button><button aria-label="切换原尺寸" id="actual">放大</button><button aria-label="关闭插图" id="exit">×</button></div></dialog></body></html>

@@ -3,9 +3,9 @@
 <html lang="zh-CN"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
 <title>LLaMA1 自学笔记 · w434</title>
 <meta content="#fbf7ef" name="theme-color"/><link href="/favicon.svg" rel="icon"/>
-<link href="/design.css?v=18fa3490e7" rel="stylesheet"/><script defer="" src="/site.js?v=57789d0f14"></script><link href="/read.css?v=48001b0671" rel="stylesheet"/><link href="/math/katex.min.css" rel="stylesheet"/><script defer="" src="/math/katex.min.js"></script><link href="/sketches.css?v=e00c1d3fc5" rel="stylesheet"/><script defer="" src="/illustrations.js?v=f54aba39a2"></script><script defer="" src="/notebook.js?v=78896fb0fb"></script><script defer="" src="/read.js?v=ca457b8b08"></script><link href="/lecture.css?v=2f2e0a0f9c" rel="stylesheet"/><link href="/volumes.css?v=e4a6028856" rel="stylesheet"/></head>
+<link href="/design.css?v=edf36bf54c" rel="stylesheet"/><script defer="" src="/site.js?v=56c10e4e0e"></script><link href="/read.css?v=854c7ca8b5" rel="stylesheet"/><link href="/math/katex.min.css" rel="stylesheet"/><script defer="" src="/math/katex.min.js"></script><link href="/sketches.css?v=e00c1d3fc5" rel="stylesheet"/><script defer="" src="/illustrations.js?v=265909b599"></script><script defer="" src="/notebook.js?v=78896fb0fb"></script><script defer="" src="/read.js?v=de74ad6daa"></script><link href="/lecture.css?v=2f2e0a0f9c" rel="stylesheet"/><link href="/volumes.css?v=e4a6028856" rel="stylesheet"/></head>
 <body class="article-page project lectures"><nav aria-label="站点" id="top"><div><a class="brand" href="/"><svg aria-hidden="true" fill="none" height="35" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85" viewbox="0 0 48 42" width="40"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"></path><path d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0" fill="#bc744a" stroke="none"></path></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a href="/notes/">课程笔记</a><a aria-current="page" href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a aria-label="搜索笔记" class="find" href="/notes/?search"><svg aria-hidden="true" fill="none" height="21" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" viewbox="0 0 24 24" width="21"><circle cx="10.5" cy="10.5" r="6.9"></circle><path d="m16 16 5.2 5.2"></path></svg></a></div></div></nav><main id="reader"><article data-course="papers" data-slug="1c1af71d"><header class="mast"><div><div class="crumb"><a href="/notes/?papers">← 论文</a><a class="source" href="https://arxiv.org/abs/2302.13971">arXiv ↗</a><a class="source" href="https://arxiv.org/pdf/2302.13971">PDF ↗</a></div><h1 id="LLAMA">LLaMA</h1><p class="paper-name" lang="en">LLaMA: Open and Efficient Foundation Language Models</p></div><i aria-hidden="true" class="stamp" style="--x:75%;--y:25%"></i></header><nav aria-label="本篇目录" class="tabs"><div><div class="tablinks"><a href="#budget">模型与训练量</a><a href="#block">RMSNorm</a><a href="#rotary">旋转位置编码</a><a href="#swiglu">门控前馈网络</a><a href="#model">model.py</a><a href="#inference">分词与生成</a></div><button aria-pressed="false" class="spread" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section aria-label="模型与训练量" class="chapter" id="budget"><h2 class="part-label">模型与训练量</h2><div class="standfirst"><p>LLaMA（Large Language Model Meta AI）是 Meta AI 的大语言模型系列。它沿用 GPT 风格的 Decoder-only Transformer。原笔记从参数量和预训练语料的相对变化切入，再逐项推导 RMSNorm、RoPE 与 SwiGLU，最后对照三个源码文件。</p>
-</div><h2 data-outline="" id="LLaMA1模型">LLaMA 系列</h2>
+</div><h2 data-outline="" id="heading-1">LLaMA 系列</h2>
 <figure class="plate" id="fig-1"><img alt="图 1 · 原笔记按发布时点整理的模型参数与语料磁盘规模" data-index="1" decoding="async" height="392" loading="lazy" src="/media/b029263afdaaa096adfb.webp" tabindex="0" width="1632"/><figcaption id="figures"><em>01</em> 原笔记按发布时点整理的模型参数与语料磁盘规模</figcaption></figure>
 <div class="table"><table>
 <thead>
@@ -38,7 +38,7 @@
 </tbody>
 </table></div>
 <p>首发 Llama 3 的行只含 8B 和 70B。原表采用的 TB 是磁盘量级估计。比较有效训练量时还需区分 Tokenizer、样本去重和重复采样，下面按各篇论文报告的 token 数讨论。</p>
-<h2 data-outline="" id="section-2">LLaMA 1 与 Chinchilla Scaling Laws</h2>
+<h2 data-outline="" id="section-2"><span class="group-anchor" id="LLaMA1模型"></span>LLaMA 1 与 Chinchilla Scaling Laws</h2>
 <p>初代 LLaMA 于 2023 年 2 月推出。Chinchilla 研究固定训练算力下如何同时选取模型参数量与训练 token 数。LLaMA 进一步考虑推理成本，尝试给参数量相对小的模型提供更多优质训练数据，使它能在受限的推理资源下达到目标性能。</p>
 <div class="front">
 <div class="text">
@@ -54,7 +54,7 @@
 <p>作者观察到 7B 训练至约一万亿 token 时仍在改善。7B、13B 使用约 1.0T，33B、65B 使用约 1.4T。表 9 的 MMLU 分数随规模上升，但跨越这两组时训练量也发生了变化。</p>
 </div>
 </div>
-<h2 data-outline="" id="section-3">Decoder Block 的三处设计</h2>
+<h2 data-outline="" id="section-3"><span class="group-anchor" id="RMSNorm"></span>Decoder Block 的三处设计</h2>
 <div class="table"><table>
 <thead>
 <tr>
@@ -77,12 +77,12 @@
 </tr>
 </tbody>
 </table></div>
-<a class="continue" href="#block">RMSNorm →</a></section><section aria-label="RMSNorm" class="chapter" id="block"><h2 class="part-label">RMSNorm</h2><h2 data-outline="" id="RMSNorm"><span class="group-anchor" id="RMSNorm-1"></span><span class="group-anchor" id="LayerNorm"></span>Layer Normalization</h2>
+<a class="continue" href="#block">RMSNorm →</a></section><section aria-label="RMSNorm" class="chapter" id="block"><h2 class="part-label">RMSNorm</h2><h2 data-outline="" id="heading-4"><span class="group-anchor" id="LayerNorm"></span>Layer Normalization</h2>
 <p>对单个 token 的 <span class="math inline unit">d</span> 维特征 <span class="math inline unit">x</span>，LayerNorm 沿最后一维完成 Re-centering 与 Re-scaling。</p>
 <div class="math equation" data-narrow="\begin{gathered}\mu=\frac1d\sum_{j=1}^d x_j,\\\sigma^2=\frac1d\sum_{j=1}^d(x_j-\mu)^2\end{gathered}">\mu=\frac1d\sum_{j=1}^d x_j,\qquad \sigma^2=\frac1d\sum_{j=1}^d(x_j-\mu)^2</div><div class="math equation">\mathrm{LN}(x)_i=\gamma_i\frac{x_i-\mu}{\sqrt{\sigma^2+\epsilon}}+\beta_i</div>
 <figure class="plate source-eq" id="fig-2"><img alt="图 2 · 沿单个 token 的特征维归一化，gamma,betainmathbb R^d 为可训练的缩放与平移参数" data-index="2" decoding="async" height="524" loading="lazy" src="/media/50c8eb3911bf169852f3.png" tabindex="0" width="1085"/><figcaption><em>02</em> 沿单个 token 的特征维归一化，<span class="math inline unit">\gamma,\beta\in\mathbb R^d</span> 为可训练的缩放与平移参数</figcaption></figure>
 <p>分母是加稳定项后的标准差，<span class="math inline unit">\epsilon&gt;0</span> 避免常量向量导致除零。给每一维同时加常数，均值会平移同样的量，中心化后的特征不变。忽略 <span class="math inline unit">\epsilon</span> 且方差非零时，正比例缩放也会在分子、分母相消。归一化有助于稳定深层网络训练。</p>
-<h2 data-outline="" id="section-5">Root Mean Square Layer Normalization</h2>
+<h2 data-outline="" id="section-5"><span class="group-anchor" id="RMSNorm-1"></span>Root Mean Square Layer Normalization</h2>
 <p><a href="https://arxiv.org/abs/1910.07467">RMSNorm</a> 探索是否可以去掉中心化，保留对输入整体幅值的控制。原笔记的均方根与实际计算形式分别为</p>
 <div class="math equation">\mathrm{RMS}(x)=\sqrt{\frac1d\sum_j x_j^2},</div><div class="math equation">\mathrm{RMSNorm}(x)_i=\gamma_i\frac{x_i}{\sqrt{\mathrm{RMS}(x)^2+\epsilon}}.</div>
 <figure class="plate source-eq" id="fig-3"><img alt="图 3 · 每个特征对应一个可学习缩放参数。实现中加入稳定项" data-index="3" decoding="async" height="277" loading="lazy" src="/media/bb348255bf81e3b2c81d.png" tabindex="0" width="1015"/><figcaption><em>03</em> 每个特征对应一个可学习缩放参数。实现中加入稳定项</figcaption></figure>
@@ -138,7 +138,7 @@
 <span class="line" style="--hanging:7ch">    <span class="built_in">print</span>(<wbr/><span class="string">"结果验证失败: 自己实现的 RMSNorm 和 PyTorch nn.RMSNorm 结果不一致。"</span>)</span>
 </code></pre>
 </div></details><a class="continue" href="#rotary">旋转位置编码 →</a></section><section aria-label="旋转位置编码" class="chapter" id="rotary"><h2 class="part-label">旋转位置编码</h2><h2 data-outline="" id="旋转位置编码">Rotary Position Embedding</h2>
-<p>输入嵌入先经线性映射得到逐头 Query 和 Key。取每个头的偶数维度 <span class="math inline unit">d</span>，把相邻通道两两分组。第 <span class="math inline unit">i</span> 对的频率为</p>
+<p>旋转位置编码（Rotary Positional Embedding，RoPE）作用在每个头内。输入嵌入先经线性映射得到逐头 Query 和 Key。取每个头的偶数维度 <span class="math inline unit">d</span>，把相邻通道两两分组。第 <span class="math inline unit">i</span> 对的频率为</p>
 <div class="math equation" data-narrow="\begin{gathered}\theta_i=10000^{-2i/d},\\i=0,\ldots,d/2-1.\end{gathered}">\theta_i=10000^{-2i/d},\quad i=0,\ldots,d/2-1.</div><p>对位置 <span class="math inline unit">m</span>，第 <span class="math inline unit">i</span> 对通道使用二维旋转块</p>
 <div class="math equation">R_m^{(i)}=\begin{bmatrix}\cos(m\theta_i)&amp;-\sin(m\theta_i)\\\sin(m\theta_i)&amp;\cos(m\theta_i)\end{bmatrix}.</div><p>将这些旋转块按对角拼成 <span class="math inline unit">R_m</span>。位置 <span class="math inline unit">m</span> 的查询和位置 <span class="math inline unit">n</span> 的键分别变成 <span class="math inline unit">q'_m=R_mq_m</span>、<span class="math inline unit">k'_n=R_nk_n</span>。由正交性及旋转角相加，</p>
 <div class="math equation">\begin{aligned}(q'_m)^\top k'_n&amp;=q_m^\top R_m^\top R_nk_n\\ &amp;=q_m^\top R_{n-m}k_n.\end{aligned}</div>
@@ -178,13 +178,13 @@
 <span class="line" style="--hanging:11ch">        <span class="keyword">return</span> swish * gate</span>
 </code></pre>
 </div></details>
-<h3 data-outline="" id="LLaMA1-model-py">LLaMA 中的完整前馈层</h3>
+<h3 data-outline="" id="heading-10">LLaMA 中的完整前馈层</h3>
 <p>源码去掉偏置，再用 <span class="math inline unit">W_2</span> 投影回残差维度。</p>
 <div class="math equation">\mathrm{FFN}(x)=\big[\mathrm{SiLU}(xW_1)\odot xW_3\big]W_2</div><p>普通 <span class="math inline unit">d\to4d\to d</span> 前馈层约有 <span class="math inline unit">8d^2</span> 个参数。SwiGLU 两个输入投影和一个输出投影合计 <span class="math inline unit">3dh</span>，近似等参时令 <span class="math inline unit">3dh=8d^2</span>，得到 <span class="math inline unit">h=8d/3</span>，之后再向上对齐到指定倍数。</p>
 <div class="pair">
 <figure class="plate" id="fig-6"><img alt="图 6 · 原始 Transformer 的模块位置及 LLaMA 的对应变化" data-index="6" decoding="async" height="847" loading="lazy" src="/media/16e4a51d8b947e01dda3.webp" tabindex="0" width="1738"/><figcaption><em>06</em> 原始 Transformer 的模块位置及 LLaMA 的对应变化</figcaption></figure>
 <figure class="plate" id="fig-7"><img alt="图 7 · Decoder Block 内的残差、注意力和门控前馈连接" data-index="7" decoding="async" height="1239" loading="lazy" src="/media/e04c99626696518e8e35.webp" tabindex="0" width="546"/><figcaption><em>07</em> Decoder Block 内的残差、注意力和门控前馈连接</figcaption></figure>
-</div><a class="continue" href="#model">model.py →</a></section><section aria-label="model.py" class="chapter" id="model"><h2 class="part-label">model.py</h2><h2 data-outline="" id="整体框架说明"><span class="group-anchor" id="完整代码"></span><span class="group-anchor" id="关键模块解析"></span>整体框架</h2>
+</div><a class="continue" href="#model">model.py →</a></section><section aria-label="model.py" class="chapter" id="model"><h2 class="part-label">model.py</h2><h2 data-outline="" id="整体框架说明"><span class="group-anchor" id="LLaMA1-model-py"></span>整体框架</h2>
 <ol class="route"><li>ParallelEmbedding</li><li>TransformerBlock × L</li><li>RMSNorm</li><li>ColumnParallelLinear</li></ol>
 <p>以下按原笔记拆解模块。分段代码使用完整文件中的导入与上下文。<code>ModelArgs</code> 的 512 维、8 层和 8 个头是示例默认值，实际尺寸由模型配置给出。运行参考实现还需初始化 FairScale 模型并行、设置 CUDA 设备并加载匹配的预训练参数。</p>
 <details class="fold"><summary>model.py · 核心组成</summary><div>
@@ -214,7 +214,7 @@ LLaMA1 核心组件包含：
 <span class="line" style="--hanging:7ch">    max_seq_len: <span class="built_in">int</span> = <span class="number">2048</span>  <span class="comment"># 最大序列长度</span></span>
 </code></pre>
 </div></details>
-<h2 data-outline="" id="section-12">从归一化到 FeedForward</h2>
+<h2 data-outline="" id="section-12"><span class="group-anchor" id="关键模块解析"></span>从归一化到 FeedForward</h2>
 <div class="table"><table>
 <thead>
 <tr>
@@ -485,7 +485,7 @@ LLaMA1 核心组件包含：
 <aside class="note"><h3>原始实现的调用约定</h3>
 <p>下方保留原笔记所附完整文件。它先在 <code>start_pos=0</code> 处理整个前缀，之后每次追加一个 token。多 token 掩码在原实现中是方阵。上方分段实现将宽度扩为 <code>start_pos + seqlen</code>，适用于已有缓存时一次再追加多个 token。</p>
 </aside>
-<details class="fold"><summary>完整 model.py · 原笔记版本</summary><div>
+<details class="fold"><summary><span class="group-anchor" id="完整代码"></span>完整 model.py · 原笔记版本</summary><div>
 <pre><code class="language-python"><span class="line" style="--hanging:3ch"><span class="comment"># model.py</span></span>
 <span class="line" style="--hanging:3ch"><span class="comment"># Copyright (c) Meta Platforms, Inc. and affiliates.</span></span>
 <span class="line" style="--hanging:3ch"><span class="comment"># This software may be used and distributed according to the terms of the GNU General Public License version 3.</span></span>

@@ -3,15 +3,15 @@
 <html lang="zh-CN"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
 <title>计算机视觉 10 Multi-View Stereo · w434</title>
 <meta content="#fbf7ef" name="theme-color"/><link href="/favicon.svg" rel="icon"/>
-<link href="/design.css?v=18fa3490e7" rel="stylesheet"/><script defer="" src="/site.js?v=57789d0f14"></script><link href="/read.css?v=48001b0671" rel="stylesheet"/><link href="/math/katex.min.css" rel="stylesheet"/><script defer="" src="/math/katex.min.js"></script><link href="/sketches.css?v=e00c1d3fc5" rel="stylesheet"/><script defer="" src="/illustrations.js?v=f54aba39a2"></script><script defer="" src="/draw-vision.js?v=5bcb4fd841"></script><script defer="" src="/notebook.js?v=78896fb0fb"></script><script defer="" src="/read.js?v=ca457b8b08"></script><link href="/lecture.css?v=2f2e0a0f9c" rel="stylesheet"/><link href="/volumes.css?v=e4a6028856" rel="stylesheet"/></head>
-<body class="article-page learn lectures"><nav aria-label="站点" id="top"><div><a class="brand" href="/"><svg aria-hidden="true" fill="none" height="35" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85" viewbox="0 0 48 42" width="40"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"></path><path d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0" fill="#bc744a" stroke="none"></path></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a aria-current="page" href="/notes/">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a aria-label="搜索笔记" class="find" href="/notes/?search"><svg aria-hidden="true" fill="none" height="21" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" viewbox="0 0 24 24" width="21"><circle cx="10.5" cy="10.5" r="6.9"></circle><path d="m16 16 5.2 5.2"></path></svg></a></div></div></nav><main id="reader"><article data-course="vision" data-slug="7f740624"><header class="mast"><div><div class="crumb"><a href="/notes/#vision">← 计算机视觉 · 10</a></div><h1>多视图立体重建 <em>Multi-View Stereo</em></h1></div><i aria-hidden="true" class="stamp" style="--x:0%;--y:0%"></i></header><nav aria-label="本篇目录" class="tabs"><div><div class="tablinks"><a href="#representations">Multi-View Stereo</a><a href="#sweep">Visual Hull 与 Plane Sweep</a><a href="#depthmaps">Depth Map Based MVS</a><a href="#patch">Patch-based MVS</a><a href="#expansion">Patch Expansion &amp; Filtering</a><a href="#rendering">Neural Radiance Field</a><a href="#splatting">Gaussian Splatting</a></div><button aria-pressed="false" class="spread" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section aria-label="Multi-View Stereo" class="chapter" id="representations"><h2 class="part-label">Multi-View Stereo</h2><h2 data-outline="" id="section-1">输入与输出</h2>
+<link href="/design.css?v=edf36bf54c" rel="stylesheet"/><script defer="" src="/site.js?v=56c10e4e0e"></script><link href="/read.css?v=854c7ca8b5" rel="stylesheet"/><link href="/math/katex.min.css" rel="stylesheet"/><script defer="" src="/math/katex.min.js"></script><link href="/sketches.css?v=e00c1d3fc5" rel="stylesheet"/><script defer="" src="/illustrations.js?v=265909b599"></script><script defer="" src="/draw-vision.js?v=5bcb4fd841"></script><script defer="" src="/notebook.js?v=78896fb0fb"></script><script defer="" src="/read.js?v=de74ad6daa"></script><link href="/lecture.css?v=2f2e0a0f9c" rel="stylesheet"/><link href="/volumes.css?v=e4a6028856" rel="stylesheet"/></head>
+<body class="article-page learn lectures"><nav aria-label="站点" id="top"><div><a class="brand" href="/"><svg aria-hidden="true" fill="none" height="35" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85" viewbox="0 0 48 42" width="40"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"></path><path d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0" fill="#bc744a" stroke="none"></path></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a aria-current="page" href="/notes/">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a aria-label="搜索笔记" class="find" href="/notes/?search"><svg aria-hidden="true" fill="none" height="21" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" viewbox="0 0 24 24" width="21"><circle cx="10.5" cy="10.5" r="6.9"></circle><path d="m16 16 5.2 5.2"></path></svg></a></div></div></nav><main id="reader"><article data-course="vision" data-slug="7f740624"><header class="mast"><div><div class="crumb"><a href="/notes/#vision">← 计算机视觉 · 10</a></div><h1>多视图立体重建 <em>Multi-View Stereo</em></h1></div><i aria-hidden="true" class="stamp" style="--x:0%;--y:0%"></i></header><nav aria-label="本篇目录" class="tabs"><div><div class="tablinks"><a href="#representations">Multi-View Stereo</a><a href="#sweep">Visual Hull 与 Plane Sweep</a><a href="#depthmaps">Depth Map Based MVS</a><a href="#patch">Patch-based MVS</a><a href="#expansion">Patch Expansion &amp; Filtering</a><a href="#rendering">Neural Radiance Field</a><a href="#splatting">Gaussian Splatting</a></div><button aria-pressed="false" class="spread" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section aria-label="Multi-View Stereo" class="chapter" id="representations"><h2 class="part-label">Multi-View Stereo</h2><h2 data-outline="" id="section-1"><span class="group-anchor" id="Multi-View-Stereo"></span>输入与输出</h2>
 <p>Two-View Stereo 以一对图像为输入，通常只估计某个参考视角下的深度。Multi-View Stereo（MVS）从多个视角重建同一物体或场景，希望得到<strong>稠密的三维表示</strong>。图像数量、相机布置可变，既可以来自相机网络，也可以来自视频。各相机参数一般由 Structure from Motion 或专门的标定设备得到。</p>
 <div class="pair">
 <figure class="plate" id="fig-1"><img alt="图 1 · 三种几何表示" data-index="1" decoding="async" height="471" loading="lazy" src="/media/8d06a8a1fc95c00cf3d2.webp" tabindex="0" width="1880"/><figcaption id="figures"><em>01</em> 三种几何表示</figcaption></figure>
 <figure class="plate" id="fig-2"><img alt="图 2 · 双目和任意视角" data-index="2" decoding="async" height="601" loading="lazy" src="/media/8b7c85b8eb56b7749d8c.webp" tabindex="0" width="1891"/><figcaption><em>02</em> 双目和任意视角</figcaption></figure>
 </div>
 <p>Voxel grid 在三维网格中用 0、1 标记体素是否占据。Triangle mesh 用顶点与三角形连接关系表示曲面。Point cloud 直接记录采样到的三维位置，可附加法向、颜色等属性。</p>
-<h2 data-outline="" id="Photo-Consistency">Photo-consistency</h2>
+<h2 data-outline="" id="heading-2">Photo-consistency</h2>
 <p>稠密重建需要在大量位置上建立跨视图一致性。选定一张参考图，给定一个像素，三维点只能位于它的反投影射线上。改变候选深度，其他相机中的投影点便沿相应极线移动。比较投影位置附近的像素块，构造关于深度的误差函数，选取误差最小的候选。</p>
 <div class="pair">
 <figure class="plate" id="fig-3"><img alt="图 3 · 同一空间位置的光度一致性" data-index="3" decoding="async" height="697" loading="lazy" src="/media/999852d1093d8574b0bb.webp" tabindex="0" width="1904"/><figcaption><em>03</em> 同一空间位置的光度一致性</figcaption></figure>
@@ -20,14 +20,14 @@
 <div class="exhibit">
 <figure class="plate" id="fig-5"><img alt="图 5 · 可见性随观察位置改变" data-index="5" decoding="async" height="507" loading="lazy" src="/media/e48c063374ea47d3ac9b.webp" tabindex="0" width="1894"/><figcaption><em>05</em> 可见性随观察位置改变</figcaption></figure>
 <div class="text">
-<h3 id="Multi-View-Stereo"><span class="group-anchor" id="Why-Multi-View-Stereo-为什么需要多个视角"></span>Why Multi-View Stereo?</h3>
+<h3 id="heading-3"><span class="group-anchor" id="Why-Multi-View-Stereo-为什么需要多个视角"></span>Why Multi-View Stereo?</h3>
 <p>物体表面的不同位置适合不同相机子集。图中相机 4、5 可以更清晰地看到 <span class="math inline unit">p</span>，相机 3、4 更适合观测 <span class="math inline unit">q</span>，相机 5 看不到 <span class="math inline unit">r</span>。</p>
 <p>视角不足时，遮挡和过度倾斜会造成表面缺失。增加有效的独立视角，可缩小反投影不确定区域的交集，增强几何约束。被遮挡的视图则应排除。</p>
 </div>
 </div><a class="continue" href="#sweep">Visual Hull 与 Plane Sweep →</a></section><section aria-label="Visual Hull 与 Plane Sweep" class="chapter" id="sweep"><h2 class="part-label">Visual Hull 与 Plane Sweep</h2><h2 data-outline="" id="MVS">MVS 的重建路径</h2>
 <p>图像和相机参数给出射线。初始化深度范围或 bounding box 后，可先提取 silhouette，也可先构建 depth maps 或 point cloud。不同中间表示可通过 volumetric fusion 与表面提取得到最终网格。</p>
 <figure class="plate" id="fig-6"><img alt="图 6 · 多视图重建方法" data-index="6" decoding="async" height="1066" loading="lazy" src="/media/87d1ea254c610c8ccb35.webp" tabindex="0" width="959"/><figcaption><em>06</em> 多视图重建方法</figcaption></figure>
-<h3 id="Visual-Hull-based-MVS-基于体素"><span class="group-anchor" id="Patch-based-MVS"></span>Visual Hull Based MVS</h3>
+<h3 id="Visual-Hull-based-MVS-基于体素">Visual Hull Based MVS</h3>
 <p>以三台相机为例，先分别分割出轮廓。前景像素记为 1，背景记为 0。令 <span class="math inline unit">S_i</span> 表示第 <span class="math inline unit">i</span> 幅图的二值掩码，<span class="math inline unit">\pi_i(X)</span> 表示三维点到该图的投影。</p>
 <div class="math equation">\mathcal H=\bigcap_{i=1}^3\{X:S_i(\pi_i(X))=1\}.</div><p>将每个轮廓反投影到三维得到一个广义视锥，只保留所有视锥的交集。图中的灰色区域是同时落在全部轮廓中的体素。若凹陷在所有外轮廓上都不可见，轮廓相交无法恢复这部分结构。</p>
 <figure class="plate" id="fig-7"><img alt="图 7 · 轮廓的交集" data-index="7" decoding="async" height="745" loading="lazy" src="/media/af9249cb93b392e07c5c.webp" tabindex="0" width="1896"/><figcaption><em>07</em> 轮廓的交集</figcaption></figure>
@@ -44,15 +44,15 @@ z^*(p)&amp;=\argmin_z D(p,z).
 \end{aligned}</div><p>若三台相机观察的是同一表面点且外观稳定，颜色方差就小。右图用三条扫描线的平均方差显示这一过程，正确假设为 4 m。</p>
 </div>
 <div class="sketch" data-args="" data-demo="sweep"></div>
-</div><a class="continue" href="#depthmaps">Depth Map Based MVS →</a></section><section aria-label="Depth Map Based MVS" class="chapter" id="depthmaps"><h2 class="part-label">Depth Map Based MVS</h2><h2 data-outline="" id="section-8">深度图的估计与融合</h2>
+</div><a class="continue" href="#depthmaps">Depth Map Based MVS →</a></section><section aria-label="Depth Map Based MVS" class="chapter" id="depthmaps"><h2 class="part-label">Depth Map Based MVS</h2><h2 data-outline="" id="section-8"><span class="group-anchor" id="Depth-Map-based-MVS"></span>深度图的估计与融合</h2>
 <p>图像可以在采集时未经标定，但把多个深度图放入同一空间前，必须恢复或估计相机间的几何关系。每个参考视图选择相邻图像计算深度图，反投影为点云，将重叠表面融合到同一 volume 中，再提取连续曲面。</p>
 <figure class="plate" id="fig-9"><img alt="图 9 · 深度图融合" data-index="9" decoding="async" height="377" loading="lazy" src="/media/2ca454e67c2628f802fd.webp" tabindex="0" width="1907"/><figcaption><em>09</em> 深度图融合</figcaption></figure>
-<h3 id="Depth-Map-based-MVS"><span class="group-anchor" id="Compute-Depth-Maps-如何挑选邻域计算深度"></span>Compute Depth Maps</h3>
+<h3 id="heading-9"><span class="group-anchor" id="Compute-Depth-Maps-如何挑选邻域计算深度"></span>Compute Depth Maps</h3>
 <p>候选相机应与参考图有足够的重叠区域。邻近视角之间通常遮挡变化小，便于匹配，同时要保留足够的基线来分辨深度。可直接使用 two-view stereo，或根据匹配分数逐像素选择最佳深度，避免过早施加强局部平滑。</p>
 <figure class="plate" id="fig-10"><img alt="图 10 · 选择邻居视图" data-index="10" decoding="async" height="589" loading="lazy" src="/media/5b23acdc5423d51daa21.webp" tabindex="0" width="1904"/><figcaption><em>10</em> 选择邻居视图</figcaption></figure>
 <h3 id="Effect-of-Early-Local-Regularization">Effect of Early Local Regularization</h3>
 <p>如果单幅深度图中某段表面缺测，强平滑会先把它补成邻域的延续。不同深度图再作加权平均时，这些插值也被当作观测，真实表面可能被拉偏。保留缺测与置信度，先融合互补观测，再做全局优化，可以减少这类偏差。</p>
-<figure class="plate" id="fig-11"><img alt="图 11 · 过强正则化的影响" data-index="11" decoding="async" height="673" loading="lazy" src="/media/43c09e9b194dac49bc7e.webp" tabindex="0" width="1898"/><figcaption><em>11</em> 过强正则化的影响</figcaption></figure><a class="continue" href="#patch">Patch-based MVS →</a></section><section aria-label="Patch-based MVS" class="chapter" id="patch"><h2 class="part-label">Patch-based MVS</h2><h2 data-outline="" id="section-11">从特征到面片</h2>
+<figure class="plate" id="fig-11"><img alt="图 11 · 过强正则化的影响" data-index="11" decoding="async" height="673" loading="lazy" src="/media/43c09e9b194dac49bc7e.webp" tabindex="0" width="1898"/><figcaption><em>11</em> 过强正则化的影响</figcaption></figure><a class="continue" href="#patch">Patch-based MVS →</a></section><section aria-label="Patch-based MVS" class="chapter" id="patch"><h2 class="part-label">Patch-based MVS</h2><h2 data-outline="" id="section-11"><span class="group-anchor" id="Patch-based-MVS"></span>从特征到面片</h2>
 <p>以局部面片为重建单元，先从可信的稀疏匹配初始化，再迭代扩展、验证和过滤。</p>
 <ol class="route"><li>Harris / DoG</li><li>Feature matching</li><li>Patch reconstruction</li><li>Expansion</li><li>Filtering</li></ol>
 <figure class="plate" id="fig-12"><img alt="图 12 · 面片生长过程" data-index="12" decoding="async" height="502" loading="lazy" src="/media/15eb8c88ee3072c0b174.webp" tabindex="0" width="1906"/><figcaption><em>12</em> 面片生长过程</figcaption></figure>
@@ -64,7 +64,7 @@ z^*(p)&amp;=\argmin_z D(p,z).
 </div>
 <figure class="plate" id="fig-13"><img alt="图 13 · 面片参数" data-index="13" decoding="async" height="427" loading="lazy" src="/media/c29eab8cdb336a3b6d1c.webp" tabindex="0" width="1900"/><figcaption><em>13</em> 面片参数</figcaption></figure>
 </div>
-<h2 data-outline="" id="section-13">Photo-consistency of a Patch</h2>
+<h2 data-outline="" id="section-13"><span class="group-anchor" id="Photo-Consistency"></span>Photo-consistency of a Patch</h2>
 <p>在同一个 patch 平面上选取规则采样网格，分别投影到图像 <span class="math inline unit">I,J</span>，读出两组颜色 <span class="math inline unit">I_{xy},J_{xy}</span>。令 <span class="math inline unit">i_{xy}=I_{xy}-\bar I</span>、<span class="math inline unit">j_{xy}=J_{xy}-\bar J</span>，两张图的分数用归一化相关系数表示。</p>
 <div class="math equation">N(I,J,p)=\frac{\sum_{xy}i_{xy}j_{xy}}
 {\sqrt{\sum_{xy}i_{xy}^2}\sqrt{\sum_{xy}j_{xy}^2}} .</div>
@@ -128,7 +128,7 @@ z^*(p)&amp;=\argmin_z D(p,z).
 <div class="math equation">|V(p_1)|N(p_1)&lt;\sum_{i=2}^6 N(p_i),</div><p>则支持 <span class="math inline unit">p_1</span> 的证据弱于受影响面片的总证据，剔除 <span class="math inline unit">p_1</span>。</p>
 <figure class="plate" id="fig-28"><img alt="图 28 · 可见性冲突过滤" data-index="28" decoding="async" height="726" loading="lazy" src="/media/7a297a18a844fa4d053d.webp" tabindex="0" width="1899"/><figcaption><em>28</em> 可见性冲突过滤</figcaption></figure>
 <div class="twin">
-<aside class="note"><h3>优点</h3>
+<aside class="note"><h3><span class="group-anchor" id="summary-of-Patch-based-MVS"></span>优点</h3>
 <p>面片表示灵活，易提取三维网格。检测、匹配、扩展和过滤可以封装成一个模块，物体与大场景都能处理。</p>
 </aside>
 <aside class="pitfall"><h3>局限</h3>
@@ -138,13 +138,13 @@ z^*(p)&amp;=\argmin_z D(p,z).
 <h2 data-outline="" id="Towards-Internet-Scale-Multi-View-Stereo">Towards Internet-Scale MVS</h2>
 <p>相机数量很大时采用分而治之。根据相机之间共享的场景内容划分有重叠的图像簇，每组独立运行 MVS，再合并局部结果。</p>
 <figure class="plate" id="fig-29"><img alt="图 29 · 相机聚类与合并" data-index="29" decoding="async" height="703" loading="lazy" src="/media/0902ad2c57e60129eda9.webp" tabindex="0" width="1894"/><figcaption><em>29</em> 相机聚类与合并</figcaption></figure>
-<h3 id="summary-of-Patch-based-MVS"><span class="group-anchor" id="COLMAP-MVS"></span>COLMAP MVS</h3>
+<h3 id="heading-21"><span class="group-anchor" id="COLMAP-MVS"></span>COLMAP MVS</h3>
 <p>在 <a href="https://colmap.github.io/tutorial.html">COLMAP</a> 中，先用 SfM 得到相机和稀疏点，进行图像去畸变，随后用 PatchMatch Stereo 估计稠密深度和法向。通过 Stereo Fusion 融合多个视图的结果，再选用曲面重建方法提取网格。</p>
 <h3 id="Deep-Learning-for-MVS">Deep Learning for MVS</h3>
 <p>共享权重提取参考图与源图的特征。通过可微 homography 将各视图在一组深度假设下对齐，以特征方差构造 cost volume。网络对代价体做正则化，再由 soft argmin 给出连续深度。</p>
 <div class="math equation" data-narrow="\begin{gathered}P_k=\frac{\exp(-C_k)}{\sum_j\exp(-C_j)},\\\hat z=\sum_k P_k z_k .\end{gathered}">P_k=\frac{\exp(-C_k)}{\sum_j\exp(-C_j)},
 \qquad \hat z=\sum_k P_k z_k .</div><p>将初步深度与参考图一起送入 refinement 网络。图中的两个 loss 分别约束初步深度和精修结果。</p>
-<figure class="plate" id="fig-30"><img alt="图 30 · 深度网络与代价体" data-index="30" decoding="async" height="690" loading="lazy" src="/media/c21f3f895cd05cb5699f.webp" tabindex="0" width="1903"/><figcaption><em>30</em> 深度网络与代价体</figcaption></figure><a class="continue" href="#rendering">Neural Radiance Field →</a></section><section aria-label="Neural Radiance Field" class="chapter" id="rendering"><h2 class="part-label">Neural Radiance Field</h2><h2 data-outline="" id="section-23">由多视图重建到新视图合成</h2>
+<figure class="plate" id="fig-30"><img alt="图 30 · 深度网络与代价体" data-index="30" decoding="async" height="690" loading="lazy" src="/media/c21f3f895cd05cb5699f.webp" tabindex="0" width="1903"/><figcaption><em>30</em> 深度网络与代价体</figcaption></figure><a class="continue" href="#rendering">Neural Radiance Field →</a></section><section aria-label="Neural Radiance Field" class="chapter" id="rendering"><h2 class="part-label">Neural Radiance Field</h2><h2 data-outline="" id="section-23"><span class="group-anchor" id="Neural-Radiance-Field"></span>由多视图重建到新视图合成</h2>
 <p><a href="https://arxiv.org/abs/2003.08934">NeRF</a> 同样从多个视角的图像出发。先用 SfM 估计相机参数，固定相机后优化三维场景的连续表示。训练时从已知视角渲染图像并比较像素，推断时可以从新的视角渲染。</p>
 <figure class="plate" id="fig-31"><img alt="图 31 · 辐射场训练和新视图渲染" data-index="31" decoding="async" height="435" loading="lazy" src="/media/9eedebfc05229ca1a7cf.webp" tabindex="0" width="1898"/><figcaption><em>31</em> 辐射场训练和新视图渲染</figcaption></figure>
 <h2 data-outline="" id="Volume-Rendering-体渲染">Volume Rendering</h2>
@@ -173,7 +173,7 @@ I(s)&amp;=I_0\exp\!\left(-\int_0^s\tau(t)\,dt\right).
 </div>
 <div class="sketch" data-args="" data-demo="opacity"></div>
 </div>
-<h3 id="Neural-Radiance-Field">Neural Radiance Field</h3>
+<h3 id="heading-28">Neural Radiance Field</h3>
 <p>场景由 MLP <span class="math inline unit">F_\Theta</span> 表示。三维位置 <span class="math inline unit">(x,y,z)</span> 给出位置相关的体密度，观察方向 <span class="math inline unit">(\theta,\phi)</span> 进一步影响输出的 RGB。</p>
 <ol class="route"><li><span class="math inline unit">(x,y,z,\theta,\phi)</span></li><li><span class="math inline unit">F_\Theta</span></li><li><span class="math inline unit">(R,G,B,\sigma)</span></li><li>Volume rendering</li><li><span class="math inline unit">\hat C(r)</span></li></ol>
 <p>每条 ray 上采样多个点，网络预测相应物理属性。不同光线上的密度峰位置和颜色可以不同。将体渲染得到的颜色与真实图像中对应像素比较，更新网络参数。</p>

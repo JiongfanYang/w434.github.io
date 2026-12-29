@@ -3,14 +3,14 @@
 <html lang="zh-CN"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
 <title>计算机视觉 12 Optical Flow · w434</title>
 <meta content="#fbf7ef" name="theme-color"/><link href="/favicon.svg" rel="icon"/>
-<link href="/design.css?v=18fa3490e7" rel="stylesheet"/><script defer="" src="/site.js?v=57789d0f14"></script><link href="/read.css?v=48001b0671" rel="stylesheet"/><link href="/math/katex.min.css" rel="stylesheet"/><script defer="" src="/math/katex.min.js"></script><link href="/sketches.css?v=e00c1d3fc5" rel="stylesheet"/><script defer="" src="/illustrations.js?v=f54aba39a2"></script><script defer="" src="/notebook.js?v=78896fb0fb"></script><script defer="" src="/read.js?v=ca457b8b08"></script><link href="/lecture.css?v=2f2e0a0f9c" rel="stylesheet"/><link href="/volumes.css?v=e4a6028856" rel="stylesheet"/></head>
-<body class="article-page learn lectures"><nav aria-label="站点" id="top"><div><a class="brand" href="/"><svg aria-hidden="true" fill="none" height="35" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85" viewbox="0 0 48 42" width="40"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"></path><path d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0" fill="#bc744a" stroke="none"></path></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a aria-current="page" href="/notes/">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a aria-label="搜索笔记" class="find" href="/notes/?search"><svg aria-hidden="true" fill="none" height="21" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" viewbox="0 0 24 24" width="21"><circle cx="10.5" cy="10.5" r="6.9"></circle><path d="m16 16 5.2 5.2"></path></svg></a></div></div></nav><main id="reader"><article data-course="vision" data-slug="f9dac6c3"><header class="mast"><div><div class="crumb"><a href="/notes/#vision">← 计算机视觉 · 12</a></div><h1>光流估计 <em>Optical Flow</em></h1></div><i aria-hidden="true" class="stamp" style="--x:0%;--y:0%"></i></header><nav aria-label="本篇目录" class="tabs"><div><div class="tablinks"><a href="#motion">Optical Flow</a><a href="#correspondence">Optical Flow Problem</a><a href="#constraint">Optical Flow Equation</a><a href="#lk">Lucas–Kanade</a><a href="#pyramid">Coarse-to-Fine</a><a href="#dense">Horn–Schunck 与学习方法</a></div><button aria-pressed="false" class="spread" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section aria-label="Optical Flow" class="chapter" id="motion"><h2 class="part-label">Optical Flow</h2><h2 data-outline="" id="Optical-Flow"><span class="group-anchor" id="Optical-Flow-Equation"></span><span class="group-anchor" id="Optical-Flow-vs-Motion-Field"></span>Optical Flow vs. Motion Field</h2>
+<link href="/design.css?v=edf36bf54c" rel="stylesheet"/><script defer="" src="/site.js?v=56c10e4e0e"></script><link href="/read.css?v=854c7ca8b5" rel="stylesheet"/><link href="/math/katex.min.css" rel="stylesheet"/><script defer="" src="/math/katex.min.js"></script><link href="/sketches.css?v=e00c1d3fc5" rel="stylesheet"/><script defer="" src="/illustrations.js?v=265909b599"></script><script defer="" src="/notebook.js?v=78896fb0fb"></script><script defer="" src="/read.js?v=de74ad6daa"></script><link href="/lecture.css?v=2f2e0a0f9c" rel="stylesheet"/><link href="/volumes.css?v=e4a6028856" rel="stylesheet"/></head>
+<body class="article-page learn lectures"><nav aria-label="站点" id="top"><div><a class="brand" href="/"><svg aria-hidden="true" fill="none" height="35" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85" viewbox="0 0 48 42" width="40"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"></path><path d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0" fill="#bc744a" stroke="none"></path></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a aria-current="page" href="/notes/">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a aria-label="搜索笔记" class="find" href="/notes/?search"><svg aria-hidden="true" fill="none" height="21" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" viewbox="0 0 24 24" width="21"><circle cx="10.5" cy="10.5" r="6.9"></circle><path d="m16 16 5.2 5.2"></path></svg></a></div></div></nav><main id="reader"><article data-course="vision" data-slug="f9dac6c3"><header class="mast"><div><div class="crumb"><a href="/notes/#vision">← 计算机视觉 · 12</a></div><h1>光流估计 <em>Optical Flow</em></h1></div><i aria-hidden="true" class="stamp" style="--x:0%;--y:0%"></i></header><nav aria-label="本篇目录" class="tabs"><div><div class="tablinks"><a href="#motion">Optical Flow</a><a href="#correspondence">Optical Flow Problem</a><a href="#constraint">Optical Flow Equation</a><a href="#lk">Lucas–Kanade</a><a href="#pyramid">Coarse-to-Fine</a><a href="#dense">Horn–Schunck 与学习方法</a></div><button aria-pressed="false" class="spread" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section aria-label="Optical Flow" class="chapter" id="motion"><h2 class="part-label">Optical Flow</h2><h2 data-outline="" id="Optical-Flow"><span class="group-anchor" id="Optical-Flow-vs-Motion-Field"></span>Optical Flow vs. Motion Field</h2>
 <p>Optical Flow（光流）描述图像中亮度或颜色模式的表观运动。相机运动、物体运动、照明变化都可能改变图像。Motion field 则是场景点的三维运动相对于相机在成像平面上的投影。</p>
 <figure class="plate" id="fig-1"><img alt="图 1 · 物理运动与表观亮度变化" data-index="1" decoding="async" height="776" loading="lazy" src="/media/445eacf0d187a6f548d2.webp" tabindex="0" width="1879"/><figcaption id="figures"><span class="group-anchor" id="aperture"></span><em>01</em> 物理运动与表观亮度变化</figcaption></figure>
 <p>没有纹理的均匀球体在固定光源下自转，表面点发生位移，理想情况下亮度图案保持不变。若球体静止而光源移动，亮度图案会移动，但物体的运动场为零。光流与物理运动场并不总是一致。</p>
 <figure class="plate" id="fig-2"><img alt="图 2 · 理发店灯柱的视觉错觉" data-index="2" decoding="async" height="666" loading="lazy" src="/media/8cd2160c625de1e968c0.webp" tabindex="0" width="1717"/><figcaption><em>02</em> 理发店灯柱的视觉错觉</figcaption></figure>
 <p>理发店的旋转灯柱是相应的视觉错觉。圆柱表面的标记沿圆周移动，透过有限的窗口观察斜条纹时，视觉上却容易把它解释为沿柱轴移动。</p>
-<h2 data-outline="" id="Optical-Flow-vs-Scene-Flow"><span class="group-anchor" id="Optical-Flow-Problem"></span>Optical Flow vs. Scene Flow</h2>
+<h2 data-outline="" id="Optical-Flow-vs-Scene-Flow">Optical Flow vs. Scene Flow</h2>
 <p>Scene flow 是三维空间中各点随时间变化的速度场。输入可以是多台相机拍摄的动态场景图像序列，目标是在各个时刻同时恢复三维形状和每个点的完整三维运动。下图用颜色编码三维运动速度。</p>
 <figure class="plate" id="fig-3"><img alt="图 3 · 多相机恢复三维场景流" data-index="3" decoding="async" height="388" loading="lazy" src="/media/47983083981e8f283a9e.webp" tabindex="0" width="1744"/><figcaption><em>03</em> 多相机恢复三维场景流</figcaption></figure>
 <h3 data-outline="" id="光流的应用">Applications</h3>
@@ -21,7 +21,7 @@
 <p>光学鼠标通过 LED 照明、透镜和 CMOS 连续采集表面纹理，由处理器估计帧间偏移。视频编辑与插帧可以使用光流将相邻时刻的内容变换到中间时刻。</p>
 <p>运动放大可显示微表情等微小变化。声音引起物体的微弱振动，高速摄像机记录其变化后，还可以从振动的时间序列估计声信号。</p>
 </div>
-</div><a class="continue" href="#correspondence">Optical Flow Problem →</a></section><section aria-label="Optical Flow Problem" class="chapter" id="correspondence"><h2 class="part-label">Optical Flow Problem</h2><h2 data-outline="" id="input"><span class="group-anchor" id="Problem-Definition"></span>Input 与 Problem Definition</h2>
+</div><a class="continue" href="#correspondence">Optical Flow Problem →</a></section><section aria-label="Optical Flow Problem" class="chapter" id="correspondence"><h2 class="part-label">Optical Flow Problem</h2><h2 data-outline="" id="input"><span class="group-anchor" id="Optical-Flow-Problem"></span><span class="group-anchor" id="Problem-Definition"></span>Input 与 Problem Definition</h2>
 <p>将视频表示为 <span class="math inline unit">I(x,y,c,t)</span>，其中 <span class="math inline unit">(x,y)</span> 是空间位置，<span class="math inline unit">c</span> 是颜色通道，<span class="math inline unit">t</span> 是时间。帧序列由此成为空间和时间的函数。下文省略颜色通道下标。</p>
 <div class="pair">
 <figure class="plate" id="fig-5"><img alt="图 5 · 视频的空间、时间与颜色维" data-index="5" decoding="async" height="661" loading="lazy" src="/media/23d6babfc903b262da62.png" tabindex="0" width="1887"/><figcaption><em>05</em> 视频的空间、时间与颜色维</figcaption></figure>
@@ -30,7 +30,7 @@
 <p>对时刻 <span class="math inline unit">t</span> 的像素 <span class="math inline unit">(x,y)</span>，在 <span class="math inline unit">t+1</span> 帧中寻找对应点 <span class="math inline unit">(x+u,y+v)</span>。位移 <span class="math inline unit">d=(u,v)^\top</span> 是二维向量，当时间间隔为一个单位时，它的数值也可理解为像素速度。</p>
 <div class="exhibit">
 <div class="text">
-<h3 data-outline="" id="section-5">三个基本假设</h3>
+<h3 data-outline="" id="section-5"><span class="group-anchor" id="Optical-Flow-Equation"></span>三个基本假设</h3>
 <p><strong>Brightness constancy</strong> 要求对应点的颜色没有突变。</p>
 <div class="math equation">I(x,y,t)=I(x+u,y+v,t+1).</div><p><strong>Small motion</strong> 使得可以在当前像素附近寻找匹配并使用局部线性近似。</p>
 <p><strong>Spatial coherence</strong> 假设相邻点的运动相似，在运动边界处可能失效。</p>
@@ -51,18 +51,18 @@ I_xu+I_yv+I_t&amp;=0 .
 <figure class="plate" id="fig-8"><img alt="图 8 · 速度空间约束线" data-index="8" decoding="async" height="554" loading="lazy" src="/media/be92b3ca1fde8bce8f32.webp" tabindex="0" width="842"/><figcaption><em>08</em> 速度空间约束线</figcaption></figure>
 <figure class="plate" id="fig-9"><img alt="图 9 · 最小范数的法向流" data-index="9" decoding="async" height="647" loading="lazy" src="/media/34c2cf4caedb0a79f0a4.webp" tabindex="0" width="1876"/><figcaption><em>09</em> 最小范数的法向流</figcaption></figure>
 </div>
-<h3 data-outline="" id="Solving-Optical-Flow-–-Lucas-Kanade">Normal Flow</h3>
+<h3 data-outline="" id="heading-7">Normal Flow</h3>
 <p>将光流正交分解为 <span class="math inline unit">d=d_n+d_p</span>。其中 <span class="math inline unit">d_n</span> 垂直于约束线，平行于图像梯度。设 <span class="math inline unit">d_n=a\nabla I</span>，代入光流方程有 <span class="math inline unit">a\Vert \nabla I\Vert ^2=-I_t</span>，所以</p>
 <div class="math equation" data-narrow="\begin{gathered}d_n=-\frac{I_t}{I_x^2+I_y^2}\begin{bmatrix}I_x\\I_y\end{bmatrix},\\\Vert d_n\Vert =\frac{|I_t|}{\sqrt{I_x^2+I_y^2}} .\end{gathered}">d_n=-\frac{I_t}{I_x^2+I_y^2}\begin{bmatrix}I_x\\I_y\end{bmatrix},
 \qquad \Vert d_n\Vert =\frac{|I_t|}{\sqrt{I_x^2+I_y^2}} .</div><p>单位法线可选 <span class="math inline unit">\nabla I/\Vert \nabla I\Vert</span>，沿它的速度为 <span class="math inline unit">-I_t/\Vert \nabla I\Vert</span>。图中的绝对值只确定长度，有向速度仍要保留负号。</p>
 <div class="pair">
 <div class="text">
-<h3 data-outline="" id="Low-Texture-Region"><span class="group-anchor" id="High-texture-region"></span>Aperture Problem</h3>
+<h3 data-outline="" id="heading-8">Aperture Problem</h3>
 <p>若 <span class="math inline unit">d</span> 是解，对任意满足 <span class="math inline unit">\nabla I^\top d'=0</span> 的向量 <span class="math inline unit">d'</span> 都有</p>
 <div class="math equation">\nabla I^\top(d+d')+I_t=0 .</div><p>所以平行于约束线的分量 <span class="math inline unit">d_p</span> 无法由单点亮度确定。观察直边时，沿边的平移甚至可以完全不改变窗口内容。加入另一条不平行的边形成角点，就会得到另一方向的约束。</p>
 </div>
 <div class="sketch" data-args="" data-demo="aperture"></div>
-</div><a class="continue" href="#lk">Lucas–Kanade →</a></section><section aria-label="Lucas–Kanade" class="chapter" id="lk"><h2 class="part-label">Lucas–Kanade</h2><h2 data-outline="" id="section-9">邻域一致性与最小二乘</h2>
+</div><a class="continue" href="#lk">Lucas–Kanade →</a></section><section aria-label="Lucas–Kanade" class="chapter" id="lk"><h2 class="part-label">Lucas–Kanade</h2><h2 data-outline="" id="section-9"><span class="group-anchor" id="Solving-Optical-Flow-–-Lucas-Kanade"></span>邻域一致性与最小二乘</h2>
 <p>每个像素有两个未知数 <span class="math inline unit">(u,v)</span>，只有一个约束方程。假设窗口中的像素具有相同的位移，一个 <span class="math inline unit">5\times5</span> 的窗口就提供 25 条方程。</p>
 <div class="math equation">\underbrace{\begin{bmatrix}
 I_x(p_1)&amp;I_y(p_1)\\
@@ -82,7 +82,7 @@ I_t(p_1)\\\vdots\\I_t(p_{25})
 \sum I_xI_y&amp;\sum I_y^2
 \end{bmatrix}
 \begin{bmatrix}u\\v\end{bmatrix}
-=-\begin{bmatrix}\sum I_xI_t\\\sum I_yI_t\end{bmatrix}.</div><h2 data-outline="" id="section-10">局部纹理与特征值</h2>
+=-\begin{bmatrix}\sum I_xI_t\\\sum I_yI_t\end{bmatrix}.</div><h2 data-outline="" id="section-10"><span class="group-anchor" id="Low-Texture-Region"></span><span class="group-anchor" id="Edges"></span><span class="group-anchor" id="High-texture-region"></span>局部纹理与特征值</h2>
 <p><span class="math inline">A^\top A=\sum_{p\in W}\nabla I(p)\nabla I(p)^\top</span> 与 Harris 角点检测中的二阶矩矩阵具有相同形式。令特征值 <span class="math inline unit">\lambda_1\ge\lambda_2\ge0</span>。</p>
 <div class="triptych">
 <figure class="plate" id="fig-12"><img alt="图 12 · 低纹理区域" data-index="12" decoding="async" height="692" loading="lazy" src="/media/8d92aeb5289d5b0b7d6d.webp" tabindex="0" width="1870"/><figcaption><em>12</em> 低纹理区域</figcaption></figure>
@@ -115,12 +115,12 @@ I_t(p_1)\\\vdots\\I_t(p_{25})
 </tr>
 </tbody>
 </table></div>
-<a class="continue" href="#pyramid">Coarse-to-Fine →</a></section><section aria-label="Coarse-to-Fine" class="chapter" id="pyramid"><h2 class="part-label">Coarse-to-Fine</h2><h2 data-outline="" id="Edges"><span class="group-anchor" id="Fixing-the-Large-Motion"></span>Large Motion</h2>
+<a class="continue" href="#pyramid">Coarse-to-Fine →</a></section><section aria-label="Coarse-to-Fine" class="chapter" id="pyramid"><h2 class="part-label">Coarse-to-Fine</h2><h2 data-outline="" id="heading-11"><span class="group-anchor" id="Failure-Cases-in-Lucas-Kanade-Optical-Flow"></span><span class="group-anchor" id="Fixing-the-Large-Motion"></span>Large Motion</h2>
 <p>若位移远大于一个像素，当前点的局部导数可能不能预测新位置处的灰度变化。即使窗口内纹理很丰富，也可能因 Taylor 近似误差而得到错误的光流。</p>
 <figure class="plate" id="fig-15"><img alt="图 15 · 大运动的线性化失败" data-index="15" decoding="async" height="624" loading="lazy" src="/media/f93ea61a0a9b79b86996.webp" tabindex="0" width="1773"/><figcaption><em>15</em> 大运动的线性化失败</figcaption></figure>
 <div class="pair">
 <div class="text">
-<h3 data-outline="" id="section-12">多分辨率估计</h3>
+<h3 data-outline="" id="section-12"><span class="group-anchor" id="Coarse-to-Fine-Optical-Flow-Estimation"></span>多分辨率估计</h3>
 <p>先低通滤波再逐级降采样。第 <span class="math inline unit">\ell</span> 层的位移是原图的 <span class="math inline unit">1/2^\ell</span>。原图上 16 px 的运动在第四层只有 1 px，适合局部估计。</p>
 <p>从最粗层开始恢复光流。进入更细一层时，对上一层结果上采样，位移值也要乘 2。用当前估计 warp 第二幅图，再求剩余的小位移。</p>
 </div>
@@ -129,7 +129,7 @@ I_t(p_1)\\\vdots\\I_t(p_{25})
 <div class="math equation">d_\ell=2\,\mathrm{Upsample}(d_{\ell+1})+\Delta d_\ell .</div>
 <figure class="plate" id="fig-16"><img alt="图 16 · 金字塔迭代更新" data-index="16" decoding="async" height="739" loading="lazy" src="/media/9974a5786c4fbd52dcaa.webp" tabindex="0" width="1905"/><figcaption><em>16</em> 金字塔迭代更新</figcaption></figure>
 <p>每层可以重复 warping 与 residual update。极小物体若在低分辨率层已经消失，就可能无法提供好的初值。</p>
-<a class="continue" href="#dense">Horn–Schunck 与学习方法 →</a></section><section aria-label="Horn–Schunck 与学习方法" class="chapter" id="dense"><h2 class="part-label">Horn–Schunck 与学习方法</h2><h2 data-outline="" id="Failure-Cases-in-Lucas-Kanade-Optical-Flow"><span class="group-anchor" id="RAFE-State-of-the-art-optical-flow-estimatio"></span><span class="group-anchor" id="Horn-Schunck-Optical-Flow"></span><span class="group-anchor" id="Coarse-to-Fine-Optical-Flow-Estimation"></span>Horn–Schunck Optical Flow</h2>
+<a class="continue" href="#dense">Horn–Schunck 与学习方法 →</a></section><section aria-label="Horn–Schunck 与学习方法" class="chapter" id="dense"><h2 class="part-label">Horn–Schunck 与学习方法</h2><h2 data-outline="" id="heading-13"><span class="group-anchor" id="Horn-Schunck-Optical-Flow"></span>Horn–Schunck Optical Flow</h2>
 <p>用全图能量同时优化所有位置的 <span class="math inline unit">u,v</span>。引入平滑项允许邻域内速度有小幅变化。</p>
 <div class="math equation">\begin{aligned}
 E_d&amp;=(I_xu+I_yv+I_t)^2,\\
@@ -140,7 +140,7 @@ E_s&amp;=\Vert \nabla u\Vert ^2+\Vert \nabla v\Vert ^2,\\
 <h2 data-outline="" id="FlowNet-Learning-based-Optical-Flow-Estimation">FlowNet</h2>
 <p><a href="https://arxiv.org/abs/1504.06852">FlowNet</a> 直接从图像对预测光流。FlowNetSimple 将两帧沿通道拼接后输入同一个卷积网络。FlowNetCorr 先分别提取特征，用 correlation layer 显式比较两幅图不同位置的特征，再估计位移。合成数据集通过把前景物体放到不同背景上并施加已知变换获得像素级监督。</p>
 <figure class="plate" id="fig-18"><img alt="图 18 · FlowNet 两种结构" data-index="18" decoding="async" height="742" loading="lazy" src="/media/b4385cb5020727f61736.webp" tabindex="0" width="1634"/><figcaption><em>18</em> FlowNet 两种结构</figcaption></figure>
-<h2 data-outline="" id="section-15">RAFT · Recurrent All-Pairs Field Transforms</h2>
+<h2 data-outline="" id="section-15"><span class="group-anchor" id="RAFE-State-of-the-art-optical-flow-estimatio"></span>RAFT · Recurrent All-Pairs Field Transforms</h2>
 <p><a href="https://arxiv.org/abs/2003.12039">RAFT</a> 先计算两帧特征之间所有位置对的相关性，再构造多尺度 correlation volume。以当前估计的对应位置为中心查询局部相关特征，循环更新单元预测增量 <span class="math inline unit">d^{(k+1)}=d^{(k)}+\Delta d^{(k)}</span>。迭代中保留同一分辨率的光流状态，最后上采样为稠密输出。</p>
 <figure class="plate" id="fig-19"><img alt="图 19 · RAFT 的相关体与循环更新" data-index="19" decoding="async" height="766" loading="lazy" src="/media/67383a6ad5bca253d513.webp" tabindex="0" width="1913"/><figcaption><em>19</em> RAFT 的相关体与循环更新</figcaption></figure>
 <div class="related"><a href="/post/e6fed564.html">计算机视觉 · 特征检测与匹配 ↗</a><a href="/post/eb294d4.html">计算机视觉 · 双目立体视觉 ↗</a><a href="/post/6f23fe1.html">计算机视觉 · 从运动恢复结构 ↗</a></div></section></div></article><nav aria-label="前后篇" class="neighbours"><a href="/post/562227b1.html">← 光度立体法</a><a href="/post/7a71bde5.html">图像识别 →</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>

@@ -3,7 +3,7 @@
 <html lang="zh-CN"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
 <title>AI中的编程 LeNet(pytorch讲解) · w434</title>
 <meta content="#fbf7ef" name="theme-color"/><link href="/favicon.svg" rel="icon"/>
-<link href="/design.css?v=18fa3490e7" rel="stylesheet"/><script defer="" src="/site.js?v=57789d0f14"></script><link href="/read.css?v=48001b0671" rel="stylesheet"/><link href="/math/katex.min.css" rel="stylesheet"/><script defer="" src="/math/katex.min.js"></script><link href="/sketches.css?v=e00c1d3fc5" rel="stylesheet"/><script defer="" src="/draw-aicode.js?v=c84edeb764"></script><script defer="" src="/notebook.js?v=78896fb0fb"></script><script defer="" src="/read.js?v=ca457b8b08"></script><link href="/lecture.css?v=2f2e0a0f9c" rel="stylesheet"/><link href="/volumes.css?v=e4a6028856" rel="stylesheet"/></head>
+<link href="/design.css?v=edf36bf54c" rel="stylesheet"/><script defer="" src="/site.js?v=56c10e4e0e"></script><link href="/read.css?v=854c7ca8b5" rel="stylesheet"/><link href="/math/katex.min.css" rel="stylesheet"/><script defer="" src="/math/katex.min.js"></script><link href="/sketches.css?v=e00c1d3fc5" rel="stylesheet"/><script defer="" src="/draw-aicode.js?v=c84edeb764"></script><script defer="" src="/notebook.js?v=78896fb0fb"></script><script defer="" src="/read.js?v=de74ad6daa"></script><link href="/lecture.css?v=2f2e0a0f9c" rel="stylesheet"/><link href="/volumes.css?v=e4a6028856" rel="stylesheet"/></head>
 <body class="article-page learn lectures"><nav aria-label="站点" id="top"><div><a class="brand" href="/"><svg aria-hidden="true" fill="none" height="35" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85" viewbox="0 0 48 42" width="40"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"></path><path d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0" fill="#bc744a" stroke="none"></path></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a aria-current="page" href="/notes/">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a aria-label="搜索笔记" class="find" href="/notes/?search"><svg aria-hidden="true" fill="none" height="21" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" viewbox="0 0 24 24" width="21"><circle cx="10.5" cy="10.5" r="6.9"></circle><path d="m16 16 5.2 5.2"></path></svg></a></div></div></nav><main id="reader"><article data-course="ai-code" data-slug="9e13d013"><header class="mast"><div><div class="crumb"><a href="/notes/#ai-code">← AI中的编程</a></div><h1>用 PyTorch 写 LeNet</h1></div><i aria-hidden="true" class="stamp" style="--x:0%;--y:50%"></i></header><nav aria-label="本篇目录" class="tabs"><div><div class="tablinks"><a href="#tensors">Tensor 与数据</a><a href="#network">Implement LeNet</a><a href="#gradients">自动微分与优化</a></div><button aria-pressed="false" class="spread" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section aria-label="Tensor 与数据" class="chapter" id="tensors"><h2 class="part-label">Tensor 与数据</h2><h2 data-outline="" id="Data-Representation-in-PyTorch"><span class="group-anchor" id="The-Tensor-in-PyTorch-is-actually-a-multidimensional-array"></span>Data Representation in PyTorch</h2>
 <p>Tensor 是多维数组。Python 用 <code>import</code> 引入模块，类似这里在 C++ 程序开头引入声明的用途。将列表 <code>[[1, 2], [3, 4]]</code> 转换为张量，得到形状为 <span class="math inline unit">(2,2)</span> 的整数矩阵。</p>
 <details class="fold"><summary>列表、NumPy 数组与 PyTorch Tensor</summary><div>
@@ -57,7 +57,7 @@
 </tr>
 </tbody>
 </table></div>
-<h2 data-outline="" id="Load-Data">Load Data · CIFAR-10</h2>
+<h2 data-outline="" id="Load-Data"><span class="group-anchor" id="CiFAR-dataset-training-–-50k-testing-–-10k-10-categories"></span>Load Data · CIFAR-10</h2>
 <p>CIFAR-10 有 50,000 张训练图、10,000 张测试图和 10 个类别。每张图是 <span class="math inline unit">32\times32</span> 的 RGB 图像。一次取 4 张，先转换为张量，再做逐通道标准化。</p>
 <ol class="route"><li>uint8 图像</li><li>ToTensor</li><li>Normalize</li><li>DataLoader</li><li>Mini-batch</li></ol>
 <p>对 8 位像素值 <span class="math inline unit">u</span>，</p>
@@ -96,7 +96,7 @@
 </code></pre>
 </div></details>
 <p><code>shuffle=True</code> 表示重新打乱样本顺序。<code>iter(trainloader)</code> 创建迭代器，<code>next</code> 得到形状为 <span class="math inline unit">(4,3,32,32)</span> 的 <code>images</code> 和形状为 <span class="math inline unit">(4,)</span> 的类别标签。讲义中 <code>num_workers=2</code> 使用两个工作进程。交互式环境可从 0 开始，独立脚本启用多进程时将数据加载入口放在 <code>if __name__ == "__main__":</code> 下。</p>
-<a class="continue" href="#network">Implement LeNet →</a></section><section aria-label="Implement LeNet" class="chapter" id="network"><h2 class="part-label">Implement LeNet</h2><h2 data-outline="" id="section-3">从输入通道到分类输出</h2>
+<a class="continue" href="#network">Implement LeNet →</a></section><section aria-label="Implement LeNet" class="chapter" id="network"><h2 class="part-label">Implement LeNet</h2><h2 data-outline="" id="section-3"><span class="group-anchor" id="Implement-LeNet"></span>从输入通道到分类输出</h2>
 <p>定义继承自 <code>torch.nn.Module</code> 的 <code>LeNet</code>。<code>self</code> 指向当前实例，与 C++ 的 <code>this</code> 作用相近。<code>super().__init__()</code> 先初始化父类，随后在构造函数中注册卷积、池化和全连接层。<code>forward</code> 定义这些层的调用顺序。</p>
 <details class="fold"><summary>LeNet · 两层卷积、两次池化与三层全连接</summary><div>
 <pre><code class="language-python"><span class="line" style="--hanging:3ch"><span class="keyword">import</span> <span class="built_in">torch</span>.<wbr/><span class="built_in">nn</span> <span class="keyword">as</span> <span class="built_in">nn</span></span>
@@ -195,7 +195,7 @@
 </tbody>
 </table></div>
 <p>总计 62,006 个参数。最后一层直接返回 logits，后续交叉熵内部会处理归一化。</p>
-<a class="continue" href="#gradients">自动微分与优化 →</a></section><section aria-label="自动微分与优化" class="chapter" id="gradients"><h2 class="part-label">自动微分与优化</h2><h2 data-outline="" id="CiFAR-dataset-training-–-50k-testing-–-10k-10-categories"><span class="group-anchor" id="Auto-Differentiation-in-PyTorch"></span><span class="group-anchor" id="Implement-LeNet"></span>Auto-Differentiation in PyTorch</h2>
+<a class="continue" href="#gradients">自动微分与优化 →</a></section><section aria-label="自动微分与优化" class="chapter" id="gradients"><h2 class="part-label">自动微分与优化</h2><h2 data-outline="" id="heading-5"><span class="group-anchor" id="Auto-Differentiation-in-PyTorch"></span>Auto-Differentiation in PyTorch</h2>
 <p>实例化网络后，<code>print(net)</code> 显示层结构，<code>list(net.parameters())</code> 得到类似 C++ 容器的参数列表。要求总数还需对每个张量的 <code>numel()</code> 求和。</p>
 <p>原单通道随机输入适用于首层 <code>in_channels=1</code> 的版本。这里沿用上面的 CIFAR-10 结构，取 <span class="math inline unit">(1,3,32,32)</span> 随机输入，标签是长度为 1 的整型张量。若测试灰度图，可同时将输入和首层改成单通道。</p>
 <details class="fold"><summary>前向计算、CrossEntropyLoss 与标量反向传播</summary><div>

@@ -43,7 +43,7 @@ experiments.sevenRemainders=c=>{
  diagram(c,'由十进制数字 7 构造余数序列，着重显示首次重复时的两个下标',233,[['除数 N',1,26,12]],n=>{
   let arr=[0],r=0,i=0,j;
   do{i++;r=(10*r+7)%n;j=arr.indexOf(r);arr.push(r)}while(j===-1);
-  const a='7'.repeat(i-j)+'0'.repeat(j),x=k=>27+407*k/Math.max(1,i),y=r=>166-122*r/Math.max(n-1,1);
+  const a='7'.repeat(i-j)+'0'.repeat(j),x=k=>27+407*k/Math.max(1,i),y=r=>166-105*r/Math.max(n-1,1);
   let g=text(230,21,'余数 rᵢ  ·  从 r₀ = 0 出发','legend')+seg(20,166,439,166,line);
   g+=seg(x(j),y(r),x(i),y(r),clay,1.5,'stroke-dasharray="4 4"');
   arr.forEach((t,k)=>{

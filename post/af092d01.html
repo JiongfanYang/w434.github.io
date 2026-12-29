@@ -3,7 +3,7 @@
 <html lang="zh-CN"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
 <title>人工智能基础 AI系统实践部分总结 · w434</title>
 <meta content="#fbf7ef" name="theme-color"/><link href="/favicon.svg" rel="icon"/>
-<link href="/design.css?v=18fa3490e7" rel="stylesheet"/><script defer="" src="/site.js?v=57789d0f14"></script><link href="/read.css?v=48001b0671" rel="stylesheet"/><link href="/math/katex.min.css" rel="stylesheet"/><script defer="" src="/math/katex.min.js"></script><link href="/sketches.css?v=e00c1d3fc5" rel="stylesheet"/><script defer="" src="/illustrations.js?v=f54aba39a2"></script><script defer="" src="/notebook.js?v=78896fb0fb"></script><script defer="" src="/read.js?v=ca457b8b08"></script><link href="/lecture.css?v=2f2e0a0f9c" rel="stylesheet"/><link href="/volumes.css?v=e4a6028856" rel="stylesheet"/></head>
+<link href="/design.css?v=edf36bf54c" rel="stylesheet"/><script defer="" src="/site.js?v=56c10e4e0e"></script><link href="/read.css?v=854c7ca8b5" rel="stylesheet"/><link href="/math/katex.min.css" rel="stylesheet"/><script defer="" src="/math/katex.min.js"></script><link href="/sketches.css?v=e00c1d3fc5" rel="stylesheet"/><script defer="" src="/illustrations.js?v=265909b599"></script><script defer="" src="/notebook.js?v=78896fb0fb"></script><script defer="" src="/read.js?v=de74ad6daa"></script><link href="/lecture.css?v=2f2e0a0f9c" rel="stylesheet"/><link href="/volumes.css?v=e4a6028856" rel="stylesheet"/></head>
 <body class="article-page learn lectures"><nav aria-label="站点" id="top"><div><a class="brand" href="/"><svg aria-hidden="true" fill="none" height="35" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85" viewbox="0 0 48 42" width="40"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"></path><path d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0" fill="#bc744a" stroke="none"></path></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a aria-current="page" href="/notes/">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a aria-label="搜索笔记" class="find" href="/notes/?search"><svg aria-hidden="true" fill="none" height="21" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" viewbox="0 0 24 24" width="21"><circle cx="10.5" cy="10.5" r="6.9"></circle><path d="m16 16 5.2 5.2"></path></svg></a></div></div></nav><main id="reader"><article data-course="ai" data-slug="af092d01"><header class="mast"><div><div class="crumb"><a href="/notes/#ai">← 人工智能基础</a></div><h1>AI 系统实践</h1></div><i aria-hidden="true" class="stamp" style="--x:50%;--y:0%"></i></header><nav aria-label="本篇目录" class="tabs"><div><div class="tablinks"><a href="#plan">系统与数据</a><a href="#clean">数据预处理</a><a href="#labels">标注与自监督</a><a href="#generalize">特征与验证</a></div><button aria-pressed="false" class="spread" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section aria-label="系统与数据" class="chapter" id="plan"><h2 class="part-label">系统与数据</h2><section class="topic" data-num="01" id="page-1"><h2 data-num="01" id="section-1"><span>AI 系统实践概述与数据获取</span></h2>
 <h3 class="subheading" id="section-2">一 · 开发流程与挑战</h3>
 <ol class="route"><li>问题形式化</li><li>数据获取</li><li>数据预处理</li><li>建模与调参</li><li>系统部署</li><li>持续维护</li></ol>
@@ -177,12 +177,12 @@
 <div class="pair">
 <div class="text">
 <h3 id="section-25">验证误差与训练轮数</h3>
-<p>在一组候选轮次中取 <span class="math inline unit">k^*=\arg\min_k L_{\rm val}(k)</span>，保存该轮模型。训练误差下降时，验证误差可能先降再升。选定全部配置后再用测试集作最终评估，不能反复根据测试成绩选择轮次。</p>
+<p>以验证误差（Validation Error）选择检查点。在一组候选轮次中取 <span class="math inline unit">k^*=\arg\min_k L_{\rm val}(k)</span>，保存该轮模型。训练误差下降时，验证误差可能先降再升。若连续若干轮没有改善，可提前停止训练（Early Stopping），并恢复验证误差最低时的参数。选定全部配置后再用测试集作最终评估，不能反复根据测试成绩选择轮次。</p>
 </div>
 <div class="sketch" data-args="" data-demo="earlyStop"></div>
 </div>
 <h3 class="subheading" id="section-26">特征选择、偏差与方差</h3>
-<p>Ridge 通常缩小系数而不把它们精确置零。Lasso 可产生稀疏系数，决策树和随机森林也能按分裂或重要性选择特征。在数据分布与模型族固定等条件下，增加训练样本通常减小估计方差，模型表达能力造成的偏差可能仍然存在。</p>
+<p>Ridge 通常缩小系数而不把它们精确置零。Lasso 可产生稀疏系数，决策树和随机森林也能按分裂或重要性选择特征。在数据分布与模型族固定等条件下，增加训练样本通常减小估计方差（Variance），模型表达能力造成的偏差（Bias）可能仍然存在。</p>
 <p>Boosting 的基学习器按顺序训练，后续学习器依赖前面模型的误差或残差。适当的树深、学习率和轮数可以控制过拟合。对含噪标签或过多迭代，仍应检查验证曲线，不能仅凭集成方法名称判断泛化能力。</p>
 <div class="related"><a href="/post/8fe2d423.html">人工智能基础 · 机器学习 ↗</a><a href="/post/18cfc8b1.html">生成模型基础 · 模型调试 ↗</a><a href="/post/d8d73f1.html">机器学习概论 · 期末复习 · 回归与聚类 ↗</a></div>
 </section></section></div></article><nav aria-label="前后篇" class="neighbours"><a href="/post/3538a6e1.html">← GAN、循环网络与 Transformer</a><a href="/notes/#ai">人工智能基础目录</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>

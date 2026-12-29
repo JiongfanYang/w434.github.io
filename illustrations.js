@@ -192,8 +192,8 @@ experiments.morph=c=>{
   const co=Math.cos(a*Math.PI/180),si=Math.sin(a*Math.PI/180),x=230+61*co*s,y=130-61*si*s;
   let g=grid(32,16,396,228,33,38)+seg(26,130,434,130)+seg(230,9,230,251);
   g+=dot(230,130,61,'none','stroke="#92aaa3" stroke-dasharray="4 4" stroke-width="1.6"');
-  g+=seg(230,130,291,130,ink,3)+dot(291,130,6,ink)+text(302,151,'目标','','start');
-  g+=seg(230,130,x,y,clay,3.3)+dot(x,y,6,clay)+text(x+12,y+3,'预测','accent','start')+dot(230,130,3,ink);
+  g+=seg(230,130,291,130,ink,3)+dot(291,130,6,ink)+text(302,y>130?114:158,'目标','','start');
+  g+=seg(230,130,x,y,clay,3.3)+dot(x,y,6,clay)+text(x+(co<0?-12:12),y+5,'预测','accent',co<0?'end':'start')+dot(230,130,3,ink);
   g+=curve(25,t=>[230+26*Math.cos(a*t*Math.PI/180),130-26*Math.sin(a*t*Math.PI/180)],gold,3);
   return [g,stats(['余弦损失',fmt(1-co,3),true],['L₁ 距离',fmt(Math.abs(s*co-1)+Math.abs(s*si),3)])]
  },[['方向相同',()=>[0,1.75]],['垂直',()=>[90,1]],['方向相反',()=>[180,1]]])
@@ -2682,7 +2682,7 @@ experiments.relax=c=>{
   let n=0;
   if(!wall(from)){
    for(let k=from;k!==end;k=next[k]){a+=seg(X(k),Y(k),X(next[k]),Y(next[k]),clay,3.3);n++}
-   a+=seg(X(from),Y(from),X(end),Y(end),ink,1.8,dashed)+ringNode(X(from),Y(from),'S',13)
+   if(from!==end)a+=seg(X(from),Y(from),X(end),Y(end),ink,1.8,dashed)+ringNode(X(from),Y(from),'S',13)
   }
   a+=ringNode(X(end),Y(end),from===end?'0':'G',13,true)+text(230,272,wall(from)?'起点落在墙上，请移到空格':'虚线为直线距离，橙线为实际路径','secondary');
   return [a,wall(from)?stats(['起点','墙内']):stats(['欧氏',fmt(Math.hypot(x-9,y-2),2)],['曼哈顿',Math.abs(x-9)+Math.abs(y-2)],['实际',n,true]),+free]
