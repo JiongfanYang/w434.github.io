@@ -1,6 +1,135 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>人工智能基础 深度学习部分总结 | w434&#x27;s blog</title><link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="/design.css"><script defer src="/site.js"></script></head>
-<body><nav id="top"><a href="/">w434's blog</a><a href="/#posts">主页</a><a href="/notes/">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a></nav><main class="read"><article><h1>人工智能基础 深度学习部分总结</h1><details class="toc"><summary>目录</summary><a href="#page-1">1　全连接层</a><a href="#page-2">2　向量范数</a><a href="#page-3">3　正则化</a></details><p><img alt="全连接层" decoding="async" height="4000" id="page-1" loading="lazy" src="/media/90b1e0eadc743f2c092e.webp" tabindex="0" width="3000"/><span class="proof"><strong>全连接层</strong><span class="equation">y = φ(Wx + b)</span>输入维数为 m、输出维数为 n 时，权重矩阵含 mn 个参数。若每个输出都有偏置，还需 n 个参数。</span></p>
-<p><img alt="向量范数" decoding="async" height="4000" id="page-2" loading="lazy" src="/media/c4cd48b33dbf69bcd2e4.webp" tabindex="0" width="3000"/><span class="proof"><strong>向量范数</strong><span class="equation">‖x‖₁ = ∑ᵢ |xᵢ|，‖x‖₂ = √(∑ᵢ xᵢ²)</span>一范数累加各分量的绝对值，二范数对应欧氏长度。把它们加入损失会对参数产生不同的约束。</span></p>
-<p><img alt="正则化" decoding="async" height="4000" id="page-3" loading="lazy" src="/media/f72953d649c76b6114cb.webp" tabindex="0" width="3000"/><span class="proof"><strong>正则化</strong><span class="equation">训练目标 = 数据损失 + λ × 参数惩罚</span>若训练损失降低而验证误差增大，可通过早停、增加数据或降低有效模型复杂度来改善泛化。</span></p>
-</article></main><a hidden class="back" href="#top" aria-label="返回顶部">↑</a><dialog aria-label="查看原图"><button aria-label="关闭">×</button><img alt=""></dialog></body></html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>人工智能基础 深度学习部分总结 · w434</title>
+<meta name="theme-color" content="#fbf7ef"><link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/design.css?v=18fa3490e7"><script defer src="/site.js?v=57789d0f14"></script><link rel="stylesheet" href="/read.css?v=48001b0671"><link rel="stylesheet" href="/math/katex.min.css"><script defer src="/math/katex.min.js"></script><link rel="stylesheet" href="/sketches.css?v=e00c1d3fc5"><script defer src="/sketches.js?v=c9d94ef7d1"></script><script defer src="/read.js?v=ca457b8b08"></script></head>
+<body class="article-page learn"><nav id="top" aria-label="站点"><div><a class="brand" href="/"><svg viewBox="0 0 48 42" width="40" height="35" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"/><path fill="#bc744a" stroke="none" d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0"/></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a href="/notes/" aria-current="page">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a href="/notes/?search" aria-label="搜索笔记" class="find"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.9"/><path d="m16 16 5.2 5.2"/></svg></a></div></div></nav><main id="reader"><article><header class="mast"><div><div class="crumb"><a href="/notes/#ai">← 人工智能基础</a></div><h1>深度学习</h1><p class="question">一个神经元的输出，从哪几个数算出来？</p></div><i class="stamp" aria-hidden="true" style="--x:50%;--y:0%"></i></header><nav class="tabs" aria-label="本篇目录"><div><div class="tablinks"><a href="#dense">一列权重</a><a href="#loss">误差如何衡量</a><a href="#regularize">训练与评估</a></div><button class="spread" aria-pressed="false" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section class="chapter" id="dense" aria-label="一列权重"><h2 class="part-label">一列权重</h2><div class="standfirst"><p>先把全连接层缩到三个输入、两个输出。一个输出对应一列权重，改动一个输入会影响两列结果。顺着这六根连线，能把前向计算、误差和训练时的随机丢弃串起来。</p>
+</div><section class="topic" id="page-1" data-num="01"><h2 data-num="01"><span>三个输入接两个输出，为什么总共有八个参数？</span></h2><div class="cue" hidden>每个输出都有三个权重和一个独立偏置，共 <span class="math inline">3\times2+2=8</span> 个。本例把样本写成行向量，权重矩阵为 <span class="math inline">3\times2</span>。</div>
+<div class="tour">
+<div class="sketch" data-demo="dense" data-args=""></div>
+<div class="stops">
+<details class="stop" data-act="第一列" data-values="2,0.5"><summary><span>第一个输出</span></summary><div>
+<p>输入是 <span class="math inline">[1,2,3]</span>，第一列是 <span class="math inline">[1,-2,1]^\top</span>。三项相加正好为 0，偏置把输出推到 0.5。若这一项是二分类的分数，改变偏置就能移动零分界面。</p>
+
+</div></details>
+<details class="stop" data-act="第二列" data-values="2,0.5"><summary><span>换一列权重</span></summary><div>
+<p>第二列为 <span class="math inline">[2,1,-1]^\top</span>，偏置为 <span class="math inline">-1</span>，所以 <span class="math inline">z_2=2+2-3-1=0</span>。同一行输入同时交给两个不同的加权和。</p>
+
+</div></details>
+<details class="stop" data-act="第一列" data-values="3,0.5"><summary><span>一个输入，两种影响</span></summary><div>
+<p>让第二个输入加 1。第一项输出减少 2，第二项增加 1，恰好读出权重矩阵第二行。若只调第一项偏置，第二项输出就不受影响。</p>
+
+</div></details>
+</div>
+</div>
+<p>一批 <span class="math inline">B</span> 个输入写成 <span class="math inline">X\in\R^{B\times n}</span>，权重 <span class="math inline">W\in\R^{n\times m}</span>，输出 <span class="math inline">Z=XW+\mathbf 1 b^\top</span>。两次纯仿射变换叠在一起，仍可合并成一次。多层感知机 MLP 会在中间加入非线性，把上层的输出作为下一层的特征。</p>
+
+<div class="choice">
+<section class="choice-pane" data-name="激活如何改变梯度"><h3>激活如何改变梯度</h3>
+<p>实线是激活值，虚线是局部导数。把横坐标拖到负半轴，比较 ReLU 和 Leaky ReLU。后者在负半轴还留了一条斜率为 0.1 的路。</p>
+
+<div class="sketch" data-demo="activations" data-args=""></div>
+</section>
+<section class="choice-pane" data-name="四个公式"><h3>四个公式</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>函数</th>
+<th>定义</th>
+<th>需要注意</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Sigmoid</td>
+<td><span class="math inline">\sigma(z)=1/(1+e^{-z})</span></td>
+<td>输出在 0 与 1 之间，两端导数小</td>
+</tr>
+<tr>
+<td>Tanh</td>
+<td><span class="math inline">(e^z-e^{-z})/(e^z+e^{-z})</span></td>
+<td>以零为中心，仍会饱和</td>
+</tr>
+<tr>
+<td>ReLU</td>
+<td><span class="math inline">\max(0,z)</span></td>
+<td>正半轴斜率为 1，负半轴为 0</td>
+</tr>
+<tr>
+<td>Leaky ReLU</td>
+<td><span class="math inline">\max(az,z)</span>，<span class="math inline">0&lt;a&lt;1</span></td>
+<td>负半轴保留梯度</td>
+</tr>
+</tbody>
+</table></div>
+
+</section>
+<section class="choice-pane" data-name="输出与损失"><h3>输出与损失</h3>
+<p>二分类用 sigmoid 表达概率，常配二元交叉熵。多类互斥时，<span class="math inline">p_k=\exp(z_k)/\sum_j\exp(z_j)</span> 是 softmax 概率，单例损失为 <span class="math inline">-\ln p_y</span>。输出变换和训练损失承担不同工作。PyTorch 的 <code>CrossEntropyLoss</code> 接收原始分数，使用它时不要预先再做一次 softmax。</p>
+
+</section>
+<section class="choice-pane" data-name="编码和解码"><h3>编码和解码</h3>
+<p>隐层把观测编码成内部表示，解码器再从中重构目标。如果目标与输入相同，模型要学习哪些特征足以把细节找回来。可以接着试试<a href="/post/b0093abe.html">自编码器里的投影与重构</a>。</p>
+
+</section>
+</div>
+</section><a class="continue" href="#loss">误差如何衡量 →</a></section><section class="chapter" id="loss" aria-label="误差如何衡量"><h2 class="part-label">误差如何衡量</h2><section class="topic" id="page-2" data-num="02"><h2 data-num="02"><span>只能报一个数，应该报均值还是中位数？</span></h2><div class="cue" hidden>平方误差和由均值最小化，绝对误差和由中位数最小化。平方会放大很远的观测，离群点对两种最优预测的影响不同。</div>
+<div class="pair">
+<div class="text">
+<h2>五个点，一条预测</h2>
+<p>观测为 <span class="math inline">1,2,3,4,14</span>。在图里轮流取均值 4.8 和中位数 3，看看哪一项损失变小。再把 14 换成 24。均值升到 6.8，中位数仍为 3。两条曲线分别缩放，读数按原尺度计算。</p>
+<div class="math equation">\Vert x\Vert _p=\left(\sum_j\vert x_j\vert^p\right)^{1/p},\qquad p\ge1.</div><p>残差向量 <span class="math inline">e=\hat y-y</span> 的平方二范数除以样本量就是 MSE，一范数除以样本量就是 MAE。</p>
+
+</div>
+<div class="sketch" data-demo="lossCenter" data-args=""></div>
+</div>
+<details class="fold"><summary>为什么最小点恰好在那里？</summary><div>
+<p>用常数 <span class="math inline">a</span> 预测全部观测。对 <span class="math inline">\sum_i(a-y_i)^2</span> 求导得到 <span class="math inline">2\sum_i(a-y_i)</span>，为零时 <span class="math inline">a=\bar y</span>。绝对值则看左右人数。把 <span class="math inline">a</span> 向右微移一点，每个左侧观测的距离等量增加，右侧则等量减少。走到两边都没有超过半数的位置就无法再改善。偶数个样本时最小点可以是一整段。</p>
+
+</div></details>
+<div class="choice">
+<section class="choice-pane" data-name="误差怎么往回传"><h3>误差怎么往回传</h3>
+<p>先前向计算，保存求导需要的中间值。再从标量损失开始做链式法则。图中 <span class="math inline">x</span> 同时参与加法和最终的乘法，两个分支都要回传。试试 <span class="math inline">x=2,y=3</span>，<span class="math inline">\partial L/\partial x</span> 应为 <span class="math inline">5+2=7</span>。</p>
+
+<div class="sketch" data-demo="backward" data-args=""></div>
+</section>
+<section class="choice-pane" data-name="什么时候更新"><h3>什么时候更新</h3>
+<p>反向传播给出梯度，更新由优化器完成。最简单的一步是 <span class="math inline">\theta\gets\theta-\eta\nabla_\theta L</span>。取一个小批量估计梯度，通常能更快完成一次更新，但会引入波动。学习率太大可能振荡，太小又会走得慢。逐层累乘很小的导数会造成梯度消失，换激活、改初始化或加入跨层连接都可能有帮助。</p>
+
+</section>
+<section class="choice-pane" data-name="用哪份数据决定"><h3>用哪份数据决定</h3>
+<p>层数、每层宽度、激活、学习率、批量大小、训练轮数和损失选择都是需要验证的设置。训练集用来更新参数，验证集或训练部分内部的交叉验证用来做选择。测试集留到方案固定后才评估。</p>
+
+</section>
+</div>
+</section><a class="continue" href="#regularize">训练与评估 →</a></section><section class="chapter" id="regularize" aria-label="训练与评估"><h2 class="part-label">训练与评估</h2><section class="topic" id="page-3" data-num="03"><h2 data-num="03"><span>Dropout 设为 0.3，每次会精确关掉三个单元吗？</span></h2><div class="cue" hidden>每个单元独立地以 0.3 的概率置零。十个单元平均丢弃三个，实际数量会变。训练时保留的激活除以 0.7，评估时直接使用完整输出。</div>
+<div class="tour">
+<div class="sketch" data-demo="dropout" data-args=""></div>
+<div class="stops">
+<details class="stop" data-act="训练" data-values="0.3,1"><summary><span>同一输入再试一次</span></summary><div>
+<p>十个输入都为 1。点「再抽一次」改变掩膜。保留的值约为 1.43，图中单元显示一位小数，求和使用未舍入的值。训练过程使下游不能总依赖某一条固定连线。</p>
+
+</div></details>
+<details class="stop" data-act="平均 500 次" data-values="0.3,500"><summary><span>平均 500 次</span></summary><div>
+<p>设 <span class="math inline">m\sim\operatorname{Bernoulli}(1-p)</span>，<span class="math inline">\tilde h=mh/(1-p)</span>。于是 <span class="math inline">\E[\tilde h\mid h]=h</span>。图中的最后一次采样可能偏离 10 很多，重复取平均则会靠近 10。</p>
+
+</div></details>
+<details class="stop" data-act="评估" data-values="0.3,1"><summary><span>评估时怎么算</span></summary><div>
+<p>采用训练期缩放后，评估时不再抽样，十个单元全部保留。保持某一层的期望，不代表后续经过非线性变换的整网输出也严格等于所有子网络的均值。参见 <a href="https://jmlr.org/papers/v15/srivastava14a.html">Dropout 论文</a> 和 <a href="https://docs.pytorch.org/docs/stable/generated/torch.nn.Dropout.html">PyTorch 实现</a>。</p>
+
+</div></details>
+</div>
+</div>
+<div class="pair">
+<div class="text">
+<h2>同样是防止过拟合</h2>
+<p>若训练误差一直降低而验证误差上升，先查看采样偏差和数据泄漏，再考虑模型容量、样本量和训练时间。可对保持标签语义的变换做数据增强，或按验证误差保存最佳参数、提前停止。</p>
+<p>在普通 SGD 中给损失加 <span class="math inline">\lambda\Vert W\Vert _2^2/2</span>，会让权重额外乘以 <span class="math inline">1-\eta\lambda</span>，偏置常不参与。对自适应优化器，需要区分这种惩罚与<a href="https://arxiv.org/abs/1711.05101">解耦的权重衰减</a>。</p>
+
+</div>
+<div class="sketch" data-demo="earlyStop" data-args=""></div>
+</div>
+</section>
+<div class="related"><a href="/post/8fe2d423.html">人工智能基础 · 机器学习 ↗</a><a href="/post/af974a43.html">计算机视觉 · 反向传播 ↗</a><a href="/post/b0093abe.html">生成模型基础 · 自编码器 ↗</a></div></section></div></article><nav class="neighbours" aria-label="前后篇"><a href="/post/8fe2d423.html">← 机器学习</a><a href="/post/4a371a97.html">卷积神经网络 →</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
+ <a class="up" href="#top" hidden aria-label="回到开头">↑</a>
+ <dialog id="zoom" aria-label="查看插图"><div class="zoom-body"><img alt=""></div><div class="zoom-tools"><button data-move="-1" aria-label="上一张">←</button><span></span><button data-move="1" aria-label="下一张">→</button><button id="actual" aria-label="切换原尺寸">放大</button><button id="exit" aria-label="关闭插图">×</button></div></dialog></body></html>

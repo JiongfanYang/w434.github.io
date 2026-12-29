@@ -1,376 +1,93 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Visual Instruction Tuning | w434&#x27;s blog</title><link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="/design.css"><script defer src="/site.js"></script></head>
-<body><nav id="top"><a href="/">w434's blog</a><a href="/#posts">主页</a><a href="/notes/">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a></nav><main class="read"><article><div class="study"><h1>Visual Instruction Tuning</h1><p>只有文本输入的模型，怎么生成看图问答？</p><a href="https://arxiv.org/abs/2304.08485">论文原文 ↗</a></div><section class="model" data-views="[&quot;图片:描述与坐标:文本&quot;, &quot;文本:语言模型:指令问答&quot;, &quot;原图:视觉投影:语言模型&quot;]" aria-label="方法图"><div class="stages"><button type="button" aria-pressed="true" data-detail="把图片已有的文字描述和物体框坐标整理成文本，让语言模型获得画面中物体及位置的信息。">图像标注</button><button type="button" aria-pressed="false" data-detail="根据标注生成对话、详细描述和复杂推理样本。生成指令时使用的是图像的文本表示。">构造指令</button><button type="button" aria-pressed="false" data-detail="训练 LLaVA 时使用真实图像。视觉编码器提取特征，投影层将其映射到语言模型可以处理的空间。">视觉对齐</button></div><div class="diagram" aria-hidden="true"></div><p aria-live="polite">把图片已有的文字描述和物体框坐标整理成文本，让语言模型获得画面中物体及位置的信息。</p></section><details class="toc"><summary>章节</summary><a class="sub" href="#Abstract">Abstract</a><a class="sub" href="#1-Introduction">1 Introduction</a><a class="sub" href="#2-Related-Work">2 Related Work</a><a class="sub" href="#3-GPT-assisted-Visual-Instruction-Data-Generation">3 GPT-assisted Visual Instruction Data Generation</a><a class="sub" href="#4-Visual-Instruction-Tuning">4 Visual Instruction Tuning</a><a class="sub" href="#5-Experiments">5 Experiments</a><a class="sub" href="#6-Conclusion">6 Conclusion</a><a class="main" href="#DeepSeek要点总结">DeepSeek要点总结</a><a class="sub" href="#1-研究背景与动机">1. 研究背景与动机</a><a class="sub" href="#2-核心贡献">2. 核心贡献</a><a class="sub" href="#3-关键实验结果">3. 关键实验结果</a><a class="sub" href="#4-创新点总结">4. 创新点总结</a><a class="sub" href="#5-局限性与未来方向">5. 局限性与未来方向</a></details><h3 id="Abstract">Abstract</h3><ul>
-<li><p>使用机器生成的指令跟随数据对大型语言模型（LLM）进行指令微调已被证明可以提高在新任务上的零样本能力，但这一思路在多模态领域的探索较少</p>
-</li>
-<li><p>我们首次尝试使用仅语言的GPT-4生成多模态语言-图像指令跟随数据</p>
-</li>
-<li><p>通过在此类生成数据上进行指令微调，我们提出了LLaVA（大型语言和视觉助手），这是一个端到端训练的大型多模态模型，连接了视觉编码器和LLM，用于通用视觉和语言理解</p>
-</li>
-<li><p>为了促进未来对视觉指令跟随的研究，我们构建了两个评估基准，包含多样且具有挑战性的应用导向任务</p>
-</li>
-<li><p>LLaVA展示了强大的的多模态聊天能力，有时在未见过的图像/指令上表现出多模态GPT-4的行为，并在合成多模态指令跟随数据集上达到了GPT-4的85.1%相对分数</p>
-</li>
-<li><p>在Science QA上微调后，LLaVA与GPT-4的协同作用达到了92.53%的最新准确率</p>
-</li>
-</ul>
-<hr/>
-<h3 id="1-Introduction">1 Introduction</h3><ul>
-<li><p>社区对开发语言增强的基础视觉模型表现出浓厚兴趣，这些模型在开放世界视觉理解（如分类、检测、分割和描述）以及视觉生成和编辑方面具有强大能力</p>
-</li>
-<li><p>在这类工作中，每个任务由一个单一的大型视觉模型独立解决，任务指令隐含在模型设计中</p>
-</li>
-<li><p>语言仅用于描述图像内容。尽管这使得语言在将视觉信号映射到语言语义中发挥重要作用，但它导致模型的接口通常固定，交互性和对用户指令的适应性有限</p>
-</li>
-<li><p>大型语言模型（LLM）表明语言可以发挥更广泛的作用：各种任务指令可以明确表示为语言，并指导端到端训练的神经助手切换到感兴趣的任务以解决问题</p>
-</li>
-<li><p>在本文中，我们提出了视觉指令微调，这是首次将指令微调扩展到语言-图像多模态空间的尝试，为构建通用视觉助手铺平道路</p>
-</li>
-<li><p>具体而言，本文的主要贡献包括：</p>
-<ol>
-<li>多模态指令跟随数据：一个关键挑战是缺乏视觉-语言指令跟随数据。我们提出了一种数据重构视角和流程，将图像-文本对转换为适当的指令跟随格式，使用ChatGPT/GPT-4</li>
-<li>大型多模态模型：我们开发了一个大型多模态模型（LMM），通过连接CLIP的开放集视觉编码器和Vicuna的语言解码器，并在生成的视觉-语言指令数据上进行端到端微调</li>
-<li>多模态指令跟随基准：我们提出了LLaVA-Bench，包含两个具有挑战性的基准，涵盖多样化的图像、指令和详细标注</li>
-<li>开源：我们向公众发布了以下资源：生成的多模态指令数据、代码库、模型检查点和视觉聊天演示</li>
-</ol>
-</li>
-</ul>
-<hr/>
-<h3 id="2-Related-Work">2 Related Work</h3><h4 id="Multimodal-Instruction-following-Agents-多模态指令跟随代理">Multimodal Instruction-following Agents(多模态指令跟随代理)</h4><ul>
-<li><p>在计算机视觉中，现有的构建指令跟随代理的工作大致可分为两类：</p>
-<ol>
-<li>端到端训练的模型，针对每个特定研究主题分别探索<ol>
-<li>视觉-语言导航任务和Habitat要求具身AI代理遵循自然语言指令并采取一系列动作在视觉环境中完成目标</li>
-<li>在图像编辑领域，给定输入图像和书面指令，InstructPix2Pix通过遵循人类指令编辑图像</li>
-</ol>
-</li>
-<li>通过LangChain/LLMs协调各种模型的系统，如Visual ChatGPT、X-GPT、MM-REACT、VisProg和ViperGPT</li>
-</ol>
-</li>
-<li><p>尽管目标相同，我们专注于开发端到端训练的语言-视觉多模态模型以处理多个任务</p>
-</li>
-</ul>
-<h4 id="Instruction-Tuning">Instruction Tuning</h4><ul>
-<li><p>在自然语言处理（NLP）领域，为了使LLM能够遵循自然语言指令并完成现实任务，研究人员探索了LLM指令微调的方法，从而产生了指令微调的对应模型</p>
-</li>
-<li><p>这种简单的方法可以有效提高LLM的零样本和少样本泛化能力</p>
-</li>
-<li><p>很自然地将这一思路从NLP借用到计算机视觉。更广泛地说，基于基础模型的蒸馏思想已在其他主题中研究，如图像分类</p>
-</li>
-<li><p>尽管这些模型展示了有前景的任务迁移泛化性能，但它们并未明确使用视觉-语言指令数据进行微调，且在多模态任务中的性能通常不如纯语言任务</p>
-</li>
-<li><p>本文旨在填补这一空白并研究其有效性。请注意视觉指令微调与视觉提示微调不同：前者旨在提高模型的指令跟随能力，而后者旨在提高模型适应中的参数效率</p>
-</li>
-</ul>
-<hr/>
-<h3 id="3-GPT-assisted-Visual-Instruction-Data-Generation">3 GPT-assisted Visual Instruction Data Generation</h3><ul>
-<li><p>社区见证了公共多模态数据（如图像-文本对）数量的激增，从CC到LAION</p>
-</li>
-<li><p>然而当涉及多模态指令跟随数据时，可用数量有限，部分原因是创建此类数据的过程耗时，且在考虑人类众包时定义不明确</p>
-</li>
-<li><p>受最近GPT模型在文本注释任务中的成功启发，我们建议基于广泛存在的图像-文本对数据，利用ChatGPT/GPT-4进行多模态指令跟随数据收集</p>
-</li>
-<li><p>对于图像X_v及其关联标题X_c，很自然地创建一组问题X_q，意图是指导助手描述图像内容。提示GPT-4策划此类问题列表</p>
-</li>
-<li><p>将图像-文本对扩展为其指令跟随版本的简单方法是Human：X_q X_v&lt;STOP&gt; Assistant：X_c&lt;STOP&gt;</p>
-</li>
-<li><p>尽管构建成本低，但这种简单扩展版本在指令和响应中缺乏多样性和深入推理</p>
-</li>
-<li><p>为了缓解这一问题，我们利用仅语言的GPT-4或ChatGPT作为强大的教师（两者仅接受文本输入），创建涉及视觉内容的指令跟随数据</p>
-</li>
-<li><p>具体而言，为了将图像编码为其视觉特征以提示仅文本的GPT，我们使用两种类型的符号表示：</p>
-<ol>
-<li>标题通常从不同角度描述视觉场景</li>
-<li>边界框通常定位场景中的对象，每个框编码对象概念及其空间位置</li>
-</ol>
-</li>
-</ul>
-<p><img alt="Visual Instruction Tuning · 1" decoding="async" height="443" loading="lazy" src="/media/2e5dc59cb1f6fb8c6a7b.webp" tabindex="0" width="1905"/></p>
-<ul>
-<li>这种符号表示允许我们将图像编码为LLM可识别的序列。我们使用COCO图像并生成三种类型的指令跟随数据：<ol>
-<li>对话：我们设计了一个助手与一个人之间的对话，询问关于这张照片的问题。回答的语气仿佛助手正在看到图像并回答问题。关于图像视觉内容的问题多种多样，包括对象类型、对象计数、对象动作、对象位置、对象之间的相对位置等。仅考虑有明确答案的问题</li>
-<li>详细描述：为了包含对图像的丰富和全面描述，我们创建了一个具有此类意图的问题列表。我们提示GPT-4然后策划列表。对于每张图像，我们从列表中随机抽取一个问题，要求GPT-4生成详细描述</li>
-<li>复杂推理：上述两种类型侧重于视觉内容本身，基于此我们进一步创建深入推理问题。答案通常需要遵循严格逻辑的逐步推理过程</li>
-</ol>
-</li>
-</ul>
-<p><img alt="Visual Instruction Tuning · 2" decoding="async" height="913" loading="lazy" src="/media/d8f9cb5fe2329c763399.png" tabindex="0" width="1903"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-Response type 2: detailed description</span></p>
-<ul>
-<li><p>对于每种类型，首先手动设计一些示例。这些是我们在数据收集过程中唯一的人类标注，并用作上下文学习中的种子示例以查询GPT-4</p>
-</li>
-<li><p>我们在早期实验中对比了ChatGPT和GPT-4的使用，发现GPT-4始终提供更高质量的指令跟随数据，如空间推理</p>
-</li>
-</ul>
-<hr/>
-<h3 id="4-Visual-Instruction-Tuning">4 Visual Instruction Tuning</h3><h4 id="4-1-Architecture">4.1 Architecture</h4><ul>
-<li>主要目标是有效利用预训练LLM和视觉模型的能力。网络架构如下图所示：</li>
-</ul>
-<p><img alt="Visual Instruction Tuning · 3" decoding="async" height="349" loading="lazy" src="/media/95ac6b7c1834098d1ec1.webp" tabindex="0" width="1898"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-Projection W
-Vision Encoder</span></p>
-<ul>
-<li><p>选择Vicuna作为我们的LLM fφ(·)，参数化为φ，因为它在语言任务中具有最佳指令跟随能力</p>
-</li>
-<li><p>对于输入图像X_v，我们考虑预训练的CLIP视觉编码器ViT-L/14，它提供视觉特征Z_v = g(X_v)</p>
-</li>
-<li><p>实验中考虑了最后一层Transformer层之前和之后的网格特征，考虑使用简单的线性层将图像特征连接到词嵌入空间</p>
-</li>
-<li><p>具体而言，我们应用一个可训练的投影矩阵W将Z_v转换为语言嵌入标记H_v，其维度与语言模型中的词嵌入空间相同：</p>
-</li>
-</ul>
-<p><img alt="Visual Instruction Tuning · 4" decoding="async" height="48" loading="lazy" src="/media/436b13d989d6756a8843.png" tabindex="0" width="1301"/></p>
-<ul>
-<li><p>因此，我们有一系列视觉标记H_v。请注意，我们的简单投影方案是轻量级的，这使我们能够快速迭代以数据为中心的实验</p>
-</li>
-<li><p>也可以考虑更复杂的方案来连接图像和语言表示，如Flamingo中的门控交叉注意力和BLIP-2中的Q-former</p>
-</li>
-</ul>
-<h4 id="4-2-Training">4.2 Training</h4><p>对于每张图像X_v，我们生成多轮对话数据(X¹_q, X¹_a, ···, X^T_q, X^T_a)，其中T是总轮数</p>
-<ul>
-<li>将其组织为一个序列，将所有答案视为助手的响应，第t轮的指令X^t_instruct为：</li>
-</ul>
-<p><img alt="Visual Instruction Tuning · 5" decoding="async" height="119" loading="lazy" src="/media/d5b32dd580507c442765.png" tabindex="0" width="1266"/></p>
-<ul>
-<li>这导致了下表中所示的多模态指令跟随序列的统一格式。我们使用其原始自回归训练目标对LLM进行指令微调</li>
-</ul>
-<p><img alt="Visual Instruction Tuning · 6" decoding="async" height="387" loading="lazy" src="/media/bb566a4f801afdb59764.png" tabindex="0" width="1894"/></p>
-<ul>
-<li>具体而言，对于长度为L的序列，我们通过以下方式计算目标答案X_a的概率：</li>
-</ul>
-<p><img alt="Visual Instruction Tuning · 7" decoding="async" height="125" loading="lazy" src="/media/f5d5f5dedbe63bf14bca.webp" tabindex="0" width="1275"/></p>
-<ul>
-<li><p>其中θ是可训练参数，X_instruct,&lt; i和X_a,&lt; i是所有当前预测标记x_i之前的指令和答案标记,对于条件(3)，我们明确添加X_v以强调图像对所有答案的基础性，并省略X_system-message和所有之前的&lt;‘STOP’&gt;以提高可读性</p>
-</li>
-<li><p>对于LLaVA模型训练，我们考虑两阶段指令微调过程:</p>
-</li>
-</ul>
-<h5 id="Stage-1-Pre-training-for-Feature-Alignment-特征对齐的预训练">Stage 1: Pre-training for Feature Alignment(特征对齐的预训练)</h5><ul>
-<li><p>为了在概念覆盖和训练效率之间取得平衡，我们将CC3M过滤为595K个图像-文本对，这些对被转换为使用第3节中描述的简单扩展方法的指令跟随数据。每个样本可以视为单轮对话</p>
-</li>
-<li><p>对于图像X_v，随机抽取一个问题X_q，这是一个请求助手简要描述图像的语言指令。真实预测答案X_a是原始标题</p>
-</li>
-<li><p>在训练中，我们保持视觉编码器和LLM权重冻结，并仅最大化(3)的似然，可训练参数θ = W（投影矩阵）</p>
-</li>
-<li><p>这样，图像特征H_v可以与预训练LLM的词嵌入对齐。这一阶段可以理解为训练一个与冻结LLM兼容的视觉标记器</p>
-</li>
-</ul>
-<h5 id="Stage-2-Fine-tuning-End-to-End">Stage 2: Fine-tuning End-to-End</h5><ul>
-<li>我们始终保持视觉编码器权重冻结，并继续更新投影层和LLaVA中LLM的预训练权重；即可训练参数为θ = {W, φ}。我们考虑两种具体使用场景：<ol>
-<li>多模态聊天机器人：通过在3节中的158K语言-图像指令跟随数据上进行微调开发了一个聊天机器人。在三种响应类型中，对话是多轮的，而其他两种是单轮的。在训练中均匀抽样</li>
-<li>Science QA：我们在ScienceQA基准上研究了我们的方法，这是第一个大规模多模态科学问题数据集，用详细的讲座和解释标注答案。每个问题提供自然语言或图像形式的上下文。助手以自然语言提供推理过程并在多项选择中选择答案。对于(2)中的训练，我们将数据组织为单轮对话，问题和上下文作为X_instruct，推理和答案作为X_a</li>
-</ol>
-</li>
-</ul>
-<hr/>
-<h3 id="5-Experiments">5 Experiments</h3><ul>
-<li><p>通过两个主要实验设置评估LLaVA在指令跟随和视觉推理能力方面的性能：多模态聊天机器人和ScienceQA数据集</p>
-</li>
-<li><p>使用8×A100训练所有模型，遵循Vicuna的超参数。我们在过滤的CC-595K子集上以2e-3的学习率和128的批量大小预训练模型1个epoch，并在提出的LLaVA-Instruct-158K数据集上以2e-5的学习率和32的批量大小微调3个epoch</p>
-</li>
-</ul>
-<h4 id="5-1-Multimodal-Chatbot">5.1 Multimodal Chatbot</h4><ul>
-<li><p>我们开发了一个聊天机器人展示LLaVA的图像理解和对话能力，并研究LLaVA消化视觉输入和展示指令跟随能力的效果</p>
-</li>
-<li><p>首先使用原始GPT-4论文中的示例（下表），这些示例需要深入的图像理解。为了比较，我们引用多模态GPT-4的提示和响应，并查询BLIP-2和OpenFlamingo模型检查点以获取其响应</p>
-</li>
-</ul>
-<p><img alt="Visual Instruction Tuning · 8" decoding="async" height="1348" loading="lazy" src="/media/cd233283f531a34f6a96.webp" tabindex="0" width="1903"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-User
-LLaVA
-Source: https://www.barnorama.com/wp-content/uploads/2016/12/03-Confusing-Pictures.jpg
-User
-LLaVA
-User
-BLIP-2
-User</span></p>
-<ul>
-<li><p>尽管LLaVA使用小型多模态指令跟随数据集（约80K独特图像）训练，但在这些示例上展示了与多模态GPT-4相似的推理结果</p>
-</li>
-<li><p>这些图像对LLaVA来说是域外的，但LLaVA仍然能够理解场景并遵循问题指令提供合理的响应。相比之下，BLIP-2和OpenFlamingo侧重于描述图像，而不是以适当的方式遵循用户指令回答问题</p>
-</li>
-</ul>
-<h5 id="Quantitative-Evaluation">Quantitative Evaluation</h5><ul>
-<li><p>为了系统理解LLaVA的性能，我们提出了一个定量指标来测量模型在多模态数据上的指令跟随能力。利用GPT-4测量生成响应的质量</p>
-</li>
-<li><p>具体而言，我们创建由图像、真实文本描述和问题组成的三元组。候选模型（如LLaVA）基于问题和图像预测答案。为了提供近似理论上限，我们基于问题和真实文本描述使用仅文本的GPT-4创建参考预测</p>
-</li>
-<li><p>在获得两个模型的响应后，我们将问题、视觉信息（以文本描述格式）和两个助手的生成响应提供给评判者（即仅文本的GPT-4）</p>
-</li>
-<li><p>它评估响应的有用性、相关性、准确性和详细程度，并给出1到10的总体评分，分数越高表示性能越好。它还要求提供全面的解释以帮助我们更好地理解模型</p>
-</li>
-<li><p>我们报告相对于使用真实图像标题和边界框作为视觉输入的仅文本GPT-4模型的相对分数。我们创建两个基准来评估模型的性能</p>
-</li>
-</ul>
-<h5 id="LLaVA-Bench-COCO">LLaVA-Bench (COCO)</h5><ul>
-<li><p>从COCO-Val-2014中随机选择30张图像，并为每张图像使用第3节中提出的数据生成流程生成三种类型的问题（对话、详细描述、复杂推理），共90个问题。该基准研究模型在一致视觉输入下的对齐行为和能力</p>
-</li>
-<li><p>改变训练数据集以研究不同类型指令跟随数据的有效性，结果如下表所示：</p>
-</li>
-</ul>
-<p><img alt="Visual Instruction Tuning · 9" decoding="async" height="405" loading="lazy" src="/media/496baf4f482d33f29eff.png" tabindex="0" width="1899"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-Conversation
-Full data
-Conversation</span></p>
-<ul>
-<li><p>首先，通过指令微调，模型的指令跟随能力显著提高了50分以上</p>
-</li>
-<li><p>其次，添加少量详细描述和复杂推理问题对模型的整体能力贡献了7分的显著提升</p>
-</li>
-<li><p>此外，它还提高了模型在对话问题上的性能，表明推理能力的提升补充了对话能力</p>
-</li>
-<li><p>最后，我们展示了拥有所有三种类型数据时，性能最佳，达到85.1%</p>
-</li>
-</ul>
-<h5 id="LLaVA-Bench-In-the-Wild">LLaVA-Bench (In-the-Wild)</h5><ul>
-<li><p>为了评估模型在更具挑战性任务中的能力以及对新领域的泛化性，我们收集了一组多样化的24张图像，共60个问题，包括室内外场景、表情包、绘画、草图等，并为每张图像关联高度详细和手动策划的描述及适当选择的问题</p>
-</li>
-<li><p>下表表比较了LLaVA、BLIP和OpenFlamingo：</p>
-</li>
-</ul>
-<p><img alt="Visual Instruction Tuning · 10" decoding="async" height="368" loading="lazy" src="/media/5b3a7e18a249f083efe2.png" tabindex="0" width="1895"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-Conversation
-LLaVA</span></p>
-<ul>
-<li><p>得益于视觉指令微调，LLaVA的性能显著优于BLIP-2（+29%）和OpenFlamingo（+48%）</p>
-</li>
-<li><p>与可以访问真实标签的仅文本GPT-4相比，LLaVA在复杂推理问题上达到了81.7%的令人印象深刻的性能，总体得分为67.3%</p>
-</li>
-</ul>
-<h5 id="Limitations">Limitations</h5><ul>
-<li>LLaVA-Bench (In-the-Wild)旨在具有挑战性并揭示模型的弱点。下表中提供了两个示例及其关联标题和问题：</li>
-</ul>
-<p><img alt="Visual Instruction Tuning · 11" decoding="async" height="1138" loading="lazy" src="/media/0b5dfc7c3d724e284b1d.webp" tabindex="0" width="1896"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-Annotation</span></p>
-<ul>
-<li><p>对于拉面示例（左），要正确回答餐厅名称，需要模型具有广泛的知识覆盖和多语言理解能力；要正确描述配菜，模型可能需要从互联网检索相关的多模态信息</p>
-</li>
-<li><p>对于冰箱示例（右），感知酸奶的正确品牌需要模型处理高分辨率图像并具备广泛的知识覆盖</p>
-</li>
-<li><p>还观察到LLaVA的一个有趣失败，当被问及是否存在草莓味酸奶时，它回答“是”，尽管冰箱中只有酸奶和草莓</p>
-</li>
-<li><p>这表明有时LLaVA将图像视为“补丁袋”，未能把握图像中的复杂语义</p>
-</li>
-</ul>
-<h4 id="5-2-ScienceQA">5.2 ScienceQA</h4><ul>
-<li><p>ScienceQA包含21K个多模态多项选择题，涵盖3个学科、26个主题、127个类别和379个技能的丰富领域多样性。基准数据集分为训练、验证和测试集，分别有12726、4241和4241个示例</p>
-</li>
-<li><p>考虑两种代表性方法，包括带和不带思维链（CoT）的GPT-3.5模型（text-davinci-002）、LLaMA-Adapter，以及多模态思维链（MM-CoT）</p>
-</li>
-<li><p>结果如下表所示，对于LLaVA，我们使用最后一层之前的视觉特征，要求模型先预测原因再预测答案，并训练12个epoch。其准确率达到90.92%，非常接近最新水平91.68%</p>
-</li>
-</ul>
-<p><img alt="Visual Instruction Tuning · 12" decoding="async" height="700" loading="lazy" src="/media/7144b6dcc6f8b8d0ce56.png" tabindex="0" width="1899"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-Subject
-LLaMA-Adapter ［59］
-Context Modality
-Grade
-Average
-LLaVA</span></p>
-<ul>
-<li><p>为了探索LLM的极限，我们还使用2-shot上下文学习提示GPT-4，达到82.69%的准确率，比GPT-3.5的75.17%提高了7.52%的绝对增益</p>
-</li>
-<li><p>对于大量问题，我们注意到GPT-4失败仅仅是因为它报告缺乏图像或图表等上下文。我们考虑两种方案来结合我们的模型和GPT-4的结果：</p>
-<ol>
-<li>GPT-4补充：每当GPT-4无法提供答案时，我们使用我们方法的预测。此方案产生90.97%的准确率，与单独应用我们的方法几乎相同</li>
-<li>GPT-4作为评判者：每当GPT-4和LLaVA产生不同答案时，我们再次提示GPT-4，要求其基于问题和两个结果提供自己的最终答案</li>
-</ol>
-</li>
-<li><p>这种思路类似于CoT，但具有来自另一个模型的外部知识。令人惊讶的是，该方案能够对所有问题类别提供一致的改进，并达到92.53%的最新准确率</p>
-</li>
-<li><p>有趣的是，无法处理图像的仅文本GPT-4提高了模型在具有图像上下文的问题上的整体性能。这是因为其中一些问题实际上不需要图像上下文来获得正确答案</p>
-</li>
-<li><p>GPT-4评判者可以识别此类情况并纠正LLaVA的一些错误。这是首次使用GPT-4进行模型集成</p>
-</li>
-</ul>
-<h5 id="Ablations">Ablations</h5><ul>
-<li>在下表中对ScienceQA的几个设计选择进行了消融：<ol>
-<li>视觉特征：我们尝试使用CLIP视觉编码器的最后一层特征，其准确率为89.96%，比最后一层之前的特征低0.96%。我们假设这是因为CLIP的最后一层特征可能更关注全局和抽象图像属性，而前一层更关注对理解特定图像细节有用的局部属性</li>
-<li>思维链：为了决定模型预测中答案和推理过程的顺序，我们运行两种变体，并观察到答案优先在12个epoch中报告最佳数字89.77%的准确率，而推理优先可以在6个epoch中快速达到89.77%的准确率，更多训练没有进一步改进。结论：类似CoT的推理优先策略可以大大改善收敛性，但对最终性能贡献相对较小</li>
-<li>预训练：我们跳过预训练，直接从零开始在Science QA上训练——性能下降到85.81%的准确率。5.11%的绝对下降表明我们预训练阶段的重要性，即在保留大量预训练知识的同时对齐多模态特征</li>
-<li>模型大小：我们保持所有配置与最佳13B模型相同，并训练一个7B模型。其准确率为89.84%，比90.92%低1.08%，证明了模型规模的重要性</li>
-</ol>
-</li>
-</ul>
-<p><img alt="Visual Instruction Tuning · 13" decoding="async" height="300" loading="lazy" src="/media/4a65be901d7ac272aefe.webp" tabindex="0" width="969"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-Best variant
-Predict answer first
-Before
-Last</span></p>
-<hr/>
-<h3 id="6-Conclusion">6 Conclusion</h3><ul>
-<li><p>本文展示了视觉指令微调的有效性。我们提出了一个自动流程来创建语言-图像指令跟随数据，基于此训练LLaVA，一个多模态模型，遵循人类意图完成视觉任务</p>
-</li>
-<li><p>在ScienceQA上微调时，它达到了最新的准确率，在多模态聊天数据上微调时表现出出色的视觉聊天能力</p>
-</li>
-<li><p>此外，我们提出了第一个研究多模态指令跟随能力的基准。本文是视觉指令微调的初步尝试，主要关注现实任务</p>
-</li>
-</ul>
-<hr/>
-<h2 id="DeepSeek要点总结">DeepSeek要点总结</h2><h3 id="1-研究背景与动机">1. 研究背景与动机</h3><ul>
-<li><strong>多模态交互的挑战</strong>：现有视觉模型通常针对单一任务设计，缺乏灵活遵循用户指令的能力。</li>
-<li><strong>LLM的潜力</strong>：语言模型（LLM）展现了强大的指令跟随能力，但多模态领域尚未充分探索。</li>
-<li><strong>关键问题</strong>：如何生成高质量的多模态指令数据？如何构建端到端的视觉-语言对齐模型？</li>
-</ul>
-<h3 id="2-核心贡献">2. 核心贡献</h3><ul>
-<li><strong>多模态指令数据生成</strong>：<ul>
-<li>利用<strong>GPT-4</strong>将图像-文本对转换为结构化指令数据（对话/详细描述/复杂推理），共158K样本。</li>
-<li>通过符号化表示（标题+边界框）编码视觉信息，解决纯文本GPT无法直接处理图像的问题。</li>
-</ul>
-</li>
-<li><strong>模型架构LLaVA</strong>：<ul>
-<li><strong>视觉编码器</strong>：CLIP ViT-L/14提取图像特征。</li>
-<li><strong>语言解码器</strong>：Vicuna（基于LLaMA的指令微调模型）。</li>
-<li><strong>轻量级投影层</strong>：线性层将视觉特征映射到语言嵌入空间。</li>
-</ul>
-</li>
-<li><strong>两阶段训练</strong>：<ol>
-<li><strong>特征对齐预训练</strong>：冻结视觉编码器和LLM，仅训练投影层（595K图像-文本对）。</li>
-<li><strong>端到端微调</strong>：联合优化投影层和LLM，适配多模态指令数据。</li>
-</ol>
-</li>
-<li><strong>评估基准LLaVA-Bench</strong>：<ul>
-<li><strong>COCO基准</strong>：90个问题，验证指令跟随能力。</li>
-<li><strong>In-the-Wild基准</strong>：60个复杂问题，涵盖开放域场景（如OCR、细粒度识别）。</li>
-</ul>
-</li>
-</ul>
-<h3 id="3-关键实验结果">3. 关键实验结果</h3><h4 id="3-1-多模态聊天能力">3.1 多模态聊天能力</h4><ul>
-<li><strong>定性对比</strong>：LLaVA在未见过图像上表现接近GPT-4，优于BLIP-2/OpenFlamingo（更关注指令而非单纯描述）。</li>
-<li><strong>定量评估</strong>（GPT-4作为评判者）：<ul>
-<li>**LLaVA-Bench (COCO)**：相对GPT-4的85.1%性能。</li>
-<li>**LLaVA-Bench (In-the-Wild)**：复杂推理任务达81.7%，显著领先基线模型。</li>
-</ul>
-</li>
-</ul>
-<h4 id="3-2-Science-QA性能">3.2 Science QA性能</h4><ul>
-<li><strong>SOTA结果</strong>：LLaVA + GPT-4集成达到**92.53%**准确率（原SOTA为91.68%）。</li>
-<li><strong>关键发现</strong>：<ul>
-<li>预训练对齐阶段提升5.11%性能。</li>
-<li>13B模型优于7B版本（90.92% vs 89.84%）。</li>
-</ul>
-</li>
-</ul>
-<h3 id="4-创新点总结">4. 创新点总结</h3><ol>
-<li><strong>首个视觉指令微调框架</strong>：将LLM指令微调范式扩展至多模态领域。</li>
-<li><strong>低成本数据生成方法</strong>：利用GPT-4自动生成高质量多模态指令数据。</li>
-<li><strong>轻量高效架构设计</strong>：通过简单投影层实现视觉-语言特征对齐，避免复杂跨模态模块。</li>
-<li><strong>开源生态</strong>：发布数据、代码、模型及评测基准，推动社区研究。</li>
-</ol>
-<h3 id="5-局限性与未来方向">5. 局限性与未来方向</h3><ul>
-<li><strong>局限性</strong>：<ul>
-<li>依赖预训练视觉编码器（CLIP），可能引入偏差。</li>
-<li>复杂场景下存在语义理解错误（如“草莓酸奶”误判）。</li>
-</ul>
-</li>
-<li><strong>未来工作</strong>：<ul>
-<li>探索更鲁棒的视觉编码器与动态投影机制。</li>
-<li>融合外部知识库增强推理能力。</li>
-<li>扩展至视频/3D等多模态场景。</li>
-</ul>
-</li>
-</ul>
-<hr/>
-<p><strong>注</strong>：专业术语（如CLIP、Vicuna、Science QA等）保留英文以准确反映技术细节。关键数据与结论以加粗/列表形式突出，便于快速阅读。</p>
-<hr/>
-</article></main><a hidden class="back" href="#top" aria-label="返回顶部">↑</a><dialog aria-label="查看原图"><button aria-label="关闭">×</button><img alt=""></dialog></body></html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Visual Instruction Tuning · w434</title>
+<meta name="theme-color" content="#fbf7ef"><link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/design.css?v=18fa3490e7"><script defer src="/site.js?v=57789d0f14"></script><link rel="stylesheet" href="/read.css?v=48001b0671"><link rel="stylesheet" href="/math/katex.min.css"><script defer src="/math/katex.min.js"></script><link rel="stylesheet" href="/sketches.css?v=e00c1d3fc5"><script defer src="/sketches.js?v=c9d94ef7d1"></script><script defer src="/charts.js?v=d97198591e"></script><script defer src="/read.js?v=ca457b8b08"></script></head>
+<body class="article-page project"><nav id="top" aria-label="站点"><div><a class="brand" href="/"><svg viewBox="0 0 48 42" width="40" height="35" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"/><path fill="#bc744a" stroke="none" d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0"/></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a href="/notes/">课程笔记</a><a href="/notes/?papers" aria-current="page">论文</a><a href="/notes/?books">书评</a><a href="/notes/?search" aria-label="搜索笔记" class="find"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.9"/><path d="m16 16 5.2 5.2"/></svg></a></div></div></nav><main id="reader"><article><header class="mast"><div><div class="crumb"><a href="/notes/?papers">← 论文</a><a href="https://arxiv.org/abs/2304.08485" class="source">arXiv ↗</a><a href="https://arxiv.org/pdf/2304.08485" class="source">PDF ↗</a></div><h1>Visual Instruction Tuning</h1><p class="paper-name" lang="en">LLaVA · Liu, Li, Li &amp; Lee</p><p class="question">一位只能读文字的老师，怎么教出会看图的助手？</p></div><i class="stamp" aria-hidden="true" style="--x:75%;--y:25%"></i></header><nav class="tabs" aria-label="本篇目录"><div><div class="tablinks"><a href="#teacher">教师看到了什么</a><a href="#fitting">接口与训练</a><a href="#evidence">消融与评价</a><a href="#limits">可信边界</a><a href="#figures">论文插图</a></div><button class="spread" aria-pressed="false" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section class="chapter" id="teacher" aria-label="教师看到了什么"><h2 class="part-label">教师看到了什么</h2><div class="front">
+<div class="text"><div class="standfirst"><p>设想书桌上有三本书和一个杯子。标注写着“一叠书”，又给了书堆的外接框。<strong>仅凭这两条线索，能肯定书有几本吗？</strong> 这个小例子恰好点出了 LLaVA 数据构造的力量和边界。</p>
+</div>
+<h2>切到文本教师的视角</h2>
+<p>相对位置可以从框坐标推断，数量却丢了。图中的“几本书”是故意设计的一道反例。让教师在证据不足时给出唯一答案，训练集里就多了一次猜测。</p>
+<p>原论文的文本 GPT-4 接收图片描述和物体框，生成指令与回答。真正训练 LLaVA 时，学生会接触原图的视觉特征。</p>
+
+</div>
+<div class="sketch" data-demo="llava" data-args=""></div>
+</div>
+<div class="choice">
+<section class="choice-pane" data-name="对话"><h3>对话</h3>
+<p><strong>问</strong>　书堆和杯子哪一个更靠右？</p>
+<p><strong>答</strong>　杯子。书堆的右边界在横坐标 230 附近，杯子的左边界已经超过 250。这个回答只用到标注里有的空间关系。</p>
+
+</section>
+<section class="choice-pane" data-name="详细描述"><h3>详细描述</h3>
+<p>桌面上，书堆在左侧，杯子在右侧，两者之间有一小段空隙。</p>
+<p>若文本输入没有提到材质、颜色或图案，教师凭空补出“绿色陶瓷杯”会让本来可靠的标签混入噪声。</p>
+
+</section>
+<section class="choice-pane" data-name="复杂推理"><h3>复杂推理</h3>
+<p><strong>问</strong>　如果杯子朝左翻倒，桌上什么东西可能被弄湿？</p>
+<p><strong>答</strong>　如果杯内有液体，左边的书可能被弄湿。条件句很重要。杯子的位置有图像依据，是否盛水则没有。</p>
+
+</section>
+</div>
+<figure class="bars"><figcaption>指令数据构成 · 千条</figcaption><div class="band"><span>多轮对话</span><div><i style="--w:72.5%" class=""></i></div><b>58</b></div><div class="band"><span>详细描述</span><div><i style="--w:28.75%" class=""></i></div><b>23</b></div><div class="band"><span>复杂推理</span><div><i style="--w:96.25%" class="on"></i></div><b>77</b></div></figure>
+<p>总计 15.8 万条。上面的书桌是自拟示例，数据规模见 <a href="https://arxiv.org/pdf/2304.08485#page=3">原论文 第 3 节</a>。</p>
+<a class="continue" href="#fitting">接口与训练 →</a></section><section class="chapter" id="fitting" aria-label="接口与训练"><h2 class="part-label">接口与训练</h2><div class="pair">
+<figure class="plate" id="fig-3"><img alt="图 3 · 原版 LLaVA 用线性投影把视觉特征接入 Vicuna" data-index="3" decoding="async" height="349" loading="lazy" src="/media/95ac6b7c1834098d1ec1.webp" tabindex="0" width="1898"/><figcaption><em>03</em> 原版 LLaVA 用线性投影把视觉特征接入 Vicuna</figcaption></figure>
+<div class="text">
+<h2>一层投影解决什么？</h2>
+<p>CLIP ViT-L/14 将图片表示为特征序列 <span class="math inline">Z_v</span>。如果按列放置每个位置的特征，映射到语言模型嵌入维度只需</p>
+<div class="math equation">H_v=W Z_v,\quad W\in\mathbb R^{d_l\times d_v}.</div><p>投影让维度和表示空间兼容。让语言模型根据这些特征理解“左侧”“哪一件”等指代，还需要后续问答监督。</p>
+
+</div>
+</div>
+<div class="twin">
+<aside class="case"><h3>第一阶段 · 特征对齐</h3>
+<p>约 59.5 万对经过筛选的 CC3M 图文样本，把简短描述改造成单轮对话。冻结 CLIP 和语言模型，只更新投影。先让视觉输入在现有语言空间里有用。</p>
+
+</aside>
+<aside class="note"><h3>第二阶段 · 指令微调</h3>
+<p>继续冻结视觉编码器，更新投影和 Vicuna。多轮对话把前轮问答作为上下文。训练聊天助手时用三类视觉指令，ScienceQA 是另一套下游设置。</p>
+
+</aside>
+</div>
+<h2>哪些词元产生损失？</h2>
+
+<ol class="route"><li>图片与问题</li><li>回答与结束符</li><li>追问</li><li>下一轮回答与结束符</li></ol>
+<div class="math equation">-\sum_{t\in\mathcal A}\log p_\theta(a_t\mid H_v,\text{history},a_{&lt;t})</div><p><span class="math inline">\mathcal A</span> 表示各轮助手需要预测的位置，包括结束符。问题仍是回答的条件。屏蔽问题位置的交叉熵，不会阻止回答的梯度通过上下文传向可训练的投影。</p>
+
+<figure class="plate" id="fig-6"><img alt="图 6 · 多轮对话的监督位置，着色部分用于计算损失" data-index="6" decoding="async" height="387" loading="lazy" src="/media/bb566a4f801afdb59764.png" tabindex="0" width="1894"/><figcaption><em>06</em> 多轮对话的监督位置，着色部分用于计算损失</figcaption></figure>
+<div class="related"><a href="/post/e232842e.html">论文 · Janus ↗</a><a href="/post/4f1c98ac.html">论文 · Personalized Visual Instruction Tuning ↗</a></div><a class="continue" href="#evidence">消融与评价 →</a></section><section class="chapter" id="evidence" aria-label="消融与评价"><h2 class="part-label">消融与评价</h2><div class="front">
+<div class="text">
+<h2>三种指令各有必要吗？</h2>
+<p>只给对话时，综合相对分数从 85.1 降到 73.8。切换到“描述”，可以看到同一改动损失了约 15.5 分。对话的表面形式相近，描述的信息密度却不同。</p>
+<p>这里比较的是公开表格里的两行分数之差。原表个别括号中的差值与两行相减不完全一致。</p>
+
+</div>
+<div class="sketch" data-chart="完整数据,描述＋推理,对话＋少量补充,仅对话,无指令微调" data-args="LLaVA-Bench（COCO）相对分 · 表 4|综合 ↑,100,,85.1,81.9,80.5,73.8,21.5|对话 ↑,100,,83.1,81.5,81.0,76.5,22.0|描述 ↑,100,,75.3,73.3,68.4,59.8,24.0|复杂推理 ↑,100,,96.5,90.8,91.5,84.9,18.5"></div>
+</div>
+<p>“少量补充”指加入 5% 的详细描述和 10% 的复杂推理。这里由 GPT-4 对两套回答打分，报告相对于文本参考回答的结果。85.1 不能读作 100 道题里答对了 85 道。参见 <a href="https://arxiv.org/pdf/2304.08485#page=7">表 4 与评估协议</a>。</p>
+
+<div class="pair">
+<figure class="plate" id="fig-13"><img alt="图 13 · ScienceQA 消融。比较 CLIP 层选择、预训练和模型规模" data-index="13" decoding="async" height="300" loading="lazy" src="/media/4a65be901d7ac272aefe.webp" tabindex="0" width="969"/><figcaption><em>13</em> ScienceQA 消融。比较 CLIP 层选择、预训练和模型规模</figcaption></figure>
+<div class="text">
+<h3>换成有标准答案的 ScienceQA</h3>
+<p>该设置下 LLaVA 自身准确率为 90.92%，用 GPT-4 做集成裁判达到 92.53%。两者推理预算不同。将 CLIP 的倒数第二层换成最后一层后，最佳配置从 90.92% 到 89.96%。</p>
+<p>“较早的特征可能保留更多局部信息”是一个解释。只改一层的得分，尚不足以识别哪类视觉细节被丢掉。</p>
+
+</div>
+</div>
+<p>对照 <a href="https://arxiv.org/pdf/2304.08485#page=10">论文表 7、表 8</a> 阅读。</p>
+<a class="continue" href="#limits">可信边界 →</a></section><section class="chapter" id="limits" aria-label="可信边界"><h2 class="part-label">可信边界</h2><div class="pair">
+<figure class="plate" id="fig-11"><img alt="图 11 · 原论文列出的局限案例。检查回答里的每个细节能否从图中找到" data-index="11" decoding="async" height="1138" loading="lazy" src="/media/0b5dfc7c3d724e284b1d.webp" tabindex="0" width="1896"/><figcaption><em>11</em> 原论文列出的局限案例。检查回答里的每个细节能否从图中找到</figcaption></figure>
+<div class="text">
+<h2>当老师也参与评分</h2>
+<p>生成指令的模型和评价模型有相近的语言偏好，回答更像教师就可能得到高分。这是评估需要检查的风险，不能凭模型相同就推定结果失效。</p>
+<p>可以做一对反事实样本。保持场景和提问方式不变，只将杯子挪到另一侧。若答案仍然不变，模型可能靠语言先验作答。</p>
+
+</div>
+</div>
+<fieldset class="quiz"><legend>教师收到“书堆在左、杯子在右”和两个外接框，哪个问题无法确定？</legend><div><button data-answer="0">杯子是否在书的右侧？</button><button data-answer="1">第二本书的封面是什么颜色？</button></div><p aria-live="polite" hidden>标注提供了空间位置，但没有书的逐本属性。要么补充图像依据，要么允许回答无法判断。</p></fieldset>
+<a class="continue" href="#figures">论文插图 →</a></section><section class="chapter" id="figures" aria-label="论文插图"><h2 class="part-label">论文插图</h2><div class="mosaic"><figure class="plate" id="fig-1"><img alt="图 1 · 从图片描述到指令" data-index="1" decoding="async" height="443" loading="lazy" src="/media/2e5dc59cb1f6fb8c6a7b.webp" tabindex="0" width="1905"/><figcaption><em>01</em> 从图片描述到指令</figcaption></figure><figure class="plate" id="fig-2"><img alt="图 2 · 标注和三种问答示例" data-index="2" decoding="async" height="913" loading="lazy" src="/media/d8f9cb5fe2329c763399.png" tabindex="0" width="1903"/><figcaption><em>02</em> 标注和三种问答示例</figcaption></figure><figure class="plate" id="fig-4"><img alt="图 4 · 线性投影" data-index="4" decoding="async" height="48" loading="lazy" src="/media/436b13d989d6756a8843.png" tabindex="0" width="1301"/><figcaption><em>04</em> 线性投影</figcaption></figure><figure class="plate" id="fig-5"><img alt="图 5 · 自回归建模" data-index="5" decoding="async" height="119" loading="lazy" src="/media/d5b32dd580507c442765.png" tabindex="0" width="1266"/><figcaption><em>05</em> 自回归建模</figcaption></figure><figure class="plate" id="fig-7"><img alt="图 7 · 损失目标" data-index="7" decoding="async" height="125" loading="lazy" src="/media/f5d5f5dedbe63bf14bca.webp" tabindex="0" width="1275"/><figcaption><em>07</em> 损失目标</figcaption></figure><figure class="plate" id="fig-8"><img alt="图 8 · 聊天样例" data-index="8" decoding="async" height="1348" loading="lazy" src="/media/cd233283f531a34f6a96.webp" tabindex="0" width="1903"/><figcaption><em>08</em> 聊天样例</figcaption></figure><figure class="plate" id="fig-9"><img alt="图 9 · COCO 消融" data-index="9" decoding="async" height="405" loading="lazy" src="/media/496baf4f482d33f29eff.png" tabindex="0" width="1899"/><figcaption><em>09</em> COCO 消融</figcaption></figure><figure class="plate" id="fig-10"><img alt="图 10 · 真实场景评分" data-index="10" decoding="async" height="368" loading="lazy" src="/media/5b3a7e18a249f083efe2.png" tabindex="0" width="1895"/><figcaption><em>10</em> 真实场景评分</figcaption></figure><figure class="plate" id="fig-12"><img alt="图 12 · ScienceQA 主结果" data-index="12" decoding="async" height="700" loading="lazy" src="/media/7144b6dcc6f8b8d0ce56.png" tabindex="0" width="1899"/><figcaption><em>12</em> ScienceQA 主结果</figcaption></figure></div></section></div></article><nav class="neighbours" aria-label="前后篇"><a href="/post/30f06d20.html">← DeepSeek-R1</a><a href="/post/e232842e.html">Janus →</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
+ <a class="up" href="#top" hidden aria-label="回到开头">↑</a>
+ <dialog id="zoom" aria-label="查看插图"><div class="zoom-body"><img alt=""></div><div class="zoom-tools"><button data-move="-1" aria-label="上一张">←</button><span></span><button data-move="1" aria-label="下一张">→</button><button id="actual" aria-label="切换原尺寸">放大</button><button id="exit" aria-label="关闭插图">×</button></div></dialog></body></html>

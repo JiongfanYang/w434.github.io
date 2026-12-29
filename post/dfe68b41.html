@@ -1,12 +1,15 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>智能机器人概论 03 运动传感器与位姿估计 | w434&#x27;s blog</title><link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="/design.css"><script defer src="/site.js"></script></head>
-<body><nav id="top"><a href="/">w434's blog</a><a href="/#posts">主页</a><a href="/notes/">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a></nav><main class="read"><article><h1>智能机器人概论 03 运动传感器与位姿估计</h1><details class="toc"><summary>目录</summary><a class="main" href="#运动传感器与位姿估计">运动传感器与位姿估计</a><a class="sub" href="#里程编码器-测量距离">里程编码器(测量距离)</a><a class="sub" href="#编码器数据">编码器数据</a><a class="sub" href="#惯性传感器">惯性传感器</a><a class="sub" href="#位姿估计">位姿估计</a></details><h2 id="运动传感器与位姿估计">运动传感器与位姿估计</h2><h3 id="里程编码器-测量距离">里程编码器(测量距离)</h3><ul>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>智能机器人概论 03 运动传感器与位姿估计 · w434</title>
+<meta name="theme-color" content="#fbf7ef"><link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/design.css?v=18fa3490e7"><script defer src="/site.js?v=57789d0f14"></script><link rel="stylesheet" href="/read.css?v=48001b0671"><script defer src="/read.js?v=ca457b8b08"></script></head>
+<body class="article-page bound"><nav id="top" aria-label="站点"><div><a class="brand" href="/"><svg viewBox="0 0 48 42" width="40" height="35" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"/><path fill="#bc744a" stroke="none" d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0"/></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a href="/notes/" aria-current="page">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a href="/notes/?search" aria-label="搜索笔记" class="find"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.9"/><path d="m16 16 5.2 5.2"/></svg></a></div></div></nav><main id="reader"><article class="study"><h1>智能机器人概论 03 运动传感器与位姿估计</h1><details class="toc"><summary>目录</summary><a class="main" href="#运动传感器与位姿估计">运动传感器与位姿估计</a><a class="sub" href="#里程编码器-测量距离">里程编码器(测量距离)</a><a class="sub" href="#编码器数据">编码器数据</a><a class="sub" href="#惯性传感器">惯性传感器</a><a class="sub" href="#位姿估计">位姿估计</a></details><h2 id="运动传感器与位姿估计">运动传感器与位姿估计</h2><h3 id="里程编码器-测量距离">里程编码器(测量距离)</h3><ul>
 <li><p>基本原理：记录刻度数，测量转角(转动端相对于固定端的转角)，转换为弧长(≈行驶里程)</p>
 </li>
 <li><p>实质测量的是转角</p>
 </li>
 </ul>
-<p><img alt="智能机器人概论 03 运动传感器与位姿估计 · 1" decoding="async" height="678" loading="lazy" src="/media/97db084355eaf544264e.webp" tabindex="0" width="1861"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+<p><img alt="智能机器人概论 03 运动传感器与位姿估计 · 1" decoding="async" height="678" loading="lazy" src="/media/97db084355eaf544264e.webp" tabindex="0" width="1861"/><span class="scan" hidden="">自动识别，公式以原图为准
 原理示意
 的圆盘
 转动端
@@ -20,7 +23,7 @@
 <li><p>测量车轮行驶里程的里程编码器又称车轮编码器Wheel Encoder</p>
 </li>
 </ul>
-<p><img alt="智能机器人概论 03 运动传感器与位姿估计 · 2" decoding="async" height="681" loading="lazy" src="/media/a1a99e116470b8585e21.webp" tabindex="0" width="1860"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+<p><img alt="智能机器人概论 03 运动传感器与位姿估计 · 2" decoding="async" height="681" loading="lazy" src="/media/a1a99e116470b8585e21.webp" tabindex="0" width="1860"/><span class="scan" hidden="">自动识别，公式以原图为准
 Wheel Encoder
 Error
 ideal case
@@ -74,7 +77,7 @@ carpet</span></p>
 <h4 id="里程计法（Odometry）">里程计法（Odometry）</h4><ul>
 <li>利用轮速编码器等传感器和运动学模型，估计帧间机器人位姿变化</li>
 </ul>
-<p><img alt="智能机器人概论 03 运动传感器与位姿估计 · 5" decoding="async" height="682" loading="lazy" src="/media/759d9db696ceff9684a0.webp" tabindex="0" width="1857"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+<p><img alt="智能机器人概论 03 运动传感器与位姿估计 · 5" decoding="async" height="682" loading="lazy" src="/media/759d9db696ceff9684a0.webp" tabindex="0" width="1857"/><span class="scan" hidden="">自动识别，公式以原图为准
 问题定义
 差速驱动机器人
 左轮行程
@@ -92,7 +95,7 @@ carpet</span></p>
 <li><p>通过轮速编码器得到δtrans，通过惯性传感器得到δrot。已知xt-1、δtrans、δrot，求xt</p>
 </li>
 </ul>
-<p><img alt="智能机器人概论 03 运动传感器与位姿估计 · 7" decoding="async" height="691" loading="lazy" src="/media/51572faad539bbfa40f7.webp" tabindex="0" width="1850"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+<p><img alt="智能机器人概论 03 运动传感器与位姿估计 · 7" decoding="async" height="691" loading="lazy" src="/media/51572faad539bbfa40f7.webp" tabindex="0" width="1850"/><span class="scan" hidden="">自动识别，公式以原图为准
 问题定义
 简化的机器人
 Wheel Encoder
@@ -100,13 +103,13 @@ trans</span></p>
 <ul>
 <li>简化：机器人直线运动</li>
 </ul>
-<p><img alt="智能机器人概论 03 运动传感器与位姿估计 · 8" decoding="async" height="692" loading="lazy" src="/media/8651aa3846e43510d4b3.webp" tabindex="0" width="1857"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+<p><img alt="智能机器人概论 03 运动传感器与位姿估计 · 8" decoding="async" height="692" loading="lazy" src="/media/8651aa3846e43510d4b3.webp" tabindex="0" width="1857"/><span class="scan" hidden="">自动识别，公式以原图为准
 问题定义
 Otrans</span></p>
 <ul>
 <li>简化：δrot1 = δrot2 = 0.5 * δrot</li>
 </ul>
-<p><img alt="智能机器人概论 03 运动传感器与位姿估计 · 9" decoding="async" height="702" loading="lazy" src="/media/ac888695a4d15f13308d.webp" tabindex="0" width="1862"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+<p><img alt="智能机器人概论 03 运动传感器与位姿估计 · 9" decoding="async" height="702" loading="lazy" src="/media/ac888695a4d15f13308d.webp" tabindex="0" width="1862"/><span class="scan" hidden="">自动识别，公式以原图为准
 问题定义
 Wheel Encoder</span></p>
 <hr/>
@@ -123,9 +126,11 @@ Wheel Encoder</span></p>
 </li>
 </ul>
 <hr/>
-<h4 id="简化的航位推算法">简化的航位推算法</h4><p><img alt="智能机器人概论 03 运动传感器与位姿估计 · 10" decoding="async" height="655" loading="lazy" src="/media/533d141cd9e3ae6e53cb.webp" tabindex="0" width="1842"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+<h4 id="简化的航位推算法">简化的航位推算法</h4><p><img alt="智能机器人概论 03 运动传感器与位姿估计 · 10" decoding="async" height="655" loading="lazy" src="/media/533d141cd9e3ae6e53cb.webp" tabindex="0" width="1842"/><span class="scan" hidden="">自动识别，公式以原图为准
 //转角越大可能的误差越大、行程越长可能的误差越大
 trans</span></p>
 <pre><span class="line"><span class="keyword">import</span> math</span><br/><span class="line"><span class="keyword">import</span> random</span><br/><span class="line"></span><br/><span class="line"><span class="keyword">def</span> <span class="title function_">sample_motion_model</span>(<span class="params">u, x, alpha</span>):</span><br/><span class="line">    <span class="string">"""</span></span><br/><span class="line"><span class="string">    u = (delta_rot, delta_trans)</span></span><br/><span class="line"><span class="string">    x = (x, y, theta)</span></span><br/><span class="line"><span class="string">    alpha = (alpha1, alpha2, alpha3, alpha4)</span></span><br/><span class="line"><span class="string">    """</span></span><br/><span class="line">    delta_rot, delta_trans = u</span><br/><span class="line">    x_pos, y_pos, theta = x</span><br/><span class="line">    alpha1, alpha2, alpha3, alpha4 = alpha</span><br/><span class="line"></span><br/><span class="line">    <span class="comment"># Step 1: 加噪声的旋转量</span></span><br/><span class="line">    delta_rot_hat = delta_rot + random.gauss(<span class="number">0</span>, alpha1 * <span class="built_in">abs</span>(delta_rot) + alpha2 * delta_trans)</span><br/><span class="line"></span><br/><span class="line">    <span class="comment"># Step 2: 加噪声的平移量</span></span><br/><span class="line">    delta_trans_hat = delta_trans + random.gauss(<span class="number">0</span>, alpha3 * delta_trans + alpha4 * <span class="built_in">abs</span>(delta_rot))</span><br/><span class="line"></span><br/><span class="line">    <span class="comment"># Step 3: 更新位置</span></span><br/><span class="line">    x_prime = x_pos + delta_trans_hat * math.cos(theta + delta_rot_hat / <span class="number">2.0</span>)</span><br/><span class="line"></span><br/><span class="line">    <span class="comment"># Step 4: 更新位置</span></span><br/><span class="line">    y_prime = y_pos + delta_trans_hat * math.sin(theta + delta_rot_hat / <span class="number">2.0</span>)</span><br/><span class="line"></span><br/><span class="line">    <span class="comment"># Step 5: 更新方向</span></span><br/><span class="line">    theta_prime = theta + delta_rot_hat</span><br/><span class="line"></span><br/><span class="line">    <span class="comment"># Step 6: 返回新的状态</span></span><br/><span class="line">    <span class="keyword">return</span> (x_prime, y_prime, theta_prime)</span><br/><span class="line"></span><br/></pre>
 <hr/>
-</article></main><a hidden class="back" href="#top" aria-label="返回顶部">↑</a><dialog aria-label="查看原图"><button aria-label="关闭">×</button><img alt=""></dialog></body></html>
+</article><nav class="neighbours" aria-label="前后篇"><a href="/post/c8c0e06c.html">← 机器人传感器</a><a href="/post/e12e9f40.html">惯性传感器 →</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
+ <a class="up" href="#top" hidden aria-label="回到开头">↑</a>
+ <dialog id="zoom" aria-label="查看插图"><div class="zoom-body"><img alt=""></div><div class="zoom-tools"><button data-move="-1" aria-label="上一张">←</button><span></span><button data-move="1" aria-label="下一张">→</button><button id="actual" aria-label="切换原尺寸">放大</button><button id="exit" aria-label="关闭插图">×</button></div></dialog></body></html>

@@ -1,286 +1,190 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>计算机视觉 08 Two-View Stereo | w434&#x27;s blog</title><link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="/design.css"><script defer src="/site.js"></script></head>
-<body><nav id="top"><a href="/">w434's blog</a><a href="/#posts">主页</a><a href="/notes/">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a></nav><main class="read"><article><h1>计算机视觉 08 Two-View Stereo</h1><details class="toc"><summary>目录</summary><a class="main" href="#Two-View-Stereo">Two-View Stereo</a><a class="sub" href="#Basic-Stereo-Matching-Algorithm">Basic Stereo Matching Algorithm</a><a class="sub" href="#Depth-from-Disparity-差异的深度">Depth from Disparity(差异的深度)</a><a class="main" href="#Local-Stereo-Matching-使得局部的利益最大化">Local Stereo Matching(使得局部的利益最大化)</a><a class="sub" href="#Stereo-Matching">Stereo Matching</a><a class="main" href="#Global-Stereo-Matching">Global Stereo Matching</a><a class="sub" href="#Global-Stereo-Matching-with-Non-Local-Constraints">Global Stereo Matching with Non-Local Constraints</a><a class="sub" href="#Disparity-Space-Image-视差空间图像">Disparity Space Image(视差空间图像)</a><a class="sub" href="#Stereo-Matching-with-Dynamic-Programming">Stereo Matching with Dynamic Programming</a><a class="sub" href="#Dynamic-Programming-Seam-Carving-for-Resizing">Dynamic Programming: Seam Carving for Resizing</a><a class="sub" href="#Stereo-Matching-via-Global-Optimization">Stereo Matching via Global Optimization</a><a class="sub" href="#Global-Optimization-with-Joint-Bilateral-Upsampling">Global Optimization with Joint Bilateral Upsampling</a><a class="sub" href="#Deep-Learning-for-Stereo-Matching">Deep Learning for Stereo Matching</a><a class="sub" href="#Unsupervised-Learning-for-Stereo-Matching">Unsupervised Learning for Stereo Matching</a><a class="main" href="#Activate-Stereo">Activate Stereo</a><a class="sub" href="#Active-Stereo-with-Structured-Light">Active Stereo with Structured Light</a><a class="sub" href="#Kinect-Structured-Infrared-Light">Kinect: Structured Infrared Light</a><a class="sub" href="#Apple-TrueDepth">Apple TrueDepth</a><a class="sub" href="#Laser-Scanning">Laser Scanning</a></details><h2 id="Two-View-Stereo">Two-View Stereo</h2><ul>
-<li><p>输入：具有已知摄像机矩阵的stereo对（已校准）</p>
-</li>
-<li><p>输出：密集深度图</p>
-</li>
-</ul>
-<h3 id="Basic-Stereo-Matching-Algorithm">Basic Stereo Matching Algorithm</h3><ul>
-<li><p>使用一对校准的相机，我们可以通过以下方式重建 3D：Correspondence + Triangulation</p>
-</li>
-<li><p>具体流程：对左图中的每一个像素</p>
-<ol>
-<li>在右侧图像中找到相应的极线</li>
-<li>检查极线上的所有像素点并选择最佳匹配</li>
-<li>对匹配点进行三角测量(Triangulate)以获取深度信息</li>
-</ol>
-</li>
-</ul>
-<h4 id="A-Simple-Stereo-System">A Simple Stereo System</h4><ul>
-<li><p>最简单的情况：极线 = 相应的扫描线</p>
-</li>
-<li><p>相机的图像平面彼此平行并平行于baseline</p>
-</li>
-<li><p>相机中心位于同一高度</p>
-</li>
-<li><p>焦距相同</p>
-</li>
-<li><p>然后极线沿着图像的水平扫描线落下</p>
-</li>
-</ul>
-<p><img alt="计算机视觉 08 Two-View Stereo · 1" decoding="async" height="817" loading="lazy" src="/media/b5f83ab2597053940729.webp" tabindex="0" width="885"/></p>
-<h4 id="The-Essential-Matrix-for-Simple-Stereo">The Essential Matrix for Simple Stereo</h4><ul>
-<li>Epipolar constraint for simple stereo:</li>
-</ul>
-<p><img alt="计算机视觉 08 Two-View Stereo · 2" decoding="async" height="607" loading="lazy" src="/media/917368dc52029910b228.webp" tabindex="0" width="1903"/></p>
-<ul>
-<li>对应点的 v 坐标是相同的</li>
-</ul>
-<h4 id="A-General-Stereo-System">A General Stereo System</h4><ul>
-<li><p>对于一般的stereo系统，图像平面通常不平行</p>
-</li>
-<li><p>我们可以使用fundamental matrix来查找homographies，将每个视图投影到与基线平行的公共平面上（stereo校正）</p>
-</li>
-</ul>
-<p><img alt="计算机视觉 08 Two-View Stereo · 3" decoding="async" height="804" loading="lazy" src="/media/7819627f74b8a322868f.webp" tabindex="0" width="890"/></p>
-<h4 id="Stereo-Image-Rectification-A-Simple-Implementation">Stereo Image Rectification: A Simple Implementation</h4><ul>
-<li><p>计算stereo图像校正的流程如下：</p>
-<ol>
-<li>从基本矩阵或基本矩阵计算 R1</li>
-<li>将右侧相机旋转 R1 以对齐两个相机的方向</li>
-<li>通过 Rrect 旋转两个相机，使图像平面平行于基线，即将原始极点映射到无穷大</li>
-<li>按 H 缩放两个图像以减少扭曲</li>
-</ol>
-</li>
-<li><p>计算Rectifying Rotation Matrix(Rrect):</p>
-</li>
-</ul>
-<p><img alt="计算机视觉 08 Two-View Stereo · 4" decoding="async" height="572" loading="lazy" src="/media/0b94fd69fa3a6b495a89.webp" tabindex="0" width="1898"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-Principal Axis
-Epipolar Plane
-Camera 2</span></p>
-<p><img alt="计算机视觉 08 Two-View Stereo · 5" decoding="async" height="697" loading="lazy" src="/media/bf02e3ff021835388b93.webp" tabindex="0" width="1911"/></p>
-<h3 id="Depth-from-Disparity-差异的深度">Depth from Disparity(差异的深度)</h3><p><img alt="计算机视觉 08 Two-View Stereo · 6" decoding="async" height="713" loading="lazy" src="/media/12c8781a3743ee6965fd.webp" tabindex="0" width="1897"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-proportional to depth！
-Baseline</span></p>
-<ul>
-<li>差异与深度成反比</li>
-</ul>
-<p><img alt="计算机视觉 08 Two-View Stereo · 7" decoding="async" height="774" loading="lazy" src="/media/76691592bb31890de883.webp" tabindex="0" width="1903"/></p>
-<ul>
-<li><p>Effect of Baseline on Stereo Results：</p>
-<ol>
-<li>更长的baseline:精度高误差小，但是难以匹配</li>
-<li>更小的baseline:更容易匹配，但是精度低误差大</li>
-</ol>
-</li>
-<li><p>Basic Stereo Matching Algorithm的修正：</p>
-<ol>
-<li>在处理像素前，如果需要，校正两个stereo图像</li>
-<li>在右侧图像中找到相应的极线</li>
-<li>检查极线上的所有像素点并选择最佳匹配</li>
-<li>对匹配点进行三角测量(Triangulate)以获取深度信息。计算差异x - x’，并将z置为Bf / (x - x’)</li>
-</ol>
-</li>
-</ul>
-<h2 id="Local-Stereo-Matching-使得局部的利益最大化">Local Stereo Matching(使得局部的利益最大化)</h2><h3 id="Stereo-Matching">Stereo Matching</h3><ul>
-<li><p>沿右侧扫描线滑动窗口并比较两个窗口的内容。不用考虑周围只在扫描线上特征匹配取最大值</p>
-</li>
-<li><p>忽略暗区，因为 x &gt; x′。下图中右侧不用进行计算，因为有x - x’ &gt; 0的限制</p>
-</li>
-</ul>
-<p><img alt="计算机视觉 08 Two-View Stereo · 8" decoding="async" height="458" loading="lazy" src="/media/fb0682ee96fe74d83689.webp" tabindex="0" width="1869"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-Scanline</span></p>
-<h4 id="Similarity-Metrics">Similarity Metrics</h4><ul>
-<li>考虑两个 K × K 像素窗口，这些像素被展平为矢量 wL 、 wR ∈ RK²。其中K是超参数，需要调整</li>
-</ul>
-<p><img alt="计算机视觉 08 Two-View Stereo · 9" decoding="async" height="274" loading="lazy" src="/media/4269bff51924454788d7.webp" tabindex="0" width="1895"/></p>
-<ul>
-<li><p>SSD由于受到明暗影响，效果较差</p>
-</li>
-<li><p>Local Stereo Matching的流程：</p>
-<ol>
-<li>选择视差范围 [0， D]，D是最大范围</li>
-<li>对于每个像素，x = （x， y） 计算最佳视差。与深度成反比，d越大depth越小</li>
-<li>对两个图像执行此操作，并应用左右一致性检查以删除异常值。左找右，右找左，需要一致性</li>
-</ol>
-</li>
-</ul>
-<p><img alt="计算机视觉 08 Two-View Stereo · 10" decoding="async" height="378" loading="lazy" src="/media/ae8c9c51582caf79a1a4.webp" tabindex="0" width="1867"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-Computed Disparities
-Ground Truth</span></p>
-<h4 id="Local-Stereo-Matching-Half-Occlusions-半遮挡">Local Stereo Matching: Half Occlusions(半遮挡)</h4><ul>
-<li><p>形成上图中“黑洞”的原因——半遮挡</p>
-</li>
-<li><p>半遮挡：红色区域在左侧图像中可见，但在右侧图像中不可见</p>
-</li>
-<li><p>半遮挡会导致输出深度图中出现裂缝或孔洞</p>
-</li>
-</ul>
-<h4 id="Local-Stereo-Matching-Effect-of-Window-Size">Local Stereo Matching: Effect of Window Size</h4><ul>
-<li><p>Small window size: more details, more noise</p>
-</li>
-<li><p>Larger windows size: less details, less noise (smoother results)</p>
-</li>
-</ul>
-<p><img alt="计算机视觉 08 Two-View Stereo · 11" decoding="async" height="599" loading="lazy" src="/media/ac5ba97445f4bf0160f0.webp" tabindex="0" width="1865"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-Smoother results</span></p>
-<h4 id="Local-Stereo-Matching-Failure-Cases">Local Stereo Matching: Failure Cases</h4><ul>
-<li>缺乏纹理，匹配失败。左右一致性检验时可以删除或者引入噪音</li>
-</ul>
-<p><img alt="计算机视觉 08 Two-View Stereo · 12" decoding="async" height="756" loading="lazy" src="/media/675ff41e6abfa1e86c1b.webp" tabindex="0" width="1907"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-Textureless regions</span></p>
-<ul>
-<li>相同的纹理可能导致匹配失败</li>
-</ul>
-<p><img alt="计算机视觉 08 Two-View Stereo · 13" decoding="async" height="785" loading="lazy" src="/media/3974708368aa6c808d34.webp" tabindex="0" width="1908"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-Repeated Patterns</span></p>
-<ul>
-<li>高光，漫反射可能导致匹配失败</li>
-</ul>
-<p><img alt="计算机视觉 08 Two-View Stereo · 14" decoding="async" height="664" loading="lazy" src="/media/a8e1b0ab30b9351945c3.webp" tabindex="0" width="1909"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-Non-Lambertian surfaces, specularities</span></p>
-<h2 id="Global-Stereo-Matching">Global Stereo Matching</h2><h3 id="Global-Stereo-Matching-with-Non-Local-Constraints">Global Stereo Matching with Non-Local Constraints</h3><ul>
-<li><p>local stereo为每个窗口独立查找最佳匹配项</p>
-</li>
-<li><p>需要非局部约束和全局优化匹配</p>
-</li>
-</ul>
-<p><img alt="计算机视觉 08 Two-View Stereo · 15" decoding="async" height="352" loading="lazy" src="/media/dd5e4343b85e5d3898eb.webp" tabindex="0" width="1854"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-Data
-Ground truth
-Window-based matching
-Global optimization</span></p>
-<h4 id="Non-Local-Constraints">Non-Local Constraints</h4><ul>
-<li><p>唯一性：一个图像中的每个点最多应匹配另一个图像中的一个点。但是在极端情况下可能失效</p>
-</li>
-<li><p>保序性：相应的点应按相同的顺序显示。大平面有小凸起时可能失效</p>
-</li>
-<li><p>平滑性：相邻点应具有相似的视差值，即视差应为平滑</p>
-</li>
-</ul>
-<h3 id="Disparity-Space-Image-视差空间图像">Disparity Space Image(视差空间图像)</h3><ul>
-<li><p>此图像的每个像素都表示匹配成本作为能量函数</p>
-</li>
-<li><p>只用在“带”中运算即可，x’ &gt; x为负不用考虑，偏移量大时也不用考虑</p>
-</li>
-</ul>
-<p><img alt="计算机视觉 08 Two-View Stereo · 16" decoding="async" height="778" loading="lazy" src="/media/796fdcf3a3eb5e17afd0.webp" tabindex="0" width="1901"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-Left scanline
-image represents
-the matching cost.
-Right scanline</span></p>
-<ul>
-<li><p>将有效值的对角线带重新排列成一个矩形数组（在本例中为 64xN）。被称为视差空间图像 （DSI） </p>
-</li>
-<li><p>DSI 中的每条路径都是立体匹配(stereo matching)，我们希望路径成本最低。即在矩阵条中路径能量相加找最优值</p>
-</li>
-</ul>
-<p><img alt="计算机视觉 08 Two-View Stereo · 17" decoding="async" height="680" loading="lazy" src="/media/14000b1ca31c2206ea90.webp" tabindex="0" width="991"/></p>
-<h4 id="Correspondence-Types-in-the-Disparity-Space-Image-对应类型">Correspondence Types in the Disparity Space Image(对应类型)</h4><ul>
-<li>斜着走说明匹配上，如果被遮挡，则坐标不变“横竖着走”，说明没有匹配上</li>
-</ul>
-<p><img alt="计算机视觉 08 Two-View Stereo · 18" decoding="async" height="438" loading="lazy" src="/media/06996b5d0fa2457cdcf2.webp" tabindex="0" width="1904"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-Occluded Pixels
-Occluded from right
-match</span></p>
-<ul>
-<li><p>如果匹配：添加匹配代价（如果强度一致，则较小）</p>
-</li>
-<li><p>如果被遮挡：添加不匹配的费用（大额费用）</p>
-</li>
-</ul>
-<p><img alt="计算机视觉 08 Two-View Stereo · 19" decoding="async" height="182" loading="lazy" src="/media/2ad043314f4934439b57.png" tabindex="0" width="1898"/></p>
-<h3 id="Stereo-Matching-with-Dynamic-Programming">Stereo Matching with Dynamic Programming</h3><ul>
-<li>问题设置：找到最小路径花费总和c(i,j)：其中e(q,p)是每一条边的matching cost</li>
-</ul>
-<p><img alt="计算机视觉 08 Two-View Stereo · 20" decoding="async" height="562" loading="lazy" src="/media/e4339112f052584d5f2c.webp" tabindex="0" width="1900"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-Dynamic
-Programming</span></p>
-<ul>
-<li>核心思路：𝐶(𝑖,𝑗) = min𝑘( e𝑘𝑗 + 𝐶(𝑘,𝑗 − 1))</li>
-</ul>
-<pre><span class="line"><span class="keyword">import</span> numpy <span class="keyword">as</span> np</span><br/><span class="line"></span><br/><span class="line"><span class="comment"># Initialize </span></span><br/><span class="line">n, m = <span class="number">5</span>, <span class="number">7</span></span><br/><span class="line">C = np.full((n, m), <span class="built_in">float</span>(<span class="string">'inf'</span>))</span><br/><span class="line">e = np.random.rand(n, m)</span><br/><span class="line"></span><br/><span class="line"><span class="comment"># Base case: Initialize the first column, if needed.</span></span><br/><span class="line"><span class="keyword">for</span> i <span class="keyword">in</span> <span class="built_in">range</span>(n):</span><br/><span class="line">    C[i][<span class="number">0</span>] = <span class="number">0</span> <span class="comment"># or any other base case value</span></span><br/><span class="line"></span><br/><span class="line"><span class="comment"># Fill the cost table according to the given formula</span></span><br/><span class="line"><span class="keyword">for</span> j <span class="keyword">in</span> <span class="built_in">range</span>(<span class="number">1</span>, m):</span><br/><span class="line">    <span class="keyword">for</span> i <span class="keyword">in</span> <span class="built_in">range</span>(n):</span><br/><span class="line">        <span class="keyword">for</span> k <span class="keyword">in</span> <span class="built_in">range</span>(n):</span><br/><span class="line">            C[i][j] = <span class="built_in">min</span>(C[i][j], e[k][j] + C[k][j - <span class="number">1</span>])</span><br/></pre>
-<ul>
-<li><p>上述算法的复杂度：指数-&gt;多项式</p>
-</li>
-<li><p>优化：扫描网格以计算给定其左上角邻居的每个节点的最佳成本</p>
-</li>
-<li><p>最佳结构如下：</p>
-</li>
-</ul>
-<p><img alt="计算机视觉 08 Two-View Stereo · 21" decoding="async" height="242" loading="lazy" src="/media/66891785dbdc7b33ba42.png" tabindex="0" width="983"/></p>
-<p><img alt="计算机视觉 08 Two-View Stereo · 22" decoding="async" height="696" loading="lazy" src="/media/050182f588e018880a92.webp" tabindex="0" width="996"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-Occluded Pixels</span></p>
-<p><img alt="计算机视觉 08 Two-View Stereo · 23" decoding="async" height="585" loading="lazy" src="/media/2b87890d7bf9e11ddf7f.webp" tabindex="0" width="1895"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-backtracing.</span></p>
-<ul>
-<li>可以利用矩阵 B 通过回溯来恢复路径</li>
-</ul>
-<h4 id="Occlusion-Filling">Occlusion Filling</h4><ul>
-<li><p>使用扫描线中位于其前面的最近有效像素的值填充左侧被遮挡的像素</p>
-</li>
-<li><p>同样，对于右遮挡，查找右侧的有效像素</p>
-</li>
-</ul>
-<p><img alt="计算机视觉 08 Two-View Stereo · 24" decoding="async" height="510" loading="lazy" src="/media/561feec8d1f42f1da5e5.png" tabindex="0" width="1011"/></p>
-<h3 id="Dynamic-Programming-Seam-Carving-for-Resizing">Dynamic Programming: Seam Carving for Resizing</h3><ul>
-<li>问题描述：对图片进行压缩会导致图片中的内容变形。处理时应该将不重要的部分删去一些，对视觉影响小的部分，即能量小的部分删去一些。通过最优路径来估计能量大小</li>
-</ul>
-<p><img alt="计算机视觉 08 Two-View Stereo · 25" decoding="async" height="530" loading="lazy" src="/media/0a0900a099c3c76cca04.webp" tabindex="0" width="1898"/></p>
-<ul>
-<li>通过动态规划找到接缝(Seam):</li>
-</ul>
-<p><img alt="计算机视觉 08 Two-View Stereo · 26" decoding="async" height="667" loading="lazy" src="/media/8355c6a0388e12090407.webp" tabindex="0" width="1907"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-Ariel Shamir
-AsiaGraphics 2023
-Outstanding Technical</span></p>
-<h3 id="Stereo-Matching-via-Global-Optimization">Stereo Matching via Global Optimization</h3><ul>
-<li><p>动态规划只考虑了每条扫描线的优化</p>
-</li>
-<li><p>可以将输出视差图像视为一个整体，形成E函数</p>
-</li>
-</ul>
-<p><img alt="计算机视觉 08 Two-View Stereo · 27" decoding="async" height="466" loading="lazy" src="/media/cf6860e9a83c71557679.webp" tabindex="0" width="1896"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-Data term
-Smoothness term
-（block matching result）
-（smoothness function）</span></p>
-<ul>
-<li>能量函数可以用graph cuts求解：</li>
-</ul>
-<p><img alt="计算机视觉 08 Two-View Stereo · 28" decoding="async" height="667" loading="lazy" src="/media/f8497146cd9aceadaab2.webp" tabindex="0" width="1914"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-neighborhood neighborhood</span></p>
-<h3 id="Global-Optimization-with-Joint-Bilateral-Upsampling">Global Optimization with Joint Bilateral Upsampling</h3><ul>
-<li>为了显著提高速度：<ol>
-<li>降低输入图像的采样率</li>
-<li>估计深度图像</li>
-<li>对深度图像进行上采样</li>
-</ol>
-</li>
-</ul>
-<p>如何对结果上采样：重复使用原始输入图像中的边缘信息</p>
-<h3 id="Deep-Learning-for-Stereo-Matching">Deep Learning for Stereo Matching</h3><p><img alt="计算机视觉 08 Two-View Stereo · 29" decoding="async" height="570" loading="lazy" src="/media/bd342195e2a07e37982d.png" tabindex="0" width="1907"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-Same weights</span></p>
-<h3 id="Unsupervised-Learning-for-Stereo-Matching">Unsupervised Learning for Stereo Matching</h3><p><img alt="计算机视觉 08 Two-View Stereo · 30" decoding="async" height="574" loading="lazy" src="/media/cf889301d1690c0d5995.webp" tabindex="0" width="1911"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-Reconstruction Error
-Inverse Warping</span></p>
-<h2 id="Activate-Stereo">Activate Stereo</h2><h3 id="Active-Stereo-with-Structured-Light">Active Stereo with Structured Light</h3><ul>
-<li><p>用打了光的图片作匹配效果更好</p>
-</li>
-<li><p>将“结构化”光图案投射到对象上：简化对应问题，使用一台相机和一台投影仪</p>
-</li>
-</ul>
-<p><img alt="计算机视觉 08 Two-View Stereo · 31" decoding="async" height="462" loading="lazy" src="/media/a1363ea348a8244652cf.webp" tabindex="0" width="1910"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-Surface
-Camera</span></p>
-<h3 id="Kinect-Structured-Infrared-Light">Kinect: Structured Infrared Light</h3><h3 id="Apple-TrueDepth">Apple TrueDepth</h3><h3 id="Laser-Scanning">Laser Scanning</h3><ul>
-<li>通过凹陷程度来推算深度</li>
-</ul>
-<p><img alt="计算机视觉 08 Two-View Stereo · 32" decoding="async" height="536" loading="lazy" src="/media/fa7162bacea5997f2e9a.webp" tabindex="0" width="1905"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-Laser sheet
-Laser
-http://graphics.stanford.edu/projects/mich/</span></p>
-<hr/>
-</article></main><a hidden class="back" href="#top" aria-label="返回顶部">↑</a><dialog aria-label="查看原图"><button aria-label="关闭">×</button><img alt=""></dialog></body></html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>计算机视觉 08 Two-View Stereo · w434</title>
+<meta name="theme-color" content="#fbf7ef"><link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/design.css?v=18fa3490e7"><script defer src="/site.js?v=57789d0f14"></script><link rel="stylesheet" href="/read.css?v=48001b0671"><link rel="stylesheet" href="/math/katex.min.css"><script defer src="/math/katex.min.js"></script><link rel="stylesheet" href="/sketches.css?v=e00c1d3fc5"><script defer src="/sketches.js?v=c9d94ef7d1"></script><script defer src="/read.js?v=ca457b8b08"></script></head>
+<body class="article-page learn"><nav id="top" aria-label="站点"><div><a class="brand" href="/"><svg viewBox="0 0 48 42" width="40" height="35" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"/><path fill="#bc744a" stroke="none" d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0"/></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a href="/notes/" aria-current="page">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a href="/notes/?search" aria-label="搜索笔记" class="find"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.9"/><path d="m16 16 5.2 5.2"/></svg></a></div></div></nav><main id="reader"><article><header class="mast"><div><div class="crumb"><a href="/notes/#vision">← 计算机视觉 · 08</a></div><h1>双目立体视觉 <em>Two-View Stereo</em></h1><p class="question">右边相机的曝光亮了一点，左边的物体就离我们更近了吗？</p></div><i class="stamp" aria-hidden="true" style="--x:0%;--y:0%"></i></header><nav class="tabs" aria-label="本篇目录"><div><div class="tablinks"><a href="#matching">扫描线实验</a><a href="#depth">从视差到距离</a><a href="#failures">没有正确匹配时</a><a href="#dp">动态规划</a><a href="#global">整幅图与主动光</a><a href="#figures">图集</a></div><button class="spread" aria-pressed="false" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section class="chapter" id="matching" aria-label="扫描线实验"><h2 class="part-label">扫描线实验</h2><div class="front">
+<div class="text"><div class="standfirst"><p>两张照片里的物体明明没有动，匹配器却可能给出完全不同的深度。把一条扫描线拆开，看看它在什么条件下会认错位置。</p>
+</div>
+<h2>让两台相机意见不合</h2>
+<p>图里右行比左行向左错开 5 格。窗口半径取 2，使用 SSD 时，点选代价图的最低柱，两个框就会对齐。把右图增亮到 80，最优解从 5 跑到了 8。</p>
+<p>换成 ZNCC 看看。再切到重复条纹或平墙，观察代价曲线能否给出唯一答案。这里使用一维窗口，方便逐格核对。</p>
+
+</div>
+<div class="sketch" data-demo="match" data-args=""></div>
+</div>
+<div class="twin">
+<aside class="case"><h3>平方差之和 SSD</h3>
+<div class="math equation">C(d)=\sum_{i\in W}(L_i-R_{i-d})^2.</div><p>直接比较数值，计算简单。即使位置正确，若每格多了 80，五个像素就会产生 <span class="math inline">5\times80^2=32000</span> 的代价。</p>
+
+</aside>
+<aside class="note"><h3>零均值归一化互相关</h3>
+<p>让 <span class="math inline">l=L-\bar L,\ r=R-\bar R</span>，窗口展平成向量。演示中最小化</p>
+<div class="math equation">C(d)=1-\frac{l^\top r}{\Vert l\Vert \Vert r\Vert }.</div><p>无截断且增益为正时，可以抵消统一的线性亮度变化。平坦窗口的分母是零，应当标记为不可靠。</p>
+
+</aside>
+</div>
+<p>真实图像在二维 <span class="math inline">K\times K</span> 窗口上重复比较，通常先限定视差范围 <span class="math inline">[d_{\min},d_{\max}]</span>，再逐像素选代价最小的值。小窗口保留细节，证据不足时易受噪声影响。大窗口覆盖更多纹理，跨过前景边缘时却会混合两个深度。</p>
+
+<figure class="plate" id="fig-11"><img alt="图 11 · 5 × 5 和 11 × 11 的窗口带来不同的平滑程度与边缘误差" data-index="11" decoding="async" height="599" loading="lazy" src="/media/ac5ba97445f4bf0160f0.webp" tabindex="0" width="1865"/><figcaption><em>11</em> 5 × 5 和 11 × 11 的窗口带来不同的平滑程度与边缘误差</figcaption></figure><a class="continue" href="#depth">从视差到距离 →</a></section><section class="chapter" id="depth" aria-label="从视差到距离"><h2 class="part-label">从视差到距离</h2><div class="pair">
+<figure class="plate" id="fig-7"><img alt="图 7 · 两个投影三角形共享深度，横坐标一减就能消去未知的横向位置" data-index="7" decoding="async" height="774" loading="lazy" src="/media/76691592bb31890de883.webp" tabindex="0" width="1903"/><figcaption><em>07</em> 两个投影三角形共享深度，横坐标一减就能消去未知的横向位置</figcaption></figure>
+<div class="text">
+<h2>先校正，再相减</h2>
+<p>两台相机平行，中心相距 <span class="math inline">B</span>，共用像素焦距 <span class="math inline">f</span> 和主点。把横坐标都减掉主点，得到</p>
+<div class="math equation">x_L=\frac{fX}Z,\quad x_R=\frac{f(X-B)}Z.</div><p>于是</p>
+<div class="math equation">d=x_L-x_R=\frac{fB}Z,\qquad Z=\frac{fB}d.</div><p>分母接近零时测距很不稳定。若校正后的主点横坐标还有差异，要先分别减去各自主点。</p>
+
+</div>
+</div>
+<div class="sketch" data-demo="parallax" data-args=""></div>
+<details class="fold"><summary>为什么能把搜索限制到同一行？</summary><div>
+<p>对齐相机满足 <span class="math inline">R=I,\ t=(-B,0,0)^\top</span>。将归一化点 <span class="math inline">x=(u,v,1)^\top</span> 和 <span class="math inline">x&#x27;=(u&#x27;,v&#x27;,1)^\top</span> 代入 <span class="math inline">x&#x27;^\top[t]_\times x=0</span>，得到 <span class="math inline">B(v&#x27;-v)=0</span>。匹配点竖直坐标一致。</p>
+<p>一般情况下，先去掉镜头畸变，把新横轴设成基线单位方向 <span class="math inline">r_1</span>，选一条不平行于它的参考光轴 <span class="math inline">z</span>。取 <span class="math inline">r_2=(z\times r_1)/\Vert z\times r_1\Vert</span> 与 <span class="math inline">r_3=r_1\times r_2</span>，得到共同的虚拟姿态。两幅图分别通过 <span class="math inline">H_i=K_*R_*R_i^\top K_i^{-1}</span> 重采样，就能使极线水平对齐。</p>
+
+<figure class="plate" id="fig-3"><img alt="图 3 · 旋转两幅像平面，把极点送到无穷远处" data-index="3" decoding="async" height="804" loading="lazy" src="/media/7819627f74b8a322868f.webp" tabindex="0" width="890"/><figcaption><em>03</em> 旋转两幅像平面，把极点送到无穷远处</figcaption></figure>
+</div></details>
+<aside class="case"><h3>单位检查</h3>
+<p><span class="math inline">f=900</span> px，<span class="math inline">B=0.20</span> m，<span class="math inline">d=45</span> px 时，<span class="math inline">Z=4</span> m。若误匹配成 72 px，重建会缩到 2.5 m。长基线通常提高远处的分辨力，也会让两个视点看到更不相同的表面。</p>
+
+</aside><a class="continue" href="#failures">没有正确匹配时 →</a></section><section class="chapter" id="failures" aria-label="没有正确匹配时"><h2 class="part-label">没有正确匹配时</h2><div class="choice">
+<section class="choice-pane" data-name="半遮挡"><h3>半遮挡</h3>
+<div class="pair">
+<figure class="plate" id="fig-10"><img alt="图 10 · 估计视差中的暗洞，部分来自两侧共同可见范围不同" data-index="10" decoding="async" height="378" loading="lazy" src="/media/ae8c9c51582caf79a1a4.webp" tabindex="0" width="1867"/><figcaption><em>10</em> 估计视差中的暗洞，部分来自两侧共同可见范围不同</figcaption></figure>
+<div class="text">
+<p>一个背景点只在左图出现，右图里被树干挡住。即使相机完全校准，右边也找不到它。</p>
+<p>左右一致性检验从 <span class="math inline">x_L</span> 走到 <span class="math inline">x_R=x_L-d_L(x_L)</span>，再用同一正视差约定走回 <span class="math inline">x_R+d_R(x_R)</span>。若回不到原点附近，标记这处估计为可疑。</p>
+
+</div>
+</div>
+</section>
+<section class="choice-pane" data-name="平坦区域"><h3>平坦区域</h3>
+<div class="pair">
+<figure class="plate" id="fig-12"><img alt="图 12 · 低纹理背景中的多个窗口近乎相同" data-index="12" decoding="async" height="756" loading="lazy" src="/media/675ff41e6abfa1e86c1b.webp" tabindex="0" width="1907"/><figcaption><em>12</em> 低纹理背景中的多个窗口近乎相同</figcaption></figure>
+<div class="text">
+<p>每个位置看起来都一样，局部代价几乎是平的。可以从邻域传播信息或使用其他视角。直接选第一个最小值会凭空造出一大片固定深度。</p>
+
+</div>
+</div>
+</section>
+<section class="choice-pane" data-name="周期纹理"><h3>周期纹理</h3>
+<div class="pair">
+<figure class="plate" id="fig-13"><img alt="图 13 · 栅栏结构使几个不同视差都能得到低代价" data-index="13" decoding="async" height="785" loading="lazy" src="/media/3974708368aa6c808d34.webp" tabindex="0" width="1908"/><figcaption><em>13</em> 栅栏结构使几个不同视差都能得到低代价</figcaption></figure>
+<div class="text">
+<p>错误位置也可能有清晰的峰。检查最佳和次佳候选的间隔，结合更大范围的上下文。若两侧都错了同一个周期，左右一致性也可能漏检。</p>
+
+</div>
+</div>
+</section>
+<section class="choice-pane" data-name="高光"><h3>高光</h3>
+<div class="pair">
+<figure class="plate" id="fig-14"><img alt="图 14 · 观察方向改变后，镜面反射的亮斑会在表面上移动" data-index="14" decoding="async" height="664" loading="lazy" src="/media/a8e1b0ab30b9351945c3.webp" tabindex="0" width="1909"/><figcaption><em>14</em> 观察方向改变后，镜面反射的亮斑会在表面上移动</figcaption></figure>
+<div class="text">
+<p>表面点固定，高光却会随视角移动。局部亮度一致的假设被破坏，不能把亮斑当成可靠的同一物点。需要更稳健的特征或显式的可见性判断。</p>
+
+</div>
+</div>
+</section>
+</div>
+<p>填孔时可以沿扫描线寻找附近可靠视差，遮挡边界常优先参考更远的背景。补进去的值属于推断，做尺寸测量时应同时保留原来的有效性掩模。</p>
+<a class="continue" href="#dp">动态规划 →</a></section><section class="chapter" id="dp" aria-label="动态规划"><h2 class="part-label">动态规划</h2><div class="front">
+<div class="text">
+<h2>这一次，允许跳过像素</h2>
+<p>横向是左图序列，纵向是右图序列。格子里的数是两个前缀匹配的最低总代价。对角一步是配对，水平或竖直一步是跳过其中一个点。</p>
+<p>左图中多出一个 8。点“从边界开始”再逐行填表，可以看出路径在哪里绕过它。匹配的代价是灰度差的平方。</p>
+
+</div>
+<div class="sketch" data-demo="scanDP" data-args=""></div>
+</div>
+<p>以 <span class="math inline">i</span> 表示已读右序列长度，<span class="math inline">j</span> 表示已读左序列长度，跳过一个像素代价为 <span class="math inline">\lambda</span>。</p>
+<div class="math equation">C(i,j)=\min\begin{cases}
+ C(i-1,j-1)+(L_j-R_i)^2,\\
+ C(i,j-1)+\lambda,\\
+ C(i-1,j)+\lambda.
+\end{cases}</div><p>边界 <span class="math inline">C(i,0)=i\lambda,\ C(0,j)=j\lambda</span>。每格记录最小值的来源，逆向回溯恢复路径。完整表需要 <span class="math inline">O(mn)</span> 时间，限制视差带能节省计算。演示保留整张表，以便看清边界。</p>
+
+<details class="fold"><summary>用 Python 重建这条对齐路径</summary><div>
+<pre><code class="language-python">def align(left, right, skip=3):
+    n, m = len(right), len(left)
+    cost = [[0] * (m + 1) for _ in range(n + 1)]
+    back = {}
+    for i in range(n + 1):
+        cost[i][0] = i * skip
+    for j in range(m + 1):
+        cost[0][j] = j * skip
+    for i in range(1, n + 1):
+        for j in range(1, m + 1):
+            choices = [
+                (cost[i-1][j-1] + (left[j-1] - right[i-1])**2, 0),
+                (cost[i][j-1] + skip, 1),
+                (cost[i-1][j] + skip, 2),
+            ]
+            cost[i][j], back[i, j] = min(choices)
+    pairs, i, j = [], n, m
+    while i or j:
+        move = 1 if i == 0 else 2 if j == 0 else back[i, j]
+        if move == 0:
+            pairs.append((j - 1, i - 1))
+        i -= int(move != 1)
+        j -= int(move != 2)
+    return cost[n][m], pairs[::-1]
+
+assert align([1, 4, 8, 6, 2, 7], [1, 5, 6, 2, 7])[0] == 4
+</code></pre>
+
+</div></details>
+
+<div class="pair">
+<figure class="plate" id="fig-17"><img alt="图 17 · 可行视差落在代价矩阵的一条带上，匹配是穿过带的一条路径" data-index="17" decoding="async" height="680" loading="lazy" src="/media/14000b1ca31c2206ea90.webp" tabindex="0" width="991"/><figcaption><em>17</em> 可行视差落在代价矩阵的一条带上，匹配是穿过带的一条路径</figcaption></figure>
+<div class="text">
+<h2>路径自带了什么假设？</h2>
+<p>每次都向前走，一点只能配一次，配对顺序也不会颠倒。唯一性和保序性来自路径的走法。细小前景、强透视或遮挡可能违反这些假设。</p>
+<p>将两条扫描线的位置 <span class="math inline">(x_L,x_R)</span> 改写成 <span class="math inline">(x_L,d)</span>，就得到常用的视差空间图像。要注意换了坐标之后移动方向的含义也跟着变。</p>
+
+</div>
+</div>
+<details class="fold"><summary>相同思路怎样用来缩窄一张图片？</summary><div>
+<p>Seam carving 为每个像素定义能量，寻找从上到下穿过低能量区域的接缝。令 <span class="math inline">M(i,j)</span> 为到达当前位置的最小累计能量。</p>
+<div class="math equation">M(i,j)=e(i,j)+\min_{\delta\in\{-1,0,1\}}M(i-1,j+\delta).</div><p>从最后一行最小值回溯，移除一条接缝，再更新邻域能量。它能避开一些高梯度的主体，但能量函数无法保证语义上的重要部分都被保留。</p>
+
+<figure class="plate" id="fig-26"><img alt="图 26 · 接缝的每一步只能进入下一行的三个相邻位置" data-index="26" decoding="async" height="667" loading="lazy" src="/media/8355c6a0388e12090407.webp" tabindex="0" width="1907"/><figcaption><em>26</em> 接缝的每一步只能进入下一行的三个相邻位置</figcaption></figure>
+</div></details><a class="continue" href="#global">整幅图与主动光 →</a></section><section class="chapter" id="global" aria-label="整幅图与主动光"><h2 class="part-label">整幅图与主动光</h2><h2>扫描线之间也应互相约束</h2>
+<p>逐行求解容易出现横向条纹。把视差图看成一组待优化的标签，加入二维邻域的平滑项。</p>
+<div class="math equation">E(d)=\sum_p C(p,d_p)+\lambda\sum_{(p,q)\in\mathcal N}w_{pq}\rho(d_p-d_q).</div><p>数据项要求两边外观吻合。平滑项希望邻居视差相近，又可以借助边缘权重或截断代价允许跳变。某些形式可用图割或多标签近似算法求解。低分辨率估计完成后，还可以用彩色原图引导双边上采样。</p>
+
+<figure class="plate" id="fig-15"><img alt="图 15 · 比较真实视差、逐窗口估计和施加空间约束后的结果" data-index="15" decoding="async" height="352" loading="lazy" src="/media/dd5e4343b85e5d3898eb.webp" tabindex="0" width="1854"/><figcaption><em>15</em> 比较真实视差、逐窗口估计和施加空间约束后的结果</figcaption></figure>
+<div class="choice">
+<section class="choice-pane" data-name="学习匹配代价"><h3>学习匹配代价</h3>
+<div class="pair">
+<figure class="plate" id="fig-29"><img alt="图 29 · 共享权重的两个分支提取局部特征，再比较它们的相似度" data-index="29" decoding="async" height="570" loading="lazy" src="/media/bd342195e2a07e37982d.png" tabindex="0" width="1907"/><figcaption><em>29</em> 共享权重的两个分支提取局部特征，再比较它们的相似度</figcaption></figure>
+<div class="text">
+<p>训练网络区分正确点对与错误点对，用特征代替原始灰度。仍可保留原来的按视差枚举、代价聚合和一致性流程。</p>
+
+</div>
+</div>
+</section>
+<section class="choice-pane" data-name="重投影监督"><h3>重投影监督</h3>
+<div class="pair">
+<figure class="plate" id="fig-30"><img alt="图 30 · 用预测的逆深度扭曲另一视图，以重建误差提供学习信号" data-index="30" decoding="async" height="574" loading="lazy" src="/media/cf889301d1690c0d5995.webp" tabindex="0" width="1911"/><figcaption><em>30</em> 用预测的逆深度扭曲另一视图，以重建误差提供学习信号</figcaption></figure>
+<div class="text">
+<p>用一边的预测视差从另一边反向取样，比较重建图和真实图。不依赖逐像素深度标签，但需要处理遮挡、移动物体、被裁掉的边界和曝光变化。</p>
+
+</div>
+</div>
+</section>
+<section class="choice-pane" data-name="主动制造纹理"><h3>主动制造纹理</h3>
+<div class="pair">
+<figure class="plate" id="fig-31"><img alt="图 31 · 投影仪为无纹理表面送上已知光纹，相机读取变形后的图案" data-index="31" decoding="async" height="462" loading="lazy" src="/media/a1363ea348a8244652cf.webp" tabindex="0" width="1910"/><figcaption><em>31</em> 投影仪为无纹理表面送上已知光纹，相机读取变形后的图案</figcaption></figure>
+<div class="text">
+<p>把投影仪视为一台反向工作的相机。解码出每个像素对应哪条投影光线，再做三角化。结构红外光、编码条纹和逐线激光扫描都借助已知照明建立几何联系。</p>
+
+</div>
+</div>
+</section>
+</div>
+<fieldset class="quiz"><legend>真实视差从 12 减少到 6 像素，基线和焦距固定，估计深度如何变化？</legend><div><button data-answer="0">减半</button><button data-answer="0">不变</button><button data-answer="1">加倍</button></div><p aria-live="polite" hidden>同一校正体系下 <span class="math inline">Zd=fB</span>，深度与视差成反比。</p></fieldset>
+<p>可对照 <a href="https://docs.opencv.org/4.x/dd/d53/tutorial_py_depthmap.html">OpenCV 双目深度示例</a> 检查视差、焦距和基线的单位。</p>
+
+<div class="related"><a href="/post/df1a2548.html">计算机视觉 · 对极几何 ↗</a><a href="/post/7f740624.html">计算机视觉 · 多视图立体重建 ↗</a><a href="/post/204c5630.html">计算机视觉 · 图像处理与滤波 ↗</a></div>
+<a class="continue" href="#figures">图集 →</a></section><section class="chapter" id="figures" aria-label="图集"><h2 class="part-label">图集</h2><div class="mosaic"><figure class="plate" id="fig-1"><img alt="图 1 · 理想平行双目" data-index="1" decoding="async" height="817" loading="lazy" src="/media/b5f83ab2597053940729.webp" tabindex="0" width="885"/><figcaption><em>01</em> 理想平行双目</figcaption></figure><figure class="plate" id="fig-2"><img alt="图 2 · 水平极线的代数证明" data-index="2" decoding="async" height="607" loading="lazy" src="/media/917368dc52029910b228.webp" tabindex="0" width="1903"/><figcaption><em>02</em> 水平极线的代数证明</figcaption></figure><figure class="plate" id="fig-4"><img alt="图 4 · 构造共同坐标轴" data-index="4" decoding="async" height="572" loading="lazy" src="/media/0b94fd69fa3a6b495a89.webp" tabindex="0" width="1898"/><figcaption><em>04</em> 构造共同坐标轴</figcaption></figure><figure class="plate" id="fig-5"><img alt="图 5 · 校正后的对应关系" data-index="5" decoding="async" height="697" loading="lazy" src="/media/bf02e3ff021835388b93.webp" tabindex="0" width="1911"/><figcaption><em>05</em> 校正后的对应关系</figcaption></figure><figure class="plate" id="fig-6"><img alt="图 6 · 相似三角形" data-index="6" decoding="async" height="713" loading="lazy" src="/media/12c8781a3743ee6965fd.webp" tabindex="0" width="1897"/><figcaption><em>06</em> 相似三角形</figcaption></figure><figure class="plate" id="fig-8"><img alt="图 8 · 限制水平搜索范围" data-index="8" decoding="async" height="458" loading="lazy" src="/media/fb0682ee96fe74d83689.webp" tabindex="0" width="1869"/><figcaption><em>08</em> 限制水平搜索范围</figcaption></figure><figure class="plate" id="fig-9"><img alt="图 9 · 平方差与归一化互相关" data-index="9" decoding="async" height="274" loading="lazy" src="/media/4269bff51924454788d7.webp" tabindex="0" width="1895"/><figcaption><em>09</em> 平方差与归一化互相关</figcaption></figure><figure class="plate" id="fig-16"><img alt="图 16 · 两条扫描线的代价矩阵" data-index="16" decoding="async" height="778" loading="lazy" src="/media/796fdcf3a3eb5e17afd0.webp" tabindex="0" width="1901"/><figcaption><em>16</em> 两条扫描线的代价矩阵</figcaption></figure><figure class="plate" id="fig-18"><img alt="图 18 · 匹配与左右遮挡" data-index="18" decoding="async" height="438" loading="lazy" src="/media/06996b5d0fa2457cdcf2.webp" tabindex="0" width="1904"/><figcaption><em>18</em> 匹配与左右遮挡</figcaption></figure><figure class="plate" id="fig-19"><img alt="图 19 · 一条路径的总代价" data-index="19" decoding="async" height="182" loading="lazy" src="/media/2ad043314f4934439b57.png" tabindex="0" width="1898"/><figcaption><em>19</em> 一条路径的总代价</figcaption></figure><figure class="plate" id="fig-20"><img alt="图 20 · 动态规划的状态图" data-index="20" decoding="async" height="562" loading="lazy" src="/media/e4339112f052584d5f2c.webp" tabindex="0" width="1900"/><figcaption><em>20</em> 动态规划的状态图</figcaption></figure><figure class="plate" id="fig-21"><img alt="图 21 · 三种前驱的递推" data-index="21" decoding="async" height="242" loading="lazy" src="/media/66891785dbdc7b33ba42.png" tabindex="0" width="983"/><figcaption><em>21</em> 三种前驱的递推</figcaption></figure><figure class="plate" id="fig-22"><img alt="图 22 · 从终点回溯对应" data-index="22" decoding="async" height="696" loading="lazy" src="/media/050182f588e018880a92.webp" tabindex="0" width="996"/><figcaption><em>22</em> 从终点回溯对应</figcaption></figure><figure class="plate" id="fig-23"><img alt="图 23 · 填表伪代码" data-index="23" decoding="async" height="585" loading="lazy" src="/media/2b87890d7bf9e11ddf7f.webp" tabindex="0" width="1895"/><figcaption><em>23</em> 填表伪代码</figcaption></figure><figure class="plate" id="fig-24"><img alt="图 24 · 沿扫描线填孔" data-index="24" decoding="async" height="510" loading="lazy" src="/media/561feec8d1f42f1da5e5.png" tabindex="0" width="1011"/><figcaption><em>24</em> 沿扫描线填孔</figcaption></figure><figure class="plate" id="fig-25"><img alt="图 25 · 改变图像长宽比" data-index="25" decoding="async" height="530" loading="lazy" src="/media/0a0900a099c3c76cca04.webp" tabindex="0" width="1898"/><figcaption><em>25</em> 改变图像长宽比</figcaption></figure><figure class="plate" id="fig-27"><img alt="图 27 · 数据项加平滑项" data-index="27" decoding="async" height="466" loading="lazy" src="/media/cf6860e9a83c71557679.webp" tabindex="0" width="1896"/><figcaption><em>27</em> 数据项加平滑项</figcaption></figure><figure class="plate" id="fig-28"><img alt="图 28 · 图像网格上的邻域势能" data-index="28" decoding="async" height="667" loading="lazy" src="/media/f8497146cd9aceadaab2.webp" tabindex="0" width="1914"/><figcaption><em>28</em> 图像网格上的邻域势能</figcaption></figure><figure class="plate" id="fig-32"><img alt="图 32 · 单条激光线的三角化" data-index="32" decoding="async" height="536" loading="lazy" src="/media/fa7162bacea5997f2e9a.webp" tabindex="0" width="1905"/><figcaption><em>32</em> 单条激光线的三角化</figcaption></figure></div></section></div></article><nav class="neighbours" aria-label="前后篇"><a href="/post/df1a2548.html">← 对极几何</a><a href="/post/6f23fe1.html">从运动恢复结构 →</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
+ <a class="up" href="#top" hidden aria-label="回到开头">↑</a>
+ <dialog id="zoom" aria-label="查看插图"><div class="zoom-body"><img alt=""></div><div class="zoom-tools"><button data-move="-1" aria-label="上一张">←</button><span></span><button data-move="1" aria-label="下一张">→</button><button id="actual" aria-label="切换原尺寸">放大</button><button id="exit" aria-label="关闭插图">×</button></div></dialog></body></html>

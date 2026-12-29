@@ -1,307 +1,181 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>计算机视觉 19 Visualizing Models and Generating Images | w434&#x27;s blog</title><link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="/design.css"><script defer src="/site.js"></script></head>
-<body><nav id="top"><a href="/">w434's blog</a><a href="/#posts">主页</a><a href="/notes/">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a></nav><main class="read"><article><h1>计算机视觉 19 Visualizing Models and Generating Images</h1><details class="toc"><summary>目录</summary><a class="main" href="#Visualize-Neural-Networks">Visualize Neural Networks</a><a class="sub" href="#Directly-visualize-the-neural-network-weights">Directly visualize the neural network weights</a><a class="main" href="#Understand-Input-Pixels">Understand Input Pixels</a><a class="sub" href="#Maximally-Activating-Patches">Maximally Activating Patches</a><a class="sub" href="#Which-Pixels-Matter-Saliency-via-Occlusion">Which Pixels Matter: Saliency via Occlusion</a><a class="sub" href="#Which-Pixels-Matter-Saliency-via-Back-Propagation">Which Pixels Matter: Saliency via Back Propagation</a><a class="sub" href="#Saliency-Maps-Segmentation-without-Supervision">Saliency Maps: Segmentation without Supervision</a><a class="sub" href="#Saliency-via-Guided-Back-Propagation">Saliency via Guided Back Propagation</a><a class="sub" href="#Class-Activation-Mapping-CAM-with-Global-Avg-Pooling">Class Activation Mapping (CAM) with Global Avg. Pooling</a><a class="sub" href="#Gradient-Weighted-Class-Activation-Mapping">Gradient-Weighted Class Activation Mapping</a><a class="main" href="#Visualization-with-Optimization">Visualization with Optimization</a><a class="sub" href="#Visualizing-CNN-Features-by-Optimization">Visualizing CNN Features by Optimization</a><a class="sub" href="#Adversarial-Examples">Adversarial Examples</a><a class="sub" href="#Universal-Adversarial-Perturbations">Universal Adversarial Perturbations</a><a class="sub" href="#Feature-Amplification-DeepDream">Feature Amplification: DeepDream</a><a class="sub" href="#Feature-Inversion">Feature Inversion</a><a class="main" href="#Texture-Synthesis">Texture Synthesis</a><a class="sub" href="#Texture-Synthesis-Nearest-Neighbor">Texture Synthesis: Nearest Neighbor</a><a class="sub" href="#Texture-Synthesis-with-Neural-Networks">Texture Synthesis with Neural Networks</a><a class="sub" href="#Neural-Texture-Synthesis">Neural Texture Synthesis</a><a class="main" href="#Neural-Style-Transfer">Neural Style Transfer</a><a class="sub" href="#Neural-Style-Transfer-Feature-Gram-Reconstruction">Neural Style Transfer: Feature + Gram Reconstruction</a><a class="sub" href="#Fast-Neural-Style-Transfer">Fast Neural Style Transfer</a></details><h2 id="Visualize-Neural-Networks">Visualize Neural Networks</h2><h3 id="Directly-visualize-the-neural-network-weights">Directly visualize the neural network weights</h3><p><img alt="计算机视觉 19 Visualizing Models and Generating Images · 1" decoding="async" height="574" loading="lazy" src="/media/489d3f9ff99e91291c1f.webp" tabindex="0" width="1906"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-pooling
-dense
-Class Scores
-1000 numbers
-pooling
-Directly visualize the neural network weights.</span></p>
-<ul>
-<li><p>将weight折叠成图像的形状，然后将像素值映射到0-255</p>
-</li>
-<li><p>浅层layer主要学习不同方向的边缘提取，blogs提取特征。更关注形状和颜色特征而非语义</p>
-</li>
-</ul>
-<p><img alt="计算机视觉 19 Visualizing Models and Generating Images · 2" decoding="async" height="493" loading="lazy" src="/media/5bc65534b385f342d3f5.webp" tabindex="0" width="1899"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-AlexNet：
-ResNet-18：
-DenseNet-121：</span></p>
-<ul>
-<li>高层layer无法通过这个方法进行可视化，可视化结果维度很高而且效果较差</li>
-</ul>
-<p><img alt="计算机视觉 19 Visualizing Models and Generating Images · 3" decoding="async" height="834" loading="lazy" src="/media/d40fd240f2a4af6c44d7.webp" tabindex="0" width="1580"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-CIFAR-10 example
-https://cs.stanford.edu/people/karpathy</span></p>
-<ul>
-<li><p>最后一层layer可以通过最近邻进行可视化：从分类器之前的图层中提取图像的 4096 维特征向量，然后找到最近的邻居</p>
-</li>
-<li><p>最后一层提取出的特征对颜色鲁棒，而对语义比较敏感</p>
-</li>
-</ul>
-<p><img alt="计算机视觉 19 Visualizing Models and Generating Images · 4" decoding="async" height="589" loading="lazy" src="/media/e5f2e044896ee7b02f9b.webp" tabindex="0" width="1905"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-Semantically similar, robust to color changes</span></p>
-<ul>
-<li>最后一层layer可以进行将为可视化：通过PCA或t-SNE将向量的维数从 4096 维降低到 2 维，可视化 FC7 特征向量的“空间”</li>
-</ul>
-<p><img alt="计算机视觉 19 Visualizing Models and Generating Images · 5" decoding="async" height="675" loading="lazy" src="/media/7439910ac6361dca6b58.webp" tabindex="0" width="819"/></p>
-<h2 id="Understand-Input-Pixels">Understand Input Pixels</h2><h3 id="Maximally-Activating-Patches">Maximally Activating Patches</h3><ul>
-<li><p>实现思路：</p>
-<ol>
-<li>选择想要可视化的图层和通道</li>
-<li>通过神经网络运行许多图像，记录所选通道的值，即激活值feature</li>
-<li>计算并裁剪相对应的感受野，可视化与最大激活度相对应的图像块</li>
-</ol>
-</li>
-<li><p>优点：可以可视化中间层</p>
-</li>
-<li><p>缺点：每个图片都需运行，计算量大</p>
-</li>
-</ul>
-<p><img alt="计算机视觉 19 Visualizing Models and Generating Images · 6" decoding="async" height="543" loading="lazy" src="/media/1183dc539a2a2f02c9e2.webp" tabindex="0" width="1906"/></p>
-<ul>
-<li>可以看到浅层网络关注一些特征和概念，而深层网络更加关注高层次的语义</li>
-</ul>
-<h3 id="Which-Pixels-Matter-Saliency-via-Occlusion">Which Pixels Matter: Saliency via Occlusion</h3><ul>
-<li><p>实现思路：遮罩图像的一部分，检查预测概率变化的程度</p>
-</li>
-<li><p>裁剪一个图像块用灰色噪音进行遮盖，可以得到哪一部分对理解语义帮助最大</p>
-</li>
-<li><p>优点：无需每个照片都处理，可以只对一个照片进行处理</p>
-</li>
-<li><p>patch大小是参数，需要调整</p>
-</li>
-</ul>
-<p><img alt="计算机视觉 19 Visualizing Models and Generating Images · 7" decoding="async" height="663" loading="lazy" src="/media/f503ad99a9d38a103bd4.webp" tabindex="0" width="1908"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-go-kart
-schooner</span></p>
-<h3 id="Which-Pixels-Matter-Saliency-via-Back-Propagation">Which Pixels Matter: Saliency via Back Propagation</h3><ul>
-<li><p>“影响最大” -&gt; 梯度</p>
-</li>
-<li><p>实现思路：计算每类得分（未归一化，在softmax之前实现）相对于图像像素的梯度;获取绝对值并在所有通道上最大化</p>
-</li>
-</ul>
-<p><img alt="计算机视觉 19 Visualizing Models and Generating Images · 8" decoding="async" height="540" loading="lazy" src="/media/427638f520014e215811.webp" tabindex="0" width="1894"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-Forward
-Predicted
-Backward</span></p>
-<h3 id="Saliency-Maps-Segmentation-without-Supervision">Saliency Maps: Segmentation without Supervision</h3><ul>
-<li>如果已经获得语义对应，则可以设置阈值区分前景后景进行抠图</li>
-</ul>
-<p><img alt="计算机视觉 19 Visualizing Models and Generating Images · 9" decoding="async" height="800" loading="lazy" src="/media/c1bdbf94bfecb8f7d359.webp" tabindex="0" width="1893"/></p>
-<h3 id="Saliency-via-Guided-Back-Propagation">Saliency via Guided Back Propagation</h3><ul>
-<li><p>问题：并非所有图像经过Saliency via Back Propagation处理完都是合理的</p>
-</li>
-<li><p>实现思路：</p>
-<ol>
-<li>给定图像，前向运算神经网络</li>
-<li>在网络中选择一个中间神经元，不限于最终的预测分数</li>
-<li>在网络中选择一个中间神经元，不限于最终的预测分数</li>
-<li>如果仅通过每个 ReLU 反向传播正梯度，结果看起来会更好（guided）</li>
-</ol>
-</li>
-<li><p>前向运算后删除负值并置为0，反向传播时负梯度不再进行反传</p>
-</li>
-</ul>
-<p><img alt="计算机视觉 19 Visualizing Models and Generating Images · 10" decoding="async" height="496" loading="lazy" src="/media/ffa60c0eeba07143efd0.webp" tabindex="0" width="854"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-backpropagation
-Backward pass：
-guided
-backpropagation</span></p>
-<p><img alt="计算机视觉 19 Visualizing Models and Generating Images · 11" decoding="async" height="752" loading="lazy" src="/media/7b3906d4b822f3aea65a.webp" tabindex="0" width="1904"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-Maximally activating patches
-Guided back propagation</span></p>
-<h3 id="Class-Activation-Mapping-CAM-with-Global-Avg-Pooling">Class Activation Mapping (CAM) with Global Avg. Pooling</h3><ul>
-<li>原理：观察到先进行全局平均池化在连接全连接层，和先进行全连接层再进行全局平均池化时效果相同的，GAP和fc的顺序可以交换，证明如下：</li>
-</ul>
-<p><img alt="计算机视觉 19 Visualizing Models and Generating Images · 12" decoding="async" height="779" loading="lazy" src="/media/3a163d7476fbe21be5f8.webp" tabindex="0" width="1900"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-Global
-Average
-Pooling
-Fully Connected
-Pooled features：
-Class Activation Maps：</span></p>
-<ul>
-<li>因此可以在feature map上做分类，然后再进行全局平均池化。分类：每个通道做点乘，相当于在区域上进行检测，效果如下图：</li>
-</ul>
-<p><img alt="计算机视觉 19 Visualizing Models and Generating Images · 13" decoding="async" height="729" loading="lazy" src="/media/eadb99c92f3416004880.webp" tabindex="0" width="1907"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-dome
-palace
-dome
-monastery
-barbell
-barbe
-barbell</span></p>
-<ul>
-<li>问题：只适用于最后一层layer应用全局平均池化的方法</li>
-</ul>
-<h3 id="Gradient-Weighted-Class-Activation-Mapping">Gradient-Weighted Class Activation Mapping</h3><ul>
-<li><p>实现思路：近似输出和要通过全局平均池化和 FC 可视化的图层之间的网络层，让其等效于进行了全局平均池化</p>
-</li>
-<li><p>Grad-CAM 通过将 CAM 与guided backpropagation相结合来扩展：</p>
-<ol>
-<li>选择激活为 A 的任意层</li>
-<li>计算类分数 S 相对于 A 的梯度</li>
-<li>Global Average Pool the gradients （全局平均池化） 以获得权重</li>
-<li>计算激活映射M<br/> <img alt="计算机视觉 19 Visualizing Models and Generating Images · 14" decoding="async" height="218" loading="lazy" src="/media/20900b4539248f86b215.webp" tabindex="0" width="1799"/></li>
-</ol>
-</li>
-</ul>
-<p><img alt="计算机视觉 19 Visualizing Models and Generating Images · 15" decoding="async" height="733" loading="lazy" src="/media/3d237b41d94199991a97.webp" tabindex="0" width="1905"/></p>
-<h2 id="Visualization-with-Optimization">Visualization with Optimization</h2><h3 id="Visualizing-CNN-Features-by-Optimization">Visualizing CNN Features by Optimization</h3><ul>
-<li>通过在 softmax 之前最大化类分数 Sc 来查找图像：给定噪音通过优化使得Sc(I)最大，使得像素尽可能小的前提下激活大</li>
-</ul>
-<p><img alt="计算机视觉 19 Visualizing Models and Generating Images · 16" decoding="async" height="135" loading="lazy" src="/media/bd1509ae25355e0f922f.webp" tabindex="0" width="988"/></p>
-<ul>
-<li><p>将图像初始化为零：CNN 在以零为中心的图像上进行训练</p>
-</li>
-<li><p>通过反向传播和梯度上升(下降)优化损失来更新图像</p>
-</li>
-<li><p>将训练集均值图像添加回结果</p>
-</li>
-</ul>
-<p><img alt="计算机视觉 19 Visualizing Models and Generating Images · 17" decoding="async" height="1036" loading="lazy" src="/media/4f1f8866ea37970fcfd8.webp" tabindex="0" width="1912"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-dumbbell
-bell pepper
-dalmatian
-lemon</span></p>
-<ul>
-<li>Better regularization terms:<ol>
-<li>L2 norm:防止一些极端像素值主导结果</li>
-<li>Gaussian blur:惩罚结果中的高频细节</li>
-<li>将小值的像素置为 0：如果区域不明显，则保持为零</li>
-<li>将具有小梯度的像素置为 0</li>
-</ol>
-</li>
-</ul>
-<p><img alt="计算机视觉 19 Visualizing Models and Generating Images · 18" decoding="async" height="808" loading="lazy" src="/media/8e04ef4c4495624d3743.webp" tabindex="0" width="1907"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-Layer 2
-Layer 5</span></p>
-<h3 id="Adversarial-Examples">Adversarial Examples</h3><ul>
-<li><p>对于图像 x，选择任意标签l，让其分类为另一个类别，产生的噪音进行攻击</p>
-</li>
-<li><p>通过最小化以下目标函数来调整图像：𝑙𝑜𝑠𝑠(𝑓(𝑥 + 𝑟),𝑙) + 𝑐 ⋅ |r|，其中f是神经网络</p>
-</li>
-<li><p>神经网络的安全问题：</p>
-<ol>
-<li>Adversarial Attack：为网络生成对抗示例</li>
-<li>Adversarial Defense：更改网络架构或训练设置，使其更难受到攻击</li>
-</ol>
-</li>
-</ul>
-<h3 id="Universal-Adversarial-Perturbations">Universal Adversarial Perturbations</h3><ul>
-<li>存在一个通用的（与图像无关的）且非常小的扰动向量，它会导致自然图像被错误分类的可能性很高</li>
-</ul>
-<p><img alt="计算机视觉 19 Visualizing Models and Generating Images · 19" decoding="async" height="631" loading="lazy" src="/media/df68481791d56b78bc90.webp" tabindex="0" width="1897"/></p>
-<h3 id="Feature-Amplification-DeepDream">Feature Amplification: DeepDream</h3><p>还可以通过以下方式放大网络中某个层的神经元激活，而不是合成图像以最大化特定神经元，例如在天空的图片中放大动物的激活</p>
-<p><img alt="计算机视觉 19 Visualizing Models and Generating Images · 20" decoding="async" height="116" loading="lazy" src="/media/0281d6d939407fe78138.webp" tabindex="0" width="1696"/></p>
-<ul>
-<li>选择image和CNN φ中的一个layer，迭代更新图像</li>
-</ul>
-<p><img alt="计算机视觉 19 Visualizing Models and Generating Images · 21" decoding="async" height="385" loading="lazy" src="/media/2530491ac5194ef6d912.webp" tabindex="0" width="1760"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-pooling</span></p>
-<p><img alt="计算机视觉 19 Visualizing Models and Generating Images · 22" decoding="async" height="1063" loading="lazy" src="/media/0f0c05bd348365a726dd.webp" tabindex="0" width="1912"/></p>
-<h3 id="Feature-Inversion">Feature Inversion</h3><ul>
-<li>给定图像的 CNN 特征向量，查找与给定特征向量匹配的新图像。通过x优化的图像和给定的feature φ0相同</li>
-</ul>
-<p><img alt="计算机视觉 19 Visualizing Models and Generating Images · 23" decoding="async" height="192" loading="lazy" src="/media/6dae333db91bcbaaf1a0.webp" tabindex="0" width="1718"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-Data Term</span></p>
-<ul>
-<li>其中 φx 是新图像的特征，φ0 是给定的特征，可以通过反向传播计算 ∇φx</li>
-</ul>
-<p><img alt="计算机视觉 19 Visualizing Models and Generating Images · 24" decoding="async" height="247" loading="lazy" src="/media/5b2ed3ab9f07f6e27843.webp" tabindex="0" width="1773"/></p>
-<ul>
-<li>从 VGG-16 的不同层重建：当从更高的图层进行重建时，图像内容和整体空间结构被保留，但颜色、纹理和确切的形状却没有被保留</li>
-</ul>
-<p><img alt="计算机视觉 19 Visualizing Models and Generating Images · 25" decoding="async" height="418" loading="lazy" src="/media/fe1928d12537151a95f2.webp" tabindex="0" width="1898"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-relu4_3</span></p>
-<h2 id="Texture-Synthesis">Texture Synthesis</h2><ul>
-<li>纹理是随机而有规律的</li>
-</ul>
-<h3 id="Texture-Synthesis-Nearest-Neighbor">Texture Synthesis: Nearest Neighbor</h3><p><img alt="计算机视觉 19 Visualizing Models and Generating Images · 26" decoding="async" height="572" loading="lazy" src="/media/389669c456335ede3764.webp" tabindex="0" width="1912"/></p>
-<h3 id="Texture-Synthesis-with-Neural-Networks">Texture Synthesis with Neural Networks</h3><ul>
-<li><p>纹理可以通过神经网络特征的统计来描述</p>
-</li>
-<li><p>实现思路：</p>
-<ol>
-<li>CNN 的每一层都给出一个 C x H x W 张量 Fl</li>
-<li>两个 C 维向量的外积得到元素乘积的 C x C 矩阵</li>
-<li>所有HW对的平均值会得到一个 Gram Matrix，它可用于描述纹理</li>
-</ol>
-</li>
-<li><p>Gram矩阵的本质是所有位置的任意像素点乘，描述相似程度</p>
-</li>
-</ul>
-<p><img alt="计算机视觉 19 Visualizing Models and Generating Images · 27" decoding="async" height="431" loading="lazy" src="/media/8444b88f0809f8ff4820.webp" tabindex="0" width="1897"/></p>
-<h3 id="Neural-Texture-Synthesis">Neural Texture Synthesis</h3><ul>
-<li>实现思路：<ol>
-<li>使用预先训练的 VGG 并计算纹理的每一层 Gl 的 Gram Matrix</li>
-<li>从随机噪声初始化生成的图像</li>
-<li>通过梯度下降优化下面的损失函数：<br/> <img alt="计算机视觉 19 Visualizing Models and Generating Images · 28" decoding="async" height="310" loading="lazy" src="/media/383c2653c101fa6eafbb.webp" tabindex="0" width="806"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-WeEe
-Matrices</span></li>
-</ol>
-</li>
-</ul>
-<p><img alt="计算机视觉 19 Visualizing Models and Generating Images · 29" decoding="async" height="679" loading="lazy" src="/media/58fa42a667dc47cfa0cf.webp" tabindex="0" width="1103"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-input
-maps
-Gradient
-descent</span></p>
-<ul>
-<li>从较高层重建纹理可从输入纹理中恢复更大规模的结构</li>
-</ul>
-<p><img alt="计算机视觉 19 Visualizing Models and Generating Images · 30" decoding="async" height="998" loading="lazy" src="/media/b29ea86b934374327f21.webp" tabindex="0" width="1261"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-pool1
-original</span></p>
-<h2 id="Neural-Style-Transfer">Neural Style Transfer</h2><h3 id="Neural-Style-Transfer-Feature-Gram-Reconstruction">Neural Style Transfer: Feature + Gram Reconstruction</h3><p><img alt="计算机视觉 19 Visualizing Models and Generating Images · 31" decoding="async" height="764" loading="lazy" src="/media/60f34ac32d38a563fabe.webp" tabindex="0" width="1897"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-Texture synthesis
-reconstruction
-Feature
-inversion
-relu1_2
-relu2_2
-relu4_3
-relu5_1
-relu5_3</span></p>
-<p><img alt="计算机视觉 19 Visualizing Models and Generating Images · 32" decoding="async" height="646" loading="lazy" src="/media/cb30192b7a3d08e2768b.webp" tabindex="0" width="1906"/></p>
-<p><img alt="计算机视觉 19 Visualizing Models and Generating Images · 33" decoding="async" height="907" loading="lazy" src="/media/d05fd1eb49c0e9cd456e.webp" tabindex="0" width="1901"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-image
-Output
-Content
-image
-style
-Content Target
-feat</span></p>
-<ul>
-<li>style image计算gram matrix来提取texture，cotent image利用高层feature保留语义，丢掉特征</li>
-</ul>
-<p><img alt="计算机视觉 19 Visualizing Models and Generating Images · 34" decoding="async" height="662" loading="lazy" src="/media/e4ebd2b08df0abf62580.webp" tabindex="0" width="1904"/></p>
-<ul>
-<li>需要先对图像进行缩放，在运行style transfer algorithm之前调整样式图像的大小可以传输不同类型的特征</li>
-</ul>
-<p><img alt="计算机视觉 19 Visualizing Models and Generating Images · 35" decoding="async" height="548" loading="lazy" src="/media/003b45d136b1ac01c31f.webp" tabindex="0" width="1902"/></p>
-<ul>
-<li>通过对 Gram 矩阵进行加权平均，从多个图像中混合样式</li>
-</ul>
-<h3 id="Fast-Neural-Style-Transfer">Fast Neural Style Transfer</h3><ul>
-<li><p>问题：样式传输需要通过 VGG 进行多次前向/向后传递</p>
-</li>
-<li><p>解决方案：训练另一个神经网络执行风格迁移</p>
-</li>
-</ul>
-<p><img alt="计算机视觉 19 Visualizing Models and Generating Images · 36" decoding="async" height="673" loading="lazy" src="/media/6ea256d9d9b64cc3f832.webp" tabindex="0" width="1912"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-Style Target
-style
-Content Target
-style
-feat
-ECCV 2016</span></p>
-<h4 id="Fast-Neural-Style-Transfer-Instance-Normalization">Fast Neural Style Transfer: Instance Normalization</h4><ul>
-<li><p>Observation:</p>
-<ol>
-<li>仅用 16 张示例图像训练的网络比用数千张示例图像训练的网络产生的结果要好</li>
-<li>二阶统计量 （Gram Matrix） 和一阶统计量 （通道均值和方差） 的匹配对于风格迁移都有效</li>
-</ol>
-</li>
-<li><p>不能跨图像考虑统计量，因此不能使用BN将多个图片的统计量俊杰，在生成器中我们应该使用e Instance Normalization</p>
-</li>
-</ul>
-<p><img alt="计算机视觉 19 Visualizing Models and Generating Images · 37" decoding="async" height="421" loading="lazy" src="/media/0e3b63ce9892ebd03931.webp" tabindex="0" width="1023"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-Batch Norm</span></p>
-<ul>
-<li>将 Batch Normalization 替换为 Instance Normalization 可改善结果</li>
-</ul>
-<p><img alt="计算机视觉 19 Visualizing Models and Generating Images · 38" decoding="async" height="485" loading="lazy" src="/media/f4f4bef9dde99af77671.webp" tabindex="0" width="1778"/></p>
-<hr/>
-</article></main><a hidden class="back" href="#top" aria-label="返回顶部">↑</a><dialog aria-label="查看原图"><button aria-label="关闭">×</button><img alt=""></dialog></body></html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>计算机视觉 19 Visualizing Models and Generating Images · w434</title>
+<meta name="theme-color" content="#fbf7ef"><link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/design.css?v=18fa3490e7"><script defer src="/site.js?v=57789d0f14"></script><link rel="stylesheet" href="/read.css?v=48001b0671"><link rel="stylesheet" href="/math/katex.min.css"><script defer src="/math/katex.min.js"></script><link rel="stylesheet" href="/sketches.css?v=e00c1d3fc5"><script defer src="/sketches.js?v=c9d94ef7d1"></script><script defer src="/read.js?v=ca457b8b08"></script></head>
+<body class="article-page learn"><nav id="top" aria-label="站点"><div><a class="brand" href="/"><svg viewBox="0 0 48 42" width="40" height="35" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"/><path fill="#bc744a" stroke="none" d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0"/></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a href="/notes/" aria-current="page">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a href="/notes/?search" aria-label="搜索笔记" class="find"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.9"/><path d="m16 16 5.2 5.2"/></svg></a></div></div></nav><main id="reader"><article><header class="mast"><div><div class="crumb"><a href="/notes/#vision">← 计算机视觉 · 19</a></div><h1>模型可视化与生成 <em>Visualizing Models and Generating Images</em></h1><p class="question">热力图上最亮的地方，就是模型做决定的理由吗？</p></div><i class="stamp" aria-hidden="true" style="--x:0%;--y:0%"></i></header><nav class="tabs" aria-label="本篇目录"><div><div class="tablinks"><a href="#cam">一张分数地图</a><a href="#saliency">像素的三种问题</a><a href="#features">读一个神经元</a><a href="#invert">反过来画图</a><a href="#style">纹理为何忘了位置</a><a href="#figures">图集</a></div><button class="spread" aria-pressed="false" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section class="chapter" id="cam" aria-label="一张分数地图"><h2 class="part-label">一张分数地图</h2><div class="standfirst"><p>两个通道计算出相同的平均值，峰值却各在一端。只看最后的分数，看不出模型把票投给了哪里。要读懂热力图，先弄清颜色表示贡献、敏感度，还是一次遮挡的后果。</p>
+</div><div class="tour">
+<div class="sketch" data-demo="cam" data-args=""></div>
+<div class="stops">
+<details class="stop" data-act="偏左上" data-values=""><summary><span>为什么全图得零分？</span></summary><div>
+<p>通道 A 和 B 的总和都是 13，权重分别为 <span class="math inline">+1</span> 与 <span class="math inline">-1</span>。每格先乘权重再相加，绿色提高分数，橙色压低分数。两张图均值相同，正负两块恰好抵消。</p>
+
+</div></details>
+<details class="stop" data-act="偏右下" data-values=""><summary><span>分数没动，证据换了位置</span></summary><div>
+<p>调换权重后，右下角变成正贡献，整图仍得零分。只知道输出，无法反推出内部计算。把权重 B 再往上推，观察整张图和右下那格的变化关系。</p>
+
+</div></details>
+<details class="stop" data-act="都支持" data-values=""><summary><span>两种线索同时成立</span></summary><div>
+<p>两个均值都是 0.52。先算均值再相加，或是先逐格相加再算均值，都得到 1.04。这个简单的线性交换律正是 CAM 成立的关键。</p>
+
+</div></details>
+</div>
+</div>
+<p>令 <span class="math inline">A^k</span> 为最后一层的第 <span class="math inline">k</span> 张特征图，空间大小为 <span class="math inline">Z=HW</span>。全局平均池化接线性分类器，类别 <span class="math inline">c</span> 的分数可以写成</p>
+<div class="math equation">S_c=b_c+\sum_k w_k^c\frac1Z\sum_{ij} A_{ij}^k
+=b_c+\frac1Z\sum_{ij}\underbrace{\sum_k w_k^c A_{ij}^k}_{M_c(i,j)}.</div><p><a href="https://arxiv.org/abs/1512.04150">CAM</a> 把线性层的权重放回每个位置。偏置单独保留，图中令其为零。若中间有非线性分类头，这个恒等式一般不再成立。</p>
+
+<div class="pair">
+<figure class="plate" id="fig-13"><img alt="图 13 · 同一张图换一个类别，响应位置也可能变化" data-index="13" decoding="async" height="729" loading="lazy" src="/media/eadb99c92f3416004880.webp" tabindex="0" width="1907"/><figcaption><em>13</em> 同一张图换一个类别，响应位置也可能变化</figcaption></figure>
+<div class="text">
+<h2>一般网络如何取权重？</h2>
+<p><a href="https://arxiv.org/abs/1610.02391">Grad-CAM</a> 对类别分数求导，把每个通道的空间梯度平均，再以它为权重。</p>
+<div class="math equation">\alpha_k^c=\frac1Z\sum_{ij}\frac{\partial S_c}{\partial A_{ij}^k}</div><div class="math equation">L^c=\operatorname{ReLU}\left(\sum_k\alpha_k^c A^k\right).</div><p>在线性特例中 <span class="math inline">\alpha_k^c=w_k^c/Z</span>。除了常数，最后还舍弃了负证据。普通 Grad-CAM 不需要 Guided Backprop。两者逐点相乘才是 Guided Grad-CAM。</p>
+
+</div>
+</div><a class="continue" href="#saliency">像素的三种问题 →</a></section><section class="chapter" id="saliency" aria-label="像素的三种问题"><h2 class="part-label">像素的三种问题</h2><div class="choice">
+<section class="choice-pane" data-name="挡住它会怎样"><h3>挡住它会怎样</h3>
+<div class="pair">
+<figure class="plate" id="fig-7"><img alt="图 7 · 灰块轮流盖住不同区域，记录目标分数降低多少" data-index="7" decoding="async" height="663" loading="lazy" src="/media/f503ad99a9d38a103bd4.webp" tabindex="0" width="1908"/><figcaption><em>07</em> 灰块轮流盖住不同区域，记录目标分数降低多少</figcaption></figure>
+<div class="text">
+<p>把窗口 <span class="math inline">R</span> 替换成基线 <span class="math inline">b</span>，计算 <span class="math inline">S_c(x)-S_c(x_{R\gets b})</span>。窗口太小，旁边重复的纹理仍足够分类。窗口太大，连邻居一起挡住，定位就变粗。换几种窗口尺寸和填充值，检查结论是否一致。</p>
+
+</div>
+</div>
+</section>
+<section class="choice-pane" data-name="微调它会怎样"><h3>微调它会怎样</h3>
+<div class="pair">
+<figure class="plate" id="fig-8"><img alt="图 8 · 从目标类别分数反向传播，得到输入的局部敏感度" data-index="8" decoding="async" height="540" loading="lazy" src="/media/427638f520014e215811.webp" tabindex="0" width="1894"/><figcaption><em>08</em> 从目标类别分数反向传播，得到输入的局部敏感度</figcaption></figure>
+<div class="text">
+<p>令 <span class="math inline">g=\nabla_x S_c</span>。微小变化满足 <span class="math inline">S_c(x+\delta)-S_c(x)\approx g^\top\delta</span>。可对每个像素的颜色通道取 <span class="math inline">\max_k|g_{ijk}|</span>，得到<a href="https://arxiv.org/abs/1312.6034">显著性图</a>。这里丢失了方向，也无法表示大幅改动的效果。</p>
+<p>例如函数 <span class="math inline">\min(1,2x)</span> 在 <span class="math inline">x=0.8</span> 处梯度为零。把输入完全盖成零，分数却足足下降了 1。</p>
+
+</div>
+</div>
+</section>
+<section class="choice-pane" data-name="哪些纹理最清楚"><h3>哪些纹理最清楚</h3>
+<div class="pair">
+<figure class="plate" id="fig-10"><img alt="图 10 · 普通反传与引导反传在 ReLU 处的不同门控" data-index="10" decoding="async" height="496" loading="lazy" src="/media/ffa60c0eeba07143efd0.webp" tabindex="0" width="854"/><figcaption><em>10</em> 普通反传与引导反传在 ReLU 处的不同门控</figcaption></figure>
+<div class="text">
+<p>普通 ReLU 反传为 <span class="math inline">g\,\mathbf1[z&gt;0]</span>。引导反传再乘 <span class="math inline">\mathbf1[g&gt;0]</span>，同时过滤负激活与负向信号。图可能很锐利，却已经改变了求导规则。</p>
+<p>检查归因是否真的依赖已学权重，可以逐层随机化参数，看结果是否还像同一张边缘图。参见<a href="https://arxiv.org/abs/1810.03292">显著图的健全性检验</a>。</p>
+
+</div>
+</div>
+</section>
+</div>
+<aside class="hint"><h3>定位和分割差了什么？</h3>
+<p>一小块斑纹就可能让分类器确信照片里有猫。阈值化只把斑纹留下，身体边界还要靠颜色、邻接与其他先验补全。显著图可以做 GrabCut 的种子，不能直接当成完整掩膜。</p>
+
+</aside>
+<figure class="plate" id="fig-9"><img alt="图 9 · 从弱定位线索到前景提取，最后一步额外借助图像边界信息" data-index="9" decoding="async" height="800" loading="lazy" src="/media/c1bdbf94bfecb8f7d359.webp" tabindex="0" width="1893"/><figcaption><em>09</em> 从弱定位线索到前景提取，最后一步额外借助图像边界信息</figcaption></figure><a class="continue" href="#features">读一个神经元 →</a></section><section class="chapter" id="features" aria-label="读一个神经元"><h2 class="part-label">读一个神经元</h2><div class="choice">
+<section class="choice-pane" data-name="直接看核"><h3>直接看核</h3>
+<div class="pair">
+<figure class="plate" id="fig-2"><img alt="图 2 · 第一层卷积核常呈现方向、色彩对比或局部斑点" data-index="2" decoding="async" height="493" loading="lazy" src="/media/5bc65534b385f342d3f5.webp" tabindex="0" width="1899"/><figcaption><em>02</em> 第一层卷积核常呈现方向、色彩对比或局部斑点</figcaption></figure>
+<div class="text">
+<p>第一层权重横跨 RGB 三通道，缩放到可显示区间即可观察。深层核可能输入几百个特征通道，强行取三维映成颜色后，颜色不再有像素意义。</p>
+
+</div>
+</div>
+</section>
+<section class="choice-pane" data-name="找最强的响应"><h3>找最强的响应</h3>
+<div class="pair">
+<figure class="plate" id="fig-6"><img alt="图 6 · 在数据集中收集使同一通道高度激活的局部图块" data-index="6" decoding="async" height="543" loading="lazy" src="/media/1183dc539a2a2f02c9e2.webp" tabindex="0" width="1906"/><figcaption><em>06</em> 在数据集中收集使同一通道高度激活的局部图块</figcaption></figure>
+<div class="text">
+<p>选层和通道，跑过一批图像，保留激活最大的若干位置，再沿感受野映回原图。若它们都有车轮，可能是轮子检测器，也可能只响应圆弧。找一个无车轮的圆环作对照，才能区分两种假说。</p>
+
+</div>
+</div>
+</section>
+<section class="choice-pane" data-name="找最近的图像"><h3>找最近的图像</h3>
+<div class="pair">
+<figure class="plate" id="fig-4"><img alt="图 4 · 像素近邻偏好相似的颜色和布局，深特征近邻有时跨过了外观差异" data-index="4" decoding="async" height="589" loading="lazy" src="/media/e5f2e044896ee7b02f9b.webp" tabindex="0" width="1905"/><figcaption><em>04</em> 像素近邻偏好相似的颜色和布局，深特征近邻有时跨过了外观差异</figcaption></figure>
+<div class="text">
+<p>用分类前的向量作检索，按欧氏距离或归一化后的余弦相似度排序。先看错误近邻，常能发现模型依赖背景。再对数千维向量做 PCA 或 t-SNE，看局部成组现象。二维投影中两个簇相隔很远，并不能直接证明原空间的类间距离很大。</p>
+
+</div>
+</div>
+</section>
+</div><a class="continue" href="#invert">反过来画图 →</a></section><section class="chapter" id="invert" aria-label="反过来画图"><h2 class="part-label">反过来画图</h2><p>训练时固定图像、改变权重。现在冻结网络，优化对象换成像素。目标函数规定了新图必须保住什么，也决定了什么可以被任意改写。</p>
+
+<div class="choice">
+<section class="choice-pane" data-name="类别原型"><h3>类别原型</h3>
+<div class="pair">
+<figure class="plate" id="fig-17"><img alt="图 17 · 从均值图或噪声开始，寻找让单一类别兴奋的模式" data-index="17" decoding="async" height="1036" loading="lazy" src="/media/4f1f8866ea37970fcfd8.webp" tabindex="0" width="1912"/><figcaption><em>17</em> 从均值图或噪声开始，寻找让单一类别兴奋的模式</figcaption></figure>
+<div class="text">
+<p>最大化 <span class="math inline">S_c(I)-\lambda\Vert I\Vert _2^2</span>。在减去均值的输入空间里，零对应均值图。沿分数梯度上升，再把均值加回去显示。可用模糊抑制高频噪声，或周期性裁掉小幅值和小梯度区域。图像同时反映模型偏好与这些处理选择。</p>
+
+</div>
+</div>
+</section>
+<section class="choice-pane" data-name="DeepDream"><h3>DeepDream</h3>
+<div class="pair">
+<figure class="plate" id="fig-22"><img alt="图 22 · 把云层里本就有微弱响应的局部反复加强" data-index="22" decoding="async" height="1063" loading="lazy" src="/media/0f0c05bd348365a726dd.webp" tabindex="0" width="1912"/><figcaption><em>22</em> 把云层里本就有微弱响应的局部反复加强</figcaption></figure>
+<div class="text">
+<p>从一张照片开始，增大选定层的整体激活 <span class="math inline">\Vert \phi_l(I)\Vert _2^2/2</span>。每步梯度为 <span class="math inline">J_{\phi_l}^\top\phi_l(I)</span>。把结果反馈给下一轮，会把局部的微弱相似性不断强化。换一层，反复浮现的纹理也会变。</p>
+
+</div>
+</div>
+</section>
+<section class="choice-pane" data-name="反演已有特征"><h3>反演已有特征</h3>
+<div class="pair">
+<figure class="plate" id="fig-25"><img alt="图 25 · 同一图像分别从不同深度重建，细节消失的次序揭示了表示的偏好" data-index="25" decoding="async" height="418" loading="lazy" src="/media/fe1928d12537151a95f2.webp" tabindex="0" width="1898"/><figcaption><em>25</em> 同一图像分别从不同深度重建，细节消失的次序揭示了表示的偏好</figcaption></figure>
+<div class="text">
+<p>给定目标 <span class="math inline">F_0=\phi_l(I_0)</span>，求</p>
+<div class="math equation">\min_I\frac{\Vert \phi_l(I)-F_0\Vert _2^2}{\Vert F_0\Vert _2^2+\epsilon}+\lambda R(I).</div><p>可取总变分正则，例如相邻水平、垂直差分组成梯度再取模求和。换不同初值重复反演。若形状保留而颜色漂移，说明这个表示加上正则允许多种颜色解释。</p>
+
+</div>
+</div>
+</section>
+</div>
+<aside class="pitfall"><h3>模型的偏好也暴露了脆弱性</h3>
+<p>对抗样本研究关心很小的变化能否带来很大的决策变化。针对单个样本的扰动和跨样本复用的通用扰动，评价时要分别报告扰动大小、成功率与所覆盖的样本。一次改变预测的例子不能代表整个模型的鲁棒性。</p>
+
+</aside><a class="continue" href="#style">纹理为何忘了位置 →</a></section><section class="chapter" id="style" aria-label="纹理为何忘了位置"><h2 class="part-label">纹理为何忘了位置</h2><div class="front">
+<div class="text">
+<h2>打乱这颗心</h2>
+<p>把浅色、绿色与橙色视作三种局部特征，分别编码为 <span class="math inline">(0,0)</span>、<span class="math inline">(1,0)</span>、<span class="math inline">(1,1)</span>。“打乱位置”只交换整个特征向量。位置敏感的重构误差会跳动，右边的三个独立数字却一动不动。</p>
+<p>这个实验置换的是特征图。若先打乱原图再送入卷积网络，邻域会改变，网络产生的特征也会跟着改变。</p>
+
+</div>
+<div class="sketch" data-demo="gram" data-args=""></div>
+</div>
+<p>令 <span class="math inline">F\in\R^{C\times HW}</span> 的一列表示一个位置。Gram 矩阵是<strong>通道间的未中心化二阶矩</strong>。</p>
+<div class="math equation">G(F)=\frac1{HW}FF^\top
+=\frac1{HW}\sum_{p=1}^{HW}f_pf_p^\top.</div><p>若 <span class="math inline">P</span> 是空间置换矩阵，<span class="math inline">PP^\top=I</span>，所以 <span class="math inline">G(FP)=G(F)</span>。它能记录两种纹理常不常一起出现，却不记录哪一种出现在左上角。传统纹理拼接则在目标邻域寻找相似的小块，直接利用局部邻接。</p>
+
+<div class="pair">
+<figure class="plate" id="fig-33"><img alt="图 33 · 内容约束保留布局，另一条支路用多个层的 Gram 约束纹理" data-index="33" decoding="async" height="907" loading="lazy" src="/media/d05fd1eb49c0e9cd456e.webp" tabindex="0" width="1901"/><figcaption><em>33</em> 内容约束保留布局，另一条支路用多个层的 Gram 约束纹理</figcaption></figure>
+<div class="text">
+<h2>把两件事分开要求</h2>
+<p><a href="https://arxiv.org/abs/1508.06576">神经风格迁移</a> 用内容图 <span class="math inline">C</span> 与风格图 <span class="math inline">S</span> 定义</p>
+<div class="math equation">\begin{aligned}
+L_c&amp;=\Vert F_m(I)-F_m(C)\Vert _F^2,\\
+L_s&amp;=\sum_l w_l\Vert G_l(I)-G_l(S)\Vert _F^2,\\
+L&amp;=\alpha L_c+\beta L_s.
+\end{aligned}</div><p>适当调整风格图尺寸会改变笔触的相对尺度。要混合不同风格，可先对各层的目标 Gram 加权平均。更深的层感受野更大，也能约束较大的重复单元。</p>
+
+</div>
+</div>
+<div class="choice">
+<section class="choice-pane" data-name="看权重"><h3>看权重</h3>
+<figure class="plate" id="fig-34"><img alt="图 34 · 提高风格项的权重后，局部笔触逐渐侵入原有轮廓" data-index="34" decoding="async" height="662" loading="lazy" src="/media/e4ebd2b08df0abf62580.webp" tabindex="0" width="1904"/><figcaption><em>34</em> 提高风格项的权重后，局部笔触逐渐侵入原有轮廓</figcaption></figure>
+</section>
+<section class="choice-pane" data-name="看笔触"><h3>看笔触</h3>
+<figure class="plate" id="fig-35"><img alt="图 35 · 同样的内容，参考图缩放会改变能匹配到的纹理尺度" data-index="35" decoding="async" height="548" loading="lazy" src="/media/003b45d136b1ac01c31f.webp" tabindex="0" width="1902"/><figcaption><em>35</em> 同样的内容，参考图缩放会改变能匹配到的纹理尺度</figcaption></figure>
+</section>
+<section class="choice-pane" data-name="看速度"><h3>看速度</h3>
+<div class="pair">
+<figure class="plate" id="fig-36"><img alt="图 36 · 把逐图反复优化的成本前移到生成网络的训练阶段" data-index="36" decoding="async" height="673" loading="lazy" src="/media/6ea256d9d9b64cc3f832.webp" tabindex="0" width="1912"/><figcaption><em>36</em> 把逐图反复优化的成本前移到生成网络的训练阶段</figcaption></figure>
+<div class="text">
+<p>训练一个变换网络 <span class="math inline">T_\theta(C)</span>，用冻结的特征网络计算内容与风格损失。推理时只需一次前向。<a href="https://arxiv.org/abs/1607.08022">实例归一化</a> 让每张图独立消去部分原始对比度，避免从同批其他图片带入统计量。逐通道均值和方差不能恢复完整的跨通道 Gram。</p>
+
+</div>
+</div>
+</section>
+</div>
+<fieldset class="quiz"><legend>两张特征图的 Gram 矩阵相同，哪件事一定成立？</legend><div><button data-answer="0">每个位置的向量相同</button><button data-answer="1">对应通道的平均平方值相同</button><button data-answer="0">每个通道的均值相同</button></div><p aria-live="polite" hidden>对角元就是相应通道的平均平方值。空间排列可能不同，未中心化二阶矩也不能唯一决定均值。</p></fieldset>
+<div class="related"><a href="/post/b8a7e555.html">计算机视觉 · 卷积网络 · 结构设计 ↗</a><a href="/post/e0e02130.html">计算机视觉 · 图像生成 ↗</a><a href="/post/4ff2381f.html">计算机视觉 · 图像分割 ↗</a></div>
+<a class="continue" href="#figures">图集 →</a></section><section class="chapter" id="figures" aria-label="图集"><h2 class="part-label">图集</h2><div class="mosaic"><figure class="plate" id="fig-1"><img alt="图 1 · 从输入到分类层" data-index="1" decoding="async" height="574" loading="lazy" src="/media/489d3f9ff99e91291c1f.webp" tabindex="0" width="1906"/><figcaption><em>01</em> 从输入到分类层</figcaption></figure><figure class="plate" id="fig-3"><img alt="图 3 · 深层权重的通道维" data-index="3" decoding="async" height="834" loading="lazy" src="/media/d40fd240f2a4af6c44d7.webp" tabindex="0" width="1580"/><figcaption><em>03</em> 深层权重的通道维</figcaption></figure><figure class="plate" id="fig-5"><img alt="图 5 · 高维特征的二维嵌入" data-index="5" decoding="async" height="675" loading="lazy" src="/media/7439910ac6361dca6b58.webp" tabindex="0" width="819"/><figcaption><em>05</em> 高维特征的二维嵌入</figcaption></figure><figure class="plate" id="fig-11"><img alt="图 11 · 引导反传与局部图块" data-index="11" decoding="async" height="752" loading="lazy" src="/media/7b3906d4b822f3aea65a.webp" tabindex="0" width="1904"/><figcaption><em>11</em> 引导反传与局部图块</figcaption></figure><figure class="plate" id="fig-12"><img alt="图 12 · CAM 的求和次序" data-index="12" decoding="async" height="779" loading="lazy" src="/media/3a163d7476fbe21be5f8.webp" tabindex="0" width="1900"/><figcaption><em>12</em> CAM 的求和次序</figcaption></figure><figure class="plate" id="fig-14"><img alt="图 14 · Grad-CAM 的正响应" data-index="14" decoding="async" height="218" loading="lazy" src="/media/20900b4539248f86b215.webp" tabindex="0" width="1799"/><figcaption><em>14</em> Grad-CAM 的正响应</figcaption></figure><figure class="plate" id="fig-15"><img alt="图 15 · 三种归因方法并排比较" data-index="15" decoding="async" height="733" loading="lazy" src="/media/3d237b41d94199991a97.webp" tabindex="0" width="1905"/><figcaption><em>15</em> 三种归因方法并排比较</figcaption></figure><figure class="plate" id="fig-16"><img alt="图 16 · 带正则的类别最大化" data-index="16" decoding="async" height="135" loading="lazy" src="/media/bd1509ae25355e0f922f.webp" tabindex="0" width="988"/><figcaption><em>16</em> 带正则的类别最大化</figcaption></figure><figure class="plate" id="fig-18"><img alt="图 18 · 不同正则项下的局部模式" data-index="18" decoding="async" height="808" loading="lazy" src="/media/8e04ef4c4495624d3743.webp" tabindex="0" width="1907"/><figcaption><em>18</em> 不同正则项下的局部模式</figcaption></figure><figure class="plate" id="fig-19"><img alt="图 19 · 通用扰动的跨样本效应" data-index="19" decoding="async" height="631" loading="lazy" src="/media/df68481791d56b78bc90.webp" tabindex="0" width="1897"/><figcaption><em>19</em> 通用扰动的跨样本效应</figcaption></figure><figure class="plate" id="fig-20"><img alt="图 20 · 放大中间层" data-index="20" decoding="async" height="116" loading="lazy" src="/media/0281d6d939407fe78138.webp" tabindex="0" width="1696"/><figcaption><em>20</em> 放大中间层</figcaption></figure><figure class="plate" id="fig-21"><img alt="图 21 · 从天空图开始" data-index="21" decoding="async" height="385" loading="lazy" src="/media/2530491ac5194ef6d912.webp" tabindex="0" width="1760"/><figcaption><em>21</em> 从天空图开始</figcaption></figure><figure class="plate" id="fig-23"><img alt="图 23 · 特征匹配目标" data-index="23" decoding="async" height="192" loading="lazy" src="/media/6dae333db91bcbaaf1a0.webp" tabindex="0" width="1718"/><figcaption><em>23</em> 特征匹配目标</figcaption></figure><figure class="plate" id="fig-24"><img alt="图 24 · 特征误差与平滑代价" data-index="24" decoding="async" height="247" loading="lazy" src="/media/5b2ed3ab9f07f6e27843.webp" tabindex="0" width="1773"/><figcaption><em>24</em> 特征误差与平滑代价</figcaption></figure><figure class="plate" id="fig-26"><img alt="图 26 · 依靠邻域合成纹理" data-index="26" decoding="async" height="572" loading="lazy" src="/media/389669c456335ede3764.webp" tabindex="0" width="1912"/><figcaption><em>26</em> 依靠邻域合成纹理</figcaption></figure><figure class="plate" id="fig-27"><img alt="图 27 · 通道外积" data-index="27" decoding="async" height="431" loading="lazy" src="/media/8444b88f0809f8ff4820.webp" tabindex="0" width="1897"/><figcaption><em>27</em> 通道外积</figcaption></figure><figure class="plate" id="fig-28"><img alt="图 28 · 纹理损失的另一种归一化" data-index="28" decoding="async" height="310" loading="lazy" src="/media/383c2653c101fa6eafbb.webp" tabindex="0" width="806"/><figcaption><em>28</em> 纹理损失的另一种归一化</figcaption></figure><figure class="plate" id="fig-29"><img alt="图 29 · 多层纹理的匹配过程" data-index="29" decoding="async" height="679" loading="lazy" src="/media/58fa42a667dc47cfa0cf.webp" tabindex="0" width="1103"/><figcaption><em>29</em> 多层纹理的匹配过程</figcaption></figure><figure class="plate" id="fig-30"><img alt="图 30 · 不同深度恢复的纹理" data-index="30" decoding="async" height="998" loading="lazy" src="/media/b29ea86b934374327f21.webp" tabindex="0" width="1261"/><figcaption><em>30</em> 不同深度恢复的纹理</figcaption></figure><figure class="plate" id="fig-31"><img alt="图 31 · 重建特征与重建纹理" data-index="31" decoding="async" height="764" loading="lazy" src="/media/60f34ac32d38a563fabe.webp" tabindex="0" width="1897"/><figcaption><em>31</em> 重建特征与重建纹理</figcaption></figure><figure class="plate" id="fig-32"><img alt="图 32 · 内容图与风格图" data-index="32" decoding="async" height="646" loading="lazy" src="/media/cb30192b7a3d08e2768b.webp" tabindex="0" width="1906"/><figcaption><em>32</em> 内容图与风格图</figcaption></figure><figure class="plate" id="fig-37"><img alt="图 37 · 批归一化与实例归一化" data-index="37" decoding="async" height="421" loading="lazy" src="/media/0e3b63ce9892ebd03931.webp" tabindex="0" width="1023"/><figcaption><em>37</em> 批归一化与实例归一化</figcaption></figure><figure class="plate" id="fig-38"><img alt="图 38 · 实例归一化用于风格迁移" data-index="38" decoding="async" height="485" loading="lazy" src="/media/f4f4bef9dde99af77671.webp" tabindex="0" width="1778"/><figcaption><em>38</em> 实例归一化用于风格迁移</figcaption></figure></div></section></div></article><nav class="neighbours" aria-label="前后篇"><a href="/post/b8a7e555.html">← 卷积网络 · 结构设计</a><a href="/post/3b6aa2ce.html">循环网络与 Transformer →</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
+ <a class="up" href="#top" hidden aria-label="回到开头">↑</a>
+ <dialog id="zoom" aria-label="查看插图"><div class="zoom-body"><img alt=""></div><div class="zoom-tools"><button data-move="-1" aria-label="上一张">←</button><span></span><button data-move="1" aria-label="下一张">→</button><button id="actual" aria-label="切换原尺寸">放大</button><button id="exit" aria-label="关闭插图">×</button></div></dialog></body></html>

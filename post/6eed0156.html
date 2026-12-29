@@ -1,345 +1,242 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>计算机视觉 17 Convolutional Networks1 | w434&#x27;s blog</title><link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="/design.css"><script defer src="/site.js"></script></head>
-<body><nav id="top"><a href="/">w434's blog</a><a href="/#posts">主页</a><a href="/notes/">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a></nav><main class="read"><article><h1>计算机视觉 17 Convolutional Networks1</h1><details class="toc"><summary>目录</summary><a class="main" href="#Convolutional-Neural-Networks">Convolutional Neural Networks</a><a class="sub" href="#Review-Multilayer-Perceptions">Review: Multilayer Perceptions</a><a class="sub" href="#Three-Important-Priors-in-Vision">Three Important Priors in Vision</a><a class="sub" href="#Convolution-Layer">Convolution Layer</a><a class="sub" href="#Convolution-Layer-Boundary-Effects">Convolution Layer: Boundary Effects</a><a class="sub" href="#Stacking-Convolutions">Stacking Convolutions</a><a class="sub" href="#Receptive-Fields">Receptive Fields</a><a class="sub" href="#Pooling-Layer">Pooling Layer</a><a class="sub" href="#Grouped-Convolution">Grouped Convolution</a><a class="sub" href="#Atrous-Dilated-Convolution-空洞卷积">Atrous / Dilated Convolution(空洞卷积)</a><a class="sub" href="#PyTorch-Convolution-Layers">PyTorch Convolution Layers</a><a class="sub" href="#参数大小计算">参数大小计算</a><a class="sub" href="#Convolutional-Networks-LeNet-5">Convolutional Networks: LeNet-5</a><a class="main" href="#Deep-Convolutional-Neural-Networks">Deep Convolutional Neural Networks</a><a class="sub" href="#AlexNet-Deep-CNNs-for-ImageNet-Classification">AlexNet: Deep CNNs for ImageNet Classification</a><a class="sub" href="#Transfer-Learning-Feature-Extraction">Transfer Learning: Feature Extraction</a></details><h2 id="Convolutional-Neural-Networks">Convolutional Neural Networks</h2><h3 id="Review-Multilayer-Perceptions">Review: Multilayer Perceptions</h3><ul>
-<li><p>MLP的层被称为全连接层，层与层之间通过激活函数相连</p>
-</li>
-<li><p>MLP的第一步是将图像拉成长向量</p>
-</li>
-<li><p>缺点：没有遵从像素间的关系，没有利用邻域之间关系</p>
-</li>
-</ul>
-<h3 id="Three-Important-Priors-in-Vision">Three Important Priors in Vision</h3><ul>
-<li>平移不变性：左右平移，语义内容保持不变，feature map跟着平移。显然MLP因为拉成长向量，平移后的长向量运算完可能输出不同，因而MLP不具备平移不变性</li>
-</ul>
-<p><img alt="计算机视觉 17 Convolutional Networks1 · 1" decoding="async" height="452" loading="lazy" src="/media/e7bc386c5974f27a39ab.webp" tabindex="0" width="1887"/></p>
-<ul>
-<li>局部性：局部+权重共享的参数量少，而MLP作为全连接层有全局的感受野，参数量非常大</li>
-</ul>
-<p><img alt="计算机视觉 17 Convolutional Networks1 · 2" decoding="async" height="545" loading="lazy" src="/media/1975e3da3a1790f525a9.webp" tabindex="0" width="1896"/></p>
-<ul>
-<li>尺度不变性：尺度改变，语义内容不变；尺度改变会形成层级结构，逐步增加感受野，形成特征金字塔</li>
-</ul>
-<p><img alt="计算机视觉 17 Convolutional Networks1 · 3" decoding="async" height="386" loading="lazy" src="/media/541f2d7f9cb3e453c1c8.webp" tabindex="0" width="1904"/></p>
-<h3 id="Convolution-Layer">Convolution Layer</h3><section class="lab"><h4>卷积核滑过一张图</h4><p>把每一行想成从暗到亮的一排像素。用右列减去左列，平坦处得到 0，亮度突变处得到正值。点击输出格，查看它对应的输入区域。</p>
-<div class="matrices"><div>输入<div id="pixels"></div></div><span>⋆</span><div>核<div id="kernel"></div></div><span>＝</span><div>输出<div id="result"></div></div></div>
-<output id="calc"></output><button id="step" type="button">下一格 →</button>
-<p>这里采用深度学习框架常用的互相关运算，核不翻转。步幅为 1，不补零，4 × 4 的输入与 2 × 2 的核产生 (4 − 2 + 1)² = 9 个输出。</p><a class="ref" href="https://d2l.ai/chapter_convolutional-neural-networks/conv-layer.html">延伸阅读 · Dive into Deep Learning ↗</a></section><ul>
-<li>全连接层输出是weight和x矩阵的点乘结果：</li>
-</ul>
-<p><img alt="计算机视觉 17 Convolutional Networks1 · 4" decoding="async" height="530" loading="lazy" src="/media/89069a71f9729345324a.webp" tabindex="0" width="1900"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-Input
-weights
-Output
-the input</span></p>
-<ul>
-<li>卷积层则具有局部性，和局部对应的可以训练的weight(称为kernel)进行点乘，然后让kernel划过每个位置进行运算</li>
-</ul>
-<p><img alt="计算机视觉 17 Convolutional Networks1 · 5" decoding="async" height="654" loading="lazy" src="/media/5536aa5210b1c29e9b1d.webp" tabindex="0" width="1905"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-computing dot products</span></p>
-<ul>
-<li>卷积层可以理解为局部的权重共享的MLP，因而具有平移不变性(权重不变)</li>
-</ul>
-<p><img alt="卷积层的参数" decoding="async" height="799" id="page-6" loading="lazy" src="/media/e037886c052bd15f7d02.webp" tabindex="0" width="1894"/><span class="proof"><strong>卷积层的参数</strong><span class="equation">4 × 3 × 5 × 5 + 4 = 304</span>图中每个卷积核覆盖 3 个输入通道，共 4 个核。每个输出通道还有一个偏置。批次大小 N 不影响参数量。</span></p>
-<ul>
-<li><p>kernel的参数为：输出通道；输入通道；kernel的长；kernel的宽</p>
-</li>
-<li><p>N是batch_size</p>
-</li>
-<li><p>偏置bias的通道数和卷积层的输出通道数相同</p>
-</li>
-</ul>
-<h3 id="Convolution-Layer-Boundary-Effects">Convolution Layer: Boundary Effects</h3><ul>
-<li>kernel到边界时，可能延伸到边界外，称为边界问题，处理方法：<ol>
-<li>忽略：会导致图像尺寸变化</li>
-<li>补0</li>
-<li>周期：顶行环绕到底行;最左边的列换行到最右边的列</li>
-<li>反射：通过在边缘上反射在本地复制行/列</li>
-</ol>
-</li>
-</ul>
-<p><img alt="计算机视觉 17 Convolutional Networks1 · 7" decoding="async" height="108" loading="lazy" src="/media/f2c6c148dcc34cb869fb.png" tabindex="0" width="1698"/></p>
-<h3 id="Stacking-Convolutions">Stacking Convolutions</h3><ul>
-<li>在卷积层间需要加入激活函数，卷积操作仍然可以理解为不同权重的线性操作，需要激活函数提供非线性性</li>
-</ul>
-<p><img alt="计算机视觉 17 Convolutional Networks1 · 8" decoding="async" height="522" loading="lazy" src="/media/599b60eb17b0d332b583.png" tabindex="0" width="1894"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-Conv
-ReLU</span></p>
-<h3 id="Receptive-Fields">Receptive Fields</h3><ul>
-<li>感受野的范围：每个连续的卷积都会将 K – 1 添加到感受野大小中，对于 L 层，感受野大小为 1 + L * （K – 1）</li>
-</ul>
-<p><img alt="计算机视觉 17 Convolutional Networks1 · 9" decoding="async" height="373" loading="lazy" src="/media/f6e73f18301b779d2b3f.webp" tabindex="0" width="1587"/></p>
-<ul>
-<li><p>有限感受野：虽然经过很多层后感受野的范围很大，但是仍然对于边界的感受能力弱</p>
-</li>
-<li><p>问题：感受野增大的效率很低，每次只添加K-1</p>
-</li>
-<li><p>解决方法：可以进行降采样，构建特征金字塔(Hierarchy)</p>
-</li>
-</ul>
-<h3 id="Pooling-Layer">Pooling Layer</h3><ul>
-<li>特征金字塔(Hierarchy)：池化层在每个通道中独立地对特征进行空间下采样，生成不同分辨率的要素</li>
-</ul>
-<p><img alt="计算机视觉 17 Convolutional Networks1 · 10" decoding="async" height="481" loading="lazy" src="/media/481045d957b96f6ebc9e.webp" tabindex="0" width="1877"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-downsampling</span></p>
-<ul>
-<li><p>上面池化层的 kernel size 和 stride 都是 2，这是常见的设置，尽管也可以使用其他 kernel sizes 和 stride，stride是步长</p>
-</li>
-<li><p>下采样也可以先进行平滑(高斯模糊)</p>
-</li>
-<li><p>#1：合并MAX/AVGpooling以聚合信息</p>
-</li>
-<li><p>#2：以 &gt;1（步幅） 的增量在图像上滑动卷积滤波</p>
-</li>
-</ul>
-<p><img alt="计算机视觉 17 Convolutional Networks1 · 11" decoding="async" height="413" loading="lazy" src="/media/76761adc458653eac145.webp" tabindex="0" width="1896"/></p>
-<h3 id="Grouped-Convolution">Grouped Convolution</h3><ul>
-<li><p>对于较大的输入/输出通道，kernels（Cout，Cin，KH，KW）仍然有大量的参数，可能导致过拟合 + 计算慢</p>
-</li>
-<li><p>Grouped convolution:output 中的通道组仅取决于 Input 中相应的通道组</p>
-</li>
-<li><p>Depthwise convolution(深度卷积):组数等于通道数，缺点是通道之间无交互</p>
-</li>
-</ul>
-<p><img alt="计算机视觉 17 Convolutional Networks1 · 12" decoding="async" height="303" loading="lazy" src="/media/d9cc5b6f2bda1f3438c0.png" tabindex="0" width="1694"/></p>
-<ul>
-<li>Point-wise Convolution:也称为1x1convolution，通道间交互</li>
-</ul>
-<p><img alt="逐点卷积" decoding="async" height="441" id="page-13" loading="lazy" src="/media/0e4efacd83f37fbe6e0d.webp" tabindex="0" width="1888"/><span class="proof"><strong>逐点卷积</strong><span class="equation">32 × 64 × 1 × 1 = 2,048</span>每个位置的 64 个通道都参与线性组合，得到 32 个输出通道。这里统计权重，不含偏置。</span></p>
-<h3 id="Atrous-Dilated-Convolution-空洞卷积">Atrous / Dilated Convolution(空洞卷积)</h3><ul>
-<li><p>空洞卷积可以避免进行降采样操作</p>
-</li>
-<li><p>空洞卷积可以获得更大的感受野</p>
-</li>
-<li><p>运用空洞卷积，则获取相同大小的图像需要添加更多填充</p>
-</li>
-</ul>
-<p><img alt="计算机视觉 17 Convolutional Networks1 · 14" decoding="async" height="364" loading="lazy" src="/media/9487fa7a4a29629c430e.png" tabindex="0" width="1891"/></p>
-<h3 id="PyTorch-Convolution-Layers">PyTorch Convolution Layers</h3><ul>
-<li>Conv2d:</li>
-</ul>
-<pre><span class="line">torch.nn.Conv2d(in_channels, out_channels, kernel_size, stride = <span class="number">1</span>, padding = <span class="number">0</span>, dilation = <span class="number">1</span>, groups = <span class="number">1</span>, bias = <span class="literal">True</span>, padding_mode = <span class="string">'zeros'</span>)</span><br/></pre>
-<ul>
-<li>Conv1d:</li>
-</ul>
-<pre><span class="line">torch.nn.Conv1d(in_channels, out_channels, kernel_size, stride = <span class="number">1</span>, padding = <span class="number">0</span>, dilation = <span class="number">1</span>, groups = <span class="number">1</span>, bias = <span class="literal">True</span>, padding_mode = <span class="string">'zeros'</span>)</span><br/></pre>
-<ul>
-<li>Conv3d:</li>
-</ul>
-<pre><span class="line">torch.nn.Conv3d(in_channels, out_channels, kernel_size, stride = <span class="number">1</span>, padding = <span class="number">0</span>, dilation = <span class="number">1</span>, groups = <span class="number">1</span>, bias = <span class="literal">True</span>, padding_mode = <span class="string">'zeros'</span>)</span><br/></pre>
-<h3 id="参数大小计算">参数大小计算</h3><h4 id="Convolution">Convolution</h4><ul>
-<li><p>input: N x Cin x H x W</p>
-</li>
-<li><p>超参数：</p>
-<ol>
-<li>Kernel size: KH x KW</li>
-<li>Number filters: Cout</li>
-<li>Padding: P</li>
-<li>Stride: S</li>
-</ol>
-</li>
-<li><p>Kernel: Cout x Cin x KH x KW</p>
-</li>
-<li><p>Bias vector: Cout</p>
-</li>
-<li><p>Output size: N x Cout x H’ x W’：</p>
-<ol>
-<li>H’ = (H – K + 2P) / S + 1</li>
-<li>W’ = (W – K + 2P) / S + 1</li>
-</ol>
-</li>
-</ul>
-<h4 id="Pooling">Pooling</h4><ul>
-<li><p>input: C x H x W</p>
-</li>
-<li><p>超参数：</p>
-<ol>
-<li>Kernel size: KH x KW</li>
-<li>Padding: P</li>
-<li>Stride: S</li>
-</ol>
-</li>
-<li><p>Pooling function (max, avg)</p>
-</li>
-<li><p>Output: C x H’ x W’ </p>
-<ol>
-<li>H’ = (H – K) / S + 1</li>
-<li>W’ = (W – K) / S + 1</li>
-</ol>
-</li>
-</ul>
-<h3 id="Convolutional-Networks-LeNet-5">Convolutional Networks: LeNet-5</h3><ul>
-<li>网络结构：[Conv， Sigmoid， Pool] x 2， [FC， Sigmoid] x 2， FC</li>
-</ul>
-<p><img alt="计算机视觉 17 Convolutional Networks1 · 15" decoding="async" height="478" loading="lazy" src="/media/8000d3b8970a5b453dcc.webp" tabindex="0" width="1740"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-Convolutions
-Output
-Subsampling</span></p>
-<p><img alt="计算机视觉 17 Convolutional Networks1 · 16" decoding="async" height="872" loading="lazy" src="/media/23ca5f940a6eb9a27bbc.webp" tabindex="0" width="1002"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-Layer
-Input
-Sigmoid</span></p>
-<h2 id="Deep-Convolutional-Neural-Networks">Deep Convolutional Neural Networks</h2><h3 id="AlexNet-Deep-CNNs-for-ImageNet-Classification">AlexNet: Deep CNNs for ImageNet Classification</h3><ul>
-<li><p>“Several tricks”: ReLU(1), data augmentation(2), dropout(3) → Deep CNNs</p>
-</li>
-<li><p>ReLU 加快了训练速度;数据增强和 dropout 减少过拟合</p>
-</li>
-</ul>
-<p><img alt="计算机视觉 17 Convolutional Networks1 · 17" decoding="async" height="524" loading="lazy" src="/media/6fd54f44db339b9f61b7.webp" tabindex="0" width="1782"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-Stride
-pooling
-dense</span></p>
-<ul>
-<li>deep:增加了3个卷积层；big:增加了很多可训练的参数</li>
-</ul>
-<p><img alt="计算机视觉 17 Convolutional Networks1 · 18" decoding="async" height="1031" loading="lazy" src="/media/0f3c56a966df1d99bc28.webp" tabindex="0" width="1910"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-LeNet
-vflatten
-• https://en.wikipedia.org/wiki/AlexNet
-AlexNet
-Dense: 1000 fully connected neurons</span></p>
-<p><img alt="计算机视觉 17 Convolutional Networks1 · 19" decoding="async" height="954" loading="lazy" src="/media/ef30e66f6644d3e454d2.webp" tabindex="0" width="1882"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-Layer
-conv1
-conv2
-conv3
-conv5
-flatten
-Layer
-kernel
-Output size
-pooling
-memory （KB）</span></p>
-<h4 id="Image-Whitening-and-Augmentation">Image Whitening and Augmentation</h4><ul>
-<li><p>Whitening:减去平均值并使用标准差进行归一化，使得特征重要性相同</p>
-</li>
-<li><p>Augmentation：使用随机变换变换图像</p>
-</li>
-</ul>
-<p><img alt="计算机视觉 17 Convolutional Networks1 · 20" decoding="async" height="592" loading="lazy" src="/media/82fbc60448bb365ab448.webp" tabindex="0" width="1899"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-DATA
-Image
-Whitening and augmentation
-Compute</span></p>
-<ul>
-<li>Data Augmentation: Horizontal Flips</li>
-</ul>
-<p><img alt="计算机视觉 17 Convolutional Networks1 · 21" decoding="async" height="670" loading="lazy" src="/media/2d5414ceccd12dc9923d.webp" tabindex="0" width="1905"/></p>
-<ul>
-<li><p>Data Augmentation: Random Crops and Scales</p>
-<ol>
-<li>PyTorch:torchvision.transforms.RandomResizedCrop</li>
-<li>训练：裁剪图像的随机部分并将其调整为给定大小。用插值进行缩放，裁剪具有随机区域 （H * W） 和随机纵横比</li>
-<li>测试：在图像中心裁剪部分</li>
-<li>广泛用于训练深度神经网络</li>
-</ol>
-</li>
-<li><p>Data Augmentation: Color Jitter(随机更改图像的亮度、对比度、饱和度和色相)</p>
-</li>
-</ul>
-<p><img alt="计算机视觉 17 Convolutional Networks1 · 22" decoding="async" height="453" loading="lazy" src="/media/6c28982c7f3528de27d0.webp" tabindex="0" width="1898"/></p>
-<ul>
-<li>Regularization: CutOut<ol>
-<li>训练：将随机图像区域设置为 0 或随机值</li>
-<li>测试：使用整个图像</li>
-</ol>
-</li>
-</ul>
-<p><img alt="计算机视觉 17 Convolutional Networks1 · 23" decoding="async" height="463" loading="lazy" src="/media/4da97d6058e963b0bde6.webp" tabindex="0" width="1909"/></p>
-<ul>
-<li>Regularization: Mixup<ol>
-<li>训练：对图像的随机混合进行训练</li>
-<li>测试：使用原始图像</li>
-</ol>
-</li>
-</ul>
-<p><img alt="计算机视觉 17 Convolutional Networks1 · 24" decoding="async" height="677" loading="lazy" src="/media/3d4f5bbb11e625689f15.webp" tabindex="0" width="1900"/></p>
-<ul>
-<li>Regularization: CutMix<ol>
-<li>训练：对图像的随机混合进行训练</li>
-<li>测试：使用原始图像</li>
-</ol>
-</li>
-</ul>
-<p><img alt="计算机视觉 17 Convolutional Networks1 · 25" decoding="async" height="632" loading="lazy" src="/media/d07fec94b55bc266c429.webp" tabindex="0" width="1909"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-Target label：</span></p>
-<h4 id="Dropout">Dropout</h4><ul>
-<li><p>加在全连接层中间，随机进行丢弃，形成稀疏链接可以避免过拟合，并提高模型的泛化能力</p>
-</li>
-<li><p>在测试期间，使用权重较小的整个网络</p>
-</li>
-<li><p>Example forward pass with a 3-layer network using dropout:</p>
-</li>
-</ul>
-<p><img alt="计算机视觉 17 Convolutional Networks1 · 26" decoding="async" height="596" loading="lazy" src="/media/460ef0f7a716925be12c.webp" tabindex="0" width="1893"/></p>
-<ul>
-<li>理解1：Dropout 强制网络阻止特征的协同适应，防止其互相迁就。给定若干个特征即可进行识别而非必须依赖全部特征</li>
-</ul>
-<p><img alt="计算机视觉 17 Convolutional Networks1 · 27" decoding="async" height="524" loading="lazy" src="/media/e4a2d70e4a8d7f9a542e.webp" tabindex="0" width="1889"/></p>
-<ul>
-<li><p>理解2：Dropout 正在训练共享参数的大型模型系综，通过mask一些神经元从而把大的模型变成小的多个神经网络一起训练；而在测试的时候所有神经元始终处于激活状态</p>
-</li>
-<li><p>问题：必须缩放激活，以便对于每个神经元：测试时的输出是训练时的预期输出</p>
-</li>
-</ul>
-<p><img alt="计算机视觉 17 Convolutional Networks1 · 28" decoding="async" height="242" loading="lazy" src="/media/5898c2e06877f8491eb6.webp" tabindex="0" width="1253"/></p>
-<ul>
-<li>解决方法：训练的时候÷p，测试阶段的代码则不用修改</li>
-</ul>
-<p><img alt="计算机视觉 17 Convolutional Networks1 · 29" decoding="async" height="775" loading="lazy" src="/media/34fa969a12c0dbc57504.webp" tabindex="0" width="1899"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-Drop and scale weights</span></p>
-<h3 id="Transfer-Learning-Feature-Extraction">Transfer Learning: Feature Extraction</h3><ul>
-<li><p>数据集不够的时候可以少训练一层，将CNN作为特征提取器后跟SVM，使用小型数据集在预训练的 CNN 特征之上训练线性分类器</p>
-</li>
-<li><p>重新初始化最后一层并继续在数据集上训练整个网络</p>
-<ol>
-<li>降低学习率：使用原始训练中使用的 LR 的 ~1/10</li>
-<li>有时冻结较低层以节省计算</li>
-</ol>
-</li>
-</ul>
-<p><img alt="计算机视觉 17 Convolutional Networks1 · 30" decoding="async" height="711" loading="lazy" src="/media/6bd35a1b0586d4c99927.png" tabindex="0" width="1892"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-ImageNet
-MaxPool
-Conv-512
-MaxPool
-Conv-512
-MaxPool
-Conv-256
-MaxPool
-Conv-128
-Conv-64
-Image
-feature extractor
-MaxPool
-Conv-512
-MaxPool
-Conv-512
-Conv-256
-Conv-128
-MaxPool
-Conv-64
-Image
-Freeze
-these
-Fine-Tuning on
-MaxPool
-Conv-512
-MaxPool
-Conv-512
-MaxPool
-Conv-256
-MaxPool
-Conv-128
-MaxPool
-Image
-Reinitialize last layer and
-layers to save computation</span></p>
-<ul>
-<li>AlexNet:</li>
-</ul>
-<pre><span class="line"><span class="keyword">import</span> torch</span><br/><span class="line"><span class="keyword">import</span> torch.nn <span class="keyword">as</span> nn</span><br/><span class="line"></span><br/><span class="line"><span class="keyword">class</span> <span class="title class_">AlexNet</span>(nn.Module):</span><br/><span class="line">    <span class="keyword">def</span> <span class="title function_">__init__</span>(<span class="params">self, num_of_classes=<span class="number">1000</span></span>):</span><br/><span class="line">        <span class="built_in">super</span>(AlexNet, <span class="variable language_">self</span>).__init__()</span><br/><span class="line"></span><br/><span class="line">        <span class="comment"># 卷积层部分</span></span><br/><span class="line">        <span class="variable language_">self</span>.conv = nn.Sequential(</span><br/><span class="line">            nn.Conv2d(in_channels=<span class="number">3</span>, out_channels=<span class="number">96</span>, kernel_size=<span class="number">11</span>, stride=<span class="number">4</span>, padding=<span class="number">1</span>),  <span class="comment"># 1st layer</span></span><br/><span class="line">            nn.LocalResponseNorm(size=<span class="number">5</span>),</span><br/><span class="line">            nn.MaxPool2d(kernel_size=<span class="number">3</span>, stride=<span class="number">2</span>),</span><br/><span class="line">            nn.ReLU(),</span><br/><span class="line">            </span><br/><span class="line">            nn.Conv2d(in_channels=<span class="number">96</span>, out_channels=<span class="number">256</span>, kernel_size=<span class="number">5</span>, padding=<span class="number">2</span>),  <span class="comment"># 2nd layer</span></span><br/><span class="line">            nn.LocalResponseNorm(size=<span class="number">5</span>),</span><br/><span class="line">            nn.MaxPool2d(kernel_size=<span class="number">3</span>, stride=<span class="number">2</span>),  <span class="comment"># 3rd layer</span></span><br/><span class="line">            nn.ReLU(),</span><br/><span class="line">            </span><br/><span class="line">            nn.Conv2d(in_channels=<span class="number">256</span>, out_channels=<span class="number">384</span>, kernel_size=<span class="number">3</span>, padding=<span class="number">1</span>),  <span class="comment"># 4th layer</span></span><br/><span class="line">            nn.ReLU(),</span><br/><span class="line">            </span><br/><span class="line">            nn.Conv2d(in_channels=<span class="number">384</span>, out_channels=<span class="number">256</span>, kernel_size=<span class="number">3</span>, padding=<span class="number">1</span>),  <span class="comment"># 5th layer</span></span><br/><span class="line">            nn.MaxPool2d(kernel_size=<span class="number">3</span>, stride=<span class="number">2</span>),</span><br/><span class="line">            nn.ReLU(),</span><br/><span class="line">        )</span><br/><span class="line"></span><br/><span class="line">        <span class="comment"># 全连接层部分</span></span><br/><span class="line">        <span class="variable language_">self</span>.classifier = nn.Sequential(</span><br/><span class="line">            nn.Flatten(),</span><br/><span class="line">            nn.Dropout(),</span><br/><span class="line">            nn.Linear(<span class="number">256</span> * <span class="number">6</span> * <span class="number">6</span>, <span class="number">4096</span>),  <span class="comment"># 输入是256 * 6 * 6, 4096是中间全连接层的输出</span></span><br/><span class="line">            nn.ReLU(),</span><br/><span class="line">            nn.Dropout(),</span><br/><span class="line">            nn.Linear(<span class="number">4096</span>, <span class="number">4096</span>),</span><br/><span class="line">            nn.ReLU(),</span><br/><span class="line">            nn.Linear(<span class="number">4096</span>, num_of_classes)  <span class="comment"># 输出类别数</span></span><br/><span class="line">        )</span><br/><span class="line">        </span><br/><span class="line">        <span class="comment"># 初始化参数</span></span><br/><span class="line">        <span class="variable language_">self</span>.init_parameters()</span><br/><span class="line"></span><br/><span class="line">    <span class="keyword">def</span> <span class="title function_">init_parameters</span>(<span class="params">self</span>):</span><br/><span class="line">        <span class="comment"># 初始化卷积层权重</span></span><br/><span class="line">        <span class="keyword">for</span> layer <span class="keyword">in</span> <span class="variable language_">self</span>.convs:</span><br/><span class="line">            <span class="keyword">if</span> <span class="built_in">isinstance</span>(layer, nn.Conv2d):</span><br/><span class="line">                nn.init.normal_(layer.weight, mean=<span class="number">0</span>, std=<span class="number">0.01</span>)</span><br/><span class="line">                nn.init.constant_(layer.bias, <span class="number">0</span>)</span><br/><span class="line"></span><br/><span class="line">        <span class="comment"># 初始化全连接层权重</span></span><br/><span class="line">        <span class="keyword">for</span> layer <span class="keyword">in</span> <span class="variable language_">self</span>.classifier:</span><br/><span class="line">            <span class="keyword">if</span> <span class="built_in">isinstance</span>(layer, nn.Linear):</span><br/><span class="line">                nn.init.normal_(layer.weight, mean=<span class="number">0</span>, std=<span class="number">0.01</span>)</span><br/><span class="line">                nn.init.constant_(layer.bias, <span class="number">0</span>)</span><br/><span class="line"></span><br/><span class="line">    <span class="keyword">def</span> <span class="title function_">forward</span>(<span class="params">self, x</span>):</span><br/><span class="line">        x = <span class="variable language_">self</span>.conv(x)</span><br/><span class="line">        x = <span class="variable language_">self</span>.classifier(x)</span><br/><span class="line">        <span class="keyword">return</span> x</span><br/></pre>
-<ul>
-<li>paper:<a href="https://proceedings.neurips.cc/paper_files/paper/2012/file/c399862d3b9d6b76c8436e924a68c45b-Paper.pdf" rel="noopener" target="_blank">https://proceedings.neurips.cc/paper_files/paper/2012/file/c399862d3b9d6b76c8436e924a68c45b-Paper.pdf</a></li>
-</ul>
-<hr/>
-</article></main><a hidden class="back" href="#top" aria-label="返回顶部">↑</a><dialog aria-label="查看原图"><button aria-label="关闭">×</button><img alt=""></dialog></body></html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>计算机视觉 17 Convolutional Networks1 · w434</title>
+<meta name="theme-color" content="#fbf7ef"><link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/design.css?v=18fa3490e7"><script defer src="/site.js?v=57789d0f14"></script><link rel="stylesheet" href="/read.css?v=48001b0671"><link rel="stylesheet" href="/math/katex.min.css"><script defer src="/math/katex.min.js"></script><link rel="stylesheet" href="/sketches.css?v=e00c1d3fc5"><script defer src="/sketches.js?v=c9d94ef7d1"></script><script defer src="/read.js?v=ca457b8b08"></script></head>
+<body class="article-page learn"><nav id="top" aria-label="站点"><div><a class="brand" href="/"><svg viewBox="0 0 48 42" width="40" height="35" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"/><path fill="#bc744a" stroke="none" d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0"/></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a href="/notes/" aria-current="page">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a href="/notes/?search" aria-label="搜索笔记" class="find"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.9"/><path d="m16 16 5.2 5.2"/></svg></a></div></div></nav><main id="reader"><article><header class="mast"><div><div class="crumb"><a href="/notes/#vision">← 计算机视觉 · 17</a></div><h1>卷积网络 · 局部特征 <em>Convolutional Networks I</em></h1><p class="question">同一条竖边挪到画面的另一侧，卷积核还认得它吗？</p></div><i class="stamp" aria-hidden="true" style="--x:0%;--y:0%"></i></header><nav class="tabs" aria-label="本篇目录"><div><div class="tablinks"><a href="#slide">卷积逐格算</a><a href="#size">输出与感受野</a><a href="#channels">通道之间怎样通信</a><a href="#training">数据增强与丢弃</a><a href="#architectures">从 LeNet 到 AlexNet</a><a href="#figures">图集</a></div><button class="spread" aria-pressed="false" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section class="chapter" id="slide" aria-label="卷积逐格算"><h2 class="part-label">卷积逐格算</h2><div class="front">
+<div class="text"><div class="standfirst"><p>把检测器的参数绑在局部模式上，让它在每个位置都试一次。边挪到哪里，响应峰就跟到哪里。同一组权重因此能在许多位置上获得训练信号。</p>
+</div>
+<h2>改一个输入，看哪些输出会动</h2>
+<p>点左边的数字会把它在 0 到 3 之间循环。点右边的格子会选中对应的输入窗口。选择“滑动卷积核”就能按行播放。</p>
+<p>先试“找竖边”。核每一行都用右列减左列，中间一格的三个分差都是 3，总响应为 9。换成“找横边”，这些完全相同的行会两两抵消。</p>
+
+</div>
+<div class="sketch" data-demo="tile" data-args=""></div>
+</div>
+<p>这里演示单通道、无偏置、步幅 1、无填充的互相关。均值核把求和结果除以 9，格内显示一位小数。深度学习框架通常把不翻转核的互相关也称作卷积，训练时权重本身可以适应方向约定。</p>
+
+<details class="fold"><summary>从一格扩展到彩色图像</summary><div>
+<p>令输入 <span class="math inline">X</span> 的形状为 <span class="math inline">N\times C_{\rm in}\times H\times W</span>。忽略填充与膨胀，单张图上第 <span class="math inline">o</span> 个输出通道的一格为</p>
+<div class="math equation">Y_{o,i,j}=b_o+
+\sum_{c=1}^{C_{\rm in}}\sum_{u=0}^{K_h-1}\sum_{v=0}^{K_w-1}
+W_{o,c,u,v}X_{c,i+u,j+v}.</div><p>每个输出通道有一整组跨越输入通道的权重，所有空间位置共用。彩色图的第一个 <span class="math inline">3\times3</span> 卷积核包含 <span class="math inline">3\times3\times3=27</span> 个权重，最后只产出一个标量。</p>
+
+<figure class="plate" id="fig-6"><img alt="图 6 · 一组核跨过所有输入通道，输出各通道另有一个偏置" data-index="6" decoding="async" height="799" loading="lazy" src="/media/e037886c052bd15f7d02.webp" tabindex="0" width="1894"/><figcaption><em>06</em> 一组核跨过所有输入通道，输出各通道另有一个偏置</figcaption></figure>
+</div></details>
+<div class="triptych">
+<aside class="case"><h3>局部性</h3>
+<p>邻近像素往往能共同解释一段轮廓。与全连接层相比，小窗口让每个输出只与附近的输入相连。</p>
+
+</aside>
+<aside class="note"><h3>平移等变</h3>
+<p>理想的步幅 1 卷积满足 <span class="math inline">F(T_\delta x)=T_\delta F(x)</span>。特征跟着移动。分类要求输出不随位置改变，还需要聚合等机制。</p>
+
+</aside>
+<aside class="hint"><h3>多尺度</h3>
+<p>小纹理逐层组成大结构。堆叠和降采样能扩大感受野，但不能自动保证对任意缩放都给出同一结果。</p>
+
+</aside>
+</div>
+<figure class="plate" id="fig-2"><img alt="图 2 · 全局连接与局部连接会为同一张图引入不同的结构假设" data-index="2" decoding="async" height="545" loading="lazy" src="/media/1975e3da3a1790f525a9.webp" tabindex="0" width="1896"/><figcaption><em>02</em> 全局连接与局部连接会为同一张图引入不同的结构假设</figcaption></figure><a class="continue" href="#size">输出与感受野 →</a></section><section class="chapter" id="size" aria-label="输出与感受野"><h2 class="part-label">输出与感受野</h2><div class="tour">
+<div class="sketch" data-demo="convSize" data-args=""></div>
+<div class="stops">
+<details class="stop" data-act="同尺寸" data-values=""><summary><span>四周补一圈</span></summary><div>
+<p>输入边长 9。深绿色区域代表原始像素，白色是补零。边长 3 的窗口走到最左上角，九次乘法里五次读到零。点右侧格子比较边角和中心。</p>
+
+</div></details>
+<details class="stop" data-act="步幅 2" data-values=""><summary><span>步幅从一变成二</span></summary><div>
+<p>窗口起点每次跨两格。输出边长从 9 变成 5。因为最后一个完整窗口仍能落下，不能简单把 9 除以 2 再向下取整。</p>
+
+</div></details>
+<details class="stop" data-act="空洞 2" data-values=""><summary><span>跨过一个邻居去采样</span></summary><div>
+<p>膨胀率取 2，三处取样位置横跨 5 格，窗口里只用 9 个数。把填充增加到 2，输出恢复为原来的宽度。大范围和密集覆盖是两个不同要求。</p>
+
+</div></details>
+<details class="stop" data-act="不填充" data-values=""><summary><span>不在图外补值</span></summary><div>
+<p>一个 <span class="math inline">3\times3</span> 窗口若必须完全落在图内，左上角只能取第 0 到 6 行、列，输出边长为 7。其他可选的边界规则还有反射、复制和周期延拓。</p>
+
+</div></details>
+</div>
+</div>
+<p>令一根轴的长度为 <span class="math inline">H</span>，核长 <span class="math inline">K</span>，膨胀率 <span class="math inline">D</span>，步幅 <span class="math inline">S</span>，两侧各补 <span class="math inline">P</span>。</p>
+<div class="math equation">K_{\rm eff}=1+(K-1)D,\qquad
+H&#x27;=\left\lfloor\frac{H+2P-K_{\rm eff}}S\right\rfloor+1.</div><p>宽度同理。池化在默认向下取整模式下也可用这个尺寸公式。普通最大池化或平均池化逐通道独立进行，不改变通道数。</p>
+
+<div class="pair">
+<figure class="plate" id="fig-9"><img alt="图 9 · 从最右一个输出往输入追溯，卷积层层扩大理论感受野" data-index="9" decoding="async" height="373" loading="lazy" src="/media/f6e73f18301b779d2b3f.webp" tabindex="0" width="1587"/><figcaption><em>09</em> 从最右一个输出往输入追溯，卷积层层扩大理论感受野</figcaption></figure>
+<div class="text">
+<h2>三层以后能看到多远？</h2>
+<p>令 <span class="math inline">r_l</span> 为理论感受野边长，<span class="math inline">j_l</span> 为相邻输出在原图上的间距。起点 <span class="math inline">r_0=j_0=1</span>。</p>
+<div class="math equation">\begin{aligned}
+r_l&amp;=r_{l-1}+(K_l-1)D_lj_{l-1},\\
+j_l&amp;=S_lj_{l-1}.
+\end{aligned}</div><p>连续三层 <span class="math inline">3\times3</span>、步幅 1 时为 7。若第一层步幅改为 2，感受野依次是 3、7、11。感受野内各位置对输出的实际影响并不均匀。</p>
+
+</div>
+</div>
+<details class="fold"><summary>池化和步幅卷积有什么不同？</summary><div>
+<figure class="plate" id="fig-11"><img alt="图 11 · 一种先提取每格特征再聚合，另一种直接隔开窗口起点" data-index="11" decoding="async" height="413" loading="lazy" src="/media/76761adc458653eac145.webp" tabindex="0" width="1896"/><figcaption><em>11</em> 一种先提取每格特征再聚合，另一种直接隔开窗口起点</figcaption></figure>
+<p>最大池化保留局部响应峰，平均池化对局部求均值，步幅卷积可以同时学习空间权重和通道组合。降采样会损失高频信息，若需要降低对微小平移的敏感性，可在降采样前考虑低通平滑。</p>
+
+</div></details><a class="continue" href="#channels">通道之间怎样通信 →</a></section><section class="chapter" id="channels" aria-label="通道之间怎样通信"><h2 class="part-label">通道之间怎样通信</h2><div class="front">
+<div class="text">
+<h2>一条线代表一组空间权重</h2>
+<p>图中上下各有八个通道。选中任意输出通道，再切换分组方式。连接线越少，这一层能直接混合的输入通道越少。</p>
+<p>逐通道卷积里，一个核只能看见自己那张特征图。如果后面再接一次 <span class="math inline">1\times1</span> 卷积，空间信息和通道混合就能分工完成。</p>
+
+</div>
+<div class="sketch" data-demo="grouped" data-args=""></div>
+</div>
+<p>设分组数为 <span class="math inline">G</span>，需要同时整除输入和输出通道数。每组只与 <span class="math inline">C_{\rm in}/G</span> 个输入通道相连。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>对象</th>
+<th>形状或数量</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>权重</td>
+<td><span class="math inline">C_{\rm out}\times(C_{\rm in}/G)\times K_h\times K_w</span></td>
+</tr>
+<tr>
+<td>参数总数，含偏置</td>
+<td><span class="math inline">C_{\rm out}(K_hK_wC_{\rm in}/G+1)</span></td>
+</tr>
+<tr>
+<td>每张图的乘加次数</td>
+<td><span class="math inline">H&#x27;W&#x27;C_{\rm out}K_hK_w C_{\rm in}/G</span></td>
+</tr>
+</tbody>
+</table></div>
+
+<aside class="case"><h3>用 8 个输入和 8 个输出核算</h3>
+<p>普通 <span class="math inline">3\times3</span> 卷积需要 576 个权重。逐通道卷积需要 <span class="math inline">8\times9=72</span> 个，逐点卷积还需 <span class="math inline">8\times8=64</span> 个，一共 136 个。这里都没有计入偏置。参数量缩减能否转化为同等的速度提升，还取决于硬件与内存访问。</p>
+
+</aside>
+<details class="fold"><summary>用 PyTorch 验证尺寸与参数量</summary><div>
+<pre><code class="language-python">import torch
+from torch import nn
+
+x = torch.zeros(2, 8, 9, 9)
+conv = nn.Conv2d(8, 8, 3, padding=2, dilation=2, groups=2)
+assert conv.weight.shape == (8, 4, 3, 3)
+assert sum(p.numel() for p in conv.parameters()) == 296
+assert conv(x).shape == (2, 8, 9, 9)
+depthwise = nn.Conv2d(8, 8, 3, padding=1, groups=8, bias=False)
+pointwise = nn.Conv2d(8, 8, 1, bias=False)
+assert pointwise(depthwise(x)).shape == x.shape
+</code></pre>
+<p><code>Conv1d</code>、<code>Conv2d</code>、<code>Conv3d</code> 的数字指被滑动的维数。时序、图像、体数据的空间轴不同，都可以有独立的批次与通道维。参见 <a href="https://docs.pytorch.org/docs/stable/generated/torch.nn.Conv2d.html">PyTorch Conv2d</a>。</p>
+
+</div></details><a class="continue" href="#training">数据增强与丢弃 →</a></section><section class="chapter" id="training" aria-label="数据增强与丢弃"><h2 class="part-label">数据增强与丢弃</h2><div class="choice">
+<section class="choice-pane" data-name="变换外观"><h3>变换外观</h3>
+<div class="pair">
+<figure class="plate" id="fig-22"><img alt="图 22 · 亮度、对比度、饱和度等外观扰动可减少对某一种光照条件的依赖" data-index="22" decoding="async" height="453" loading="lazy" src="/media/6c28982c7f3528de27d0.webp" tabindex="0" width="1898"/><figcaption><em>22</em> 亮度、对比度、饱和度等外观扰动可减少对某一种光照条件的依赖</figcaption></figure>
+<div class="text">
+<p>按训练集通道均值和标准差标准化输入。这个步骤没有消除通道之间的相关性，完整白化还要处理协方差。训练时可以随机裁剪缩放、翻转、扰动颜色。验证时采用一致的确定性变换。</p>
+<p>先检查任务是否应对这种变化保持不变。翻转普通的猫图通常仍是猫，左右箭头则可能变成另一个标签。</p>
+
+</div>
+</div>
+</section>
+<section class="choice-pane" data-name="Cutout"><h3>Cutout</h3>
+<div class="pair">
+<figure class="plate" id="fig-23"><img alt="图 23 · 训练时挖去一块局部，迫使分类器利用其他线索" data-index="23" decoding="async" height="463" loading="lazy" src="/media/4da97d6058e963b0bde6.webp" tabindex="0" width="1909"/><figcaption><em>23</em> 训练时挖去一块局部，迫使分类器利用其他线索</figcaption></figure>
+<div class="text">
+<p>把选定区域填成固定值或噪声。原标签不变。若遮挡区域太大，把所有能区分类别的部分都挡住，监督就可能变得不合理。</p>
+
+</div>
+</div>
+</section>
+<section class="choice-pane" data-name="Mixup"><h3>Mixup</h3>
+<div class="pair">
+<figure class="plate" id="fig-24"><img alt="图 24 · 全图像素和标签按相同系数相加" data-index="24" decoding="async" height="677" loading="lazy" src="/media/3d4f5bbb11e625689f15.webp" tabindex="0" width="1900"/><figcaption><em>24</em> 全图像素和标签按相同系数相加</figcaption></figure>
+<div class="text">
+<div class="math equation">\tilde x=\lambda x_a+(1-\lambda)x_b,\qquad
+\tilde y=\lambda y_a+(1-\lambda)y_b.</div><p>40% 的猫图和 60% 的狗图，目标也按这两个比例分配。用软目标交叉熵时，相当于给两类负对数概率分别加权。</p>
+
+</div>
+</div>
+</section>
+<section class="choice-pane" data-name="CutMix"><h3>CutMix</h3>
+<div class="pair">
+<figure class="plate" id="fig-25"><img alt="图 25 · 直接替换矩形区域，把实际保留的面积比例给原标签" data-index="25" decoding="async" height="632" loading="lazy" src="/media/d07fec94b55bc266c429.webp" tabindex="0" width="1909"/><figcaption><em>25</em> 直接替换矩形区域，把实际保留的面积比例给原标签</figcaption></figure>
+<div class="text">
+<p>从另一张图拷贝区域，不在像素级透明叠加。若替换矩形超出图像边界，标签比例要按实际覆盖的面积重算。面积是语义贡献的近似，未必与可见物体的证据严格一致。</p>
+
+</div>
+</div>
+</section>
+</div>
+<h2>Dropout 的缩放究竟放在哪？</h2>
+<p>设丢弃概率为 <span class="math inline">p</span>，保留概率为 <span class="math inline">q=1-p&gt;0</span>。令 <span class="math inline">m\sim\operatorname{Bernoulli}(q)</span>，训练时使用倒置丢弃</p>
+<div class="math equation">\tilde h=\frac{m}{q}h,\qquad \mathbb E[\tilde h\mid h]=h.</div><p>训练时随机移除一些特征，使网络不容易依赖固定搭配。测试时直接使用 <span class="math inline">h</span>。这保证单层激活的条件期望相同，后面还有非线性时，整个网络的期望未必完全一样。</p>
+
+<figure class="plate" id="fig-29"><img alt="图 29 · 把期望修正在训练阶段完成，推理时关闭随机掩模" data-index="29" decoding="async" height="775" loading="lazy" src="/media/34fa969a12c0dbc57504.webp" tabindex="0" width="1899"/><figcaption><em>29</em> 把期望修正在训练阶段完成，推理时关闭随机掩模</figcaption></figure><a class="continue" href="#architectures">从 LeNet 到 AlexNet →</a></section><section class="chapter" id="architectures" aria-label="从 LeNet 到 AlexNet"><h2 class="part-label">从 LeNet 到 AlexNet</h2><div class="choice">
+<section class="choice-pane" data-name="LeNet 的层次"><h3>LeNet 的层次</h3>
+<div class="pair">
+<figure class="plate" id="fig-15"><img alt="图 15 · 局部卷积、缩小空间尺寸与分类头交替组织" data-index="15" decoding="async" height="478" loading="lazy" src="/media/8000d3b8970a5b453dcc.webp" tabindex="0" width="1740"/><figcaption><em>15</em> 局部卷积、缩小空间尺寸与分类头交替组织</figcaption></figure>
+<div class="text">
+<p>一个常见的教学版输入 <span class="math inline">1\times32\times32</span>。用 <span class="math inline">5\times5</span> 无填充卷积得到 <span class="math inline">6\times28\times28</span>，二倍池化到 <span class="math inline">6\times14\times14</span>。再卷积到 <span class="math inline">16\times10\times10</span>，池化到 <span class="math inline">16\times5\times5</span>，展平得到 400 维。分类头依次经过 120、84 和 10 个单元。</p>
+
+</div>
+</div>
+</section>
+<section class="choice-pane" data-name="AlexNet 的扩展"><h3>AlexNet 的扩展</h3>
+<div class="pair">
+<figure class="plate" id="fig-17"><img alt="图 17 · 更宽、更深的卷积堆叠以及后端的全连接分类器" data-index="17" decoding="async" height="524" loading="lazy" src="/media/6fd54f44db339b9f61b7.webp" tabindex="0" width="1782"/><figcaption><em>17</em> 更宽、更深的卷积堆叠以及后端的全连接分类器</figcaption></figure>
+<div class="text">
+<p><a href="https://proceedings.neurips.cc/paper_files/paper/2012/file/c399862d3b9d6b76c8436e924a68c45b-Paper.pdf">AlexNet 原文</a> 结合 ReLU、数据增强和丢弃等方法训练大规模视觉模型。浅层提取局部纹理，后面几层在较低分辨率上组合结构。大规模全连接层占据了相当一部分参数。</p>
+
+</div>
+</div>
+</section>
+<section class="choice-pane" data-name="迁移到小数据集"><h3>迁移到小数据集</h3>
+<div class="pair">
+<figure class="plate" id="fig-30"><img alt="图 30 · 冻结特征提取器训练新分类头，也可以继续微调整个网络" data-index="30" decoding="async" height="711" loading="lazy" src="/media/6bd35a1b0586d4c99927.png" tabindex="0" width="1892"/><figcaption><em>30</em> 冻结特征提取器训练新分类头，也可以继续微调整个网络</figcaption></figure>
+<div class="text">
+<p>标签很少时，先固定预训练网络，比较线性分类头或 SVM 的验证表现。再逐步解冻靠后的层，给预训练层较小的学习率。是否解冻前端，应结合任务差异和过拟合程度判断。</p>
+
+</div>
+</div>
+</section>
+</div>
+<details class="fold"><summary>一个带尺寸断言的 AlexNet 风格实现</summary><div>
+<p>示例保留五层卷积和三层全连接，使用自适应池化统一进入分类器的尺寸。它省去了历史实现中的跨设备拆分与局部响应归一化。</p>
+<pre><code class="language-python">import torch
+from torch import nn
+
+class AlexNet(nn.Module):
+    def __init__(self, classes=1000):
+        super().__init__()
+        self.features = nn.Sequential(
+            nn.Conv2d(3, 64, 11, 4, 2), nn.ReLU(), nn.MaxPool2d(3, 2),
+            nn.Conv2d(64, 192, 5, padding=2), nn.ReLU(), nn.MaxPool2d(3, 2),
+            nn.Conv2d(192, 384, 3, padding=1), nn.ReLU(),
+            nn.Conv2d(384, 256, 3, padding=1), nn.ReLU(),
+            nn.Conv2d(256, 256, 3, padding=1), nn.ReLU(),
+            nn.MaxPool2d(3, 2), nn.AdaptiveAvgPool2d((6, 6)),
+        )
+        self.classifier = nn.Sequential(
+            nn.Flatten(), nn.Dropout(), nn.Linear(256*6*6, 4096), nn.ReLU(),
+            nn.Dropout(), nn.Linear(4096, 4096), nn.ReLU(),
+            nn.Linear(4096, classes),
+        )
+
+    def forward(self, x):
+        return self.classifier(self.features(x))
+
+with torch.no_grad():
+    net = AlexNet(classes=10).eval()
+    assert net(torch.zeros(1, 3, 224, 224)).shape == (1, 10)
+</code></pre>
+
+</div></details>
+
+<fieldset class="quiz"><legend>一层普通卷积从 3 个通道映射到 16 个通道，核为 3×3，含偏置。输入长宽都翻倍后参数量是多少？</legend><div><button data-answer="0">1792</button><button data-answer="0">432</button><button data-answer="1">448</button></div><p aria-live="polite" hidden>每个输出通道有 27 个权重与一个偏置，16 组共 448 个。空间位置增加带来更多乘加，参数仍然共享。</p></fieldset>
+<div class="related"><a href="/post/b8a7e555.html">计算机视觉 · 卷积网络 · 结构设计 ↗</a><a href="/post/4a371a97.html">人工智能基础 · 卷积神经网络 ↗</a><a href="/post/9e13d013.html">AI中的编程 · 用 PyTorch 写 LeNet ↗</a></div>
+<a class="continue" href="#figures">图集 →</a></section><section class="chapter" id="figures" aria-label="图集"><h2 class="part-label">图集</h2><div class="mosaic"><figure class="plate" id="fig-1"><img alt="图 1 · 平移与类别语义" data-index="1" decoding="async" height="452" loading="lazy" src="/media/e7bc386c5974f27a39ab.webp" tabindex="0" width="1887"/><figcaption><em>01</em> 平移与类别语义</figcaption></figure><figure class="plate" id="fig-3"><img alt="图 3 · 不同尺度下的同一个物体" data-index="3" decoding="async" height="386" loading="lazy" src="/media/541f2d7f9cb3e453c1c8.webp" tabindex="0" width="1904"/><figcaption><em>03</em> 不同尺度下的同一个物体</figcaption></figure><figure class="plate" id="fig-4"><img alt="图 4 · 展平后的全连接层" data-index="4" decoding="async" height="530" loading="lazy" src="/media/89069a71f9729345324a.webp" tabindex="0" width="1900"/><figcaption><em>04</em> 展平后的全连接层</figcaption></figure><figure class="plate" id="fig-5"><img alt="图 5 · 滑动卷积核" data-index="5" decoding="async" height="654" loading="lazy" src="/media/5536aa5210b1c29e9b1d.webp" tabindex="0" width="1905"/><figcaption><em>05</em> 滑动卷积核</figcaption></figure><figure class="plate" id="fig-7"><img alt="图 7 · 常用边界填充" data-index="7" decoding="async" height="108" loading="lazy" src="/media/f2c6c148dcc34cb869fb.png" tabindex="0" width="1698"/><figcaption><em>07</em> 常用边界填充</figcaption></figure><figure class="plate" id="fig-8"><img alt="图 8 · 卷积与激活层的交替" data-index="8" decoding="async" height="522" loading="lazy" src="/media/599b60eb17b0d332b583.png" tabindex="0" width="1894"/><figcaption><em>08</em> 卷积与激活层的交替</figcaption></figure><figure class="plate" id="fig-10"><img alt="图 10 · 逐通道池化" data-index="10" decoding="async" height="481" loading="lazy" src="/media/481045d957b96f6ebc9e.webp" tabindex="0" width="1877"/><figcaption><em>10</em> 逐通道池化</figcaption></figure><figure class="plate" id="fig-12"><img alt="图 12 · 分组卷积的连接" data-index="12" decoding="async" height="303" loading="lazy" src="/media/d9cc5b6f2bda1f3438c0.png" tabindex="0" width="1694"/><figcaption><em>12</em> 分组卷积的连接</figcaption></figure><figure class="plate" id="fig-13"><img alt="图 13 · 逐点混合通道" data-index="13" decoding="async" height="441" loading="lazy" src="/media/0e4efacd83f37fbe6e0d.webp" tabindex="0" width="1888"/><figcaption><em>13</em> 逐点混合通道</figcaption></figure><figure class="plate" id="fig-14"><img alt="图 14 · 空洞核的采样位置" data-index="14" decoding="async" height="364" loading="lazy" src="/media/9487fa7a4a29629c430e.png" tabindex="0" width="1891"/><figcaption><em>14</em> 空洞核的采样位置</figcaption></figure><figure class="plate" id="fig-16"><img alt="图 16 · LeNet 示例尺寸表" data-index="16" decoding="async" height="872" loading="lazy" src="/media/23ca5f940a6eb9a27bbc.webp" tabindex="0" width="1002"/><figcaption><em>16</em> LeNet 示例尺寸表</figcaption></figure><figure class="plate" id="fig-18"><img alt="图 18 · 较浅网络与深网络的对照" data-index="18" decoding="async" height="1031" loading="lazy" src="/media/0f3c56a966df1d99bc28.webp" tabindex="0" width="1910"/><figcaption><em>18</em> 较浅网络与深网络的对照</figcaption></figure><figure class="plate" id="fig-19"><img alt="图 19 · 参数和计算开销" data-index="19" decoding="async" height="954" loading="lazy" src="/media/ef30e66f6644d3e454d2.webp" tabindex="0" width="1882"/><figcaption><em>19</em> 参数和计算开销</figcaption></figure><figure class="plate" id="fig-20"><img alt="图 20 · 数据变换进入训练流程" data-index="20" decoding="async" height="592" loading="lazy" src="/media/82fbc60448bb365ab448.webp" tabindex="0" width="1899"/><figcaption><em>20</em> 数据变换进入训练流程</figcaption></figure><figure class="plate" id="fig-21"><img alt="图 21 · 水平翻转" data-index="21" decoding="async" height="670" loading="lazy" src="/media/2d5414ceccd12dc9923d.webp" tabindex="0" width="1905"/><figcaption><em>21</em> 水平翻转</figcaption></figure><figure class="plate" id="fig-26"><img alt="图 26 · 训练时的随机掩模" data-index="26" decoding="async" height="596" loading="lazy" src="/media/460ef0f7a716925be12c.webp" tabindex="0" width="1893"/><figcaption><em>26</em> 训练时的随机掩模</figcaption></figure><figure class="plate" id="fig-27"><img alt="图 27 · 减少特征协同依赖" data-index="27" decoding="async" height="524" loading="lazy" src="/media/e4a2d70e4a8d7f9a542e.webp" tabindex="0" width="1889"/><figcaption><em>27</em> 减少特征协同依赖</figcaption></figure><figure class="plate" id="fig-28"><img alt="图 28 · 丢弃后的激活期望" data-index="28" decoding="async" height="242" loading="lazy" src="/media/5898c2e06877f8491eb6.webp" tabindex="0" width="1253"/><figcaption><em>28</em> 丢弃后的激活期望</figcaption></figure></div></section></div></article><nav class="neighbours" aria-label="前后篇"><a href="/post/af974a43.html">← 反向传播</a><a href="/post/b8a7e555.html">卷积网络 · 结构设计 →</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
+ <a class="up" href="#top" hidden aria-label="回到开头">↑</a>
+ <dialog id="zoom" aria-label="查看插图"><div class="zoom-body"><img alt=""></div><div class="zoom-tools"><button data-move="-1" aria-label="上一张">←</button><span></span><button data-move="1" aria-label="下一张">→</button><button id="actual" aria-label="切换原尺寸">放大</button><button id="exit" aria-label="关闭插图">×</button></div></dialog></body></html>

@@ -1,14 +1,320 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>计算机视觉 考试复习 | w434&#x27;s blog</title><link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="/design.css"><script defer src="/site.js"></script></head>
-<body><nav id="top"><a href="/">w434's blog</a><a href="/#posts">主页</a><a href="/notes/">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a></nav><main class="read"><article><h1>计算机视觉 考试复习</h1><details class="toc"><summary>目录</summary><a href="#page-1">1　拉普拉斯金字塔</a><a href="#page-2">2　RANSAC 迭代次数</a><a href="#page-3">3　从运动恢复结构</a><a href="#page-4">4　双视图重建</a><a href="#page-5">5　小批量梯度下降</a><a href="#page-6">6　Adam 的偏差修正</a><a href="#page-7">7　解耦权重衰减</a><a href="#page-8">8　对极几何</a><a href="#page-9">9　本质矩阵</a><a href="#page-10">10　反向传播中的分支</a><a href="#page-11">11　梯度更新</a></details><p><img alt="拉普拉斯金字塔" decoding="async" height="1706" id="page-1" loading="lazy" src="/media/f0cd8bef6d1a18f51ed8.webp" tabindex="0" width="1279"/><span class="proof"><strong>拉普拉斯金字塔</strong><span class="equation">Lᵢ = Gᵢ − expand(Gᵢ₊₁)</span>先平滑再降采样，得到较粗一级的高斯图。把它放大回原尺寸后与本层相减，差值记录这一层丢失的细节。</span></p>
-<p><img alt="RANSAC 迭代次数" decoding="async" height="1706" id="page-2" loading="lazy" src="/media/64bd7795a278c54d0c4c.webp" tabindex="0" width="1279"/><span class="proof"><strong>RANSAC 迭代次数</strong><span class="equation">N ≥ log(1−p) / log(1−wˢ)</span>若内点比例为 w，每次独立抽取 s 个样本，全为内点的概率约为 wˢ。把连续 N 次都失败的概率限制在 1−p 以内，再向上取整。</span></p>
-<p><img alt="从运动恢复结构" decoding="async" height="1706" id="page-3" loading="lazy" src="/media/015e83961c1e4156efa2.webp" tabindex="0" width="1279"/><span class="proof"><strong>从运动恢复结构</strong><span class="equation">x ∼ PX</span>相机矩阵 P 把空间中的齐次点投影到图像。不同视图里同一点的观测，共同约束相机和三维结构。</span></p>
-<p><img alt="双视图重建" decoding="async" height="1706" id="page-4" loading="lazy" src="/media/6c10d4cbc017cadb1ed5.webp" tabindex="0" width="1279"/><span class="proof"><strong>双视图重建</strong><span class="equation">特征匹配 → 估计基础矩阵 → 恢复相对姿态 → 三角化</span>已知内参时可以由基础矩阵得到本质矩阵。分解后的候选姿态需要通过正深度条件筛选。</span></p>
-<p><img alt="小批量梯度下降" decoding="async" height="1706" id="page-5" loading="lazy" src="/media/88281dc36c77204db980.webp" tabindex="0" width="1279"/><span class="proof"><strong>小批量梯度下降</strong><span class="equation">w ← w − η ∇Lᵦ(w)</span>用一批样本估计全数据梯度。批次越小，单次更新越便宜，但梯度估计通常也越嘈杂。</span></p>
-<p><img alt="Adam 的偏差修正" decoding="async" height="1706" id="page-6" loading="lazy" src="/media/b8c153a843dd486a8e41.webp" tabindex="0" width="1279"/><span class="proof"><strong>Adam 的偏差修正</strong><span class="equation">m̂ₜ = mₜ / (1−β₁ᵗ)，v̂ₜ = vₜ / (1−β₂ᵗ)</span>一阶矩和二阶矩从零开始累积，早期估计偏小。修正后用二阶矩的平方根调节每个参数的更新尺度。</span></p>
-<p><img alt="解耦权重衰减" decoding="async" height="1706" id="page-7" loading="lazy" src="/media/00f640528ec78f5128dc.webp" tabindex="0" width="1279"/><span class="proof"><strong>解耦权重衰减</strong><span class="equation">w ← (1−ηλ)w − ηu</span>这里 u 表示自适应优化器计算的更新方向。AdamW 将衰减单独作用于权重，避免它进入梯度的矩估计。</span></p>
-<p><img alt="对极几何" decoding="async" height="1706" id="page-8" loading="lazy" src="/media/d3792ee3bc0a8459382c.webp" tabindex="0" width="1279"/><span class="proof"><strong>对极几何</strong><span class="equation">x′ᵀFx = 0，ℓ′ = Fx</span>第一幅图中的点给出第二幅图中的对极线。对应点应在这条线上，因此匹配搜索可以从二维区域缩到一条线附近。</span></p>
-<p><img alt="本质矩阵" decoding="async" height="1706" id="page-9" loading="lazy" src="/media/9fa6a6b85bc819af32bf.webp" tabindex="0" width="1279"/><span class="proof"><strong>本质矩阵</strong><span class="equation">E = K′ᵀFK = [t]×R</span>内参把像素坐标和归一化相机坐标联系起来。[t]× 是表示与平移向量 t 做叉乘的反对称矩阵。</span></p>
-<p><img alt="反向传播中的分支" decoding="async" height="1706" id="page-10" loading="lazy" src="/media/0fdfd623f74141e81edf.webp" tabindex="0" width="1279"/><span class="proof"><strong>反向传播中的分支</strong><span class="equation">∂L/∂x = ∑ⱼ (∂L/∂yⱼ)(∂yⱼ/∂x)</span>同一变量同时影响多个分支时，所有路径的梯度要累加。遗漏其中一支会低估或扭曲总梯度。</span></p>
-<p><img alt="梯度更新" decoding="async" height="1706" id="page-11" loading="lazy" src="/media/e2458aac7bc406ab27e9.webp" tabindex="0" width="1279"/><span class="proof"><strong>梯度更新</strong><span class="equation">wₜ₊₁ = wₜ − ηgₜ</span>先用当前参数完成前向计算，缓存反传需要的中间量，再求出梯度并更新。不要在同一次反传途中改写待用的权重。</span></p>
-</article></main><a hidden class="back" href="#top" aria-label="返回顶部">↑</a><dialog aria-label="查看原图"><button aria-label="关闭">×</button><img alt=""></dialog></body></html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>计算机视觉 考试复习 · w434</title>
+<meta name="theme-color" content="#fbf7ef"><link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/design.css?v=18fa3490e7"><script defer src="/site.js?v=57789d0f14"></script><link rel="stylesheet" href="/read.css?v=48001b0671"><link rel="stylesheet" href="/math/katex.min.css"><script defer src="/math/katex.min.js"></script><link rel="stylesheet" href="/sketches.css?v=e00c1d3fc5"><script defer src="/sketches.js?v=c9d94ef7d1"></script><script defer src="/read.js?v=ca457b8b08"></script></head>
+<body class="article-page learn"><nav id="top" aria-label="站点"><div><a class="brand" href="/"><svg viewBox="0 0 48 42" width="40" height="35" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"/><path fill="#bc744a" stroke="none" d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0"/></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a href="/notes/" aria-current="page">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a href="/notes/?search" aria-label="搜索笔记" class="find"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.9"/><path d="m16 16 5.2 5.2"/></svg></a></div></div></nav><main id="reader"><article><header class="mast"><div><div class="crumb"><a href="/notes/#vision">← 计算机视觉</a></div><h1>考试复习</h1><p class="question">一张图被压缩、投影、送进网络以后，哪些信息还找得回来？</p></div><i class="stamp" aria-hidden="true" style="--x:0%;--y:0%"></i></header><nav class="tabs" aria-label="本篇目录"><div><div class="tablinks"><a href="#scale">尺度与匹配</a><a href="#stereo">双目与多视图</a><a href="#optim">优化器</a><a href="#epipolar">极线与位姿</a><a href="#backward">手算梯度</a></div><button class="spread" aria-pressed="false" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section class="chapter" id="scale" aria-label="尺度与匹配"><h2 class="part-label">尺度与匹配</h2><div class="standfirst"><p>从一次降采样开始，到两台相机恢复深度，再到六个权重的梯度。每道题先标出手里剩下的量，再判断能否逆推。</p>
+</div><section class="topic" id="page-1" data-num="01"><h2 data-num="01"><span>拉普拉斯金字塔为什么能重建原图？</span></h2><div class="cue" hidden>粗层用同一规则上采样，得到预测值。残差记录了预测与原信号的差。只要保留最粗层并且不损失残差，就能逐级相加还原。</div>
+<div class="tour">
+<div class="sketch" data-demo="pyramid" data-args=""></div>
+<div class="stops">
+<details class="stop" data-act="只留粗层" data-values=""><summary><span>隔点取样之前，先模糊</span></summary><div>
+<p>每隔一行、一列留下一个像素，图像的边长减半，细条纹可能混叠成粗条纹。先做低通滤波可以减轻混叠。图中把一行的 40 个点用 <span class="math inline">[1,2,1]/4</span> 平滑，取偶数位置，再线性插值。</p>
+
+</div></details>
+<details class="stop" data-act="加回残差" data-values=""><summary><span>被滤掉的东西去了哪里？</span></summary><div>
+<p>把粗层放大到原尺寸，令原信号减去这份预测，得到第三行的残差。若把它原样加回去，最后一行重合。滤波会损失高频，保存两条支路才使整个分解可逆。</p>
+
+</div></details>
+<details class="stop" data-act="粗量化" data-values=""><summary><span>压缩要在哪里付出代价？</span></summary><div>
+<p>把残差舍入到 0.2 的整数倍。很多小值都变成零，编码往往更省，重建误差也会出现。这里仅量化一层残差，最大误差不会超过半个间隔。</p>
+
+</div></details>
+</div>
+</div>
+<p>定义 <span class="math inline">G_0=I</span>，反复滤波与抽取得到高斯金字塔。用相同的插值和边界规则定义展开算子 <span class="math inline">U</span>。</p>
+<div class="math equation">G_{l+1}=\downarrow_2(h*G_l),\quad
+L_l=G_l-U(G_{l+1}),\quad
+G_l=L_l+U(G_{l+1}).</div>
+<aside class="hint"><h3>拼接图像时，掩膜为什么也要做金字塔？</h3>
+<p>对图像 A、B 分别做拉普拉斯分解，对接缝掩膜做高斯分解。每层取 <span class="math inline">M_lL_l^A+(1-M_l)L_l^B</span>，最粗层也按掩膜混合。细层只在窄带里混合轮廓，粗层在更宽范围过渡亮度，兼顾接缝和清晰度。</p>
+
+</aside>
+</section>
+<section class="topic" id="page-2" data-num="02"><h2 data-num="02"><span>RANSAC 要抽多少轮才够？</span></h2><div class="cue" hidden>内点比例为 <span class="math inline">w</span>，每轮取 <span class="math inline">s</span> 点。独立抽样近似下，连续 <span class="math inline">N</span> 轮都没抽到纯内点组的概率是 <span class="math inline">(1-w^s)^N</span>，令它不超过失败容限再取整。</div>
+<div class="pair">
+<div class="text">
+<p>两张图的特征先按描述子距离找候选匹配。重复纹理会引入错误配对，直接在所有匹配上最小二乘，少数离群值也可能拉偏模型。</p>
+<p>随机抽最小非退化子集，估计模型，按几何误差阈值给全部匹配投票。多轮后选支持最多的一组，用<strong>所有内点重新估计</strong>。单应矩阵至少需要四组一般位置的点对。</p>
+
+</div>
+<div class="sketch" data-demo="trials" data-args=""></div>
+</div>
+<p>若内点率为 <span class="math inline">w</span>，要求成功概率至少为 <span class="math inline">p</span>，在每轮独立、纯内点组能给出有效模型的近似下，</p>
+<div class="math equation">1-(1-w^s)^N\ge p
+\Longrightarrow N\ge\left\lceil\frac{\log(1-p)}{\log(1-w^s)}\right\rceil.</div><p>当 <span class="math inline">w=0.5,p=0.99</span>，四点需要 72 轮，八点需要 1177 轮。小样本无放回抽取时，单轮概率可改用 <span class="math inline">\binom{I}{s}/\binom{M}{s}</span>，<span class="math inline">I</span> 为内点数、<span class="math inline">M</span> 为匹配总数。若有退化配置，估计还会过于乐观。</p>
+
+<details class="fold"><summary>阈值并非越宽越好</summary><div>
+<p>单应模型可用 <span class="math inline">\Vert \pi(Hx)-x&#x27;\Vert _2</span> 作像素误差。阈值要结合定位噪声。过小会排掉真匹配，过大则把不同模型混在一起。RANSAC 通用而直观，内点比例低时耗时陡增。也可以在已有较好初值后，用鲁棒损失降低离群点权重。</p>
+
+</div></details>
+</section>
+<div class="related"><a href="/post/204c5630.html">计算机视觉 · 图像处理与滤波 ↗</a><a href="/post/26185b9c.html">计算机视觉 · 图像拼接 ↗</a></div><a class="continue" href="#stereo">双目与多视图 →</a></section><section class="chapter" id="stereo" aria-label="双目与多视图"><h2 class="part-label">双目与多视图</h2><section class="topic" id="page-3" data-num="03"><h2 data-num="03"><span>匹配错一格，深度会错多远？</span></h2><div class="cue" hidden>校正双目中 <span class="math inline">Z=fB/d</span>，一阶误差约为 <span class="math inline">fB\,|\Delta d|/d^2</span>。远处视差小，同样的像素误差更危险。</div>
+<div class="pair">
+<div class="sketch" data-demo="parallax" data-args=""></div>
+<div class="text">
+<p>左图每个像素先在右图寻找对应极线，校正后可沿同一行搜索位移 <span class="math inline">d=u-u&#x27;</span>。对平行双目，左、右投影分别为 <span class="math inline">fX/Z</span> 和 <span class="math inline">f(X-B)/Z</span>。相减得到</p>
+<div class="math equation">d=\frac{fB}{Z},\quad Z=\frac{fB}d.</div><p>图中焦距为 900 像素，基线为 0.2 米，深度 4 米时视差为 45 像素。错看成 46 像素，估计深度约为 3.91 米。</p>
+
+</div>
+</div>
+<div class="choice">
+<section class="choice-pane" data-name="局部求最优"><h3>局部求最优</h3>
+<p>先设视差范围 <span class="math inline">[0,D]</span>，对每个候选计算窗口内的匹配代价。小窗较能保留深度边缘，但缺少纹理时不稳定。大窗能平均噪声，也可能跨过物体边界。左右各做一次匹配，再检查沿左到右、右到左的对应能否回到原位。</p>
+
+</section>
+<section class="choice-pane" data-name="沿扫描线对齐"><h3>沿扫描线对齐</h3>
+<div class="pair">
+<div class="sketch" data-demo="scanDP" data-args=""></div>
+<div class="text">
+<p>令 <span class="math inline">D(i,j)</span> 表示对齐两段前缀的最小代价，匹配代价为 <span class="math inline">e_{ij}</span>，跳过一格付 <span class="math inline">c</span>。</p>
+<div class="math equation">D(i,j)=\min\begin{cases}
+D(i-1,j-1)+e_{ij}\\
+D(i-1,j)+c\\
+D(i,j-1)+c
+\end{cases}</div><p>首行和首列按跳过长度累计。保存每格的最优前驱，回溯路径时，对角步给出匹配，水平和竖直步可以表示遮挡。</p>
+
+</div>
+</div>
+</section>
+</div>
+</section>
+<section class="topic" id="page-4" data-num="04"><h2 data-num="04"><span>多拍几张照片就能得到真实尺寸吗？</span></h2><div class="cue" hidden>同步放大场景和相机基线，投影不变。已标定的单目 SfM 通常还差相似变换，未标定的投影重建还可能存在更大的射影歧义。</div>
+<div class="pair">
+<div class="text">
+<p>从运动恢复结构同时求相机 <span class="math inline">P_i</span> 与点 <span class="math inline">X_j</span>，观测约束为 <span class="math inline">x_{ij}\sim P_iX_j</span>。对任意可逆齐次变换 <span class="math inline">Q</span>，</p>
+<div class="math equation">P_iX_j=(P_iQ^{-1})(QX_j).</div><p>一般射影变换保持直线与关联关系。仿射变换还保持平行，相似变换再保持角度和长度比例。若需要米制长度，就引入已知基线或参照物。</p>
+
+</div>
+<div class="sketch" data-demo="gauge" data-args=""></div>
+</div>
+<div class="choice">
+<section class="choice-pane" data-name="仿射分解"><h3>仿射分解</h3>
+<p>弱透视近似写成 <span class="math inline">x_{ij}=A_iX_j+t_i</span>，<span class="math inline">A_i</span> 有两行。<span class="math inline">m</span> 台相机、<span class="math inline">n</span> 个点，完整观测有 <span class="math inline">2mn</span> 个数，参数计数给出必要条件 <span class="math inline">2mn\ge8m+3n-12</span>。两视图至少四点只是计数下界，还需非退化配置与足够约束。</p>
+<p>逐视图减去质心，堆叠为 <span class="math inline">D\in\R^{2m\times n}</span>，理想情况下 <span class="math inline">D=MS</span>，秩至多 3。保留前三个奇异值，取 <span class="math inline">\hat M=U_3\Sigma_3^{1/2}</span>，<span class="math inline">\hat S=\Sigma_3^{1/2}V_3^\top</span>。</p>
+<p>若每台相机的两行应正交且等长，记估计行为 <span class="math inline">a,b</span>。对 <span class="math inline">L=QQ^\top</span> 建立 <span class="math inline">aLb^\top=0</span>、<span class="math inline">aLa^\top=bLb^\top</span>，再固定尺度。用多视图约束解出正定 <span class="math inline">L</span>，经 Cholesky 分解取 <span class="math inline">Q</span>，升级为 <span class="math inline">\hat M Q</span> 与 <span class="math inline">Q^{-1}\hat S</span>。</p>
+
+</section>
+<section class="choice-pane" data-name="两视图射影重建"><h3>两视图射影重建</h3>
+<p>计数条件变为 <span class="math inline">2mn\ge11m+3n-15</span>。用归一化八点法估计基础矩阵 <span class="math inline">F</span>，令第二幅图的极点为 <span class="math inline">e&#x27;</span>，满足 <span class="math inline">F^\top e&#x27;=0</span>。可选一组规范相机</p>
+<div class="math equation">P_1=[I\mid0],\qquad P_2=[[e&#x27;]_\times F\mid e&#x27;].</div><p>三角化得到的点在该射影坐标系下成立。若已标定，可从本质矩阵提取旋转与平移方向，见<a href="#page-9">四个候选位姿</a>。</p>
+
+</section>
+<section class="choice-pane" data-name="增量式 SfM"><h3>增量式 SfM</h3>
+<ol class="route"><li>选初始图对</li><li>三角化</li><li>注册相机</li><li>联合优化</li></ol>
+<p>优先选择匹配可靠且视差足够的图对，先初始化稀疏点云。新图用已有的 3D–2D 对应求位姿，再与已注册图三角化出更多点。反复扩展并用光束法平差联合调节相机与点，最小化重投影代价。联合优化前要固定坐标与尺度自由度。</p>
+
+</section>
+</div>
+</section>
+<div class="related"><a href="/post/eb294d4.html">计算机视觉 · 双目立体视觉 ↗</a><a href="/post/6f23fe1.html">计算机视觉 · 从运动恢复结构 ↗</a><a href="/post/7f740624.html">计算机视觉 · 多视图立体重建 ↗</a></div><a class="continue" href="#optim">优化器 →</a></section><section class="chapter" id="optim" aria-label="优化器"><h2 class="part-label">优化器</h2><section class="topic" id="page-5" data-num="05"><h2 data-num="05"><span>狭长谷底里，为什么总在左右摇摆？</span></h2><div class="cue" hidden>不同方向的曲率相差很大。沿缓坡显得太小的步长，在陡坡方向可能反复越过谷底。动量可以抵消反复换向的部分。</div>
+<div class="pair">
+<div class="sketch" data-demo="optim" data-args=""></div>
+<div class="text">
+<p>损失为 <span class="math inline">L=(x^2+12y^2)/2</span>。梯度下降后，<span class="math inline">x</span> 乘 <span class="math inline">1-\eta</span>，<span class="math inline">y</span> 乘 <span class="math inline">1-12\eta</span>。当 <span class="math inline">\eta=0.15</span>，一个朝零平滑靠近，另一个乘 <span class="math inline">-0.8</span>，在谷底两侧摆动。</p>
+<p>在图上选“梯度下降”，再把学习率拉过 <span class="math inline">1/6</span>，陡坡方向就不再收缩。对一般非凸损失，足够小的更新也不保证全局最优。</p>
+
+</div>
+</div>
+<div class="choice">
+<section class="choice-pane" data-name="不能求导怎么办"><h3>不能求导怎么办</h3>
+<p>网格搜索在有限区间枚举学习率、衰减等超参数，记录验证集上最优的一组。每个维度取 <span class="math inline">k</span> 个值就有 <span class="math inline">k^d</span> 种组合。随机搜索给定总预算，每次独立取样，若只有少数维度重要，往往探索得更广，但也可能错过合适的窄区间。</p>
+
+</section>
+<section class="choice-pane" data-name="小批量与动量"><h3>小批量与动量</h3>
+<p>以大小为 <span class="math inline">B</span> 的随机批次估计全体 <span class="math inline">N</span> 个样本的平均梯度。</p>
+<div class="math equation">g_t=\frac1B\sum_{i\in\mathcal B_t}\nabla\ell_i(w_t)+\lambda\nabla R(w_t).</div><p>均匀抽样使它成为全梯度的无偏估计，减小批次一般会增加噪声。取速度 <span class="math inline">v_{t+1}=\rho v_t-\eta g_t</span>，再更新 <span class="math inline">w_{t+1}=w_t+v_{t+1}</span>。同向分量积累，换向分量相互抵消。</p>
+
+</section>
+<section class="choice-pane" data-name="Nesterov 提前看一眼"><h3>Nesterov 提前看一眼</h3>
+<p>普通动量在当前点算梯度。Nesterov 先沿惯性预测位置 <span class="math inline">\tilde w_t=w_t+\rho v_t</span>，再按这个位置修正</p>
+<div class="math equation">v_{t+1}=\rho v_t-\eta\nabla L(\tilde w_t),\quad w_{t+1}=w_t+v_{t+1}.</div><p>若用预测点作为参数变量，则 <span class="math inline">\tilde w_{t+1}=\tilde w_t-\rho v_t+(1+\rho)v_{t+1}</span>。两种写法的速度定义要一致。</p>
+
+</section>
+</div>
+</section>
+<section class="topic" id="page-6" data-num="06"><h2 data-num="06"><span>Adam 为什么要除以一减衰减系数的幂？</span></h2><div class="cue" hidden>指数平均从零开始，前 <span class="math inline">t</span> 步的权重和只有 <span class="math inline">1-\beta^t</span>。除以权重和能修正零初始化引起的早期偏小。</div>
+<div class="pair">
+<div class="text">
+<h2>先选全局步长</h2>
+<p>过小会拖慢迭代，过大会越过最低点。可每隔若干轮乘固定比例，或先预热，再从峰值按余弦曲线衰减。若衰减段长 <span class="math inline">T</span>，最低值取零，</p>
+<div class="math equation">\eta_t=\frac{\eta_{\max}}2(1+\cos(\pi t/T)).</div>
+</div>
+<div class="sketch" data-demo="lr" data-args=""></div>
+</div>
+<div class="choice">
+<section class="choice-pane" data-name="AdaGrad"><h3>AdaGrad</h3>
+<p>每个坐标独立维护 <span class="math inline">s_t=s_{t-1}+g_t^2</span>，更新量为 <span class="math inline">-\eta g_t/(\sqrt{s_t}+\epsilon)</span>。出现频率低的坐标历史累计小，仍可较大幅度地学习。若梯度持续存在，分母不断增长，后期可能接近停滞。</p>
+
+</section>
+<section class="choice-pane" data-name="RMSProp"><h3>RMSProp</h3>
+<p>把累加换成 <span class="math inline">s_t=\rho s_{t-1}+(1-\rho)g_t^2</span>。旧梯度的影响逐渐消退，分母更能反映近期的尺度。</p>
+
+</section>
+<section class="choice-pane" data-name="Adam 的第一步"><h3>Adam 的第一步</h3>
+<div class="math equation">\begin{aligned}
+m_t&amp;=\beta_1m_{t-1}+(1-\beta_1)g_t,\\
+v_t&amp;=\beta_2v_{t-1}+(1-\beta_2)g_t^2,\\
+\hat m_t&amp;=m_t/(1-\beta_1^t),\quad
+\hat v_t=v_t/(1-\beta_2^t),\\
+w_{t+1}&amp;=w_t-\eta\hat m_t/(\sqrt{\hat v_t}+\epsilon).
+\end{aligned}</div><p>令首个梯度为 2，<span class="math inline">\beta_1=0.9,\beta_2=0.999</span>，从零出发得到 <span class="math inline">0.2</span> 和 <span class="math inline">0.004</span>。修正后为 2 和 4，忽略极小的 <span class="math inline">\epsilon</span> 后首步长度恰为 <span class="math inline">\eta</span>。二阶矩是梯度平方的平均，不是中心化方差。</p>
+
+</section>
+</div>
+</section>
+<section class="topic" id="page-7" data-num="07"><h2 data-num="07"><span>L2 正则与权重衰减何时分家？</span></h2><div class="cue" hidden>无动量的普通 SGD 下两者可等价。Adam 会把并入梯度的正则项也放进一阶与二阶矩，AdamW 则在自适应更新之外单独缩小参数。</div>
+<p>若目标含 <span class="math inline">\lambda\Vert w\Vert ^2/2</span>，普通梯度下降给出</p>
+<div class="math equation">w^+=(1-\eta\lambda)w-\eta\nabla L_{\rm data}(w).</div><p>对 Adam，若把 <span class="math inline">\lambda w</span> 加进 <span class="math inline">g_t</span>，每维历史都会改变。解耦的 <a href="https://arxiv.org/abs/1711.05101">AdamW</a> 单独执行</p>
+<div class="math equation">w^+=(1-\eta\lambda)w-\eta\frac{\hat m_t}{\sqrt{\hat v_t}+\epsilon},</div><p>其中两种矩只统计数据梯度。若题目把正则写成 <span class="math inline">\lambda\Vert w\Vert ^2</span>，求导时别漏掉 2。</p>
+
+</section>
+<div class="related"><a href="/post/afe31b5e.html">计算机视觉 · 优化方法 ↗</a><a href="/post/18cfc8b1.html">生成模型基础 · 模型调试 ↗</a></div><a class="continue" href="#epipolar">极线与位姿 →</a></section><section class="chapter" id="epipolar" aria-label="极线与位姿"><h2 class="part-label">极线与位姿</h2><section class="topic" id="page-8" data-num="08"><h2 data-num="08"><span>为什么一个像点能在另一张图上画出一条线？</span></h2><div class="cue" hidden>像点反投影得到一条空间射线。它与第二个光心张成极平面，极平面和第二幅图相交得到极线。像素坐标用 <span class="math inline">F</span>，归一化相机坐标用 <span class="math inline">E</span>。</div>
+<div class="pair">
+<div class="sketch" data-demo="epipolar" data-args=""></div>
+<div class="text">
+<p>两台相机为 <span class="math inline">K[I\mid0]</span> 和 <span class="math inline">K&#x27;[R\mid t]</span>。像素齐次坐标 <span class="math inline">p,p&#x27;</span> 先去内参，<span class="math inline">x=K^{-1}p,x&#x27;=K&#x27;^{-1}p&#x27;</span>。对某些深度 <span class="math inline">\lambda,\lambda&#x27;</span>，</p>
+<div class="math equation">\lambda&#x27;x&#x27;=\lambda Rx+t.</div><p>三个向量 <span class="math inline">x&#x27;,Rx,t</span> 共面，标量三重积为零，故</p>
+<div class="math equation">x&#x27;^\top[t]_\times Rx=0.</div>
+</div>
+</div>
+<p>叉乘矩阵让 <span class="math inline">a\times b=[a]_\times b</span>，其中</p>
+<div class="math equation">[a]_\times=\begin{bmatrix}0&amp;-a_3&amp;a_2\\a_3&amp;0&amp;-a_1\\-a_2&amp;a_1&amp;0\end{bmatrix}.</div>
+<div class="pair">
+<aside class="case"><h3>本质矩阵</h3>
+<p><span class="math inline">E=[t]_\times R</span>。非零平移时秩为 2，两个非零奇异值相等。旋转有 3 个自由度，平移只知方向，共 5 个。右极线为 <span class="math inline">Ex</span>，左极线为 <span class="math inline">E^\top x&#x27;</span>。</p>
+
+</aside>
+<aside class="note"><h3>基础矩阵</h3>
+<p><span class="math inline">F=K&#x27;^{-\top}EK^{-1}</span>，所以 <span class="math inline">p&#x27;^\top Fp=0</span>。九个元素去掉整体尺度和行列式约束，一般有 7 个自由度。极点满足 <span class="math inline">Fe=0,F^\top e&#x27;=0</span>。</p>
+
+</aside>
+</div>
+<details class="fold"><summary>把八点法的一行亲手写出来</summary><div>
+<p>令 <span class="math inline">p=(u,v,1)^\top,p&#x27;=(u&#x27;,v&#x27;,1)^\top</span>，将 <span class="math inline">F</span> 按行展开为 <span class="math inline">f</span>。每个匹配贡献一行</p>
+<div class="math equation">[u&#x27;u,\ u&#x27;v,\ u&#x27;,\ v&#x27;u,\ v&#x27;v,\ v&#x27;,\ u,\ v,\ 1]f=0.</div><p>堆成 <span class="math inline">Af=0</span>。最小化 <span class="math inline">\Vert Af\Vert _2</span> 且 <span class="math inline">\Vert f\Vert _2=1</span>，取 <span class="math inline">A</span> 的最小右奇异向量。恰好八行时要取包括零空间的完整右奇异基。恢复矩阵，做 SVD 并把最小奇异值清零，施加秩二约束。</p>
+<p>先把两幅图的坐标各自平移到质心、缩放到平均距离 <span class="math inline">\sqrt2</span>，可改善数值条件。若 <span class="math inline">\tilde p=Tp,\tilde p&#x27;=T&#x27;p&#x27;</span>，则还原时 <span class="math inline">F=T&#x27;^\top\tilde F T</span>。</p>
+
+</div></details>
+</section>
+<section class="topic" id="page-9" data-num="09"><h2 data-num="09"><span>分解本质矩阵后，怎样从四组位姿里选一组？</span></h2><div class="cue" hidden>两种旋转配正负两个平移方向。对各候选三角化，检查点是否同时在两台相机前方。纯旋转或视差太小时，深度判断不可靠。</div>
+<p>内参已知可取 <span class="math inline">E=K&#x27;^\top F K</span>，也可直接用五点法估计。对带噪估计做 <span class="math inline">U\operatorname{diag}(s_1,s_2,s_3)V^\top</span>，将奇异值替换成 <span class="math inline">(s,s,0)</span>，其中 <span class="math inline">s=(s_1+s_2)/2</span>。</p>
+<div class="math equation">W=\begin{bmatrix}0&amp;-1&amp;0\\1&amp;0&amp;0\\0&amp;0&amp;1\end{bmatrix},\qquad
+R_1=UWV^\top,\quad R_2=UW^\top V^\top .</div><p>利用最后一个奇异方向的符号自由度使 <span class="math inline">\det(UV^\top)=1</span>，保证两个候选都是旋转。由 <span class="math inline">t^\top E=0</span> 知 <span class="math inline">t</span> 在 <span class="math inline">U</span> 的最后一列方向上。将两种 <span class="math inline">R</span> 与 <span class="math inline">\pm u_3</span> 配对，选择双目正深度支持最多者。平移长度仍需外部尺度。</p>
+
+<fieldset class="quiz"><legend>若两次拍摄只绕同一光心转动，<span class="math inline">E</span> 是什么？</legend><div><button data-answer="0">单位矩阵</button><button data-answer="1">零矩阵</button><button data-answer="0">一般的秩二矩阵</button></div><p aria-live="polite" hidden><span class="math inline">t=0</span>，所以 <span class="math inline">[t]_\times R=0</span>。仅靠这对图像不能利用视差恢复深度。</p></fieldset>
+</section>
+<div class="related"><a href="/post/df1a2548.html">计算机视觉 · 对极几何 ↗</a><a href="/post/80ee00fd.html">计算机视觉 · 三维视觉与相机标定 ↗</a></div><a class="continue" href="#backward">手算梯度 →</a></section><section class="chapter" id="backward" aria-label="手算梯度"><h2 class="part-label">手算梯度</h2><section class="topic" id="page-10" data-num="10"><h2 data-num="10"><span>同一个变量流向两条支路，梯度怎么合？</span></h2><div class="cue" hidden>每条回路按链式法则相乘，不同支路对同一变量的贡献相加。矩阵形式就是局部雅可比的转置乘以上游梯度。</div>
+<div class="pair">
+<div class="text">
+<p>先算 <span class="math inline">f=(x+y)z</span>，给定 <span class="math inline">x=-2,y=5,z=-4</span>，令 <span class="math inline">q=x+y=3</span>，<span class="math inline">f=-12</span>。从 <span class="math inline">\partial f/\partial f=1</span> 出发，乘法门把另一个输入送回来，故</p>
+<div class="math equation">f_z=q=3,\quad f_x=f_y=z=-4.</div><p>图里进一步把 <span class="math inline">z</span> 绑成 <span class="math inline">x</span>。同一个 <span class="math inline">x</span> 既进加法又进乘法，故 <span class="math inline">f_x=x+(x+y)=2x+y</span>。漏一条就会算错。</p>
+
+</div>
+<div class="sketch" data-demo="backward" data-args=""></div>
+</div>
+<div class="table"><table>
+<thead>
+<tr>
+<th>局部算子</th>
+<th>上游给出 <span class="math inline">g</span> 时</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><span class="math inline">a+b</span></td>
+<td>两端各拿到 <span class="math inline">g</span></td>
+</tr>
+<tr>
+<td><span class="math inline">ab</span></td>
+<td>依次拿到 <span class="math inline">gb,ga</span></td>
+</tr>
+<tr>
+<td>复制到两路</td>
+<td>上游两份梯度相加，例如 <span class="math inline">4+2=6</span></td>
+</tr>
+<tr>
+<td><span class="math inline">\max(a,b)</span></td>
+<td>唯一较大者拿到 <span class="math inline">g</span>，另一端为零，平局看约定</td>
+</tr>
+<tr>
+<td><span class="math inline">\sigma(x)</span></td>
+<td>返回 <span class="math inline">g\sigma(x)(1-\sigma(x))</span></td>
+</tr>
+</tbody>
+</table></div>
+
+<details class="fold"><summary>向量 ReLU 和矩阵乘法</summary><div>
+<p>取 <span class="math inline">x=(1,-2,3,-1)^\top</span>，ReLU 给出 <span class="math inline">(1,0,3,0)^\top</span>。雅可比是 <span class="math inline">\operatorname{diag}(1,0,1,0)</span>，上游若为 <span class="math inline">(4,-1,5,9)^\top</span>，返回 <span class="math inline">(4,0,5,0)^\top</span>。</p>
+<p>再看讲义里的矩阵 <span class="math inline">Y=XW</span>。<span class="math inline">X</span> 为 <span class="math inline">2\times3</span>，<span class="math inline">W</span> 为 <span class="math inline">3\times4</span>，上游 <span class="math inline">G</span> 为 <span class="math inline">2\times4</span>。由 <span class="math inline">dY=dX\,W+X\,dW</span> 和 <span class="math inline">dL=\operatorname{tr}(G^\top dY)</span> 得</p>
+<div class="math equation">\nabla_XL=GW^\top,\qquad\nabla_WL=X^\top G.</div><p>点一下结果矩阵任一格，检查它来自左边哪一行、右边哪一列。</p>
+
+<div class="sketch" data-demo="matrix" data-args=""></div>
+</div></details>
+</section>
+<section class="topic" id="page-11" data-num="11"><h2 data-num="11"><span>同一步里，能先更新输出层再算输入层的梯度吗？</span></h2><div class="cue" hidden>所有梯度都应来自同一次前向所用的旧参数。先更新后层再算前层，会混入另一组参数下的局部导数。</div>
+<p>先热身。<span class="math inline">f(x)=(x-2)^2</span>，从 <span class="math inline">x_0=0</span> 开始，<span class="math inline">\eta=0.1</span>，每次 <span class="math inline">x^+=x-0.1\cdot2(x-2)</span>。前三步为 <span class="math inline">0.4,0.72,0.976</span>，误差每次乘 0.8。</p>
+
+<div class="pair">
+<div class="sketch" data-demo="twoLayer" data-args=""></div>
+<div class="text">
+<h2>六个权重，先别急着改数</h2>
+<p>给 <span class="math inline">x_1=0.5,x_2=1,y=0.8</span>。不加偏置和激活，参数依次是 <span class="math inline">(1,0.5,0.5,0.7,1,2)</span>。</p>
+<div class="math equation">\begin{aligned}
+h_1&amp;=x_1w_1+x_2w_2=1,\\
+h_2&amp;=x_1w_3+x_2w_4=0.95,\\
+\hat y&amp;=w_5h_1+w_6h_2=2.9,\\
+L&amp;=\tfrac12(\hat y-y)^2=2.205.
+\end{aligned}</div><p>输出误差为 2.1，<span class="math inline">w_5</span> 的梯度为 <span class="math inline">2.1h_1</span>，<span class="math inline">w_1</span> 的梯度为 <span class="math inline">2.1w_5x_1=1.05</span>。</p>
+
+</div>
+</div>
+<details class="fold"><summary>对照所有更新值</summary><div>
+<div class="table"><table>
+<thead>
+<tr>
+<th>参数</th>
+<th>梯度</th>
+<th>学习率 0.1 的新值</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><span class="math inline">w_1</span></td>
+<td>1.05</td>
+<td>0.895</td>
+</tr>
+<tr>
+<td><span class="math inline">w_2</span></td>
+<td>2.10</td>
+<td>0.290</td>
+</tr>
+<tr>
+<td><span class="math inline">w_3</span></td>
+<td>2.10</td>
+<td>0.290</td>
+</tr>
+<tr>
+<td><span class="math inline">w_4</span></td>
+<td>4.20</td>
+<td>0.280</td>
+</tr>
+<tr>
+<td><span class="math inline">w_5</span></td>
+<td>2.10</td>
+<td>0.790</td>
+</tr>
+<tr>
+<td><span class="math inline">w_6</span></td>
+<td>1.995</td>
+<td>1.8005</td>
+</tr>
+</tbody>
+</table></div>
+<p>若改用 Adam，前向与求导都不变。把表格第二列交给各自的两个矩估计，做<a href="#page-6">偏差修正</a>之后再更新。</p>
+
+</div></details>
+</section>
+<div class="related"><a href="/post/af974a43.html">计算机视觉 · 反向传播 ↗</a><a href="/post/6eed0156.html">计算机视觉 · 卷积网络 · 局部特征 ↗</a><a href="/post/3b6aa2ce.html">计算机视觉 · 循环网络与 Transformer ↗</a></div></section></div></article><nav class="neighbours" aria-label="前后篇"><a href="/post/e0e02130.html">← 图像生成</a><a href="/notes/#vision">计算机视觉目录</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
+ <a class="up" href="#top" hidden aria-label="回到开头">↑</a>
+ <dialog id="zoom" aria-label="查看插图"><div class="zoom-body"><img alt=""></div><div class="zoom-tools"><button data-move="-1" aria-label="上一张">←</button><span></span><button data-move="1" aria-label="下一张">→</button><button id="actual" aria-label="切换原尺寸">放大</button><button id="exit" aria-label="关闭插图">×</button></div></dialog></body></html>

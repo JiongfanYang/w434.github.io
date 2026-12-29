@@ -1,221 +1,142 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>计算机视觉 02 Image Formation | w434&#x27;s blog</title><link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="/design.css"><script defer src="/site.js"></script></head>
-<body><nav id="top"><a href="/">w434's blog</a><a href="/#posts">主页</a><a href="/notes/">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a></nav><main class="read"><article><h1>计算机视觉 02 Image Formation</h1><details class="toc"><summary>目录</summary><a class="main" href="#Camera">Camera</a><a class="sub" href="#Biuld-a-camera-with-a-sensor">Biuld a camera with a sensor</a><a class="sub" href="#Pinhole-Camera-小孔成像">Pinhole Camera(小孔成像)</a><a class="sub" href="#Coordinate-Frames-重点">Coordinate Frames(重点)</a><a class="sub" href="#Camera-Parameters">Camera Parameters</a><a class="sub" href="#Properties-of-Projection-投影的性质">Properties of Projection(投影的性质)</a><a class="sub" href="#Vanishing-Points">Vanishing Points</a><a class="main" href="#Lens-镜头">Lens(镜头)</a><a class="sub" href="#Pinhole-Camera">Pinhole Camera</a><a class="sub" href="#Camera-with-Lens">Camera with Lens</a><a class="sub" href="#Depth-of-Field-视野、景深DoF">Depth of Field (视野、景深DoF)</a><a class="main" href="#Lens-Aberrations-镜头像差-畸变">Lens Aberrations(镜头像差/畸变)</a><a class="sub" href="#Radial-Distortion">Radial Distortion</a><a class="sub" href="#Chromatic-Aberration-色差">Chromatic Aberration (色差)</a><a class="sub" href="#Vignetting-暗角">Vignetting(暗角)</a><a class="main" href="#Color">Color</a><a class="main" href="#Image-Sensing">Image Sensing</a></details><h2 id="Camera">Camera</h2><h3 id="Biuld-a-camera-with-a-sensor">Biuld a camera with a sensor</h3><ul>
-<li>物体会向传感器的各个位置传光，导致传感器各个位置接收到物体各个位置传来的光，最后的成像模糊不清</li>
-</ul>
-<p><img alt="计算机视觉 02 Image Formation · 1" decoding="async" height="686" loading="lazy" src="/media/c0c5e862b012c0cf4bc3.webp" tabindex="0" width="1899"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-real-world</span></p>
-<h3 id="Pinhole-Camera-小孔成像">Pinhole Camera(小孔成像)</h3><ul>
-<li><p>大部分的光被阻隔，使得每个图像点对应传感器上的一个像素点</p>
-</li>
-<li><p>小孔成像呈现倒立的像</p>
-</li>
-</ul>
-<p><img alt="计算机视觉 02 Image Formation · 2" decoding="async" height="776" loading="lazy" src="/media/ef261a884811a7cf6f03.webp" tabindex="0" width="1888"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-digital sensor
-CMOS）</span></p>
-<ul>
-<li>小孔成像的数学模型：数学上为了方便，将所成的像沿小孔对称使其与物体在同一侧，从而可以根据相似关系求解</li>
-</ul>
-<p><img alt="计算机视觉 02 Image Formation · 3" decoding="async" height="683" loading="lazy" src="/media/116d650bc372c37a50fe.webp" tabindex="0" width="1878"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-Image
-Focal Point
-LightRay
-Camera
-Coordinate
-Focal Point
-Plane
-Camera
-Coordinate</span></p>
-<p><img alt="计算机视觉 02 Image Formation · 4" decoding="async" height="784" loading="lazy" src="/media/96b0dba893c2a3fe774d.webp" tabindex="0" width="1906"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-image
-plane
-image
-plane
-object</span></p>
-<h3 id="Coordinate-Frames-重点">Coordinate Frames(重点)</h3><ul>
-<li>世界坐标 -&gt; 相机坐标(以相机为原点) -&gt; 图像坐标 -&gt; 像素坐标</li>
-</ul>
-<p><img alt="计算机视觉 02 Image Formation · 5" decoding="async" height="807" loading="lazy" src="/media/e1375d5c776a8d95bf4a.webp" tabindex="0" width="1899"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-World coordinates
-Camera coordinates</span></p>
-<ul>
-<li><p>相机矩阵：建立了从三维到二维的投影关系。成像的过程就是三维空间坐标到二维图像坐标的变化，是一个投影的过程</p>
-</li>
-<li><p>用[xw yw zw]来表示一个空间点的坐标，用[x y]来表示对应于成像平面上的一个图像点的坐标（不是像素坐标），那么这两个点肯定是有一种变换关系联系起来的，把这个变换关系记为P：</p>
-</li>
-</ul>
-<p><img alt="计算机视觉 02 Image Formation · 6" decoding="async" height="520" loading="lazy" src="/media/fad4e8240aa55f79777c.png" tabindex="0" width="1627"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-对于空间点：
-，其在图像上的点为：</span></p>
-<h3 id="Camera-Parameters">Camera Parameters</h3><ul>
-<li><p>图像坐标系：以图像左上角为原点建立以像素为单位的直接坐标系u-v。像素的横坐标u与纵坐标v分别是在其图像数组中所在的列数与所在行数</p>
-</li>
-<li><p>图像坐标系的主点：相机光轴与图像平面的交点（一般位于图像平面的中心处）</p>
-</li>
-<li><p>由于我们拿到的图像是以像素来衡量的，因此还需要将图像坐标系转化为像素坐标系。由于(u,v)只代表像素的列数与行数，而像素在图像中的位置并没有用物理单位表示出来，所以，我们还要建立以物理单位（如毫米）表示的图像坐标系x-y，主要的用途：求主点坐标</p>
-</li>
-</ul>
-<h4 id="Extrinsic-Camera-parameters">Extrinsic Camera parameters</h4><ul>
-<li><p>外参矩阵：将世界坐标系转换成相机坐标系。由平移矩阵和旋转矩阵二合一而成。记为M</p>
-</li>
-<li><p>世界坐标系：世界坐标系是为了描述相机的位置而被引入的</p>
-</li>
-<li><p>相机坐标系：O点为摄像机光心（投影中心），Xc轴和Yc轴与成像平面坐标系的x轴和y轴平行，Zc轴为摄像机的光轴，和图像平面垂直。光轴与图像平面的交点为图像的主点O1,由点O与Xc,Yc,Zc轴组成的直角坐标系称为摄像机的坐标系。OO1为摄像机的焦距</p>
-</li>
-<li><p>平移向量t和旋转矩阵R可以用来表示相机坐标系与世界坐标系的关系</p>
-</li>
-</ul>
-<p><img alt="计算机视觉 02 Image Formation · 7" decoding="async" height="665" loading="lazy" src="/media/2650f65402bf3fb1120f.webp" tabindex="0" width="1775"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-Homogeneous coordinates</span></p>
-<p><img alt="计算机视觉 02 Image Formation · 8" decoding="async" height="261" loading="lazy" src="/media/87fdf8e80cd055b1196f.png" tabindex="0" width="1566"/></p>
-<ul>
-<li>由于是齐次坐标系，最后是1，所以实际上是三维</li>
-</ul>
-<h4 id="Intrinsic-Camera-Parameters">Intrinsic Camera Parameters</h4><ul>
-<li>内参矩阵：将相机平面投影到图像平面</li>
-</ul>
-<p><img alt="透视投影" decoding="async" height="967" id="page-9" loading="lazy" src="/media/933e2c04ed07d46e0f25.webp" tabindex="0" width="2224"/><span class="proof"><strong>透视投影</strong><span class="equation">xₛ / f = x𝚌 / z𝚌</span>相似三角形给出 xₛ = f x𝚌 / z𝚌。若深度加倍、横坐标不变，投影点到主点的水平距离就减半。</span></p>
-<ul>
-<li><p>其中f是焦距，起到缩放作用、cx,cy是二维空间上的平移，也就是主点的实际位置，单位是像素。Projection最后一行如果为1则是正交投影(比例不变)，如果是0则是透视投影</p>
-</li>
-<li><p>一个重要的相似关系：xs/f = xc/zc</p>
-</li>
-<li><p>将图像的主点定义为该坐标系的原点O1，且x轴与u轴平行，y轴与v轴平行，假设(u0,v0)代表O1在u-v坐标系下的坐标，dx与dy分别表示每个像素在横轴x和纵轴y上的物理尺寸，则图像中的每个像素在u-v坐标系中的坐标和在x-y坐标系中的坐标之间都存在如下的关系：u = x / dx + u0; v = y / dy + v0;(dx,dy的单位是：长度/像素)</p>
-</li>
-<li><p>可将上式用齐次坐标与矩阵形式表示为：</p>
-</li>
-</ul>
-<p><img alt="计算机视觉 02 Image Formation · 10" decoding="async" height="407" loading="lazy" src="/media/8f5f59bf3726aa61026a.webp" tabindex="0" width="1383"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-于是之前的相机矩阵又得添加一项：</span></p>
-<ul>
-<li>等式右边的前三个矩阵合并，得到下式的内参矩阵：</li>
-</ul>
-<p><img alt="计算机视觉 02 Image Formation · 11" decoding="async" height="517" loading="lazy" src="/media/d2eab9e7addca7b8a99c.webp" tabindex="0" width="1258"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-或者只合并等式右边前两个矩阵，得到下式：</span></p>
-<ul>
-<li>正交投影和透视投影：</li>
-</ul>
-<p><img alt="计算机视觉 02 Image Formation · 12" decoding="async" height="563" loading="lazy" src="/media/a5439ae3a4b967c7d668.webp" tabindex="0" width="2208"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-Orthographic Projection
-Light Ray
-Focal Point
-Camera
-Coordinate
-System
-Image
-Coordinate
-System
-Camera
-Coordinate
-System
-Light Ray
-Image
-System</span></p>
-<ul>
-<li>summary:</li>
-</ul>
-<p><img alt="计算机视觉 02 Image Formation · 13" decoding="async" height="628" loading="lazy" src="/media/3b32ac6bc74903918138.webp" tabindex="0" width="1963"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-intrinsics
-rotation
-translation</span></p>
-<ul>
-<li>s是错切，一般为0；α控制缩放x,y的比例不同，一般相同α = 1</li>
-</ul>
-<h3 id="Properties-of-Projection-投影的性质">Properties of Projection(投影的性质)</h3><ul>
-<li><p>投影不是线性变化</p>
-</li>
-<li><p>直线投影后还是直线，点投影后还是点</p>
-</li>
-<li><p>投影后角度会发生变化</p>
-</li>
-<li><p>平行线会相交于vanishing point。穿过vanishing point的直线成为Vanishing line</p>
-</li>
-</ul>
-<p><img alt="计算机视觉 02 Image Formation · 14" decoding="async" height="472" loading="lazy" src="/media/7eff64694f7455f041df.webp" tabindex="0" width="2045"/></p>
-<h3 id="Vanishing-Points">Vanishing Points</h3><ul>
-<li>在其次坐标的思想下，无穷远点可描述，因此Vanishing point可以用其次坐标的思想描述</li>
-</ul>
-<p><img alt="计算机视觉 02 Image Formation · 15" decoding="async" height="858" loading="lazy" src="/media/8269a2ce10bb4c059c8e.webp" tabindex="0" width="1959"/></p>
-<ul>
-<li>由于相同方向的平行线有相同的Vanishing point，两点确定一条直线。所以找Vanishing line的方法：两点透视法，找两组方向不同的平行线，相交于两个Vanishing point，从而确定Vanishing line</li>
-</ul>
-<p><img alt="计算机视觉 02 Image Formation · 16" decoding="async" height="1016" loading="lazy" src="/media/af964d351492076d77ff.webp" tabindex="0" width="2115"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-Vanishing Points
-point
-（at infinity）
-point</span></p>
-<h2 id="Lens-镜头">Lens(镜头)</h2><h3 id="Pinhole-Camera">Pinhole Camera</h3><ul>
-<li>孔太小的问题：图像暗、需要长曝光，可能发生衍射；孔太大的问题：图像模糊</li>
-</ul>
-<p><img alt="计算机视觉 02 Image Formation · 17" decoding="async" height="787" loading="lazy" src="/media/c7a6020d31f8221e70a6.webp" tabindex="0" width="1821"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-pinhole
-camera
-image at sensor</span></p>
-<p><img alt="计算机视觉 02 Image Formation · 18" decoding="async" height="741" loading="lazy" src="/media/1482efb7d96d0d99178d.webp" tabindex="0" width="1769"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-scene
-wide pinhole
-camera</span></p>
-<h3 id="Camera-with-Lens">Camera with Lens</h3><ul>
-<li><p>镜头可以得到大光圈和清晰的图像</p>
-</li>
-<li><p>镜头的作用是捕捉更多的光线，同时尽可能地保留理想针孔相机的抽象性。同时，镜头可以改变光的路径</p>
-</li>
-</ul>
-<p><img alt="计算机视觉 02 Image Formation · 19" decoding="async" height="847" loading="lazy" src="/media/670eaed448c9cad78293.webp" tabindex="0" width="2195"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-plane
-lens
-object</span></p>
-<ul>
-<li>薄透镜方程：(通过相似△推导)</li>
-</ul>
-<p><img alt="计算机视觉 02 Image Formation · 20" decoding="async" height="900" loading="lazy" src="/media/1fb69a2f154254c7195c.webp" tabindex="0" width="2193"/></p>
-<h3 id="Depth-of-Field-视野、景深DoF">Depth of Field (视野、景深DoF)</h3><ul>
-<li>对于固定焦距和图像平面，对象“聚焦”的距离是特定,。其他点被投影到图像中的“混淆圈”</li>
-</ul>
-<p><img alt="计算机视觉 02 Image Formation · 21" decoding="async" height="815" loading="lazy" src="/media/0cc66de52b1612d89282.webp" tabindex="0" width="2042"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-Depth of Field （DOF）</span></p>
-<ul>
-<li><p>景深：场景中最近和最远的对象之间的距离，这些对象在图像中看起来清晰得可以接受</p>
-</li>
-<li><p>影响景深的因素：</p>
-<ol>
-<li>光圈大小：光圈越小，景深越大。小光圈减少了光量，从而需要增加曝光，图像噪点更多<br/> <img alt="计算机视觉 02 Image Formation · 22" decoding="async" height="644" loading="lazy" src="/media/8334f2ed8ca0803e5a93.webp" tabindex="0" width="1168"/></li>
-<li>焦距：焦距越大，景深越小。视野是照相机观察到的世界的角度范围<br/> <img alt="视场角" decoding="async" height="827" id="page-23" loading="lazy" src="/media/ce48cf8b613640ad24a4.webp" tabindex="0" width="2157"/><span class="proof"><strong>视场角</strong><span class="equation">tan(α / 2) = d / (2S₂)</span>对焦在无穷远时 S₂ = F。传感器尺寸 d 不变，焦距越长，视场角越小。</span></li>
-<li>拍摄距离：拍摄距离越远，景深越大</li>
-</ol>
-</li>
-</ul>
-<h2 id="Lens-Aberrations-镜头像差-畸变">Lens Aberrations(镜头像差/畸变)</h2><h3 id="Radial-Distortion">Radial Distortion</h3><ul>
-<li><p>短焦、广角易产生Radial Distortion，本质：图像的内容多而传感器的显示有限</p>
-</li>
-<li><p>在镜头边缘尤为明显</p>
-</li>
-</ul>
-<p><img alt="计算机视觉 02 Image Formation · 24" decoding="async" height="454" loading="lazy" src="/media/c58cf3841a1603d6a71b.webp" tabindex="0" width="1213"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-No distortion
-Negative radial distortion
-（Pincushion distortion）</span></p>
-<h3 id="Chromatic-Aberration-色差">Chromatic Aberration (色差)</h3><ul>
-<li><p>玻璃的折射率随波长略有变化 </p>
-</li>
-<li><p>简单镜头会受到色差的影响，即不同颜色的光倾向于聚焦在略有不同的距离（模糊、色偏） </p>
-</li>
-<li><p>为了减少色差和其他类型的像差，大多数摄影镜头是由不同的玻璃元件（具有不同的涂层）制成的复合镜头</p>
-</li>
-</ul>
-<h3 id="Vignetting-暗角">Vignetting(暗角)</h3><ul>
-<li><p>暗角是亮度向图像边缘下降的趋势 </p>
-</li>
-<li><p>机械暗角：光束的阴影部分永远不会到达图像</p>
-</li>
-</ul>
-<h2 id="Color">Color</h2><ul>
-<li>Two-types of Light Sensitive Receptors<ol>
-<li>视锥细胞：一共有三种，对颜色敏感</li>
-<li>视杆细胞：对颜色不明感，对明暗敏感</li>
-</ol>
-</li>
-</ul>
-<h2 id="Image-Sensing">Image Sensing</h2><hr/>
-</article></main><a hidden class="back" href="#top" aria-label="返回顶部">↑</a><dialog aria-label="查看原图"><button aria-label="关闭">×</button><img alt=""></dialog></body></html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>计算机视觉 02 Image Formation · w434</title>
+<meta name="theme-color" content="#fbf7ef"><link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/design.css?v=18fa3490e7"><script defer src="/site.js?v=57789d0f14"></script><link rel="stylesheet" href="/read.css?v=48001b0671"><link rel="stylesheet" href="/math/katex.min.css"><script defer src="/math/katex.min.js"></script><link rel="stylesheet" href="/sketches.css?v=e00c1d3fc5"><script defer src="/sketches.js?v=c9d94ef7d1"></script><script defer src="/read.js?v=ca457b8b08"></script></head>
+<body class="article-page learn"><nav id="top" aria-label="站点"><div><a class="brand" href="/"><svg viewBox="0 0 48 42" width="40" height="35" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"/><path fill="#bc744a" stroke="none" d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0"/></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a href="/notes/" aria-current="page">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a href="/notes/?search" aria-label="搜索笔记" class="find"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.9"/><path d="m16 16 5.2 5.2"/></svg></a></div></div></nav><main id="reader"><article><header class="mast"><div><div class="crumb"><a href="/notes/#vision">← 计算机视觉 · 02</a></div><h1>成像与透视投影 <em>Image Formation</em></h1><p class="question">往后退一倍，再把焦距加倍，还能拍到同一张照片吗？</p></div><i class="stamp" aria-hidden="true" style="--x:0%;--y:0%"></i></header><nav class="tabs" aria-label="本篇目录"><div><div class="tablinks"><a href="#pinhole">针孔实验</a><a href="#coordinates">四个坐标系</a><a href="#perspective">透视与消失点</a><a href="#optics">对焦与镜头</a><a href="#distortion">畸变与颜色</a><a href="#figures">图集</a></div><button class="spread" aria-pressed="false" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section class="chapter" id="pinhole" aria-label="针孔实验"><h2 class="part-label">针孔实验</h2><div class="front">
+<div class="text"><div class="standfirst"><p>树可以一样高，树背后的房子却会变大。一张照片里的大小取决于焦距和距离的比值。往后退时，前景和远景的距离并没有按同一比例增长。</p>
+</div>
+<h2>让树站回原来的高度</h2>
+<p>依次选“近处”“退后一倍”“拉近镜头”。最后一幅的树高和第一幅相同。若背后另有一棵同样高、比它远 9 米的树，原来像高 <span class="math inline">300\times3/12=75</span> 像素，最后却是 <span class="math inline">600\times3/15=120</span> 像素。</p>
+<p>图中画的是通过光轴的截面。树的位置也可以直接拖动。</p>
+
+</div>
+<div class="sketch" data-demo="pinhole" data-args=""></div>
+</div>
+<div class="pair">
+<figure class="plate" id="fig-1"><img alt="图 1 · 没有孔时，传感器不同位置都能收到来自树冠与树干的光" data-index="1" decoding="async" height="686" loading="lazy" src="/media/c0c5e862b012c0cf4bc3.webp" tabindex="0" width="1899"/><figcaption><em>01</em> 没有孔时，传感器不同位置都能收到来自树冠与树干的光</figcaption></figure>
+<figure class="plate" id="fig-2"><img alt="图 2 · 加一块开孔的挡板，同一方向的光落到一个小区域" data-index="2" decoding="async" height="776" loading="lazy" src="/media/ef261a884811a7cf6f03.webp" tabindex="0" width="1888"/><figcaption><em>02</em> 加一块开孔的挡板，同一方向的光落到一个小区域</figcaption></figure>
+</div>
+<p>一面没有遮挡的感光板只能把来自许多方向的光加起来。缩小孔径使位置能够区分方向。真实传感器在孔后，树顶的光线穿过孔后落在下方，像是倒立的。为了省掉一次翻转，可以在孔前放一个<strong>虚拟像平面</strong>。</p>
+
+<div class="exhibit">
+<figure class="plate" id="fig-4"><img alt="图 4 · 光心两侧的两个像平面，实际投影与作图约定相差一次翻转" data-index="4" decoding="async" height="784" loading="lazy" src="/media/96b0dba893c2a3fe774d.webp" tabindex="0" width="1906"/><figcaption><em>04</em> 光心两侧的两个像平面，实际投影与作图约定相差一次翻转</figcaption></figure>
+<div class="text">
+<p>令光心为原点，光轴指向 <span class="math inline">Z</span> 正向。来自 <span class="math inline">(X,Y,Z)</span> 的射线穿过 <span class="math inline">z=f</span>。相似三角形给出</p>
+<div class="math equation">\frac{x}{f}=\frac XZ,\quad\frac{y}{f}=\frac YZ.</div><p>同一条射线上的点都给出相同的 <span class="math inline">x,y</span>。单张照片丢掉了沿射线的深度。</p>
+
+</div>
+</div>
+<fieldset class="quiz"><legend>相机不动，只把焦距减半，前后两棵树的像高之比会怎样？</legend><div><button data-answer="0">更接近 1</button><button data-answer="1">保持不变</button><button data-answer="0">放大两倍</button></div><p aria-live="polite" hidden>两个像高都乘了同一个数。透视关系随视点变化，单纯变焦只改变取景范围和投影尺度。</p></fieldset><a class="continue" href="#coordinates">四个坐标系 →</a></section><section class="chapter" id="coordinates" aria-label="四个坐标系"><h2 class="part-label">四个坐标系</h2><ol class="route"><li>世界点 <span class="math inline">X_w</span></li><li>相机点 <span class="math inline">X_c</span></li><li>像平面 <span class="math inline">(x,y)</span></li><li>像素 <span class="math inline">(u,v)</span></li></ol>
+<div class="pair">
+<div class="text">
+<h2>外参确定相机在哪里</h2>
+<p>世界坐标里相机中心为 <span class="math inline">C</span>，用 <span class="math inline">R</span> 将世界轴的表示旋转到相机轴。先减中心，再旋转。</p>
+<div class="math equation">X_c=R(X_w-C)=RX_w+t.</div><p>于是 <span class="math inline">t=-RC</span>，代入 <span class="math inline">X_w=C</span> 能检查符号。相机的位置在世界系下为 <span class="math inline">-R^\top t</span>。三维刚体变换含三个旋转和三个平移自由度。</p>
+
+</div>
+<figure class="plate" id="fig-5"><img alt="图 5 · 同一棵树在世界系、相机系和图像中的表示" data-index="5" decoding="async" height="807" loading="lazy" src="/media/e1375d5c776a8d95bf4a.webp" tabindex="0" width="1899"/><figcaption><em>05</em> 同一棵树在世界系、相机系和图像中的表示</figcaption></figure>
+</div>
+<h2>从毫米切换到像素</h2>
+<p>设像元宽高为 <span class="math inline">d_x,d_y</span> 毫米，光轴与像平面相交于主点 <span class="math inline">(c_x,c_y)</span>。采用向右为 <span class="math inline">u</span>、向下为 <span class="math inline">v</span> 的约定。轴正交时 <span class="math inline">u=x/d_x+c_x</span>，<span class="math inline">v=y/d_y+c_y</span>。数组行列顺序对应 <code>image[v, u]</code>。主点可以偏离图像中心。</p>
+
+<div class="twin">
+<aside class="note"><h3>内参把方向换成地址</h3>
+<div class="math equation">K=\begin{bmatrix}
+ f_x&amp;s&amp;c_x\\
+ 0&amp; f_y&amp;c_y\\
+ 0&amp;0&amp;1
+\end{bmatrix}</div><p><span class="math inline">f_x=f/d_x,\ f_y=f/d_y</span> 都以像素为单位。<span class="math inline">s</span> 描述两坐标轴间的错切，常近似为零。像元为正方形时 <span class="math inline">f_x=f_y</span>。</p>
+
+</aside>
+<aside class="case"><h3>代一次真实单位</h3>
+<p>焦距 6 mm，像元边长 0.003 mm，则 <span class="math inline">f_x=f_y=2000</span> px。一个点位于相机前 4 m，向右 0.2 m，向上 0.1 m。若主点为 <span class="math inline">(960,540)</span>，投影横向加 100，纵向减 50，得到 <span class="math inline">(1060,490)</span>。</p>
+
+</aside>
+</div>
+<h2>用齐次坐标合并变换</h2>
+<div class="math equation">\underbrace{Z_c\begin{bmatrix}u\\v\\1\end{bmatrix}}_{\text{齐次像点}}
+=\underbrace{K[R\mid t]}_{P\text{ 为 }3\times4}
+\begin{bmatrix}X_w\\Y_w\\Z_w\\1\end{bmatrix}.</div><p>右边的矩阵乘法是线性的。恢复普通坐标时要把前两项分别除以第三项，透视投影的非线性就在这里。若 <span class="math inline">Z_c=0</span>，通常得不到有限像素。实际成像还要剔除相机后方和视场外的点。</p>
+
+<figure class="plate" id="fig-13"><img alt="图 13 · 把平移、旋转、投影和像素尺度写成同一串矩阵" data-index="13" decoding="async" height="628" loading="lazy" src="/media/3b32ac6bc74903918138.webp" tabindex="0" width="1963"/><figcaption><em>13</em> 把平移、旋转、投影和像素尺度写成同一串矩阵</figcaption></figure><a class="continue" href="#perspective">透视与消失点 →</a></section><section class="chapter" id="perspective" aria-label="透视与消失点"><h2 class="part-label">透视与消失点</h2><div class="choice">
+<section class="choice-pane" data-name="透视投影"><h3>透视投影</h3>
+<div class="pair">
+<figure class="plate" id="fig-14"><img alt="图 14 · 一组平行线对应一个消失点，同一平面内的不同方向给出消失线" data-index="14" decoding="async" height="472" loading="lazy" src="/media/7eff64694f7455f041df.webp" tabindex="0" width="2045"/><figcaption><em>14</em> 一组平行线对应一个消失点，同一平面内的不同方向给出消失线</figcaption></figure>
+<div class="text">
+<h2>线段为何越远越短？</h2>
+<p>给定方向 <span class="math inline">D</span>，沿直线 <span class="math inline">X(\lambda)=X_0+\lambda D</span> 走得足够远，把齐次向量全部除以 <span class="math inline">\lambda</span>，得到极限 <span class="math inline">[D^\top,0]^\top</span>。平移项随之消失。</p>
+<div class="math equation">v_\infty\sim KR D.</div><p>若 <span class="math inline">RD</span> 的第三分量为零，消失点就在无穷远，图中直线仍平行。其余方向通常可在图上找到有限交点。</p>
+
+</div>
+</div>
+</section>
+<section class="choice-pane" data-name="正交与弱透视"><h3>正交与弱透视</h3>
+<div class="pair">
+<figure class="plate" id="fig-12"><img alt="图 12 · 正交模型保持平行，透视模型让较远的等长边缩短" data-index="12" decoding="async" height="563" loading="lazy" src="/media/a5439ae3a4b967c7d668.webp" tabindex="0" width="2208"/><figcaption><em>12</em> 正交模型保持平行，透视模型让较远的等长边缩短</figcaption></figure>
+<div class="text">
+<p>正交模型直接保留相机系下的前两个分量，可再乘一个与深度无关的尺度。当物体自身的深度变化远小于平均距离 <span class="math inline">Z_0</span>，可以用常量 <span class="math inline">f/Z_0</span> 代替每点的 <span class="math inline">f/Z</span>，得到弱透视模型。</p>
+<p>投影后通常不能直接量出空间角度。经过光心的直线甚至投成一个点。</p>
+
+</div>
+</div>
+</section>
+</div>
+<div class="exhibit">
+<figure class="plate" id="fig-16"><img alt="图 16 · 沿屋檐的两组平行线找交点，连接两点得到这个平面的消失线" data-index="16" decoding="async" height="1016" loading="lazy" src="/media/af964d351492076d77ff.webp" tabindex="0" width="2115"/><figcaption><em>16</em> 沿屋檐的两组平行线找交点，连接两点得到这个平面的消失线</figcaption></figure>
+<div class="text">
+<h2>用两条线找地平线</h2>
+<p>齐次点 <span class="math inline">p,q</span> 的连线是 <span class="math inline">p\times q</span>。两条线的交点同样可用叉积求。分别延长地面两组不同方向的平行边，得到 <span class="math inline">v_1,v_2</span>，再求 <span class="math inline">\ell=v_1\times v_2</span>。只有一个消失点时，还不能唯一确定地平线。</p>
+
+</div>
+</div><a class="continue" href="#optics">对焦与镜头 →</a></section><section class="chapter" id="optics" aria-label="对焦与镜头"><h2 class="part-label">对焦与镜头</h2><div class="pair">
+<figure class="plate" id="fig-17"><img alt="图 17 · 孔越小，感光板收到的光越少" data-index="17" decoding="async" height="787" loading="lazy" src="/media/c7a6020d31f8221e70a6.webp" tabindex="0" width="1821"/><figcaption><em>17</em> 孔越小，感光板收到的光越少</figcaption></figure>
+<figure class="plate" id="fig-18"><img alt="图 18 · 孔变大后，每个物点都在传感器上摊开" data-index="18" decoding="async" height="741" loading="lazy" src="/media/1482efb7d96d0d99178d.webp" tabindex="0" width="1769"/><figcaption><em>18</em> 孔变大后，每个物点都在传感器上摊开</figcaption></figure>
+</div>
+<p>小孔过大，投影斑变大。过小又损失光量，衍射也会限制清晰度。透镜折弯光线，让通过不同位置的光再次相交。薄透镜模型中，令 <span class="math inline">a,b</span> 分别为正的物距和实像距，<span class="math inline">f</span> 为焦距。</p>
+<div class="math equation">\frac1a+\frac1b=\frac1f,\qquad b=\frac{af}{a-f}.</div>
+<details class="fold"><summary>两个三角形怎样给出薄透镜方程？</summary><div>
+<p>一条光线穿过光心，另一条平行光轴入射后穿过像方焦点。取物高和倒像高度的绝对值 <span class="math inline">h,h&#x27;</span>。前一条光线给 <span class="math inline">h&#x27;/h=b/a</span>，后一条给 <span class="math inline">h&#x27;/h=(b-f)/f</span>。两式相等，再同除以 <span class="math inline">b</span> 即得结论。图中使用了带符号的坐标，物方与像方分居原点两侧。</p>
+
+<figure class="plate" id="fig-20"><img alt="图 20 · 平行入射光和通过光心的光在像面相交" data-index="20" decoding="async" height="900" loading="lazy" src="/media/1fb69a2f154254c7195c.webp" tabindex="0" width="2193"/><figcaption><em>20</em> 平行入射光和通过光心的光在像面相交</figcaption></figure>
+</div></details>
+<div class="pair">
+<div class="text">
+<h2>一点变成一个圆</h2>
+<p>传感器固定在 <span class="math inline">b_0</span>，另一个物点本应在 <span class="math inline">b</span> 成像。直径为 <span class="math inline">D</span> 的光束在传感器留下直径约 <span class="math inline">D|1-b_0/b|</span> 的弥散圆。小于容许阈值的物距区间就是景深。</p>
+<p>收小光圈通常增大景深，但需要更长曝光或更高增益。在物距、光圈值与允许弥散圆相同的常见近摄条件下，长焦的景深较浅。</p>
+
+</div>
+<figure class="plate" id="fig-22"><img alt="图 22 · 缩小入射光束，失焦点在同一传感器上的圆斑变小" data-index="22" decoding="async" height="644" loading="lazy" src="/media/8334f2ed8ca0803e5a93.webp" tabindex="0" width="1168"/><figcaption><em>22</em> 缩小入射光束，失焦点在同一传感器上的圆斑变小</figcaption></figure>
+</div>
+<p>视场角描述能拍进多大范围。对焦于远处时，宽为 <span class="math inline">W</span> 的传感器对应水平视场角 <span class="math inline">2\arctan(W/(2f))</span>。景深描述这个范围内哪些距离看起来足够清晰。</p>
+<a class="continue" href="#distortion">畸变与颜色 →</a></section><section class="chapter" id="distortion" aria-label="畸变与颜色"><h2 class="part-label">畸变与颜色</h2><div class="front">
+<div class="text">
+<h2>为什么棋盘外圈弯得更厉害？</h2>
+<p>以主点为中心，在归一化相机平面令 <span class="math inline">r^2=x^2+y^2</span>。把所有点的坐标按离中心的距离缩放。</p>
+<div class="math equation">(x_d,y_d)=(x,y)(1+k_1r^2+k_2r^4+\cdots).</div><p>图中只调 <span class="math inline">k_1</span>。负值使边角向中心缩，正值把它们向外推。校正时要先看参数定义的是正向畸变还是逆映射。</p>
+
+</div>
+<div class="sketch" data-demo="radial" data-args=""></div>
+</div>
+<figure class="plate" id="fig-24"><img alt="图 24 · 规则棋盘经过桶形和枕形畸变后的样子" data-index="24" decoding="async" height="454" loading="lazy" src="/media/c58cf3841a1603d6a71b.webp" tabindex="0" width="1213"/><figcaption><em>24</em> 规则棋盘经过桶形和枕形畸变后的样子</figcaption></figure>
+<div class="triptych">
+<aside class="case"><h3>色差</h3>
+<p>不同波长的光在玻璃里的折射率略有差异，可能在高对比边界出现彩边。用不同材料的镜片组合可以减轻这种误差。</p>
+
+</aside>
+<aside class="note"><h3>暗角</h3>
+<p>越靠近边缘亮度越低。既可能是斜入射导致的自然衰减，也可能是镜筒或其他部件挡住了部分光束。</p>
+
+</aside>
+<aside class="hint"><h3>颜色采样</h3>
+<p>人眼的三类视锥对不同波段敏感，视杆更擅长暗处感光。常见相机则用滤色阵列分采各色，再根据邻域补全缺失通道。</p>
+
+</aside>
+</div>
+<p><a href="https://docs.opencv.org/4.x/d9/d0c/group__calib3d.html">OpenCV 的相机模型与畸变公式</a> 还给出了切向畸变以及用多幅图像估计参数的方法。</p>
+
+<div class="related"><a href="/post/80ee00fd.html">计算机视觉 · 三维视觉与相机标定 ↗</a><a href="/post/df1a2548.html">计算机视觉 · 对极几何 ↗</a><a href="/post/eb294d4.html">计算机视觉 · 双目立体视觉 ↗</a></div>
+<a class="continue" href="#figures">图集 →</a></section><section class="chapter" id="figures" aria-label="图集"><h2 class="part-label">图集</h2><div class="mosaic"><figure class="plate" id="fig-3"><img alt="图 3 · 真实像面和虚拟像面" data-index="3" decoding="async" height="683" loading="lazy" src="/media/116d650bc372c37a50fe.webp" tabindex="0" width="1878"/><figcaption><em>03</em> 真实像面和虚拟像面</figcaption></figure><figure class="plate" id="fig-6"><img alt="图 6 · 相机矩阵的三个行向量" data-index="6" decoding="async" height="520" loading="lazy" src="/media/fad4e8240aa55f79777c.png" tabindex="0" width="1627"/><figcaption><em>06</em> 相机矩阵的三个行向量</figcaption></figure><figure class="plate" id="fig-7"><img alt="图 7 · 旋转和平移的自由度" data-index="7" decoding="async" height="665" loading="lazy" src="/media/2650f65402bf3fb1120f.webp" tabindex="0" width="1775"/><figcaption><em>07</em> 旋转和平移的自由度</figcaption></figure><figure class="plate" id="fig-8"><img alt="图 8 · 四维齐次刚体变换" data-index="8" decoding="async" height="261" loading="lazy" src="/media/87fdf8e80cd055b1196f.png" tabindex="0" width="1566"/><figcaption><em>08</em> 四维齐次刚体变换</figcaption></figure><figure class="plate" id="fig-9"><img alt="图 9 · 从相机点到像素" data-index="9" decoding="async" height="967" loading="lazy" src="/media/933e2c04ed07d46e0f25.webp" tabindex="0" width="2224"/><figcaption><em>09</em> 从相机点到像素</figcaption></figure><figure class="plate" id="fig-10"><img alt="图 10 · 像元尺寸与主点" data-index="10" decoding="async" height="407" loading="lazy" src="/media/8f5f59bf3726aa61026a.webp" tabindex="0" width="1383"/><figcaption><em>10</em> 像元尺寸与主点</figcaption></figure><figure class="plate" id="fig-11"><img alt="图 11 · 内参矩阵的组成" data-index="11" decoding="async" height="517" loading="lazy" src="/media/d2eab9e7addca7b8a99c.webp" tabindex="0" width="1258"/><figcaption><em>11</em> 内参矩阵的组成</figcaption></figure><figure class="plate" id="fig-15"><img alt="图 15 · 沿直线走向无穷远" data-index="15" decoding="async" height="858" loading="lazy" src="/media/8269a2ce10bb4c059c8e.webp" tabindex="0" width="1959"/><figcaption><em>15</em> 沿直线走向无穷远</figcaption></figure><figure class="plate" id="fig-19"><img alt="图 19 · 透镜汇聚" data-index="19" decoding="async" height="847" loading="lazy" src="/media/670eaed448c9cad78293.webp" tabindex="0" width="2195"/><figcaption><em>19</em> 透镜汇聚</figcaption></figure><figure class="plate" id="fig-21"><img alt="图 21 · 不同物距的弥散圆" data-index="21" decoding="async" height="815" loading="lazy" src="/media/0cc66de52b1612d89282.webp" tabindex="0" width="2042"/><figcaption><em>21</em> 不同物距的弥散圆</figcaption></figure><figure class="plate" id="fig-23"><img alt="图 23 · 视场角的几何关系" data-index="23" decoding="async" height="827" loading="lazy" src="/media/ce48cf8b613640ad24a4.webp" tabindex="0" width="2157"/><figcaption><em>23</em> 视场角的几何关系</figcaption></figure></div></section></div></article><nav class="neighbours" aria-label="前后篇"><a href="/notes/#vision">计算机视觉目录</a><a href="/post/204c5630.html">图像处理与滤波 →</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
+ <a class="up" href="#top" hidden aria-label="回到开头">↑</a>
+ <dialog id="zoom" aria-label="查看插图"><div class="zoom-body"><img alt=""></div><div class="zoom-tools"><button data-move="-1" aria-label="上一张">←</button><span></span><button data-move="1" aria-label="下一张">→</button><button id="actual" aria-label="切换原尺寸">放大</button><button id="exit" aria-label="关闭插图">×</button></div></dialog></body></html>

@@ -1,9 +1,12 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>大模型基础与对齐 02 Transformer &amp; GPT-3 | w434&#x27;s blog</title><link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="/design.css"><script defer src="/site.js"></script></head>
-<body><nav id="top"><a href="/">w434's blog</a><a href="/#posts">主页</a><a href="/notes/">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a></nav><main class="read"><article><h1>大模型基础与对齐 02 Transformer &amp; GPT-3</h1><details class="toc"><summary>目录</summary><a class="main" href="#GPT-3-Next-Token-Generation">GPT-3: Next Token Generation</a><a class="main" href="#Word-Embedding-update-in-leanring">Word Embedding: update in leanring</a><a class="main" href="#The-output-layer-the-logits">The output layer: the logits</a><a class="main" href="#The-Attention-on-the-high-level">The Attention on the high level</a><a class="main" href="#The-Value-Block">The Value Block</a><a class="main" href="#parameters-of-attention">parameters of attention</a><a class="main" href="#The-MLP-layer-stores-facts-it-tells-how-each-input-aligns-with-specific-direction">The MLP layer stores facts: it tells how each input aligns with specific direction</a><a class="main" href="#Each-column-stores-facts-what-will-be-added-to-the-result-if-the-neuron-is-active">Each column stores facts: what will be added to the result if the neuron is active</a><a class="main" href="#The-super-position-effect">The super-position effect</a><a class="main" href="#total-size">total size</a></details><h2 id="GPT-3-Next-Token-Generation">GPT-3: Next Token Generation</h2><ul>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>大模型基础与对齐 02 Transformer &amp; GPT-3 · w434</title>
+<meta name="theme-color" content="#fbf7ef"><link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/design.css?v=18fa3490e7"><script defer src="/site.js?v=57789d0f14"></script><link rel="stylesheet" href="/read.css?v=48001b0671"><script defer src="/read.js?v=ca457b8b08"></script></head>
+<body class="article-page bound"><nav id="top" aria-label="站点"><div><a class="brand" href="/"><svg viewBox="0 0 48 42" width="40" height="35" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"/><path fill="#bc744a" stroke="none" d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0"/></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a href="/notes/" aria-current="page">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a href="/notes/?search" aria-label="搜索笔记" class="find"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.9"/><path d="m16 16 5.2 5.2"/></svg></a></div></div></nav><main id="reader"><article class="study"><h1>大模型基础与对齐 02 Transformer &amp; GPT-3</h1><details class="toc"><summary>目录</summary><a class="main" href="#GPT-3-Next-Token-Generation">GPT-3: Next Token Generation</a><a class="main" href="#Word-Embedding-update-in-leanring">Word Embedding: update in leanring</a><a class="main" href="#The-output-layer-the-logits">The output layer: the logits</a><a class="main" href="#The-Attention-on-the-high-level">The Attention on the high level</a><a class="main" href="#The-Value-Block">The Value Block</a><a class="main" href="#parameters-of-attention">parameters of attention</a><a class="main" href="#The-MLP-layer-stores-facts-it-tells-how-each-input-aligns-with-specific-direction">The MLP layer stores facts: it tells how each input aligns with specific direction</a><a class="main" href="#Each-column-stores-facts-what-will-be-added-to-the-result-if-the-neuron-is-active">Each column stores facts: what will be added to the result if the neuron is active</a><a class="main" href="#The-super-position-effect">The super-position effect</a><a class="main" href="#total-size">total size</a></details><h2 id="GPT-3-Next-Token-Generation">GPT-3: Next Token Generation</h2><ul>
 <li>任务：每次预测下一个单词，选择概率最高的作为输出</li>
 </ul>
-<p><img alt="大模型基础与对齐 02 Transformer &amp; GPT-3 · 1" decoding="async" height="840" loading="lazy" src="/media/c44941438aeb80345c4f.webp" tabindex="0" width="1670"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+<p><img alt="大模型基础与对齐 02 Transformer &amp; GPT-3 · 1" decoding="async" height="840" loading="lazy" src="/media/c44941438aeb80345c4f.webp" tabindex="0" width="1670"/><span class="scan" hidden="">自动识别，公式以原图为准
 mathematical formulas and
 mathematicians and tech
 Transformer
@@ -24,7 +27,7 @@ peaceful</span></p>
 <li><p>可以通过GPT-3的参数量的计算了解其运行的原理：175B</p>
 </li>
 </ul>
-<p><img alt="大模型基础与对齐 02 Transformer &amp; GPT-3 · 2" decoding="async" height="778" loading="lazy" src="/media/ee57cfb30575a09d45b3.webp" tabindex="0" width="1515"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+<p><img alt="大模型基础与对齐 02 Transformer &amp; GPT-3 · 2" decoding="async" height="778" loading="lazy" src="/media/ee57cfb30575a09d45b3.webp" tabindex="0" width="1515"/><span class="scan" hidden="">自动识别，公式以原图为准
 Embedding
 Query
 Value
@@ -35,7 +38,7 @@ vocab</span></p>
 <h2 id="Word-Embedding-update-in-leanring">Word Embedding: update in leanring</h2><ul>
 <li>最终会形成一个embedding矩阵，并在learning过程中不断更新</li>
 </ul>
-<p><img alt="大模型基础与对齐 02 Transformer &amp; GPT-3 · 3" decoding="async" height="706" loading="lazy" src="/media/bc1e07b7360966203eb8.webp" tabindex="0" width="1670"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+<p><img alt="大模型基础与对齐 02 Transformer &amp; GPT-3 · 3" decoding="async" height="706" loading="lazy" src="/media/bc1e07b7360966203eb8.webp" tabindex="0" width="1670"/><span class="scan" hidden="">自动识别，公式以原图为准
 aardvark
 aardwolf
 aback
@@ -62,7 +65,7 @@ zymogen</span></p>
 <li><p>转化后的乘积仍为向量，还需要通过softmax层转化为概率形式，选择概率最大的单词输出：</p>
 </li>
 </ul>
-<p><img alt="大模型基础与对齐 02 Transformer &amp; GPT-3 · 6" decoding="async" height="991" loading="lazy" src="/media/dc0586109b6a2631579d.webp" tabindex="0" width="1759"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+<p><img alt="大模型基础与对齐 02 Transformer &amp; GPT-3 · 6" decoding="async" height="991" loading="lazy" src="/media/dc0586109b6a2631579d.webp" tabindex="0" width="1759"/><span class="scan" hidden="">自动识别，公式以原图为准
 Unembedding
 matrix
 aardvark
@@ -90,7 +93,7 @@ Quirrell</span></p>
 <li><p>K的作用是回答上述问题，回答单词在句子中的作用。QK匹配通过内积，内积越大说明相关性修饰性越强</p>
 </li>
 </ul>
-<p><img alt="大模型基础与对齐 02 Transformer &amp; GPT-3 · 9" decoding="async" height="911" loading="lazy" src="/media/c5e7f1d61e72f0f56f02.webp" tabindex="0" width="1646"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+<p><img alt="大模型基础与对齐 02 Transformer &amp; GPT-3 · 9" decoding="async" height="911" loading="lazy" src="/media/c5e7f1d61e72f0f56f02.webp" tabindex="0" width="1646"/><span class="scan" hidden="">自动识别，公式以原图为准
 blue
 Embedding space
 12,288-dimensional
@@ -105,7 +108,7 @@ Adjective at</span></p>
 <li><p>需要mask未来的单词，以保证前面的单词无法预知未来的单词</p>
 </li>
 </ul>
-<p><img alt="大模型基础与对齐 02 Transformer &amp; GPT-3 · 10" decoding="async" height="998" loading="lazy" src="/media/65ae48afb02abe164bf2.webp" tabindex="0" width="1525"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+<p><img alt="大模型基础与对齐 02 Transformer &amp; GPT-3 · 10" decoding="async" height="998" loading="lazy" src="/media/65ae48afb02abe164bf2.webp" tabindex="0" width="1525"/><span class="scan" hidden="">自动识别，公式以原图为准
 creature
 roamed
 verdant
@@ -119,14 +122,14 @@ verdant</span></p>
 <h2 id="The-Value-Block">The Value Block</h2><ul>
 <li>Q,K解决的是单词方向的问题，而V解决的是模长(单词幅度)的问题</li>
 </ul>
-<p><img alt="大模型基础与对齐 02 Transformer &amp; GPT-3 · 11" decoding="async" height="913" loading="lazy" src="/media/9101a19fbbe1bb4c0d24.webp" tabindex="0" width="1654"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+<p><img alt="大模型基础与对齐 02 Transformer &amp; GPT-3 · 11" decoding="async" height="913" loading="lazy" src="/media/9101a19fbbe1bb4c0d24.webp" tabindex="0" width="1654"/><span class="scan" hidden="">自动识别，公式以原图为准
 blue</span></p>
 <ul>
 <li>value矩阵可以通过低秩变换分解为12288x128的上投影矩阵和128x12288的下投影矩阵</li>
 </ul>
-<p><img alt="大模型基础与对齐 02 Transformer &amp; GPT-3 · 12" decoding="async" height="996" loading="lazy" src="/media/59f949e36fe07a08bee0.webp" tabindex="0" width="1688"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+<p><img alt="大模型基础与对齐 02 Transformer &amp; GPT-3 · 12" decoding="async" height="996" loading="lazy" src="/media/59f949e36fe07a08bee0.webp" tabindex="0" width="1688"/><span class="scan" hidden="">自动识别，公式以原图为准
 _input</span></p>
-<h2 id="parameters-of-attention">parameters of attention</h2><p><img alt="大模型基础与对齐 02 Transformer &amp; GPT-3 · 13" decoding="async" height="859" loading="lazy" src="/media/4204b8aa2f2d8d206c89.webp" tabindex="0" width="1595"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+<h2 id="parameters-of-attention">parameters of attention</h2><p><img alt="大模型基础与对齐 02 Transformer &amp; GPT-3 · 13" decoding="async" height="859" loading="lazy" src="/media/4204b8aa2f2d8d206c89.webp" tabindex="0" width="1595"/><span class="scan" hidden="">自动识别，公式以原图为准
 Embedding
 Query
 Value
@@ -149,28 +152,30 @@ Up-projection
 <li><p>得到结果后向该词的方向偏移</p>
 </li>
 </ul>
-<p><img alt="大模型基础与对齐 02 Transformer &amp; GPT-3 · 15" decoding="async" height="870" loading="lazy" src="/media/ff11b6aa74dde7d157e7.webp" tabindex="0" width="1648"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+<p><img alt="大模型基础与对齐 02 Transformer &amp; GPT-3 · 15" decoding="async" height="870" loading="lazy" src="/media/ff11b6aa74dde7d157e7.webp" tabindex="0" width="1648"/><span class="scan" hidden="">自动识别，公式以原图为准
 Linear</span></p>
 <h2 id="Each-column-stores-facts-what-will-be-added-to-the-result-if-the-neuron-is-active">Each column stores facts: what will be added to the result if the neuron is active</h2><ul>
 <li>每一列存储了某个概念的属性，例如：MJ是23号，1963年出生，拿过6次总冠军…</li>
 </ul>
-<p><img alt="大模型基础与对齐 02 Transformer &amp; GPT-3 · 16" decoding="async" height="904" loading="lazy" src="/media/e12ca9762230bd233dff.webp" tabindex="0" width="1643"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+<p><img alt="大模型基础与对齐 02 Transformer &amp; GPT-3 · 16" decoding="async" height="904" loading="lazy" src="/media/e12ca9762230bd233dff.webp" tabindex="0" width="1643"/><span class="scan" hidden="">自动识别，公式以原图为准
 Basketball
 Linear</span></p>
 <h2 id="The-super-position-effect">The super-position effect</h2><ul>
 <li>参数量越大，表真方向越多，可以表示更多样的概念</li>
 </ul>
-<p><img alt="大模型基础与对齐 02 Transformer &amp; GPT-3 · 17" decoding="async" height="874" loading="lazy" src="/media/19d072583e70ad93220b.webp" tabindex="0" width="1640"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+<p><img alt="大模型基础与对齐 02 Transformer &amp; GPT-3 · 17" decoding="async" height="874" loading="lazy" src="/media/19d072583e70ad93220b.webp" tabindex="0" width="1640"/><span class="scan" hidden="">自动识别，公式以原图为准
 Johnson-Lindenstrauss
 Lemma
 N-dimensional
 Space
 Choose multiple vectors，</span></p>
-<h2 id="total-size">total size</h2><p><img alt="大模型基础与对齐 02 Transformer &amp; GPT-3 · 18" decoding="async" height="840" loading="lazy" src="/media/959bf32abacccf8c497a.webp" tabindex="0" width="1518"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+<h2 id="total-size">total size</h2><p><img alt="大模型基础与对齐 02 Transformer &amp; GPT-3 · 18" decoding="async" height="840" loading="lazy" src="/media/959bf32abacccf8c497a.webp" tabindex="0" width="1518"/><span class="scan" hidden="">自动识别，公式以原图为准
 Embedding
 Value
 Up-projection
 Down-projection
 Unembedding
 layers</span></p>
-</article></main><a hidden class="back" href="#top" aria-label="返回顶部">↑</a><dialog aria-label="查看原图"><button aria-label="关闭">×</button><img alt=""></dialog></body></html>
+</article><nav class="neighbours" aria-label="前后篇"><a href="/post/6ccd62c9.html">← 大语言模型概述</a><a href="/post/6ecc9b34.html">DeepSeek 与 LLaMA →</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
+ <a class="up" href="#top" hidden aria-label="回到开头">↑</a>
+ <dialog id="zoom" aria-label="查看插图"><div class="zoom-body"><img alt=""></div><div class="zoom-tools"><button data-move="-1" aria-label="上一张">←</button><span></span><button data-move="1" aria-label="下一张">→</button><button id="actual" aria-label="切换原尺寸">放大</button><button id="exit" aria-label="关闭插图">×</button></div></dialog></body></html>

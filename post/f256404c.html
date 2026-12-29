@@ -1,310 +1,126 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>生成模型基础 07 Normalizing Flow | w434&#x27;s blog</title><link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="/design.css"><script defer src="/site.js"></script></head>
-<body><nav id="top"><a href="/">w434's blog</a><a href="/#posts">主页</a><a href="/notes/">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a></nav><main class="read"><article><h1>生成模型基础 07 Normalizing Flow</h1><details class="toc"><summary>目录</summary><a class="main" href="#Normalizing-Flow">Normalizing Flow</a><a class="sub" href="#Looking-back">Looking back</a><a class="sub" href="#The-change-of-variables-theorem-one-dimensional">The change of variables theorem: one dimensional</a><a class="sub" href="#High-dimensional-case">High-dimensional case</a><a class="sub" href="#Connection-to-VAE">Connection to VAE</a><a class="sub" href="#Applications-density-estimation">Applications: density estimation</a><a class="sub" href="#Applications-sampling">Applications: sampling</a><a class="sub" href="#Challenge">Challenge</a><a class="sub" href="#Constructing-flow-basic-properties">Constructing flow: basic properties</a><a class="sub" href="#Composition-of-layers">Composition of layers</a><a class="sub" href="#Elementwise-flow">Elementwise flow</a><a class="sub" href="#Linear-flow-𝑔-z-𝐴𝑧-b">Linear flow: 𝑔(z) = 𝐴𝑧 + b</a><a class="sub" href="#Linear-flow-with-triangular-matrix">Linear flow with triangular matrix</a><a class="sub" href="#Linear-flow-with-orthogonal-matrix">Linear flow with orthogonal matrix</a><a class="sub" href="#Residual-flow-1">Residual flow 1</a><a class="sub" href="#Residual-flow-2">Residual flow 2</a></details><h2 id="Normalizing-Flow">Normalizing Flow</h2><h3 id="Looking-back">Looking back</h3><ul>
-<li><p>VAE特点：</p>
-<ol>
-<li>浅层网络</li>
-<li>非序列化</li>
-<li>重建进行复原image</li>
-</ol>
-</li>
-<li><p>Autoregressive特点：</p>
-<ol>
-<li>深层网络</li>
-<li>序列化</li>
-<li>可以通过MLE优化</li>
-</ol>
-</li>
-<li><p>GAN特点：</p>
-<ol>
-<li>深层网络</li>
-<li>非序列化</li>
-<li>通过近似距离用神经网络评估</li>
-</ol>
-</li>
-<li><p>希望非序列化(image 难以表征为序列)，但是可以通过MLE进行优化 -&gt; Normalizing Flow</p>
-</li>
-<li><p>Normalizing Flow的特点：</p>
-<ol>
-<li>深层网络</li>
-<li>非序列化</li>
-<li>可以通过MLE优化</li>
-</ol>
-</li>
-<li><p>normalizing flow和AR的区别：normalizing flow是非序列的；换相比于VAE和GAN，可以计算密度，从而可以使用MLE方法优化</p>
-</li>
-<li><p>标记法：</p>
-<ol>
-<li>image -&gt; x</li>
-<li>noise -&gt; z</li>
-<li>generator -&gt; g(z)</li>
-<li>目标：学习g(z)，使得g(z)生成结果接近于x</li>
-</ol>
-</li>
-<li><p>生成模型的流程可由下图所示，我们希望设计一个方法使得给定任意x，我们都能计算出使用生成模型生成出这个sample的概率密度p(x; θ)</p>
-</li>
-<li><p>若似然函数已知，则可以用MLE进行优化</p>
-</li>
-</ul>
-<p><img alt="生成模型基础 07 Normalizing Flow · 1" decoding="async" height="303" loading="lazy" src="/media/20ae02cdf3cd6695479e.webp" tabindex="0" width="1499"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-sample</span></p>
-<ul>
-<li>思路：若g(z)可逆，则给定x可以通过g(x)的反函数得到唯一的z，也就是说x和z一一映射，相互唯一确定。那么如果z可算(简单分布) -&gt; x的概率可算</li>
-</ul>
-<hr/>
-<h3 id="The-change-of-variables-theorem-one-dimensional">The change of variables theorem: one dimensional</h3><ul>
-<li><p>设𝑍是一个具有概率密度 𝑝𝑍(𝑧) 的随机变量，𝑋=𝑔(𝑍)，其概率密度为 𝑝𝑋(𝑥)(下标是关心的变量)</p>
-</li>
-<li><p>假设𝑔有可逆函数𝑔−1，为方便起见，𝑔是单调递增的，且g和g-1都是可导的，从而可以推出：</p>
-</li>
-</ul>
-<p><img alt="生成模型基础 07 Normalizing Flow · 2" decoding="async" height="287" loading="lazy" src="/media/6bf0058d64a83b0b2cb1.webp" tabindex="0" width="734"/></p>
-<ul>
-<li>问题：[g-1(x)]’该怎么化简，希望右侧都是变量z，由于：</li>
-</ul>
-<p><img alt="生成模型基础 07 Normalizing Flow · 3" decoding="async" height="175" loading="lazy" src="/media/f43d9f3c28d1400cfaa1.webp" tabindex="0" width="574"/></p>
-<ul>
-<li>从而带入可得(g:z -&gt; x)：</li>
-</ul>
-<p><img alt="生成模型基础 07 Normalizing Flow · 4" decoding="async" height="203" loading="lazy" src="/media/ba2095bb1e25740d4829.webp" tabindex="0" width="528"/></p>
-<ul>
-<li>e.g.：Z<del>U(0, 1)，若X = 2 * Z，则X</del>U(0, 2)，根据上述公式可得：</li>
-</ul>
-<p><img alt="生成模型基础 07 Normalizing Flow · 5" decoding="async" height="343" loading="lazy" src="/media/8e685c768647e6e0582f.webp" tabindex="0" width="1113"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-Function mapping</span></p>
-<ul>
-<li>给定数据集：𝐷 = {𝑥1,….,𝑥𝑛}，则：</li>
-</ul>
-<p><img alt="生成模型基础 07 Normalizing Flow · 6" decoding="async" height="79" loading="lazy" src="/media/6f7c8f46ee90ff155721.png" tabindex="0" width="1574"/></p>
-<ul>
-<li>虽然上式可算，但是问题是对model有很强的假设：<ol>
-<li>z &lt;-&gt; x 可逆</li>
-<li>反函数及其导数可算</li>
-<li>并且对模型θ的导数可算</li>
-</ol>
-</li>
-</ul>
-<hr/>
-<h3 id="High-dimensional-case">High-dimensional case</h3><ul>
-<li><p>设𝑍∈ℝᵈ 是一个具有概率密度 𝑝𝑍(𝑧) 的随机向量，𝑋=𝑔(𝑍)∈ℝᵈ 是一个具有概率密度 𝑝𝑋(𝑥) 的随机向量。g：ℝᵈ -&gt; ℝᵈ是可逆的且可导(Diffeomorphisms (微分同胚))</p>
-</li>
-<li><p>X由Z生成，而Z可以认为由Z1,…,Zd组成，因此： 𝑥=𝑔(𝑧)=(𝑔1(𝑧1, …,𝑧𝑑) ,…,𝑔𝑑(𝑧1, …𝑧𝑑))</p>
-</li>
-<li><p>导数为雅各比矩阵：</p>
-</li>
-</ul>
-<p><img alt="生成模型基础 07 Normalizing Flow · 7" decoding="async" height="249" loading="lazy" src="/media/5908dcf50bdc75492c81.png" tabindex="0" width="1524"/></p>
-<ul>
-<li>由一维的公式拓展到高维可得以下公式，对其进行化简，vol为一个小的体积单元：</li>
-</ul>
-<p><img alt="生成模型基础 07 Normalizing Flow · 8" decoding="async" height="233" loading="lazy" src="/media/4e1f33307d004085e402.webp" tabindex="0" width="1345"/></p>
-<ul>
-<li>生成器 𝑔 将简单概率密度 𝑝𝑍 推进到更复杂的密度 𝑝X</li>
-</ul>
-<p><img alt="生成模型基础 07 Normalizing Flow · 9" decoding="async" height="398" loading="lazy" src="/media/b55e5c63a573a49d6fc1.webp" tabindex="0" width="1717"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-sample</span></p>
-<ul>
-<li><p>逆函数 𝑓 = 𝑔−1 的运动方向相反(flow)：将复杂分布 𝑝𝑋 归一化(normalizing)为更规则的简单分布 𝑝𝑍</p>
-</li>
-<li><p>flow：反过来回传，将复杂的分布归一化为一个简单的噪音</p>
-</li>
-<li><p>可以计算每个样本的似然函数，从而通过计算梯度来进行优化</p>
-</li>
-</ul>
-<p><img alt="生成模型基础 07 Normalizing Flow · 10" decoding="async" height="254" loading="lazy" src="/media/a61137d5acd89ec6ca20.png" tabindex="0" width="1683"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-Calculate gradient and optimize</span></p>
-<hr/>
-<h3 id="Connection-to-VAE">Connection to VAE</h3><p><img alt="生成模型基础 07 Normalizing Flow · 11" decoding="async" height="529" loading="lazy" src="/media/5b9104aa5750ab7558ee.webp" tabindex="0" width="1620"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-encoder
-decoder</span></p>
-<ul>
-<li>decoder可以理解为：给定z，生成x</li>
-</ul>
-<p><img alt="生成模型基础 07 Normalizing Flow · 12" decoding="async" height="430" loading="lazy" src="/media/054853309de48d58d44e.webp" tabindex="0" width="1285"/></p>
-<ul>
-<li>但是normalizing flow的设计理念和VAE有很大不同，和VAE的本质区别在于：<ol>
-<li>encoder和decoder有更高的要求，需要二者为严格的反函数，而VAE没这个要求</li>
-<li>normalizing flow可以用比较深的模型</li>
-</ol>
-</li>
-</ul>
-<p><img alt="生成模型基础 07 Normalizing Flow · 13" decoding="async" height="476" loading="lazy" src="/media/56c56160a9ce5cb33db0.webp" tabindex="0" width="1614"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-Normalizing direction
-Generating direction</span></p>
-<ul>
-<li><p>normalizing direction：起到encoder的作用，将复杂的分布进行归一化</p>
-</li>
-<li><p>而normalizing flow计算的时候，既可以通过g:z -&gt; x计算，也可以通过f:x -&gt; z计算</p>
-</li>
-</ul>
-<p><img alt="生成模型基础 07 Normalizing Flow · 14" decoding="async" height="284" loading="lazy" src="/media/ffc0833bb3d51cc35354.png" tabindex="0" width="1424"/></p>
-<ul>
-<li><p>trick in practice：可以用两套不同的参数化方法处理x和z，同时既可以选择参数化g，也可以选择参数化f</p>
-</li>
-<li><p>实际应用中选择f和g的效率会很不同，通常只会选择一个进行参数化，否则不能保证为反函数</p>
-</li>
-</ul>
-<hr/>
-<h3 id="Applications-density-estimation">Applications: density estimation</h3><p><img alt="生成模型基础 07 Normalizing Flow · 15" decoding="async" height="272" loading="lazy" src="/media/7d1b46caf27c466bedf1.webp" tabindex="0" width="1025"/></p>
-<ul>
-<li><p>概率密度估计的目标：给定x，输出是p(x)的估计</p>
-</li>
-<li><p>应用场景：</p>
-<ol>
-<li>概率模型的输出具有随机性，但实际应用中需要选出最好的，因此需要根据概率密度排序选出最佳</li>
-<li>异常检测/新颖检测，MLP计算出概率低的值</li>
-</ol>
-</li>
-<li><p>假设我们已经有了模型(f or g)</p>
-</li>
-</ul>
-<p><img alt="生成模型基础 07 Normalizing Flow · 16" decoding="async" height="147" loading="lazy" src="/media/aea536bb524af1d3e3bc.png" tabindex="0" width="727"/></p>
-<ul>
-<li><p>若参数化f：f(x) = z，可以通过计算p(z)和计算行列式的绝对值求出</p>
-</li>
-<li><p>若参数化g：需要先算出g-1，再按照f的方法计算</p>
-</li>
-<li><p>因此对于概率密度问题，参数化f无需计算反函数，因此应该参数化f</p>
-</li>
-</ul>
-<hr/>
-<h3 id="Applications-sampling">Applications: sampling</h3><p><img alt="生成模型基础 07 Normalizing Flow · 17" decoding="async" height="272" loading="lazy" src="/media/7d1b46caf27c466bedf1.webp" tabindex="0" width="1025"/></p>
-<ul>
-<li><p>采样的目标：和生成模型目标接近，给定噪声z，希望输出复杂分布p(x)</p>
-</li>
-<li><p>应用场景：生成模型</p>
-</li>
-<li><p>假设我们已经有了模型(f or g)</p>
-</li>
-</ul>
-<p><img alt="生成模型基础 07 Normalizing Flow · 18" decoding="async" height="130" loading="lazy" src="/media/5ef906976d312aa46b48.png" tabindex="0" width="702"/></p>
-<ul>
-<li>显然参数化g无需计算反函数，对于采样任务应该参数化g</li>
-</ul>
-<hr/>
-<h3 id="Challenge">Challenge</h3><ul>
-<li><p>问题：用神经网络建模f,g涉及多种复杂的非线性操作，映射复杂，无法保证其是否可逆</p>
-</li>
-<li><p>因而需要对网络做特殊的要求限制</p>
-</li>
-<li><p>核心挑战：在normalizing flow中，需要找到一个可以计算映射的函数类</p>
-</li>
-<li><p>要求：这个函数类需要是方便计算、求逆以及求其雅可比行列式的行列式</p>
-</li>
-</ul>
-<hr/>
-<h3 id="Constructing-flow-basic-properties">Constructing flow: basic properties</h3><ul>
-<li><p>flow的模型层需要是可逆函数复合成的：假设g1,g2存在反函数，且都可导，都可对θ求导，那么复合函数𝑔(𝑧) = 𝑔2◦𝑔1(𝑧)=𝑔2(𝑔1(𝑧))也是可逆的</p>
-</li>
-<li><p>𝑔−1 = 𝑔1−1 ◦ 𝑔2−1 = 𝑓1 ◦𝑓2</p>
-</li>
-</ul>
-<hr/>
-<h3 id="Composition-of-layers">Composition of layers</h3><ul>
-<li><ul>
-<li>normalizing flow的layer由多个可逆的layer(多可可逆变换)串行形成</li>
-</ul>
-</li>
-</ul>
-<p><img alt="生成模型基础 07 Normalizing Flow · 19" decoding="async" height="619" loading="lazy" src="/media/a6b2027efd47bf92c015.webp" tabindex="0" width="1307"/></p>
-<ul>
-<li><p>问题：如何构建基本单元？组合函数的Jaccobi怎么计算？</p>
-</li>
-<li><p>Composition of invertible functions：设 𝑔(𝑧) = 𝑔𝑁 ◦⋯◦ 𝑔1(𝑧),𝑥𝑛 = 𝑔𝑛◦…◦𝑔1(𝑧)是经过g1,…,gn变换的结果，若n=N则为x</p>
-</li>
-<li><p>Composition of Det：</p>
-</li>
-</ul>
-<p><img alt="生成模型基础 07 Normalizing Flow · 20" decoding="async" height="117" loading="lazy" src="/media/de5948062d4cebd18618.png" tabindex="0" width="1282"/></p>
-<hr/>
-<h3 id="Elementwise-flow">Elementwise flow</h3><ul>
-<li><p>逐元素，每个元素执行相同的函数h：𝑔(𝑧) =(ℎ(𝑧1) ,ℎ(𝑧2) ,…ℎ(𝑧𝑑))</p>
-</li>
-<li><p>如果h是可逆的，那么g(z)是可逆的</p>
-</li>
-<li><p>其中h可以是任何合理的激活函数</p>
-</li>
-</ul>
-<p><img alt="生成模型基础 07 Normalizing Flow · 21" decoding="async" height="387" loading="lazy" src="/media/184fd22e5b9e1fab67e5.webp" tabindex="0" width="777"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-SReLU</span></p>
-<ul>
-<li><p>问题：没有提取不同维度间的相关性，没有提炼“特征”</p>
-</li>
-<li><p>优点：简单，计算效率很高；缺点：表达能力差</p>
-</li>
-</ul>
-<hr/>
-<h3 id="Linear-flow-𝑔-z-𝐴𝑧-b">Linear flow: 𝑔(z) = 𝐴𝑧 + b</h3><ul>
-<li><p>𝑔(z) = 𝐴𝑧 + b，其中A是dxd矩阵，b是偏置</p>
-</li>
-<li><p>如果A是可逆的，那么g(z)可逆，g−1(𝑥) =𝐴−1(𝑥−𝑏)，并且具有以下性质：</p>
-</li>
-</ul>
-<p><img alt="生成模型基础 07 Normalizing Flow · 22" decoding="async" height="160" loading="lazy" src="/media/5197984eec284994eec3.png" tabindex="0" width="654"/></p>
-<ul>
-<li>问题：计算一般矩阵的行列式需要 𝑂(𝑑³) 的成本，效率很低</li>
-</ul>
-<h3 id="Linear-flow-with-triangular-matrix">Linear flow with triangular matrix</h3><p><img alt="生成模型基础 07 Normalizing Flow · 23" decoding="async" height="298" loading="lazy" src="/media/557abe1df186299ad1c0.webp" tabindex="0" width="836"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-Upper Triangular
-Matrix</span></p>
-<ul>
-<li><p>形式仍然是 𝑔(𝑧) = 𝐴𝑧 + b，如果𝐴是对角线元素非零的三角矩阵，那么𝐴是可逆的</p>
-</li>
-<li><p>根据三角矩阵的性质可得：</p>
-</li>
-</ul>
-<p><img alt="生成模型基础 07 Normalizing Flow · 24" decoding="async" height="233" loading="lazy" src="/media/f5f7524f57f011e6082d.png" tabindex="0" width="747"/></p>
-<ul>
-<li>计算逆矩阵需要 O(d²) 的成本</li>
-</ul>
-<hr/>
-<h3 id="Linear-flow-with-orthogonal-matrix">Linear flow with orthogonal matrix</h3><ul>
-<li><p>形式仍然是 𝑔(𝑧) = 𝐴𝑧 + b，如果𝐴是正交矩阵，那么𝐴是可逆的</p>
-</li>
-<li><p>根据正交矩阵，具有以下性质：</p>
-</li>
-</ul>
-<p><img alt="生成模型基础 07 Normalizing Flow · 25" decoding="async" height="229" loading="lazy" src="/media/3c3672a869c8ad9b031f.png" tabindex="0" width="713"/></p>
-<ul>
-<li><p>由于正交矩阵的逆矩阵可以直接求出，所以x -&gt;z和z -&gt;x的计算代价完全一致</p>
-</li>
-<li><p>正交矩阵的行列式为1或者-1，可以通过参数化的方法使其为1</p>
-</li>
-<li><p>问题：要求训练过程中始终保持正交矩阵，然而朴素的方法无法保证梯度回传后仍然是正交矩阵</p>
-</li>
-<li><p>解决方法：技巧：参数化v，在v中计算</p>
-</li>
-</ul>
-<p><img alt="生成模型基础 07 Normalizing Flow · 26" decoding="async" height="313" loading="lazy" src="/media/429a127e0fe94528afd8.webp" tabindex="0" width="801"/></p>
-<ul>
-<li>将上述 linear flow and elementwise flow组合起来，类似于MLP</li>
-</ul>
-<p><img alt="生成模型基础 07 Normalizing Flow · 27" decoding="async" height="415" loading="lazy" src="/media/cc845ec669c6ae0bcadd.png" tabindex="0" width="1145"/></p>
-<ul>
-<li>优点：表达能力很强；缺点：效率很低，无法在实际中应用</li>
-</ul>
-<hr/>
-<h3 id="Residual-flow-1">Residual flow 1</h3><ul>
-<li><p>g(𝑧) = 𝑧 + ℎ(𝑧)，可以将z人为拆成两个部分：𝑧=(𝑧1,𝑧2), 𝑧1 ∈ 𝑅𝑑1 𝑧2 ∈ 𝑅𝑑−𝑑1</p>
-</li>
-<li><p>然后对z1,z2应用变换，注意x2计算h2作用于x1上而不是h1</p>
-</li>
-</ul>
-<p><img alt="生成模型基础 07 Normalizing Flow · 28" decoding="async" height="482" loading="lazy" src="/media/2b5cd025b0d26f27291d.png" tabindex="0" width="828"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-Additive couple function：</span></p>
-<p><img alt="生成模型基础 07 Normalizing Flow · 29" decoding="async" height="526" loading="lazy" src="/media/e42efa355952c8be6773.webp" tabindex="0" width="801"/></p>
-<ul>
-<li><p>h1,h2不加过多假设，否则导致雅各比矩阵难算，导致效率低</p>
-</li>
-<li><p>优点：能力很强，实践中实用；缺点：效率很低</p>
-</li>
-</ul>
-<hr/>
-<h3 id="Residual-flow-2">Residual flow 2</h3><ul>
-<li><p>𝑔(𝑧) = 𝑧 + ℎ(𝑧)，如果加以Lipchitz constraint:Lip(ℎ)&lt;1，则可以保证g(z)可逆</p>
-</li>
-<li><p>优点：表达能力强，较为实用；缺点：效率很低</p>
-</li>
-</ul>
-<hr/>
-</article></main><a hidden class="back" href="#top" aria-label="返回顶部">↑</a><dialog aria-label="查看原图"><button aria-label="关闭">×</button><img alt=""></dialog></body></html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>生成模型基础 07 Normalizing Flow · w434</title>
+<meta name="theme-color" content="#fbf7ef"><link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/design.css?v=18fa3490e7"><script defer src="/site.js?v=57789d0f14"></script><link rel="stylesheet" href="/read.css?v=48001b0671"><link rel="stylesheet" href="/math/katex.min.css"><script defer src="/math/katex.min.js"></script><link rel="stylesheet" href="/sketches.css?v=e00c1d3fc5"><script defer src="/sketches.js?v=c9d94ef7d1"></script><script defer src="/read.js?v=ca457b8b08"></script></head>
+<body class="article-page learn"><nav id="top" aria-label="站点"><div><a class="brand" href="/"><svg viewBox="0 0 48 42" width="40" height="35" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"/><path fill="#bc744a" stroke="none" d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0"/></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a href="/notes/" aria-current="page">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a href="/notes/?search" aria-label="搜索笔记" class="find"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.9"/><path d="m16 16 5.2 5.2"/></svg></a></div></div></nav><main id="reader"><article><header class="mast"><div><div class="crumb"><a href="/notes/#generative">← 生成模型基础 · 07</a></div><h1>归一化流 <em>Normalizing Flow</em></h1><p class="question">把一团概率拉得更宽，密度为什么必须变矮？</p></div><i class="stamp" aria-hidden="true" style="--x:100%;--y:0%"></i></header><nav class="tabs" aria-label="本篇目录"><div><div class="tablinks"><a href="#area">拉伸实验</a><a href="#density">多维似然</a><a href="#layers">设计可逆层</a><a href="#coupling">耦合层</a><a href="#figures">图集</a></div><button class="spread" aria-pressed="false" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section class="chapter" id="area" aria-label="拉伸实验"><h2 class="part-label">拉伸实验</h2><div class="front">
+<div class="text"><div class="standfirst"><p>在一条纸带上画一块阴影。把纸带横向拉到两倍长，同一段阴影携带的概率仍要保持原值。<strong>面积守恒</strong>迫使密度高度减半。这就是变量替换公式中行列式的来历。</p>
+</div>
+<h2>把标准正态变成另一条曲线</h2>
+<p>设 <span class="math inline">x=az+b</span>，图里只取正的 <span class="math inline">a</span>。虚线为标准正态，实线为变换结果。先只移动位置，观察峰高。再改变尺度，留意下方的对数密度修正。</p>
+<p>横轴只显示有限区域。被平移到画面外的尾部概率仍然存在。</p>
+
+</div>
+<div class="sketch" data-demo="flow" data-args=""></div>
+</div>
+<h2>用一个小区间推导</h2>
+<p>取 <span class="math inline">z</span> 附近宽度 <span class="math inline">dz</span> 的小段。光滑可逆映射 <span class="math inline">x=g(z)</span> 把它变成宽度约 <span class="math inline">|g&#x27;(z)|dz</span> 的区间。因此</p>
+<div class="math equation">p_Z(z)\,dz=p_X(g(z))\,|g&#x27;(z)|\,dz.</div><p>设 <span class="math inline">f=g^{-1}</span>，当导数非零时，</p>
+<div class="math equation">p_X(x)=p_Z(f(x))\,|f&#x27;(x)|
+=\frac{p_Z(z)}{|g&#x27;(z)|}.</div><p>取绝对值是因为负导数会翻转方向，但概率不会变成负数。若 <span class="math inline">x=2z+3</span>，在 <span class="math inline">x=3</span> 处 <span class="math inline">z=0</span>，密度为 <span class="math inline">1/(2\sqrt{2\pi})\approx 0.1995</span>。</p>
+
+<aside class="pitfall"><h3>如果一个观测有多个原像</h3>
+<p><span class="math inline">x=z^2</span> 把正负半轴折在一起。对 <span class="math inline">x&gt;0</span>，要将 <span class="math inline">+\sqrt x</span> 与 <span class="math inline">-\sqrt x</span> 的两项密度贡献都算上。普通双射流通过限制每一层可逆，让整条路径只有一个原像。</p>
+
+</aside>
+<div class="related"><a href="/post/b0093abe.html">生成模型基础 · 自编码器 ↗</a><a href="/post/c7f70a00.html">生成模型基础 · 生成对抗网络 ↗</a><a href="/post/50691f77.html">生成模型基础 · 扩散模型 ↗</a></div><a class="continue" href="#density">多维似然 →</a></section><section class="chapter" id="density" aria-label="多维似然"><h2 class="part-label">多维似然</h2><div class="pair">
+<figure class="plate" id="fig-7"><img alt="图 7 · 从一维长度变化推广到多维体积变化" data-index="7" decoding="async" height="249" loading="lazy" src="/media/5908dcf50bdc75492c81.png" tabindex="0" width="1524"/><figcaption><em>07</em> 从一维长度变化推广到多维体积变化</figcaption></figure>
+<div class="text">
+<h2>行列式量的是体积</h2>
+<p>在某一点附近，用雅可比矩阵 <span class="math inline">J_g</span> 近似非线性变换。一个很小的正方形变成平行四边形，面积倍率是 <span class="math inline">|\det J_g|</span>。更高维度里同样成立。</p>
+<p>两轴分别拉伸 2 倍和 3 倍，体积增大 6 倍，同一个样本处的密度就降为六分之一。</p>
+
+</div>
+</div>
+<div class="choice">
+<section class="choice-pane" data-name="手头有数据，想算密度"><h3>手头有数据，想算密度</h3>
+<p>令 <span class="math inline">h_0=x</span>、<span class="math inline">h_\ell=f_\ell(h_{\ell-1})</span>，最终 <span class="math inline">h_L=z</span>。这是归一化方向。链式法则让雅可比相乘，行列式把乘积变成各层行列式的乘积，取对数后改为求和。</p>
+<div class="math equation">\log p_X(x)=\log p_Z(z)+
+\sum_{\ell=1}^L\log|\det J_{f_\ell}(h_{\ell-1})|.</div><p>用所有数据的负对数似然作损失。为了算得快，每层除了能求值，还要能高效得到对数行列式。</p>
+
+</section>
+<section class="choice-pane" data-name="手头有噪声，想生成数据"><h3>手头有噪声，想生成数据</h3>
+<p>先从简单的 <span class="math inline">p_Z</span> 抽一个 <span class="math inline">z</span>，再将上述变换按相反顺序求逆。若以生成映射 <span class="math inline">g</span> 记整条链，则</p>
+<div class="math equation">x=g(z),\qquad
+\log p_X(g(z))=\log p_Z(z)-\log|\det J_g(z)|.</div><p>采样本身无需计算行列式。若同一模型还要做密度估计，就要检查两种方向的代价。自回归流也存在，不能把所有流都当成双向并行的结构。</p>
+
+</section>
+<section class="choice-pane" data-name="与 VAE 比较"><h3>与 VAE 比较</h3>
+<p>标准流用同维可逆变换精确追踪连续密度。普通 VAE 常用低维隐变量，加上条件观测模型。编码器近似真实后验，解码器无需严格把编码过程倒过来。VAE 主要优化下界，因此两种模型里的“编码”承担不同职责。</p>
+
+</section>
+</div><a class="continue" href="#layers">设计可逆层 →</a></section><section class="chapter" id="layers" aria-label="设计可逆层"><h2 class="part-label">设计可逆层</h2><div class="table"><table>
+<thead>
+<tr>
+<th>变换</th>
+<th>反变换或条件</th>
+<th>对数绝对行列式</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>逐坐标单调函数</td>
+<td>逐坐标求逆，导数非零</td>
+<td><span class="math inline">\sum_i\log\vert g_i&#x27;(z_i)\vert</span></td>
+</tr>
+<tr>
+<td>一般线性层 <span class="math inline">Az+b</span></td>
+<td>解 <span class="math inline">Az=x-b</span>，要求满秩</td>
+<td><span class="math inline">\log\vert\det A\vert</span></td>
+</tr>
+<tr>
+<td>三角矩阵</td>
+<td>对角元素非零，前代或回代</td>
+<td><span class="math inline">\sum_i\log\vert A_{ii}\vert</span></td>
+</tr>
+<tr>
+<td>正交变换</td>
+<td><span class="math inline">A^{-1}=A^\top</span></td>
+<td><span class="math inline">0</span></td>
+</tr>
+<tr>
+<td>维度置换</td>
+<td>反向排列</td>
+<td><span class="math inline">0</span></td>
+</tr>
+</tbody>
+</table></div>
+
+<details class="fold"><summary>为什么正交矩阵的行列式可能是负数？</summary><div>
+<p>由 <span class="math inline">A^\top A=I</span> 得 <span class="math inline">\det(A)^2=1</span>，所以 <span class="math inline">\det(A)=\pm1</span>。原课件中写成 <span class="math inline">1</span> 的地方，要理解为绝对值。镜面反射会改变朝向，体积保持不变。</p>
+<p>例如非零向量 <span class="math inline">v</span> 定义的 Householder 反射</p>
+<div class="math equation">H=I-2\frac{vv^\top}{v^\top v}.</div><p>把向量拆成平行和垂直于 <span class="math inline">v</span> 的两部分，前者变号，后者不动。因此 <span class="math inline">H^2=I</span>，且 <span class="math inline">H^\top=H</span>。单次反射正是行列式为 <span class="math inline">-1</span> 的例子。</p>
+
+<figure class="plate" id="fig-26"><img alt="图 26 · Householder 矩阵的三个性质" data-index="26" decoding="async" height="313" loading="lazy" src="/media/429a127e0fe94528afd8.webp" tabindex="0" width="801"/><figcaption><em>26</em> Householder 矩阵的三个性质</figcaption></figure>
+</div></details>
+<details class="fold"><summary>残差相加就一定可以反解吗？</summary><div>
+<p>一般残差 <span class="math inline">x=z+h(z)</span> 不保证可逆。取 <span class="math inline">h(z)=-z</span> 就会把所有点压成零。若 <span class="math inline">h</span> 的 Lipschitz 常数严格小于一，迭代 <span class="math inline">z_{k+1}=x-h(z_k)</span> 是压缩映射，可用不动点迭代求逆。见 <a href="https://arxiv.org/abs/1811.00995">Invertible Residual Networks</a>。</p>
+
+</div></details>
+<aside class="case"><h3>为什么层与层之间还要交换维度</h3>
+<p>只有逐维变换时，独立坐标很难产生依赖。只叠线性层，整体依然是一次仿射映射。混合维度后再做条件非线性变换，才能形成更复杂的密度形状。</p>
+
+</aside><a class="continue" href="#coupling">耦合层 →</a></section><section class="chapter" id="coupling" aria-label="耦合层"><h2 class="part-label">耦合层</h2><div class="pair">
+<figure class="plate" id="fig-29"><img alt="图 29 · 一边不动，另一边根据它更新。反向从最后一次更新开始撤销" data-index="29" decoding="async" height="526" loading="lazy" src="/media/e42efa355952c8be6773.webp" tabindex="0" width="801"/><figcaption><em>29</em> 一边不动，另一边根据它更新。反向从最后一次更新开始撤销</figcaption></figure>
+<div class="text">
+<h2>子网络不需要可逆</h2>
+<p>先令 <span class="math inline">x_1=z_1+h_1(z_2)</span>，再令 <span class="math inline">x_2=z_2+h_2(x_1)</span>。已知 <span class="math inline">x_1,x_2</span> 时，先用 <span class="math inline">x_1</span> 恢复 <span class="math inline">z_2</span>，然后使用恢复出的 <span class="math inline">z_2</span> 还原 <span class="math inline">z_1</span>。</p>
+<div class="math equation">\begin{aligned}
+z_2&amp;=x_2-h_2(x_1),\\
+z_1&amp;=x_1-h_1(z_2).
+\end{aligned}</div><p>全程只调用两个子网络的正向计算。每一小步的雅可比都是单位对角的块三角矩阵，所以乘起来也保持体积。</p>
+
+</div>
+</div>
+<h2>让体积也能改变</h2>
+<p><a href="https://arxiv.org/abs/1605.08803">Real NVP</a> 使用仿射耦合。保留第一组不动，让它预测另一组的尺度和偏移。</p>
+<div class="math equation">\begin{aligned}
+x_a&amp;=z_a,\\
+x_b&amp;=z_b\odot e^{s(z_a)}+t(z_a),\\
+z_b&amp;=(x_b-t(x_a))\odot e^{-s(x_a)}.
+\end{aligned}</div><p>这个方向的对数绝对行列式就是 <span class="math inline">\sum_j s_j(z_a)</span>。反向换成负号。交替交换两组的角色，避免一半维度永远不变。</p>
+
+<fieldset class="quiz"><legend>设 <span class="math inline">x_1=z_1</span>，<span class="math inline">x_2=3z_2+z_1^2</span>，生成方向的体积倍率是多少？</legend><div><button data-answer="0">1</button><button data-answer="1">3</button><button data-answer="0">随第一个坐标改变</button></div><p aria-live="polite" hidden>雅可比下三角，对角线是 1 与 3。非对角项虽然随位置变化，却不影响行列式。</p></fieldset>
+<a class="continue" href="#figures">图集 →</a></section><section class="chapter" id="figures" aria-label="图集"><h2 class="part-label">图集</h2><div class="mosaic"><figure class="plate" id="fig-1"><img alt="图 1 · 生成方法回顾" data-index="1" decoding="async" height="303" loading="lazy" src="/media/20ae02cdf3cd6695479e.webp" tabindex="0" width="1499"/><figcaption><em>01</em> 生成方法回顾</figcaption></figure><figure class="plate" id="fig-2"><img alt="图 2 · 一维密度面积" data-index="2" decoding="async" height="287" loading="lazy" src="/media/6bf0058d64a83b0b2cb1.webp" tabindex="0" width="734"/><figcaption><em>02</em> 一维密度面积</figcaption></figure><figure class="plate" id="fig-3"><img alt="图 3 · 小区间" data-index="3" decoding="async" height="175" loading="lazy" src="/media/f43d9f3c28d1400cfaa1.webp" tabindex="0" width="574"/><figcaption><em>03</em> 小区间</figcaption></figure><figure class="plate" id="fig-4"><img alt="图 4 · 导数与伸缩" data-index="4" decoding="async" height="203" loading="lazy" src="/media/ba2095bb1e25740d4829.webp" tabindex="0" width="528"/><figcaption><em>04</em> 导数与伸缩</figcaption></figure><figure class="plate" id="fig-5"><img alt="图 5 · 反函数" data-index="5" decoding="async" height="343" loading="lazy" src="/media/8e685c768647e6e0582f.webp" tabindex="0" width="1113"/><figcaption><em>05</em> 反函数</figcaption></figure><figure class="plate" id="fig-6"><img alt="图 6 · 密度变换" data-index="6" decoding="async" height="79" loading="lazy" src="/media/6f7c8f46ee90ff155721.png" tabindex="0" width="1574"/><figcaption><em>06</em> 密度变换</figcaption></figure><figure class="plate" id="fig-8"><img alt="图 8 · 局部线性化" data-index="8" decoding="async" height="233" loading="lazy" src="/media/4e1f33307d004085e402.webp" tabindex="0" width="1345"/><figcaption><em>08</em> 局部线性化</figcaption></figure><figure class="plate" id="fig-9"><img alt="图 9 · 体积变化" data-index="9" decoding="async" height="398" loading="lazy" src="/media/b55e5c63a573a49d6fc1.webp" tabindex="0" width="1717"/><figcaption><em>09</em> 体积变化</figcaption></figure><figure class="plate" id="fig-10"><img alt="图 10 · 行列式" data-index="10" decoding="async" height="254" loading="lazy" src="/media/a61137d5acd89ec6ca20.png" tabindex="0" width="1683"/><figcaption><em>10</em> 行列式</figcaption></figure><figure class="plate" id="fig-11"><img alt="图 11 · 与 VAE 比较" data-index="11" decoding="async" height="529" loading="lazy" src="/media/5b9104aa5750ab7558ee.webp" tabindex="0" width="1620"/><figcaption><em>11</em> 与 VAE 比较</figcaption></figure><figure class="plate" id="fig-12"><img alt="图 12 · 归一化方向" data-index="12" decoding="async" height="430" loading="lazy" src="/media/054853309de48d58d44e.webp" tabindex="0" width="1285"/><figcaption><em>12</em> 归一化方向</figcaption></figure><figure class="plate" id="fig-13"><img alt="图 13 · 生成方向" data-index="13" decoding="async" height="476" loading="lazy" src="/media/56c56160a9ce5cb33db0.webp" tabindex="0" width="1614"/><figcaption><em>13</em> 生成方向</figcaption></figure><figure class="plate" id="fig-14"><img alt="图 14 · 双向关系" data-index="14" decoding="async" height="284" loading="lazy" src="/media/ffc0833bb3d51cc35354.png" tabindex="0" width="1424"/><figcaption><em>14</em> 双向关系</figcaption></figure><figure class="plate" id="fig-15"><img alt="图 15 · 密度估计" data-index="15" decoding="async" height="272" loading="lazy" src="/media/7d1b46caf27c466bedf1.webp" tabindex="0" width="1025"/><figcaption><em>15</em> 密度估计</figcaption></figure><figure class="plate" id="fig-16"><img alt="图 16 · 采样" data-index="16" decoding="async" height="147" loading="lazy" src="/media/aea536bb524af1d3e3bc.png" tabindex="0" width="727"/><figcaption><em>16</em> 采样</figcaption></figure><figure class="plate" id="fig-17"><img alt="图 17 · 可逆性约束" data-index="17" decoding="async" height="272" loading="lazy" src="/media/7d1b46caf27c466bedf1.webp" tabindex="0" width="1025"/><figcaption><em>17</em> 可逆性约束</figcaption></figure><figure class="plate" id="fig-18"><img alt="图 18 · 变换层设计" data-index="18" decoding="async" height="130" loading="lazy" src="/media/5ef906976d312aa46b48.png" tabindex="0" width="702"/><figcaption><em>18</em> 变换层设计</figcaption></figure><figure class="plate" id="fig-19"><img alt="图 19 · 复合层" data-index="19" decoding="async" height="619" loading="lazy" src="/media/a6b2027efd47bf92c015.webp" tabindex="0" width="1307"/><figcaption><em>19</em> 复合层</figcaption></figure><figure class="plate" id="fig-20"><img alt="图 20 · 链式法则" data-index="20" decoding="async" height="117" loading="lazy" src="/media/de5948062d4cebd18618.png" tabindex="0" width="1282"/><figcaption><em>20</em> 链式法则</figcaption></figure><figure class="plate" id="fig-21"><img alt="图 21 · 逐坐标变换" data-index="21" decoding="async" height="387" loading="lazy" src="/media/184fd22e5b9e1fab67e5.webp" tabindex="0" width="777"/><figcaption><em>21</em> 逐坐标变换</figcaption></figure><figure class="plate" id="fig-22"><img alt="图 22 · 线性流" data-index="22" decoding="async" height="160" loading="lazy" src="/media/5197984eec284994eec3.png" tabindex="0" width="654"/><figcaption><em>22</em> 线性流</figcaption></figure><figure class="plate" id="fig-23"><img alt="图 23 · 三角结构" data-index="23" decoding="async" height="298" loading="lazy" src="/media/557abe1df186299ad1c0.webp" tabindex="0" width="836"/><figcaption><em>23</em> 三角结构</figcaption></figure><figure class="plate" id="fig-24"><img alt="图 24 · 正交变换" data-index="24" decoding="async" height="233" loading="lazy" src="/media/f5f7524f57f011e6082d.png" tabindex="0" width="747"/><figcaption><em>24</em> 正交变换</figcaption></figure><figure class="plate" id="fig-25"><img alt="图 25 · 正交变换的体积，注意绝对值" data-index="25" decoding="async" height="229" loading="lazy" src="/media/3c3672a869c8ad9b031f.png" tabindex="0" width="713"/><figcaption><em>25</em> 正交变换的体积，注意绝对值</figcaption></figure><figure class="plate" id="fig-27"><img alt="图 27 · 混合维度" data-index="27" decoding="async" height="415" loading="lazy" src="/media/cc845ec669c6ae0bcadd.png" tabindex="0" width="1145"/><figcaption><em>27</em> 混合维度</figcaption></figure><figure class="plate" id="fig-28"><img alt="图 28 · 加性耦合" data-index="28" decoding="async" height="482" loading="lazy" src="/media/2b5cd025b0d26f27291d.png" tabindex="0" width="828"/><figcaption><em>28</em> 加性耦合</figcaption></figure></div></section></div></article><nav class="neighbours" aria-label="前后篇"><a href="/post/c7f70a00.html">← 生成对抗网络</a><a href="/post/50691f77.html">扩散模型 →</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
+ <a class="up" href="#top" hidden aria-label="回到开头">↑</a>
+ <dialog id="zoom" aria-label="查看插图"><div class="zoom-body"><img alt=""></div><div class="zoom-tools"><button data-move="-1" aria-label="上一张">←</button><span></span><button data-move="1" aria-label="下一张">→</button><button id="actual" aria-label="切换原尺寸">放大</button><button id="exit" aria-label="关闭插图">×</button></div></dialog></body></html>

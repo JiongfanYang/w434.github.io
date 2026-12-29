@@ -1,11 +1,179 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>人工智能基础 卷积神经网络部分总结 | w434&#x27;s blog</title><link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="/design.css"><script defer src="/site.js"></script></head>
-<body><nav id="top"><a href="/">w434's blog</a><a href="/#posts">主页</a><a href="/notes/">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a></nav><main class="read"><article><h1>人工智能基础 卷积神经网络部分总结</h1><details class="toc"><summary>目录</summary><a href="#page-1">1　卷积的局部连接</a><a href="#page-2">2　输出尺寸与步幅</a><a href="#page-3">3　深度与感受野</a><a href="#page-4">4　目标检测与空间池化</a><a href="#page-5">5　验证与识别</a></details><p><img alt="卷积的局部连接" decoding="async" height="4000" id="page-1" loading="lazy" src="/media/3c3adf75ef5d338e859e.webp" tabindex="0" width="3000"/><span class="proof"><strong>卷积的局部连接</strong><span class="equation">局部感受野 + 不同位置共享权重</span>一个核在多个位置重复使用，可以在不同位置检测同一种图案。平移输入通常会使对应特征一起平移。</span></p>
-<p><img alt="输出尺寸与步幅" decoding="async" height="4000" id="page-2" loading="lazy" src="/media/060ad6262a176e6bfcff.webp" tabindex="0" width="3000"/><span class="proof"><strong>输出尺寸与步幅</strong><span class="equation">输出边长 = ⌊(输入边长 + 2P − K) / S⌋ + 1</span>当核宽为 3、两边各补 1、步幅为 2 时，64 个输入位置得到 32 个输出位置。这里的膨胀率为 1。</span></p>
-<p><img alt="深度与感受野" decoding="async" height="4000" id="page-3" loading="lazy" src="/media/f5c5dcdd1b24d012e2e3.webp" tabindex="0" width="3000"/><span class="proof"><strong>深度与感受野</strong><span class="equation">连续两层 3 × 3 卷积 → 5 × 5 的理论感受野</span>步幅与膨胀率均为 1 时，每多一层 3 × 3 卷积，理论感受野的边长就增加 2。</span></p>
-<p><img alt="目标检测与空间池化" decoding="async" height="4000" id="page-4" loading="lazy" src="/media/14cc29664598c4127630.webp" tabindex="0" width="3000"/><span class="proof"><strong>目标检测与空间池化</strong><span class="equation">共享特征图 → 区域特征 → 分类和定位</span>不同候选框尺寸各异。区域池化把它们转换成固定大小的特征，后面的分类器便能共享参数。</span></p>
-<p><img alt="验证与识别" decoding="async" height="4000" id="page-5" loading="lazy" src="/media/2ebe22b87ccd568354ce.webp" tabindex="0" width="3000"/><span class="proof"><strong>验证与识别</strong><span class="equation">一对一比较　·　对候选集合检索</span>验证判断两张图是否对应同一主体，识别则在候选集合中寻找匹配。开放集合还需要允许没有匹配项。</span></p>
-<section class="lab"><h4>卷积核滑过一张图</h4><p>把每一行想成从暗到亮的一排像素。用右列减去左列，平坦处得到 0，亮度突变处得到正值。点击输出格，查看它对应的输入区域。</p>
-<div class="matrices"><div>输入<div id="pixels"></div></div><span>⋆</span><div>核<div id="kernel"></div></div><span>＝</span><div>输出<div id="result"></div></div></div>
-<output id="calc"></output><button id="step" type="button">下一格 →</button>
-<p>这里采用深度学习框架常用的互相关运算，核不翻转。步幅为 1，不补零，4 × 4 的输入与 2 × 2 的核产生 (4 − 2 + 1)² = 9 个输出。</p><a class="ref" href="https://d2l.ai/chapter_convolutional-neural-networks/conv-layer.html">延伸阅读 · Dive into Deep Learning ↗</a></section></article></main><a hidden class="back" href="#top" aria-label="返回顶部">↑</a><dialog aria-label="查看原图"><button aria-label="关闭">×</button><img alt=""></dialog></body></html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>人工智能基础 卷积神经网络部分总结 · w434</title>
+<meta name="theme-color" content="#fbf7ef"><link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/design.css?v=18fa3490e7"><script defer src="/site.js?v=57789d0f14"></script><link rel="stylesheet" href="/read.css?v=48001b0671"><link rel="stylesheet" href="/math/katex.min.css"><script defer src="/math/katex.min.js"></script><link rel="stylesheet" href="/sketches.css?v=e00c1d3fc5"><script defer src="/sketches.js?v=c9d94ef7d1"></script><script defer src="/read.js?v=ca457b8b08"></script></head>
+<body class="article-page learn"><nav id="top" aria-label="站点"><div><a class="brand" href="/"><svg viewBox="0 0 48 42" width="40" height="35" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"/><path fill="#bc744a" stroke="none" d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0"/></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a href="/notes/" aria-current="page">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a href="/notes/?search" aria-label="搜索笔记" class="find"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.9"/><path d="m16 16 5.2 5.2"/></svg></a></div></div></nav><main id="reader"><article><header class="mast"><div><div class="crumb"><a href="/notes/#ai">← 人工智能基础</a></div><h1>卷积神经网络</h1><p class="question">一只猫挨着另一只猫，模型到底要画几个框？</p></div><i class="stamp" aria-hidden="true" style="--x:50%;--y:0%"></i></header><nav class="tabs" aria-label="本篇目录"><div><div class="tablinks"><a href="#kernel">一条边</a><a href="#size">空间尺度</a><a href="#boxes">候选框</a><a href="#pixels">像素与个体</a><a href="#people">身份与关节</a></div><button class="spread" aria-pressed="false" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section class="chapter" id="kernel" aria-label="一条边"><h2 class="part-label">一条边</h2><div class="standfirst"><p>两只猫的轮廓可以连在一起，检测框也可以高度重叠。卷积先告诉我们哪里有轮廓。数清它们，还要在表示里保住位置、尺度和个体的差别。</p>
+</div><section class="topic" id="page-1" data-num="01"><h2 data-num="01"><span>为什么同一块图，用两个方向的卷积核会得到 9 和 0？</span></h2><div class="cue" hidden>竖边两侧沿水平方向有差异，沿竖直方向没有差异。导数方向和边缘的走向相互垂直。</div>
+<div class="tour">
+<div class="sketch" data-demo="tile" data-args=""></div>
+<div class="stops">
+<details class="stop" data-act="均值核" data-values="2"><summary><span>从直方图开始</span></summary><div>
+<p>八位灰度从 0 的黑到 255 的白。直方图能给出各灰度的像素数、总数和明暗分布，打乱像素位置却丝毫不改变它。均衡化用累计分布重映射灰度，可拉开密集区的对比。要找到边，就得看邻居。</p>
+
+</div></details>
+<details class="stop" data-act="找竖边" data-values="2"><summary><span>看左右差</span></summary><div>
+<p>初始窗口的三行都是 <span class="math inline">[0,1,3]</span>。每行和 <span class="math inline">[-1,0,1]</span> 做内积，右减左得 3，三行共 9。这个 Prewitt 核沿另一个方向做等权求和。Sobel 把三行权重换成 <span class="math inline">1,2,1</span>。</p>
+
+</div></details>
+<details class="stop" data-act="找横边" data-values="2"><summary><span>看上下差</span></summary><div>
+<p>转置这个核，上下两行完全相同，响应为 0。试着点一下左图中间偏上的格子。这次竖直方向也有了变化。若要找一条亮横线，可以让中间一行的权重都为 2，上下两行都为 <span class="math inline">-1</span>。</p>
+
+</div></details>
+</div>
+</div>
+<div class="pair">
+<aside class="note"><h3>平滑与锐化</h3>
+<p>均值核把九个数相加再除以 9。中心为 8、八邻域为 <span class="math inline">-1</span> 的核则提取高频，常数区域会变成 0。把高频加回原图才得到锐化的图像。图中锐化按钮采用四邻域版本，中心系数为 5。</p>
+
+</aside>
+<aside class="case"><h3>从一行到三通道</h3>
+<p>对一段序列，共享权重在不同位置做局部内积。扩展到彩色图，一个普通卷积核要跨越 R、G、B 三层。三个局部内积相加再加偏置，才得到<strong>一个</strong>输出通道上的一个数。深度学习库一般按互相关计算，不翻核。</p>
+
+</aside>
+</div>
+<p>共享使同一个模板在不同位置可用。理想边界条件下，步幅 1 的输出随输入一起平移，叫平移<strong>等变</strong>。对位置做聚合才可能得到一定程度的平移不变性。</p>
+
+</section><a class="continue" href="#size">空间尺度 →</a></section><section class="chapter" id="size" aria-label="空间尺度"><h2 class="part-label">空间尺度</h2><section class="topic" id="page-2" data-num="02"><h2 data-num="02"><span>输入宽度减半，要改核、填充还是步幅？</span></h2><div class="cue" hidden>先从步幅入手，再用有效核宽和两侧填充复核。宽 64、核 3、两侧各补 1、步幅 2，得到 32。</div>
+<div class="pair">
+<div class="text">
+<h2>数的是能落下几次</h2>
+<p>把宽度 <span class="math inline">W</span> 两端各补 <span class="math inline">P</span>。一个宽 <span class="math inline">K</span>、膨胀率为 <span class="math inline">D</span> 的核，占据的跨度为 <span class="math inline">K&#x27;=1+(K-1)D</span>。从最左端出发，每走 <span class="math inline">S</span> 格算一次，加上开始的位置。</p>
+<div class="math equation">W&#x27;=\left\lfloor\frac{W+2P-K&#x27;}S\right\rfloor+1.</div><p>切换「空洞 2」，看输入上被选中的九个位置。感受野扩大了，权重还是九个。点右侧输出格可以逆查它用了哪些输入。</p>
+
+</div>
+<div class="sketch" data-demo="convSize" data-args=""></div>
+</div>
+<p>同一输入 <span class="math inline">64\times64\times16</span>，以下按高、宽、通道记，膨胀率都是 1。普通卷积的权重按核高、核宽、输入和输出通道排列。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>输出</th>
+<th>权重形状</th>
+<th>每边填充</th>
+<th>步幅</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><span class="math inline">32\times32\times20</span></td>
+<td><span class="math inline">3\times3\times16\times20</span></td>
+<td>1</td>
+<td>2</td>
+</tr>
+<tr>
+<td><span class="math inline">64\times64\times32</span></td>
+<td><span class="math inline">5\times5\times16\times32</span></td>
+<td>2</td>
+<td>1</td>
+</tr>
+<tr>
+<td><span class="math inline">62\times62\times32</span></td>
+<td><span class="math inline">5\times5\times16\times32</span></td>
+<td>1</td>
+<td>1</td>
+</tr>
+</tbody>
+</table></div>
+
+<details class="fold"><summary>两层之后，原图上究竟看了多远？</summary><div>
+<p>用 <span class="math inline">j</span> 表示相邻特征中心在原图里的间隔，<span class="math inline">r</span> 表示理论感受野的边长。初值 <span class="math inline">r_0=j_0=1</span>。</p>
+<div class="math equation">r_l=r_{l-1}+(K&#x27;_l-1)j_{l-1},\quad j_l=j_{l-1}S_l.</div><p>先做步幅 2 的 <span class="math inline">3\times3</span> 卷积，得到 <span class="math inline">r=3,j=2</span>。再接步幅 1 的 <span class="math inline">3\times3</span>，得到 <span class="math inline">r=3+2\times2=7</span>。第一层的步幅影响第二层跨过的距离。边界处的一部分可能只是填充。</p>
+
+</div></details>
+<p>最大池化保留窗口里的最强响应，平均池化记录整体水平。带步幅的池化减少后续计算，但会损失细节。空间金字塔池化 SPP 依次把区域分成 <span class="math inline">1\times1,2\times2,4\times4</span> 个格子，每通道共 21 个数。即使输入大小不同，仍可比较整幅画面和各个局部。</p>
+
+</section><a class="continue" href="#boxes">候选框 →</a></section><section class="chapter" id="boxes" aria-label="候选框"><h2 class="part-label">候选框</h2><section class="topic" id="page-3" data-num="03"><h2 data-num="03"><span>分数都很高，为什么还要压掉一个预测？</span></h2><div class="cue" hidden>同一目标可能得到许多重复检测。按类别做贪心 NMS 时先保留最高分框，再抑制和它的 IoU 超过阈值的低分框。挨得太近的两个真实目标也可能被误伤。</div>
+<div class="tour">
+<div class="sketch" data-demo="nms" data-args=""></div>
+<div class="stops">
+<details class="stop" data-act="同一位置" data-values=""><summary><span>重复检测</span></summary><div>
+<p>两个框完全重合。交集与并集一样大，<span class="math inline">\mathrm{IoU}=1</span>。同类预测只保留高分的 A。橙色虚线表示 B 会被抑制。</p>
+
+</div></details>
+<details class="stop" data-act="靠得很近" data-values=""><summary><span>两只猫的难题</span></summary><div>
+<p>交集 <span class="math inline">125\times108=13500</span>，并集 <span class="math inline">2\times155\times118-13500=23080</span>。IoU 约为 0.585。从 0.5 调到 0.6 就能留下 B。究竟该不该留，单凭两个框很难判断。</p>
+
+</div></details>
+<details class="stop" data-act="分开" data-values=""><summary><span>拖走一个框</span></summary><div>
+<p>拖动橙框试试。这里比较两个预测框，评测时则比较预测框与真值框。在常用的一对一匹配中，一个真值已被正确检测，多画一个重复框会多一次误报。</p>
+
+</div></details>
+</div>
+</div>
+<p>若有 3 个真值、4 个预测，满足类别和重叠要求的匹配只有 2 对，则 <span class="math inline">TP=2,FP=2,FN=1</span>。</p>
+<div class="math equation">\mathrm{Precision}=\frac{TP}{TP+FP}=\frac12,\qquad
+\mathrm{Recall}=\frac{TP}{TP+FN}=\frac23.</div>
+<div class="choice">
+<section class="choice-pane" data-name="用什么提特征"><h3>用什么提特征</h3>
+<p>浅层提取局部边缘，深层组合更大范围内的纹理和形状。AlexNet 用多层卷积做分类，VGG16 用连续小核增加深度。MobileNet 把空间过滤和通道混合拆开，权重从 <span class="math inline">K^2MN</span> 减到 <span class="math inline">K^2M+MN</span>，<span class="math inline">M,N</span> 是输入、输出通道。</p>
+
+</section>
+<section class="choice-pane" data-name="在哪里提特征"><h3>在哪里提特征</h3>
+<p><a href="https://arxiv.org/abs/1311.2524">R-CNN</a> 对每张图先用选择性搜索提出约两千个候选区域，缩放到固定尺寸，分别送进卷积网络，再做类别判断和边框回归。相邻区域的大量计算重复，拉伸也可能改变物体比例。区域搜索、特征、分类和回归分阶段处理。</p>
+
+</section>
+<section class="choice-pane" data-name="怎样放大特征"><h3>怎样放大特征</h3>
+<p>把卷积写成矩阵 <span class="math inline">A</span>，转置卷积按 <span class="math inline">A^\top</span> 把每个位置的贡献分发回邻域，相交处累加。它能学习放大图像，通常无法唯一恢复降采样前的细节。</p>
+
+<div class="sketch" data-demo="transpose" data-args=""></div>
+</section>
+</div>
+</section><a class="continue" href="#pixels">像素与个体 →</a></section><section class="chapter" id="pixels" aria-label="像素与个体"><h2 class="part-label">像素与个体</h2><section class="topic" id="page-4" data-num="04"><h2 data-num="04"><span>两只猫贴在一起，语义分割和实例分割会交出什么答案？</span></h2><div class="cue" hidden>语义分割把两只都标成猫。实例分割还要输出两个独立的掩膜。像素类别正确也可能没有分开两个个体。</div>
+<div class="choice">
+<section class="choice-pane" data-name="共享计算"><h3>共享计算</h3>
+<p>SPP-net 在整图上提特征，再对候选区域分格池化。Fast R-CNN 通过 RoI 池化共享卷积计算，并联合训练类别与位置。两者仍依赖外部候选。Faster R-CNN 再加入共享特征的区域建议网络 RPN。</p>
+
+</section>
+<section class="choice-pane" data-name="一次预测"><h3>一次预测</h3>
+<p>第一代 YOLO 让网格直接预测框、置信度和类别，细小密集目标易争用同一个格子。YOLOv2 借助先验框预测相对偏移，SSD 在多种尺度的特征图上放置默认框。可以把这些设计看作给不同大小的目标安排不同的预测位置。</p>
+
+</section>
+<section class="choice-pane" data-name="逐个实例"><h3>逐个实例</h3>
+<p>Mask R-CNN 在区域分类与位置回归之外再预测局部二值掩膜。RoIAlign 通过插值在连续坐标采样，避免粗糙的坐标取整让轮廓偏移。相邻的猫即使类别相同，也有各自的轮廓。</p>
+
+</section>
+</div>
+<div class="pair">
+<div class="text">
+<h2>耳尖只占几个像素</h2>
+<p>点「向右一格」，再试着补回两只耳朵。对小物体，相同的一格偏移会损失更大比例的交集。大量背景像素还可能掩盖这种损失。</p>
+<div class="math equation">D=\frac{2TP}{2TP+FP+FN}=\frac{2\,\mathrm{IoU}}{1+\mathrm{IoU}}.</div><p>训练时可用连续概率替换硬预测，使用带平滑项的 <span class="math inline">1-D</span>。也可在像素交叉熵里提高稀有类别或相邻个体边缘的权重。</p>
+
+</div>
+<div class="sketch" data-demo="iou" data-args=""></div>
+</div>
+<p>FCN 把分类器改成在空间上滑动的预测层，能接收不同尺寸的图像。降采样丢掉的细节怎么办？<a href="https://arxiv.org/abs/1505.04597">U-Net</a> 逐层压缩空间、增加通道，再在解码端放大并拼接编码端同尺度特征。镜像填充能给边缘提供上下文。SegNet 借用池化位置，PSPNet 借用多尺度区域信息。分割里的拼接侧重找回细节，残差网络的相加则提供较短的梯度通路。</p>
+
+</section><a class="continue" href="#people">身份与关节 →</a></section><section class="chapter" id="people" aria-label="身份与关节"><h2 class="part-label">身份与关节</h2><section class="topic" id="page-5" data-num="05"><h2 data-num="05"><span>两个手腕都找到了，怎么知道哪个属于左边的人？</span></h2><div class="cue" hidden>自顶向下先找人，再在每个框里估计关节。自底向上先找关节，再通过连接线索组装人体。后者的难点在多人相互遮挡时尤其明显。</div>
+<div class="tour">
+<div class="sketch" data-demo="pose" data-args=""></div>
+<div class="stops">
+<details class="stop" data-act="自顶向下" data-values=""><summary><span>先圈出一个人</span></summary><div>
+<p>检测准确时，每个框里可以做精细的单人估计。漏掉一个框就漏掉整个人。若逐人推理，人数增加通常也增加成本。CPM 通过多个阶段扩大上下文，反复修正关节置信图。</p>
+
+</div></details>
+<details class="stop" data-act="只找关节" data-values="51"><summary><span>没有配对的关节</span></summary><div>
+<p>观察中间交叉的手臂。只按最近距离，很容易把一人的手腕配给另一人的手肘。整图特征可以一次计算，但后续连接仍有开销。</p>
+
+</div></details>
+<details class="stop" data-act="自底向上" data-values="65"><summary><span>谁牵着谁的手</span></summary><div>
+<p><a href="https://arxiv.org/abs/1611.08050">OpenPose</a> 用部件亲和场描述肢体的连接方向，沿候选连线累计一致性。<a href="https://www.ecva.net/papers/eccv_2018/papers_ECCV/html/Sekii_Pose_Proposal_Networks_ECCV_2018_paper.php">PPN</a> 预测部件候选及其连接，用贪心方法组装。人群密集、尺度悬殊时，错误连接会沿骨架传播。图中展示的是配对任务。</p>
+
+</div></details>
+</div>
+</div>
+<div class="pair">
+<aside class="case"><h3>验证 · 一对一</h3>
+<p>给定声称的身份，比较两份特征的相似度是否通过阈值。换阈值会同时改变误接收与误拒绝的比例。</p>
+
+</aside>
+<aside class="note"><h3>识别 · 一对多</h3>
+<p>闭集假定身份在库内，可以选最相似的对象。开放集还要允许“无法匹配”。同样的特征也能用于跨镜头重识别。深度估计、超分辨率和图像生成则要把稠密的空间信息留到输出端。</p>
+
+</aside>
+</div>
+</section>
+<div class="related"><a href="/post/6eed0156.html">计算机视觉 · 卷积网络 · 局部特征 ↗</a><a href="/post/b8a7e555.html">计算机视觉 · 卷积网络 · 结构设计 ↗</a><a href="/post/4ff2381f.html">计算机视觉 · 图像分割 ↗</a></div></section></div></article><nav class="neighbours" aria-label="前后篇"><a href="/post/5a4822b7.html">← 深度学习</a><a href="/post/3538a6e1.html">GAN、循环网络与 Transformer →</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
+ <a class="up" href="#top" hidden aria-label="回到开头">↑</a>
+ <dialog id="zoom" aria-label="查看插图"><div class="zoom-body"><img alt=""></div><div class="zoom-tools"><button data-move="-1" aria-label="上一张">←</button><span></span><button data-move="1" aria-label="下一张">→</button><button id="actual" aria-label="切换原尺寸">放大</button><button id="exit" aria-label="关闭插图">×</button></div></dialog></body></html>

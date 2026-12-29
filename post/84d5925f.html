@@ -1,553 +1,70 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MyVLM:Personalizing VLMs for User-Specific Queries | w434&#x27;s blog</title><link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="/design.css"><script defer src="/site.js"></script></head>
-<body><nav id="top"><a href="/">w434's blog</a><a href="/#posts">主页</a><a href="/notes/">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a></nav><main class="read"><article><div class="study"><h1>MyVLM</h1><div class="subtitle">Personalizing VLMs for User-Specific Queries</div><p>怎样让模型在新照片中认出用户指定的主体？</p><a href="https://arxiv.org/abs/2403.14599">论文原文 ↗</a></div><section class="model" data-views="[&quot;参考图:特征:目标概念&quot;, &quot;新图:匹配:是否出现&quot;, &quot;视觉表示:概念注入:回答&quot;]" aria-label="方法图"><div class="stages"><button type="button" aria-pressed="true" data-detail="用户用少量参考图定义一个具体概念，例如家里的某只宠物。">提供样本</button><button type="button" aria-pressed="false" data-detail="外部识别模块判断新图中是否有目标，避免把概念无条件地带入所有回答。">检测概念</button><button type="button" aria-pressed="false" data-detail="将检测结果与学习到的概念表示关联，视觉语言模型据此生成针对该主体的描述。">注入表示</button></div><div class="diagram" aria-hidden="true"></div><p aria-live="polite">用户用少量参考图定义一个具体概念，例如家里的某只宠物。</p></section><details class="toc"><summary>章节</summary><a class="sub" href="#Abstract">Abstract</a><a class="sub" href="#1-Introduction">1. Introduction</a><a class="sub" href="#2-Related-Works">2. Related Works</a><a class="sub" href="#3-Method">3. Method</a><a class="sub" href="#4-Experiments">4. Experiments</a><a class="sub" href="#5-Limitations">5.Limitations</a><a class="sub" href="#6-Conclusions">6. Conclusions</a><a class="main" href="#DeepSeek要点总结">DeepSeek要点总结</a><a class="sub" href="#MyVLM论文核心总结">MyVLM论文核心总结</a></details><h3 id="Abstract">Abstract</h3><ul>
-<li><p>大规模视觉语言模型（VLMs）在理解和生成视觉内容的文本描述方面展现出了卓越的能力</p>
-</li>
-<li><p>然而，这些模型缺乏对用户特定概念的理解</p>
-</li>
-<li><p>我们首次尝试个性化 VLMs，使其能够学习并推理用户提供的概念。例如:模型是否能够学习识别图像中的“你”，并描述你的行为，从而使模型能够反映你的个人经历和人际关系</p>
-</li>
-<li><p>为了有效识别多样化的用户特定概念，我们通过外部概念头（concept heads）增强VLM，这些概念头作为模型的开关，使VLM能够识别给定图像中特定目标概念的存在</p>
-</li>
-<li><p>识别概念后，我们在VLM的中间特征空间中学习一个新的概念嵌入（concept embedding）</p>
-</li>
-<li><p>该嵌入的任务是引导语言模型自然地将目标概念整合到其生成的响应中</p>
-</li>
-<li><p>我们将该技术应用于BLIP-2和LLaVA以实现个性化图像描述，并进一步展示其在个性化视觉问答中的适用性</p>
-</li>
-<li><p>实验表明，我们的方法能够泛化到已学习概念的新图像，同时保持模型在无关输入上的行为不变</p>
-</li>
-<li><p>项目页面：<a href="https://snap-research.github.io/MyVLM/" rel="noopener" target="_blank">https://snap-research.github.io/MyVLM/</a></p>
-</li>
-</ul>
-<hr/>
-<h3 id="1-Introduction">1. Introduction</h3><ul>
-<li><p>大语言模型（LLMs）改变了人机交互方式，为用户提供了与文本信息交互的直观界面</p>
-</li>
-<li><p>通过视觉语言模型（VLMs）将视觉整合到LLMs中，进一步增强了这种交互，使这些模型能够”看到”并对视觉内容进行推理</p>
-</li>
-<li><p>然而当前的VLMs仅具备通用知识，缺乏对个体用户的个性化理解。例如，VLM可以轻松识别”一只狗”的图像，但无法理解图中描绘的是你个人的狗</p>
-</li>
-<li><p>这引发了一个有趣的问题：我们能否赋予这些模型理解和使用用户特定概念的能力，专门为你量身定制？通过个性化这些模型，我们可以提供更有意义的交互，更好地反映个人经历和人际关系</p>
-</li>
-<li><p>将个性化概念引入现有模型面临重大挑战:</p>
-<ol>
-<li>尝试为每个用户微调这些模型计算成本高昂</li>
-<li>容易发生灾难性遗忘</li>
-</ol>
-</li>
-<li><p>在 LLMs 的背景下，这促使开发了模型编辑技术，以高效地修改这些大模型。然而，这些方法仅专注于修改模型对特定用户查询的响应</p>
-</li>
-<li><p>个性化 VLM 需要深入理解其视觉和语言组件如何交互：VLM 要有效地响应视觉查询，不仅需要识别和提取相关的视觉元素，还需要在其生成的回答中有意义地表达这些信息</p>
-</li>
-<li><p>进一步增加个性化 VLM 复杂性的问题：预训练的 VLM 提取的视觉特征不够具有表现力，无法有效地区分语义上相似的对象</p>
-</li>
-<li><p>解决方法：我们提出了一种增强 VLM 的方法，即添加外部概念头（external heads），用于识别场景中的用户特定概念</p>
-</li>
-<li><p>这些概念头的信号被用于在视觉编码器的输出旁边添加特定的可学习向量</p>
-</li>
-<li><p>从某种意义上讲，这些可学习向量的任务是引导语言模型在生成的响应中准确地整合匹配的个性化词汇，使其与输入图像在上下文上保持一致</p>
-</li>
-<li><p>为了训练这个概念向量，我们使用一个小型图像集（3-5 张），其中每张图像都包含该概念，并配有带有个性化词汇的对应描述</p>
-</li>
-<li><p>然后优化概念嵌入，使得当给定训练集中的图像时，将概念的嵌入附加到视觉编码器的输出会导致VLM生成对应的个性化目标描述</p>
-</li>
-<li><p>为鼓励可学习嵌入与其他图像标记保持分布一致，我们对VLM分配给概念嵌入的注意力施加额外的正则化</p>
-</li>
-<li><p>我们的个性化技术MyVLM使用户能够个性化预训练的VLM，而无需修改原始权重，保留了模型的通用能力</p>
-</li>
-<li><p>聚焦于个性化图像描述，我们将MyVLM应用于BLIP-2和LLaVA，并进一步展示其在视觉问答中的适用性，如下图所示：</p>
-</li>
-</ul>
-<p><img alt="MyVLM:Personalizing VLMs for User-Specific Queries · 1" decoding="async" height="657" loading="lazy" src="/media/80d70e84cb432e268f27.webp" tabindex="0" width="1664"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-Personalized VQA
-doing？
-wearing？</span></p>
-<ul>
-<li><p>实验表明，MyVLM 能够有效整合和语境化个性化概念，包括特定对象和个人，仅需少量概念图像即可实现</p>
-</li>
-<li><p>此外，我们引入并评估了多种基线方法，突出了 MyVLM 在已学概念的新实例上的更优泛化能力</p>
-</li>
-<li><p>为评估这一新任务，我们引入一个新数据集，包含在各种情境中描绘的多个对象和个体，每个都有对应的个性化描述</p>
-</li>
-</ul>
-<hr/>
-<h3 id="2-Related-Works">2. Related Works</h3><h4 id="Vision-Language-Models-VLMs">Vision-Language Models (VLMs)</h4><ul>
-<li><p>大语言模型（LLMs）的显著进展激发了为其赋予视觉内容推理能力的努力</p>
-</li>
-<li><p>VLM研究的一个关键领域聚焦于利用冻结的LLMs在对齐图像和文本的统一模型中支持视觉和语言输入:</p>
-<ol>
-<li>Flamingo使用交叉注意力机制融合视觉和语言模态，同时保持视觉编码器和语言模型固定</li>
-<li>BLIP-2引入Q-Former transformer将对齐从固定视觉编码器提取的视觉特征与大语言模型结合</li>
-<li>LLaVA和MiniGPT-4采用指令调优的语言模型并从预训练的视觉编码器（如CLIP）提取视觉特征。具体而言，LLaVA使用简单的线性层将视觉特征映射到语言模型的输入空间</li>
-</ol>
-</li>
-<li><p>VLMs已被用于指导各种下游任务，如强化学习和图像生成</p>
-</li>
-<li><p>本工作中，我们聚焦于个性化VLMs，使其能够推理用户特定概念。我们的方法不修改VLM的原始权重，保留了其强大的视觉和语言先验</p>
-</li>
-<li><p>我们将该方法应用于BLIP-2和LLaVA，展示其作为适用于各种VLMs的通用框架的有效性</p>
-</li>
-</ul>
-<h4 id="Personalization">Personalization</h4><ul>
-<li><p>在个性化任务中，我们的目标是调整给定模型以捕捉新的用户特定概念</p>
-</li>
-<li><p>个性化已在推荐系统和对象检索等一系列任务中探索：</p>
-<ol>
-<li>PALAVRA在文本编码器的输入空间中优化新词标记嵌入以表示新概念</li>
-<li>Yeh将其扩展用于视频中的概念检索</li>
-</ol>
-</li>
-<li><p>个性化在图像生成的背景下也被广泛研究。与我们的工作最相关的是基于反演的方法，其中优化嵌入以捕捉目标概念</p>
-</li>
-<li><p>另一研究方向聚焦于个性化图像描述模型：</p>
-<ol>
-<li>Park采用记忆网络存储用户的活跃词汇表，并利用其生成反映用户个人写作风格的描述</li>
-<li>Wang使用transformer融合视觉特征和编码用户特定关键词的文本特征。这些特征随后传递给预训练的语言模型以生成个性化描述。</li>
-</ol>
-</li>
-<li><p>个性化描述技术专注于生成特定的写作风格。相比之下，我们的目标是教会模型将新的用户特定概念整合到与给定图像对齐的个性化文本输出中</p>
-</li>
-</ul>
-<h4 id="Model-Editing">Model Editing</h4><ul>
-<li><p>尽管现代机器学习系统在实现最先进性能方面表现出色，但其有效性在部署后可能减弱，导致幻觉和事实衰减</p>
-</li>
-<li><p>因此对模型编辑的需求日益增长，其目标是在最小化对其他输入性能影响的同时，高效修改模型行为</p>
-</li>
-<li><p>在语言模型的背景下，几种方法结合超网络预测特定输入的编辑或执行参数高效的模型调优</p>
-</li>
-<li><p>实现在单一模型中进行大量编辑：Hartvigsen等人在语言模型的中间特征空间中引入码本，存储先前学习的编辑。对于每个新编辑，向码本添加一个新键，并优化其对应值，使得语言模型为给定查询生成期望输出</p>
-</li>
-<li><p>最近，检索增强生成（RAG）也作为向LLMs注入知识的替代方法出现</p>
-</li>
-<li><p>我们的VLM个性化目标需要与模型编辑不同的方法：</p>
-<ol>
-<li>模型编辑专注于对模型行为进行精确修改（例如将”法国的首都是什么？”与”巴黎”关联）</li>
-<li>个性化要求模型适应概念的新图像，这些图像可能差异显著（例如在不同场景中识别个体）</li>
-</ol>
-</li>
-<li><p>此外，在教会模型新概念时，必须将概念与其周围环境分离，例如将个体与其穿着的衣服分开</p>
-</li>
-<li><p>VLM不仅需要识别概念，还需要在生成的响应中情境化它</p>
-</li>
-</ul>
-<hr/>
-<h3 id="3-Method">3. Method</h3><ul>
-<li><p>目标：通过教会视觉语言模型（VLM）生成聚焦于用户特定概念的个性化文本响应来扩展其能力</p>
-</li>
-<li><p>首先概述本工作中考虑的特定VLM模型家族，即BLIP-2和LLaVA。然后介绍我们的个性化技术MyVLM，并展示其在个性化描述和视觉问答中的应用</p>
-</li>
-</ul>
-<h4 id="3-1-Preliminaries-预备知识">3.1. Preliminaries(预备知识)</h4><h5 id="BLIP-2">BLIP-2</h5><ul>
-<li><p>BLIP-2模型由Li等人提出，是一个围绕三个主要组件构建的VLM模型：</p>
-<ol>
-<li>预训练的ViT-L/14视觉编码器</li>
-<li>预训练的语言模型</li>
-<li>可训练的查询变换器（Q-Former）模型，负责桥接视觉-语言模态间隙</li>
-</ol>
-</li>
-<li><p>Q-Former接收32个可学习查询标记作为输入，每个标记维度为d=768，由三种类型的层组成：自注意力层、交叉注意力层和前馈层</p>
-</li>
-<li><p>与我们的工作最相关的是交叉注意力层，每隔一个transformer块放置，这些块旨在捕捉提取的图像特征与可学习查询标记（以及我们学习的概念表示）之间的交互</p>
-</li>
-<li><p>在每个交叉注意力层，图像特征首先通过学习的线性投影投影到一组键（K）和值（V）。32个学习查询标记的中间表示同样投影到一组注意力查询q_i</p>
-</li>
-<li><p>对于每个查询q_i，然后按照以下公式计算这些表示的加权平均值：直观上，由softmax定义的概率表示从每个图像特征传递到每个查询标记的信息量</p>
-</li>
-</ul>
-<p><img alt="MyVLM:Personalizing VLMs for User-Specific Queries · 2" decoding="async" height="106" loading="lazy" src="/media/fa81b35d695ddcc743cc.png" tabindex="0" width="939"/></p>
-<h5 id="LLaVA">LLaVA</h5><ul>
-<li><p>与BLIP类似，LLaVA试图将固定的视觉编码器与固定的语言模型连接起来，这里使用的是CLIP ViT-L/14和Vicuna模型</p>
-</li>
-<li><p>LLaVA采用更简单的架构，其中使用单个线性层将图像特征映射到语言模型的词标记嵌入空间。这个投影视觉标记序列随后直接馈送到语言模型，与编码的语言指令一起</p>
-</li>
-</ul>
-<h4 id="3-2-MyVLM">3.2. MyVLM</h4><ul>
-<li><p>我们的方法用于针对用户特定概念个性化视觉语言模型。为简单起见，我们描述应用于BLIP-2模型的MyVLM，随后讨论将MyVLM与LLaVA集成所需的调整</p>
-</li>
-<li><p>给定仅少量（约3-5张）特定概念的图像和包含概念标识符S_*的对应描述，我们的目标是通过增强VLM的能力，使其能够回答关于描绘概念的新图像的特定查询</p>
-</li>
-<li><p>我们的技术包含两个关键阶段：</p>
-<ol>
-<li>识别给定场景中的概念</li>
-<li>向语言模型传达关于概念的信息</li>
-</ol>
-</li>
-<li><p>为实现这一点，我们引入一个概念头，旨在识别图像中的个性化概念。然后使用学习的概念嵌入（代表对象或个体）来引导LLM将概念整合到其个性化文本响应中，如下图所示：</p>
-</li>
-</ul>
-<p><img alt="MyVLM:Personalizing VLMs for User-Specific Queries · 3" decoding="async" height="687" loading="lazy" src="/media/bb1844de253d58e3e325.webp" tabindex="0" width="1784"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-Encoder
-QFormer
-Language
-standing between them
-Concept Heads</span></p>
-<h5 id="Recognizing">Recognizing</h5><ul>
-<li><p>为使预训练的VLM能够推理个性化概念，我们必须首先识别它们在给定场景中的存在</p>
-</li>
-<li><p>直接的方法是考虑VLM视觉编码器的特征空间。然而，我们经验观察到冻结视觉编码器的特征空间表达能力不足，无法在视觉上区分目标概念与相似概念</p>
-</li>
-<li><p>虽然可以微调视觉编码器本身以更好地识别我们感兴趣的对象，但这可能会自然损害其强大的通用知识，并影响其提取关于整个图像信息的能力，这对于生成准确响应也至关重要</p>
-</li>
-<li><p>相反，我们用一组外部概念头增强VLM，每个头专用于识别我们希望教会模型的单个个性化概念。这些头使模型能够识别感兴趣的概念，而不妨碍其提供关于图像中描绘的整个场景的视觉信息的能力</p>
-</li>
-<li><p>由于这些头独立于VLM模型本身运行，我们可以支持任何专门的分类头来识别我们的目标概念</p>
-</li>
-<li><p>为识别用户特定对象，我们选择在预训练的CLIP模型提取的嵌入上训练简单的线性分类器；为生成针对特定个体的个性化输出，我们利用预训练的人脸识别网络作为额外的概念头</p>
-</li>
-<li><p>为每个概念定义单独的头提供了额外的灵活性，使用户能够自然地随时间扩展到更多概念</p>
-</li>
-</ul>
-<h5 id="Communicating">Communicating</h5><ul>
-<li><p>在具备识别我们感兴趣概念的能力后，我们现在转向描述我们教会VLM传达关于目标概念响应的方法</p>
-</li>
-<li><p>在VLM的中间特征空间中学习单个概念嵌入向量代表概念。直观上，这个嵌入应引导语言模型生成包含概念标识符的文本响应，该标识符：</p>
-<ol>
-<li>在上下文上正确</li>
-<li>与提供的图像和语言指令对齐</li>
-</ol>
-</li>
-<li><p>为学习这个嵌入，使用一小部分描绘概念在不同情境下的图像，每张图像配有包含概念标识符的目标描述</p>
-</li>
-<li><p>对于标识符，我们遵循DreamBooth的惯例，在个性化对象输出时使用现有的、不常见的词，在个性化个体时使用短名称</p>
-</li>
-<li><p>通过直接优化找到概念嵌入e_，嵌入e_附加到从冻结视觉编码器提取的图像特征上，并通过交叉注意力层馈送到Q-Former网络</p>
-</li>
-<li><p>Q-Former的输出随后传递给冻结的语言模型，生成预测的图像描述。优化过程旨在最小化生成描述与提供的目标描述之间的标准交叉熵损失</p>
-</li>
-<li><p>优化可以定义为：</p>
-</li>
-</ul>
-<p><img alt="MyVLM:Personalizing VLMs for User-Specific Queries · 4" decoding="async" height="105" loading="lazy" src="/media/291ac344b58bb8a3baaf.png" tabindex="0" width="975"/></p>
-<ul>
-<li>其中N是训练样本数，t_i代表第i个样本的目标描述，o(I_i,e)是给定概念嵌入e的第i个图像I_i生成的输出描述。在推理时，由我们的概念头识别的概念的嵌入同样附加到视觉编码器的输出</li>
-</ul>
-<h5 id="Improving-Generalization">Improving Generalization</h5><ul>
-<li><p>虽然上述方法允许生成个性化描述，但我们观察到直接将概念嵌入附加到图像特征可能导致语言模型生成不自然的描述</p>
-</li>
-<li><p>首先，在Q-Former的交叉注意力层中，我们观察到对应于概念嵌入的键(k_)和值(v_)的向量范数明显大于冻结图像特征的范数</p>
-</li>
-<li><p>在计算与Q-Former查询标记的交叉注意力之前，我们将k_和v_归一化以匹配原始键和值的平均范数，分别表示为n_k和n_v。嵌入的修改后的键和值由下式给出：</p>
-</li>
-</ul>
-<p><img alt="MyVLM:Personalizing VLMs for User-Specific Queries · 5" decoding="async" height="100" loading="lazy" src="/media/82830046247dc8de5f5c.png" tabindex="0" width="893"/></p>
-<ul>
-<li><p>在Q-Former交叉注意力层计算的注意力权重（方程(1)）中，概念标记倾向于主导注意力分布，导致查询标记不再有意义地关注图像标记</p>
-</li>
-<li><p>由于未能充分关注原始图像标记，相关视觉信息可能不再传递给语言模型，导致生成的描述与图像之间可能的不对齐</p>
-</li>
-<li><p>为鼓励所有标记间更平衡的注意力分布，我们对所有32个Q-Former查询标记分配给概念嵌入的注意力概率引入L2正则化。计算：</p>
-</li>
-</ul>
-<p><img alt="MyVLM:Personalizing VLMs for User-Specific Queries · 6" decoding="async" height="97" loading="lazy" src="/media/f21a085eca8c1c6d81eb.png" tabindex="0" width="880"/></p>
-<ul>
-<li>通过鼓励标记关注原始图像特征，我们发现输出更加连贯并与图像对齐</li>
-</ul>
-<h4 id="3-3-MyVLM-over-LLaVA">3.3. MyVLM over LLaVA</h4><ul>
-<li><p>为将MyVLM应用于LLaVA，我们对上述方案进行以下调整：</p>
-<ol>
-<li>将概念嵌入附加到线性投影的输出，而非直接附加到视觉编码器之后。我们发现这导致更快、更稳定的收敛</li>
-<li>由于LLaVA不使用交叉注意力机制，我们省略了方程(3)中键和值的归一化。而是重新缩放概念嵌入，使其向量范数等于视觉编码器输出的[CLS]标记的范数</li>
-<li>修改了方程(4)中基于注意力的正则化。应用L2正则化，鼓励从其他输入标记（包括语言标记和其他投影图像标记）向概念嵌入分配低注意力</li>
-</ol>
-</li>
-<li><p>由于我们的概念嵌入作为输入与其它投影图像特征一起传递给语言模型，我们有一种自然的方式来调查学习的概念嵌入是否关注输入图像中的有意义区域</p>
-</li>
-<li><p>检查LLaVA语言模型的自注意力层，并可视化概念嵌入分配给每个图像块的注意力权重。如下图所示：进一步探索概念嵌入在注意力层中的行为可以为扩展MyVLM的能力提供更多见解</p>
-</li>
-</ul>
-<p><img alt="MyVLM:Personalizing VLMs for User-Specific Queries · 7" decoding="async" height="814" loading="lazy" src="/media/5d19ebca053293dba9f2.webp" tabindex="0" width="908"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-the concept is located.</span></p>
-<h4 id="3-4-MyVLM-for-Additional-Applications">3.4. MyVLM for Additional Applications</h4><h5 id="Personalized-Vision-Question-Answering">Personalized Vision Question-Answering</h5><ul>
-<li><p>在将MyVLM应用于个性化视觉问答时，我们采用与上述方法相似的策略，但会调整用于定义目标函数的语言指令和输出内容</p>
-</li>
-<li><p>在个性化描述任务中，优化概念嵌入时传递给语言模型的指令是固定的。然而，对于视觉问答任务，我们希望模型能够泛化到用户可能对给定图像提出的任何问题</p>
-</li>
-<li><p>因此，我们扩展了优化过程中使用的指令和目标集合：定义了一组10个与目标概念相关的问题-答案对。例如，我们会提问”S∗是什么颜色的？”、”S∗在图像中的什么位置？”、”S∗穿着什么？”等</p>
-</li>
-<li><p>在每次优化步骤中，我们随机抽取一个问题-答案对用于当前步骤。通过针对目标概念的特定问题进行嵌入向量优化，该嵌入应该能更好地泛化到用户可能提出的新问题</p>
-</li>
-</ul>
-<h5 id="Personalized-Referring-Expression-Comprehension">Personalized Referring Expression Comprehension</h5><ul>
-<li><p>展示了MyVLM在另一个个性化任务中的应用：指代表达理解（REC），该任务需要在给定图像中定位目标主体</p>
-</li>
-<li><p>为此，我们使用了MiniGPT-v2，这是一个通过采用不同任务标识符来定义传递给语言模型的指令，从而自然处理各种视觉语言任务的VLM</p>
-</li>
-<li><p>由于MiniGPT-v2与LLaVA共享相同的架构，我们在学习概念嵌入时采用了相同的训练设置。为了优化概念嵌入，我们遵循与个性化描述相同的方案，并使用以下指令：”[caption] 请为这张包含S∗的图像生成描述”</p>
-</li>
-<li><p>在推理阶段，为了完成REC任务，将语言指令修改为：”[refer] 图像中的S∗”，这将返回目标主体在提供图像中的边界框坐标</p>
-</li>
-<li><p>这仅通过优化过程中的描述监督就能实现。这基于底层VLM解决多任务的固有能力，同时表明学习到的嵌入确实捕获了概念的语义表示，模型可以将其重用于不同任务</p>
-</li>
-</ul>
-<hr/>
-<h3 id="4-Experiments">4. Experiments</h3><h4 id="Dataset">Dataset</h4><ul>
-<li>由于目前没有现成的VLM个性化数据集，我们为此任务引入了一个新数据集。该数据集分为两类：<ol>
-<li>物体：对于物体类别，我们整理了29个物体，包括各种玩具、雕像、杯子和宠物。每个概念收集了至少10张图像，展示主体在不同场景中与其他物体一起出现或置于背景下</li>
-<li>人：对于人物类别，我们收集了16位年龄在25至80岁之间个体的图像。每位个体由至少15张图像代表，展示他们在不同场景、着装下的状态，有时与其他人在同一图像中出现。每张图像都配有包含概念标识符的对应个性化描述</li>
-</ol>
-</li>
-</ul>
-<h4 id="Evaluation-Metrics">Evaluation Metrics</h4><ul>
-<li>重点定量评估个性化图像描述任务，因为该任务的数据更容易获取。从两个方面评估个性化描述：<ol>
-<li>测量召回率：验证概念标识符是否至少在生成的描述中出现一次。这评估了我们识别新图像中概念的能力，以及通过嵌入将概念纳入输出的能力</li>
-<li>评估生成描述与输入图像和目标描述的一致性：对于两者，我们都将概念标识符替换为概念的类别<ol>
-<li>计算生成描述与输入图像之间的CLIPScore</li>
-<li>其次计算句子相似度，即目标描述和生成描述的句子嵌入之间的平均余弦相似度</li>
-</ol>
-</li>
-</ol>
-</li>
-</ul>
-<h4 id="Baselines">Baselines</h4><ul>
-<li><p>由于目前没有专注于为目标概念生成个性化描述的现有基线，我们引入了几种替代方法：首先，我们使用冻结的VLM模型生成描述。然后，对于每个概念，我们使用GPT-4V定义三个描述概念的关键词，方法是向其提供概念的裁剪图像</p>
-</li>
-<li><p>对于人物，我们为每个概念指定一个关键词，即”男人”或”女人”。给定VLM生成的描述后，我们搜索描述中的关键词，如果找到，则用概念标识符替换该关键词</p>
-</li>
-<li><p>此外，我们引入了一个LLM引导的基线：给定冻结VLM生成的描述，我们将描述传递给语言模型，并要求其如果关键词之一存在于描述中，则将概念标识符整合到描述中</p>
-</li>
-<li><p>这种方法提供了更灵活的约束，允许语言模型更自由地将概念纳入描述</p>
-</li>
-<li><p>最后，我们将MyVLM与GPT-4V进行比较，向GPT-4V展示概念图像及其标识符，然后要求其对包含概念的新图像提问</p>
-</li>
-</ul>
-<h4 id="4-1-Personalized-Captioning">4.1. Personalized Captioning</h4><h5 id="Qualitative-Evaluation">Qualitative Evaluation</h5><ul>
-<li>下图展示了通过应用于LLaVA的方法生成的多个用户提供概念的个性化描述结果：</li>
-</ul>
-<p><img alt="MyVLM:Personalizing VLMs for User-Specific Queries · 8" decoding="async" height="832" loading="lazy" src="/media/03916ba1fce3d67db83f.webp" tabindex="0" width="1763"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-LLaVA
-MyVLM
-LLaVA
-MyVLM
-LLaVA
-MyVLM
-camera, with the city
-LLaVA
-MyVLM
-LLaVA
-weekend of culinary
-MyVLM</span></p>
-<ul>
-<li><p>MyVLM生成的描述强调目标主体，而不是像原始VLM那样提供对整个场景的通用或抽象描述；此外，MyVLM自然地将概念标识符整合到生成的输出中，同时保持与输入图像的对齐</p>
-</li>
-<li><p>特别是在图像中出现多个个体的场景中，MyVLM在生成描述时成功聚焦于目标身份</p>
-</li>
-<li><p>当为用户提供的物体生成个性化描述时，这一点也很明显，这些物体被放置在场景中的众多其他物体之间。例如，在最右侧的列中，LLaVA生成的原始描述完全忽略了目标陶瓷杯，而我们的个性化描述准确地传达了它在图像中的位置</p>
-</li>
-</ul>
-<h5 id="Qualitative-Comparison">Qualitative Comparison</h5><ul>
-<li>下图提供了与LLM引导基线的视觉比较：</li>
-</ul>
-<p><img alt="MyVLM:Personalizing VLMs for User-Specific Queries · 9" decoding="async" height="795" loading="lazy" src="/media/f68de0079418381e2e26.webp" tabindex="0" width="1778"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-LLM-Guided
-one white and one black，
-LLM-Guided
-outdoor table with food</span></p>
-<ul>
-<li><p>当目标概念与共享相同关键词的另一个主体出现在同一图像中时，基线效果不佳，导致不自然的描述</p>
-</li>
-<li><p>相比之下，MyVLM成功识别目标主体，并生成准确将概念情境化于其周围环境的描述</p>
-</li>
-<li><p>重要的是，我们能在多个主体存在且概念仅占图像小部分区域时做到这一点</p>
-</li>
-<li><p>下图将我们的方法与GPT-4V进行比较：我们向其提供目标概念的图像及其标识符，然后要求其对可能包含概念的图像进行描述</p>
-</li>
-</ul>
-<p><img alt="MyVLM:Personalizing VLMs for User-Specific Queries · 10" decoding="async" height="625" loading="lazy" src="/media/257b1ef48b7fbb31e091.webp" tabindex="0" width="1787"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-MyVLM
-identifiable as the
-Cabernet
-background shows a
-standing on a green
-captioned negative images that do not contain the concept.</span></p>
-<ul>
-<li><p>如图所示，GPT-4V可以泛化到概念的新图像。然而，当呈现具有相似文本描述的反例图像时，GPT-4V会错误地将其识别为目标概念。相比之下，MyVLM能够区分这些困难的反例和目标概念</p>
-</li>
-<li><p>GPT-4V将视觉上不同但共享相似文本描述的对象错误识别的现象可能暗示其严重依赖对象的文本描述，即使向其提供了对象的图像</p>
-</li>
-<li><p>这强调了学习专用嵌入来表示我们的概念的优势，而不是仅仅依赖自然语言，因为用自然语言描述我们的确切目标概念可能具有挑战性</p>
-</li>
-</ul>
-<h5 id="Quantitative-Comparison">Quantitative Comparison</h5><ul>
-<li><p>现在转向定量比较MyVLM与替代基线。为提供更大的验证样本量，我们对构建的数据集进行无替换的bootstrap采样</p>
-</li>
-<li><p>对于每个概念，我们随机抽取五个不同的训练集，每个包含四张图像，并将剩余图像作为对应的验证集。然后，我们在每个训练集上训练MyVLM，并为所有验证图像生成描述</p>
-</li>
-<li><p>首先测量每个基线在生成描述中纳入概念标识符的能力，结果如下表展示：</p>
-</li>
-</ul>
-<p><img alt="MyVLM:Personalizing VLMs for User-Specific Queries · 11" decoding="async" height="433" loading="lazy" src="/media/2a4c5e88b028a428c4c6.webp" tabindex="0" width="894"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-Objects
-People
-LLM-Guided
-LLaVA
-LLM-Guided</span></p>
-<ul>
-<li><p>可以看到，对于用户特定物体，简单地尝试通过封闭的关键词集将概念标识符插入描述中是无效的，与MyVLM相比，召回率存在显著差距</p>
-</li>
-<li><p>虽然引入外部语言模型大大提高了召回率，但MyVLM在使用BLIP-2时仍比LLM引导方法高出44%，在使用LLaVA时高出30%</p>
-</li>
-<li><p>在考虑人物时，尽管关键词替换基线和MyVLM在应用于BLIP时获得可比较的结果，但MyVLM在应用于LLaVA时显著优于两个基线</p>
-</li>
-<li><p>与LLaVA的巨大差距似乎源于LLaVA生成的抽象描述，而BLIP-2倾向于生成更可能包含预定义关键词的简单描述</p>
-</li>
-<li><p>这突显了MyVLM对不同VLM模型的鲁棒性，而手工制作的基线严重依赖底层VLM的描述风格</p>
-</li>
-<li><p>研究当使用4张、2张和仅1张图像训练概念嵌入时MyVLM的性能，我们在相同的验证集上评估所有模型。结果在所有45个概念上平均，结果如下图所示：</p>
-</li>
-</ul>
-<p><img alt="MyVLM:Personalizing VLMs for User-Specific Queries · 12" decoding="async" height="469" loading="lazy" src="/media/ea9cf2acae0293960a77.webp" tabindex="0" width="924"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-Method
-LLaVA
-MyVLM （4）</span></p>
-<ul>
-<li><p>就召回率而言，BLIP-2和LLaVA的结果随着添加更多训练样本而持续改进。观察到即使使用单个样本训练，MyVLM仍以显著优势优于所有基线</p>
-</li>
-<li><p>计算我们的个性化描述与(1)输入图像和(2)目标描述之间的平均相似度，添加更多训练样本提高了图像相似度和文本相似度，表明泛化能力增强</p>
-</li>
-<li><p>这进一步突显了MyVLM在生成个性化描述方面的有效性，即使在具有挑战性的少样本设置和跨多个VLM框架中也是如此</p>
-</li>
-</ul>
-<h4 id="4-2-My-VLM-fo-rAdditional-Applications">4.2.My VLM fo rAdditional Applications</h4><h5 id="Personalized-Visual-Question-Answering">Personalized Visual Question-Answering</h5><ul>
-<li>首先，我们展示MyVLM可用于个性化视觉问答。下图中我们展示了跨多个用户特定概念的结果：</li>
-</ul>
-<p><img alt="MyVLM:Personalizing VLMs for User-Specific Queries · 13" decoding="async" height="658" loading="lazy" src="/media/16a8e318697da945af3d.webp" tabindex="0" width="1779"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-wearing a white sleeveless
-character wearing a pink</span></p>
-<ul>
-<li><p>MyVLM正确回答了与目标概念相关的问题，即使在包含多个个体的场景中（第一和第二列），以及在主体仅占图像小区域的场景中（第三和第四列）</p>
-</li>
-<li><p>MyVLM能够忠实捕获与目标概念相关的独特特征，使其能够在新场景中正确识别和定位概念</p>
-</li>
-</ul>
-<h5 id="Personalized-Referring-Expression-Comprehension-1">Personalized Referring Expression Comprehension</h5><ul>
-<li>下图展示了通过MyVLM使用MiniGPT-v2实现的个性化指代表达理解（REC）和描述结果：</li>
-</ul>
-<p><img alt="MyVLM:Personalizing VLMs for User-Specific Queries · 14" decoding="async" height="591" loading="lazy" src="/media/e40ff7be93a1b3ee2386.webp" tabindex="0" width="1781"/></p>
-<ul>
-<li><p>MyVLM不仅能生成个性化描述，还能在没有任何直接监督定位任务的情况下精确定位图像中的概念</p>
-</li>
-<li><p>MiniGPT-v2通过不同任务标识符适应多任务的能力，使得MyVLM能够以最小修改自然扩展到其他个性化应用</p>
-</li>
-</ul>
-<hr/>
-<h3 id="5-Limitations">5.Limitations</h3><ul>
-<li><p>MyVLM为用户提供了与现有视觉语言模型创建更个性化交互的能力。然而，有几个局限性需要考虑：</p>
-<ol>
-<li>我们对VLM的依赖使我们暴露于其固有偏见。例如，当前的VLMs通常将包含一男一女的图像归类为夫妻或配偶。这可能导致MyVLM在生成个性化描述时做出不准确的假设</li>
-<li>MyVLM依赖于概念头的质量。未能识别目标概念或错误识别无关主体可能导致不正确响应。然而，我们的概念头能很好地泛化到新图像，并且开放集识别技术的进一步发展可以纳入我们的方法，提高鲁棒性</li>
-</ol>
-</li>
-<li><p>尽管我们引入了各种机制来改进泛化，但仍可能存在训练期间所见上下文的泄漏。例如，如果在描绘一个人在纽约的图像上训练，MyVLM可能会错误地将”纽约”纳入新描述中</p>
-</li>
-<li><p>进一步探索正则化技术，特别是在VLM的注意力机制中，可能有助于减轻这种泄漏</p>
-</li>
-<li><p>对于个性化VQA，MyVLM可能在包含许多个体的图像中难以区分目标概念</p>
-</li>
-<li><p>此外，MyVLM似乎在训练期间遇到的问题上表现更好。进一步探索用于学习概念嵌入的增强和数据可能有助于解决这些更具挑战性的场景，下图说明了局限性：</p>
-</li>
-</ul>
-<p><img alt="MyVLM:Personalizing VLMs for User-Specific Queries · 15" decoding="async" height="751" loading="lazy" src="/media/b12e849aa84ad96e9ad8.webp" tabindex="0" width="889"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-and personalized visual question-answering.</span></p>
-<hr/>
-<h3 id="6-Conclusions">6. Conclusions</h3><ul>
-<li><p>在本文中，我们引入了视觉语言个性化的概念，使VLMs能够理解和推理用户特定概念，如独特物体和个体</p>
-</li>
-<li><p>作为这一努力的第一个步骤，我们提出了MyVLM，专注于个性化描述和VQA。仅给定概念的少量图像，我们通过一组模块化概念头增强冻结的VLM，使其能够识别用户特定概念</p>
-</li>
-<li><p>然后，我们在VLM的中间特征空间中训练一个嵌入向量，其任务是引导语言模型以自然和上下文准确的方式将概念纳入生成的响应中</p>
-</li>
-</ul>
-<hr/>
-<h2 id="DeepSeek要点总结">DeepSeek要点总结</h2><h3 id="MyVLM论文核心总结">MyVLM论文核心总结</h3><h4 id="一、研究背景与动机">一、研究背景与动机</h4><ul>
-<li><strong>问题</strong>：现有视觉语言模型(VLMs)缺乏对用户特定概念（如个人物品/人物）的个性化理解能力</li>
-<li><strong>挑战</strong>：<ul>
-<li>直接微调会导致灾难性遗忘</li>
-<li>视觉特征区分度不足</li>
-<li>需同时实现概念识别与自然语言整合</li>
-</ul>
-</li>
-</ul>
-<h4 id="二、核心创新点">二、核心创新点</h4><ul>
-<li><p><strong>双阶段架构</strong>：</p>
-<ol>
-<li><strong>概念识别</strong>：引入外部概念头(Concept Heads)<ul>
-<li>物体：基于CLIP的线性分类器</li>
-<li>人物：基于人脸识别模型</li>
-</ul>
-</li>
-<li><strong>概念传达</strong>：学习中间特征空间的概念嵌入(Concept Embedding)</li>
-</ol>
-</li>
-<li><p><strong>关键技术</strong>：</p>
-<ul>
-<li>注意力归一化：平衡概念嵌入与原始特征的注意力权重</li>
-<li>正则化策略：L2正则约束注意力分布</li>
-<li>多任务适配：统一框架支持Captioning/VQA/REC等任务</li>
-</ul>
-</li>
-<li><p><strong>核心优势</strong>：</p>
-<ul>
-<li>不修改原始模型参数，保留通用能力</li>
-<li>仅需3-5张样本即可学习新概念</li>
-<li>支持多概念共存（模块化概念头设计）</li>
-</ul>
-</li>
-</ul>
-<h4 id="三、实验验证">三、实验验证</h4><ul>
-<li><p><strong>数据集</strong>：</p>
-<ul>
-<li>新建MyVLM数据集（29个物体+16个人物，共680张图像）</li>
-<li>每个概念包含多场景/多姿态样本</li>
-</ul>
-</li>
-<li><p><strong>基线对比</strong>：</p>
-<ul>
-<li>显著优于关键词替换/GPT-4V/OpenFlamingo等基线</li>
-<li>BLIP-2上物体召回率95.1%，LLaVA人物召回率97.08%</li>
-</ul>
-</li>
-<li><p><strong>关键结果</strong>：</p>
-<ul>
-<li>少样本学习：仅需1张样本即可达到75%+召回率</li>
-<li>多任务泛化：同一嵌入支持Captioning/VQA/REC</li>
-<li>注意力可视化：概念嵌入能聚焦目标区域</li>
-</ul>
-</li>
-</ul>
-<h4 id="四、应用场景">四、应用场景</h4><ol>
-<li><p><strong>个性化图像描述</strong>：</p>
-<ul>
-<li>在复杂场景中准确描述用户指定对象</li>
-<li>示例：从”杯子” → “你的星巴克纪念杯”</li>
-</ul>
-</li>
-<li><p><strong>视觉问答</strong>：</p>
-<ul>
-<li>回答关于特定对象的属性问题</li>
-<li>示例：”你的狗在图像中穿什么？”</li>
-</ul>
-</li>
-<li><p><strong>指代表达理解</strong>：</p>
-<ul>
-<li>零样本定位用户指定对象</li>
-<li>示例：在冰箱图像中定位”孩子的玩具”</li>
-</ul>
-</li>
-</ol>
-<h4 id="五、局限性">五、局限性</h4><ul>
-<li>依赖底层VLM的偏见（如性别/关系推断）</li>
-<li>多人物场景下区分能力受限</li>
-<li>存在上下文泄漏风险（可能关联训练场景特征）</li>
-</ul>
-<h4 id="六、创新价值">六、创新价值</h4><ul>
-<li><strong>方法论</strong>：首次系统解决VLM个性化问题</li>
-<li><strong>工程价值</strong>：即插即用框架适配多种主流VLM（BLIP-2/LLaVA/MiniGPT-v2）</li>
-<li><strong>社会价值</strong>：推动个性化AI助手发展，增强人机交互自然性</li>
-</ul>
-<h4 id="七、资源开放">七、资源开放</h4><ul>
-<li>项目主页：<a href="https://snap-research.github.io/MyVLM/" rel="noopener" target="_blank">https://snap-research.github.io/MyVLM/</a></li>
-<li>代码与数据集：物体数据集已开源</li>
-</ul>
-<hr/>
-</article></main><a hidden class="back" href="#top" aria-label="返回顶部">↑</a><dialog aria-label="查看原图"><button aria-label="关闭">×</button><img alt=""></dialog></body></html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MyVLM:Personalizing VLMs for User-Specific Queries · w434</title>
+<meta name="theme-color" content="#fbf7ef"><link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/design.css?v=18fa3490e7"><script defer src="/site.js?v=57789d0f14"></script><link rel="stylesheet" href="/read.css?v=48001b0671"><link rel="stylesheet" href="/math/katex.min.css"><script defer src="/math/katex.min.js"></script><link rel="stylesheet" href="/sketches.css?v=e00c1d3fc5"><script defer src="/sketches.js?v=c9d94ef7d1"></script><script defer src="/charts.js?v=d97198591e"></script><script defer src="/read.js?v=ca457b8b08"></script></head>
+<body class="article-page project"><nav id="top" aria-label="站点"><div><a class="brand" href="/"><svg viewBox="0 0 48 42" width="40" height="35" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"/><path fill="#bc744a" stroke="none" d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0"/></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a href="/notes/">课程笔记</a><a href="/notes/?papers" aria-current="page">论文</a><a href="/notes/?books">书评</a><a href="/notes/?search" aria-label="搜索笔记" class="find"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.9"/><path d="m16 16 5.2 5.2"/></svg></a></div></div></nav><main id="reader"><article><header class="mast"><div><div class="crumb"><a href="/notes/?papers">← 论文</a><a href="https://arxiv.org/abs/2403.14599" class="source">arXiv ↗</a><a href="https://arxiv.org/pdf/2403.14599" class="source">PDF ↗</a></div><h1>MyVLM</h1><p class="paper-name" lang="en">Personalizing VLMs for User-Specific Queries</p><p class="question">为什么模型准确说出了宠物名字，却讲错了它在做什么？</p></div><i class="stamp" aria-hidden="true" style="--x:75%;--y:25%"></i></header><nav class="tabs" aria-label="本篇目录"><div><div class="tablinks"><a href="#head">识别开关</a><a href="#inject">写进描述</a><a href="#evidence">读懂召回率</a><a href="#limits">失败诊断</a><a href="#figures">论文插图</a></div><button class="spread" aria-pressed="false" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section class="chapter" id="head" aria-label="识别开关"><h2 class="part-label">识别开关</h2><div class="front">
+<div class="text"><div class="standfirst"><p>一句“栗子正趴在窗台上”要同时满足两件事。照片中的猫确实是栗子，窗台和动作也必须有图像依据。MyVLM 把<strong>识别主体</strong>和<strong>把名字用进句子</strong>交给不同模块。</p>
+</div>
+<h2>何时把名字交给模型？</h2>
+<p>六张虚构照片中，绿色是含目标的正例，赭色是别的主体。把相似度阈值向右拖，置信度不足的照片将不再注入专属向量。</p>
+<p>试着找一个阈值让误报和漏报同时为零。C 的分数比 D 低，真实标签却相反。即使后面的语言模型完美，单个阈值也解决不了这对冲突。</p>
+
+</div>
+<div class="sketch" data-demo="concept" data-args=""></div>
+</div>
+<p>图中分数为教学示例。论文为物体和人物采用不同的概念识别头，决策分数并不共用这一把尺子。</p>
+
+<div class="pair">
+<figure class="plate" id="fig-3"><img alt="图 3 · 正常视觉特征和外部概念头并行工作，命中才注入相应的概念向量" data-index="3" decoding="async" height="687" loading="lazy" src="/media/bb1844de253d58e3e325.webp" tabindex="0" width="1784"/><figcaption><em>03</em> 正常视觉特征和外部概念头并行工作，命中才注入相应的概念向量</figcaption></figure>
+<div class="text">
+<h3>两条路径各看什么？</h3>
+<p>通常的视觉编码器保留整个场景。并行的概念头专门判断某个已登记的主体是否出现。对物体，作者在冻结的 CLIP 特征上训练线性分类器，特意找同类物体当负例。对人物，作者使用独立的人脸表示匹配。</p>
+<p>加入一个新概念可以增加相应模块，原有大模型权重保持不动。随着概念数上升，如何管理混淆和误报会更重要。</p>
+
+</div>
+</div>
+<div class="related"><a href="/post/2c51f7b2.html">论文 · Yo’LLaVA ↗</a><a href="/post/4f1c98ac.html">论文 · Personalized Visual Instruction Tuning ↗</a></div><a class="continue" href="#inject">写进描述 →</a></section><section class="chapter" id="inject" aria-label="写进描述"><h2 class="part-label">写进描述</h2><h2>一个向量为什么会抢走整个画面？</h2>
+<p>对少量照片 <span class="math inline">I_i</span>，写出在合适位置出现主体名称的目标描述 <span class="math inline">t_i</span>。固定主体识别之外的视觉语言主干，优化注入向量 <span class="math inline">e</span>。</p>
+<div class="math equation">e^\star=\argmin_e\sum_{i=1}^N
+\mathcal L_{\rm CE}(t_i,o(I_i,e)).</div><p>交叉熵希望名字出现。如果新向量的键特别长，许多查询都可能把注意力交给它。于是模型学会了说名字，却少看窗台、垫子和动作。</p>
+
+<div class="choice">
+<section class="choice-pane" data-name="接入 BLIP-2"><h3>接入 BLIP-2</h3>
+<p>把概念向量接在原始图像特征后，送入 Q-Former。将概念键和值调整到原图相应向量的平均范数，例如 <span class="math inline">\hat k^\star=n_k k^\star/\Vert k^\star\Vert</span>。</p>
+<p>再惩罚各查询集中到这一位置的注意力。设注意力矩阵为 <span class="math inline">A</span>，概念列为 <span class="math inline">c</span>，用 <span class="math inline">\sum_q A_{qc}^2</span> 理解这项正则。计算 softmax 时要包含其他图像位置。</p>
+
+</section>
+<section class="choice-pane" data-name="接入 LLaVA"><h3>接入 LLaVA</h3>
+<p>在图像投影之后附加概念表示，按视觉编码器的 CLS 向量尺度调整范数。LLaVA 这里用自注意力，正则约束其他输入词元向概念位置分配的注意力。实现位置变了，目的仍是保留对场景的读取。</p>
+
+<figure class="plate" id="fig-7"><img alt="图 7 · LLaVA 版本的结构与注意力示意" data-index="7" decoding="async" height="814" loading="lazy" src="/media/5d19ebca053293dba9f2.webp" tabindex="0" width="908"/><figcaption><em>07</em> LLaVA 版本的结构与注意力示意</figcaption></figure>
+</section>
+</div>
+<p>方法见 <a href="https://arxiv.org/pdf/2403.14599#page=5">MyVLM 第 3.2–3.3 节</a>。对名称做字符串替换也能生成带名字的句子，但原描述一旦没有提及目标，或出现多只同类动物，替换操作就缺少可靠的对应关系。</p>
+<a class="continue" href="#evidence">读懂召回率 →</a></section><section class="chapter" id="evidence" aria-label="读懂召回率"><h2 class="part-label">读懂召回率</h2><div class="front">
+<div class="text">
+<h2>名字出现多少次？</h2>
+<p>这项召回率统计目标图片的描述里是否出现专属标识符。LLaVA 上从简单替换的 21.68% 到 MyVLM 的 95.97%。切换到 BLIP-2 的人物子集，简单替换却达到 84.33%，高于 MyVLM 的 79.76%。</p>
+<p>不同模型本来就有不同的描述习惯。会不会主动说出某个类别，直接影响关键词替换的机会。</p>
+
+</div>
+<div class="sketch" data-chart="直接替换,语言模型引导,MyVLM" data-args="描述包含标识符的比例 · 表 1|LLaVA 全部 ↑,100,%,21.68,46.23,95.97|BLIP-2 全部 ↑,100,%,59.33,54.37,87.11|BLIP-2 人物 ↑,100,%,84.33,56.91,79.76|LLaVA 物体 ↑,100,%,25.86,65.38,94.76"></div>
+</div>
+<div class="sketch" data-chart="1 张,2 张,4 张" data-args="学习概念向量时的参考图数量 · 表 2|LLaVA 召回率 ↑,100,%,88.93,92.88,95.97|BLIP-2 召回率 ↑,100,%,75.42,84.27,87.11|LLaVA 图像相似度 ↑,30,,23.44,24.43,25.24"></div>
+<p>数值来自 <a href="https://arxiv.org/pdf/2403.14599#page=9">原论文表 1、表 2</a>。这里的 1、2、4 是学习概念向量的样本数，外部概念头还需要自己的识别数据。描述召回率也不能替代负例误报率。</p>
+<a class="continue" href="#limits">失败诊断 →</a></section><section class="chapter" id="limits" aria-label="失败诊断"><h2 class="part-label">失败诊断</h2><div class="twin">
+<aside class="case"><h3>认错了</h3>
+<p>在不含目标、但有相似物体的图上检查概念头是否触发。若触发错误，先看主体之间的差异和负例分布。</p>
+
+</aside>
+<aside class="note"><h3>说错了</h3>
+<p>在已知主体确实出现的图上，固定概念注入，改变背景和动作。若描述一直重复训练照片里的场景，要检查向量是否压过了视觉证据。</p>
+
+</aside>
+</div>
+<figure class="plate" id="fig-15"><img alt="图 15 · 原文讨论的失败样例。先判断错误来自识别还是描述" data-index="15" decoding="async" height="751" loading="lazy" src="/media/b12e849aa84ad96e9ad8.webp" tabindex="0" width="889"/><figcaption><em>15</em> 原文讨论的失败样例。先判断错误来自识别还是描述</figcaption></figure>
+<fieldset class="quiz"><legend>在每张图片的描述末尾都加上名字，正例召回率会怎样？</legend><div><button data-answer="0">下降到零</button><button data-answer="1">可以达到 100%</button></div><p aria-live="polite" hidden>正例召回只看含目标的图片。还要加入不含目标的样本，并核对画面中的行为、位置和指代。</p></fieldset>
+<a class="continue" href="#figures">论文插图 →</a></section><section class="chapter" id="figures" aria-label="论文插图"><h2 class="part-label">论文插图</h2><div class="mosaic"><figure class="plate" id="fig-1"><img alt="图 1 · 个性化图片描述" data-index="1" decoding="async" height="657" loading="lazy" src="/media/80d70e84cb432e268f27.webp" tabindex="0" width="1664"/><figcaption><em>01</em> 个性化图片描述</figcaption></figure><figure class="plate" id="fig-2"><img alt="图 2 · BLIP-2 的注意力" data-index="2" decoding="async" height="106" loading="lazy" src="/media/fa81b35d695ddcc743cc.png" tabindex="0" width="939"/><figcaption><em>02</em> BLIP-2 的注意力</figcaption></figure><figure class="plate" id="fig-4"><img alt="图 4 · 向量优化目标" data-index="4" decoding="async" height="105" loading="lazy" src="/media/291ac344b58bb8a3baaf.png" tabindex="0" width="975"/><figcaption><em>04</em> 向量优化目标</figcaption></figure><figure class="plate" id="fig-5"><img alt="图 5 · 键值范数" data-index="5" decoding="async" height="100" loading="lazy" src="/media/82830046247dc8de5f5c.png" tabindex="0" width="893"/><figcaption><em>05</em> 键值范数</figcaption></figure><figure class="plate" id="fig-6"><img alt="图 6 · 注意力正则" data-index="6" decoding="async" height="97" loading="lazy" src="/media/f21a085eca8c1c6d81eb.png" tabindex="0" width="880"/><figcaption><em>06</em> 注意力正则</figcaption></figure><figure class="plate" id="fig-8"><img alt="图 8 · 生成样例" data-index="8" decoding="async" height="832" loading="lazy" src="/media/03916ba1fce3d67db83f.webp" tabindex="0" width="1763"/><figcaption><em>08</em> 生成样例</figcaption></figure><figure class="plate" id="fig-9"><img alt="图 9 · 物体对比" data-index="9" decoding="async" height="795" loading="lazy" src="/media/f68de0079418381e2e26.webp" tabindex="0" width="1778"/><figcaption><em>09</em> 物体对比</figcaption></figure><figure class="plate" id="fig-10"><img alt="图 10 · 人物对比" data-index="10" decoding="async" height="625" loading="lazy" src="/media/257b1ef48b7fbb31e091.webp" tabindex="0" width="1787"/><figcaption><em>10</em> 人物对比</figcaption></figure><figure class="plate" id="fig-11"><img alt="图 11 · 召回率" data-index="11" decoding="async" height="433" loading="lazy" src="/media/2a4c5e88b028a428c4c6.webp" tabindex="0" width="894"/><figcaption><em>11</em> 召回率</figcaption></figure><figure class="plate" id="fig-12"><img alt="图 12 · 样本数量" data-index="12" decoding="async" height="469" loading="lazy" src="/media/ea9cf2acae0293960a77.webp" tabindex="0" width="924"/><figcaption><em>12</em> 样本数量</figcaption></figure><figure class="plate" id="fig-13"><img alt="图 13 · 个性化问答" data-index="13" decoding="async" height="658" loading="lazy" src="/media/16a8e318697da945af3d.webp" tabindex="0" width="1779"/><figcaption><em>13</em> 个性化问答</figcaption></figure><figure class="plate" id="fig-14"><img alt="图 14 · 指代表达定位" data-index="14" decoding="async" height="591" loading="lazy" src="/media/e40ff7be93a1b3ee2386.webp" tabindex="0" width="1781"/><figcaption><em>14</em> 指代表达定位</figcaption></figure></div></section></div></article><nav class="neighbours" aria-label="前后篇"><a href="/post/2c51f7b2.html">← Yo’LLaVA</a><a href="/post/4f1c98ac.html">Personalized Visual Instruction Tuning →</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
+ <a class="up" href="#top" hidden aria-label="回到开头">↑</a>
+ <dialog id="zoom" aria-label="查看插图"><div class="zoom-body"><img alt=""></div><div class="zoom-tools"><button data-move="-1" aria-label="上一张">←</button><span></span><button data-move="1" aria-label="下一张">→</button><button id="actual" aria-label="切换原尺寸">放大</button><button id="exit" aria-label="关闭插图">×</button></div></dialog></body></html>

@@ -1,144 +1,807 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LLaMA1 自学笔记 | w434&#x27;s blog</title><link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="/design.css"><script defer src="/site.js"></script></head>
-<body><nav id="top"><a href="/">w434's blog</a><a href="/#posts">主页</a><a href="/notes/">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a></nav><main class="read"><article><div class="study"><h1>LLaMA</h1><p>一个 Transformer 层怎样处理词元？</p><a href="https://arxiv.org/abs/2302.13971">论文原文 ↗</a></div><section class="model" data-views="[&quot;输入向量:均方根:缩放&quot;, &quot;位置差:旋转角:注意力分数&quot;, &quot;两路投影:SiLU 门控:逐项相乘&quot;]" aria-label="方法图"><div class="stages"><button type="button" aria-pressed="true" data-detail="对向量各分量的平方求平均，再用均方根缩放向量。每个分量还有可学习的缩放系数。">RMSNorm</button><button type="button" aria-pressed="false" data-detail="按位置旋转查询和键的二维分量。两次旋转的角度之差，使点积携带相对位置信息。">RoPE</button><button type="button" aria-pressed="false" data-detail="前馈层中，两路线性投影逐元素相乘，其中一路经过 SiLU 激活，对另一路的信息进行门控。">SwiGLU</button></div><div class="diagram" aria-hidden="true"></div><p aria-live="polite">对向量各分量的平方求平均，再用均方根缩放向量。每个分量还有可学习的缩放系数。</p></section><details class="toc"><summary>章节</summary><a class="main" href="#LLaMA1模型">LLaMA1模型</a><a class="sub" href="#RMSNorm">RMSNorm</a><a class="sub" href="#旋转位置编码">旋转位置编码</a><a class="sub" href="#SwiGLU">SwiGLU</a><a class="main" href="#LLaMA1-model-py">LLaMA1 model.py</a><a class="sub" href="#整体框架说明">整体框架说明</a><a class="sub" href="#关键模块解析">关键模块解析</a><a class="sub" href="#完整代码">完整代码</a><a class="main" href="#LLaMA1-tokenizer-py">LLaMA1 tokenizer.py</a><a class="main" href="#LLaMA1-generation-py">LLaMA1 generation.py</a></details><ul>
-<li><p>LLaMA（LargeLanguage ModelMeta AI）是由MetaAI开发的一系列大语言模型</p>
-</li>
-<li><p>在模型架构上，LLaMA借鉴了GPT系列的设计理念，同时在技术细节上进行了创新和优化</p>
-</li>
-<li><p>LLaMA与GPT系列的主要区别在于：GPT系列的升级主线聚焦于模型规模与预训练语料的同步提升，而LLaMA则在模型规模上保持相对稳定，更专注于提升预训练数据的规模</p>
-</li>
-</ul>
-<p><img alt="LLaMA1 自学笔记 · 1" decoding="async" height="392" loading="lazy" src="/media/b029263afdaaa096adfb.webp" tabindex="0" width="1632"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-LLAMA-1
-LLAMA-2
-LLAMA-3</span></p>
-<hr/>
-<h2 id="LLaMA1模型">LLaMA1模型</h2><ul>
-<li><p>LLaMA1是 Meta AI 于 2023 年 2 月推出的首个大语言模型</p>
-</li>
-<li><p>在Chinchilla扩展法则的指引下，实践“小模型+大数据”的理念，旨在以大规模的优质数据训练相对较小的模型</p>
-</li>
-<li><p>相对较小的参数规模可以赋能更快的推理速度，使其可以更好的应对计算资源有限的场景</p>
-</li>
-<li><p>在预训练语料方面，LLaMA1的预训练数据涵盖了大规模网页数据，总数据量高达5TB</p>
-</li>
-<li><p>在模型架构方面，LLaMA1采用了与GPT系列同样的网络架构。但是其在<br/>Transformer 原始词嵌入模块、注意力模块和全连接前馈模块上进行了优化：</p>
-<ol>
-<li>在词嵌入模块上，为了提高词嵌入质量，LLaMA1参考了GPTNeo的做法，使用旋转位置编码（Rotary Positional Embeddings, RoPE）替代了原有的绝对位置编码，从而增强位置编码的表达能力，增强了模型对序列顺序的理解</li>
-<li>在注意力模块上，LLaMA1参考了PaLM的做法，将Transformer中的RELU激活函数改为层正则化SwiGLU 激活函数。并且LLaMA1在进行自注意力操作之前对查询（query）以及键（key）添加旋转位置编码</li>
-<li>在全连接前馈模块上，LLaMA1借鉴了GPT-3中的Pre-Norm层正则化策略，将正则化应用于自注意力和前馈网络的输入</li>
-</ol>
-</li>
-</ul>
-<h3 id="RMSNorm">RMSNorm</h3><h4 id="LayerNorm">LayerNorm</h4><ul>
-<li><p>LayerNorm 通过对输入和权重矩进行重新中心化和重新缩放（re-centering 和re-scaling，即减均值和除方差，也称平移不变性和缩放不变性），来帮助稳定训练并加速模型收敛</p>
-</li>
-<li><p>LayerNorm（LN） 主要用于 NLP 领域，它对每个 token 的特征向量进行归一化计算。设某个 token 的特征向量为 x ，LN 运算如下：</p>
-</li>
-</ul>
-<p><img alt="LLaMA1 自学笔记 · 2" decoding="async" height="524" loading="lazy" src="/media/50c8eb3911bf169852f3.png" tabindex="0" width="1085"/></p>
-<ul>
-<li>注意我们在方差估计值中添加一个小的常量 epsilon ，以确保我们永远不会尝试除以零</li>
-</ul>
-<h4 id="RMSNorm-1">RMSNorm</h4><ul>
-<li><p>RMSNorm（Root Mean Square Layer Normalization）论文假设 LayerNorm 中的重新中心化不再是必须的（平移不变性不重要），并提出了一种新的归一化方法：均方根层归一化（RMSNorm）</p>
-</li>
-<li><p>RMSNorm 通过均方根（RMS）对每一层神经元的输入进行归一化，使模型具备重新缩放不变性和隐式学习率调整的能力</p>
-</li>
-</ul>
-<p>LayerNorm 和 RMSNorm 都主要用于 NLP 领域，它对每个 token 的特征向量进行归一化计算。设某个 token 的特征向量为 x ，RMSNorm 的计算如下：</p>
-<p><img alt="LLaMA1 自学笔记 · 3" decoding="async" height="277" loading="lazy" src="/media/bb348255bf81e3b2c81d.png" tabindex="0" width="1015"/></p>
-<ul>
-<li>以下是 RMSNorm 在 PyTorch 中的简单实现，使用了 RMS（均方根）来对输入进行归一化处理:</li>
-</ul>
-<pre><span class="line"><span class="keyword">import</span> torch</span><br/><span class="line"><span class="keyword">import</span> torch.nn <span class="keyword">as</span> nn</span><br/><span class="line"></span><br/><span class="line"><span class="keyword">class</span> <span class="title class_">RMSNorm</span>(nn.Module):</span><br/><span class="line">    <span class="string">"""nlp 领域"""</span></span><br/><span class="line">    <span class="keyword">def</span> <span class="title function_">__init__</span>(<span class="params">self, dim</span>):</span><br/><span class="line">        <span class="string">"""</span></span><br/><span class="line"><span class="string">        :param dim: 输入的维度</span></span><br/><span class="line"><span class="string">        """</span></span><br/><span class="line">        <span class="built_in">super</span>(RMSNorm, <span class="variable language_">self</span>).__init__()</span><br/><span class="line">        <span class="variable language_">self</span>.scale = nn.Parameter(torch.ones(dim))  <span class="comment"># 可学习的缩放参数</span></span><br/><span class="line"></span><br/><span class="line">    <span class="keyword">def</span> <span class="title function_">forward</span>(<span class="params">self, x</span>):</span><br/><span class="line">        <span class="comment"># x 的形状为 [batch_size, seq_len, dim]</span></span><br/><span class="line"></span><br/><span class="line">        <span class="comment"># 计算均方根 (RMS) shape is [2, 4, 1]</span></span><br/><span class="line">        rms = torch.sqrt(torch.mean(x ** <span class="number">2</span>, dim=-<span class="number">1</span>, keepdim=<span class="literal">True</span>))</span><br/><span class="line"></span><br/><span class="line">        <span class="comment"># 归一化，并应用缩放参数</span></span><br/><span class="line">        <span class="keyword">return</span> x / rms * <span class="variable language_">self</span>.scale</span><br/><span class="line"></span><br/><span class="line"><span class="comment"># 测试 RMSNorm</span></span><br/><span class="line">batch_size, seq_len, dim = <span class="number">2</span>, <span class="number">4</span>, <span class="number">8</span></span><br/><span class="line">x = torch.randn(batch_size, seq_len, dim)</span><br/><span class="line"></span><br/><span class="line">rmsnorm = RMSNorm(dim)</span><br/><span class="line">output = rmsnorm(x)</span><br/><span class="line"></span><br/><span class="line"><span class="comment"># nn.RMSNorm 如果传入的是单个整数，则会将其视为一个单元素列表，</span></span><br/><span class="line"><span class="comment"># 模块会对最后一个维度进行归一化，并且该维度的大小应该符合这个指定值。</span></span><br/><span class="line">rmsnorm_pytorch = nn.RMSNorm(dim)</span><br/><span class="line">output_pytorch = rmsnorm_pytorch(x)</span><br/><span class="line"></span><br/><span class="line"><span class="built_in">print</span>(<span class="string">"输入和输出的形状: "</span>, x.shape, output.shape)</span><br/><span class="line"><span class="keyword">if</span> torch.allclose(output, output_pytorch, atol=<span class="number">1e-6</span>):</span><br/><span class="line">    <span class="built_in">print</span>(<span class="string">"结果验证通过: 自己实的 RMSNorm 和 pytorch nn.RMSNorm 结果一致！"</span>)</span><br/><span class="line"><span class="keyword">else</span>:</span><br/><span class="line">    <span class="built_in">print</span>(<span class="string">"结果验证失败: 自己实的 RMSNorm 和 pytorch nn.RMSNorm 结果不一致。"</span>)</span><br/></pre>
-<h3 id="旋转位置编码">旋转位置编码</h3><ul>
-<li><p>旋转位置编码（Rotary Position Embedding，简称 RoPE）是一种用于自注意力机制的位置编码方法，旨在为模型提供序列中每个位置的相对位置信息</p>
-</li>
-<li><p>RoPE 的核心思想是通过旋转矩阵将位置信息编码到查询（Query）和键（Key）向量中，从而在不增加额外参数的情况下，捕捉序列中元素的相对位置关系</p>
-</li>
-<li><p>RoPE 的核心思想是通过旋转矩阵将位置信息编码到查询和键向量中:</p>
-<ol>
-<li>对于序列中的第 m 个位置的查询向量qm和键向量kn，RoPE 通过旋转矩阵Rm和Rn将它们分别旋转到不同的角度</li>
-<li>旋转后的查询和键向量会携带位置信息，从而在计算注意力得分时能够捕捉到相对位置关系</li>
-</ol>
-</li>
-<li><p>总结结合 RoPE 的 self-attention 操作的流程如下：</p>
-<ol>
-<li>首先，对于 token 序列中的每个词嵌入向量，都计算其对应的 query 和 key 向量;</li>
-<li>然后在得到 query 和 key 向量的基础上，应用公式对每个 token 位置都计算对应的旋转位置编码</li>
-<li>接着对每个 token 位置的 query 和 key 向量的元素按照两两一组应用旋转变换</li>
-<li>最后再计算 query 和 key 之间的内积得到 self-attention 的计算结果</li>
-</ol>
-</li>
-</ul>
-<p><img alt="LLaMA1 自学笔记 · 4" decoding="async" height="1046" loading="lazy" src="/media/1491552eeee3b023aad5.png" tabindex="0" width="762"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-首先，定义一个频率向量6，用于控制旋转的角度：
-在计算注意力得分时，使用旋转后的查询和键向量：
-由于旋转矩阵的性质，注意力得分会自然地捕捉到相对位置关系。</span></p>
-<h3 id="SwiGLU">SwiGLU</h3><ul>
-<li><p>SwiGLU 激活函数 是一种改进的激活函数，结合了 Swish 激活函数 和 GLU（Gated Linear Unit，门控线性单元）的思想</p>
-</li>
-<li><p>SwiGLU 的主要优势在于它能够更好地捕捉非线性特征，同时保持较高的计算效率</p>
-</li>
-<li><p>SwiGLU 的核心思想是将 Swish 激活函数 和 GLU 门控机制 结合起来。它的公式如下：<br/><img alt="LLaMA1 自学笔记 · 5" decoding="async" height="390" loading="lazy" src="/media/b960f755059d630cce60.png" tabindex="0" width="1135"/></p>
-</li>
-<li><p>SwiGLU的实现：</p>
-</li>
-</ul>
-<pre><span class="line"><span class="keyword">import</span> torch</span><br/><span class="line"><span class="keyword">import</span> torch.nn <span class="keyword">as</span> nn</span><br/><span class="line"><span class="keyword">import</span> torch.nn.functional <span class="keyword">as</span> F</span><br/><span class="line"></span><br/><span class="line"><span class="keyword">class</span> <span class="title class_">SwiGLU</span>(nn.Module):</span><br/><span class="line">    <span class="keyword">def</span> <span class="title function_">__init__</span>(<span class="params">self, dim: <span class="built_in">int</span>, hidden_dim: <span class="built_in">int</span></span>):</span><br/><span class="line">        <span class="built_in">super</span>().__init__()</span><br/><span class="line">        <span class="comment"># 定义线性变换层</span></span><br/><span class="line">        <span class="variable language_">self</span>.w1 = nn.Linear(dim, hidden_dim)  <span class="comment"># 主分支</span></span><br/><span class="line">        <span class="variable language_">self</span>.w2 = nn.Linear(dim, hidden_dim)  <span class="comment"># 门控分支</span></span><br/><span class="line"></span><br/><span class="line">    <span class="keyword">def</span> <span class="title function_">forward</span>(<span class="params">self, x</span>):</span><br/><span class="line">        <span class="comment"># 主分支：Swish 激活函数</span></span><br/><span class="line">        swish = F.silu(<span class="variable language_">self</span>.w1(x))  <span class="comment"># silu 是 Swish 的 PyTorch 实现</span></span><br/><span class="line">        <span class="comment"># 门控分支：线性变换</span></span><br/><span class="line">        gate = <span class="variable language_">self</span>.w2(x)</span><br/><span class="line">        <span class="comment"># 逐元素相乘</span></span><br/><span class="line">        <span class="keyword">return</span> swish * gate</span><br/></pre>
-<ul>
-<li>LLaMA1模型的结构图：</li>
-</ul>
-<p><img alt="LLaMA1 自学笔记 · 6" decoding="async" height="847" loading="lazy" src="/media/16e4a51d8b947e01dda3.webp" tabindex="0" width="1738"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-注意力模块
-全连接前馈层
-注意力模块
-层正则化
-全连接前馈层
-层正则化
-全连接前馈模块</span></p>
-<p><img alt="LLaMA1 自学笔记 · 7" decoding="async" height="1239" loading="lazy" src="/media/e04c99626696518e8e35.webp" tabindex="0" width="546"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-Block
-Linear
-权重尺寸：
-SiLU
-Input
-Prompts</span></p>
-<hr/>
-<h2 id="LLaMA1-model-py">LLaMA1 model.py</h2><h3 id="整体框架说明">整体框架说明</h3><pre><span class="line"><span class="string">"""</span></span><br/><span class="line"><span class="string">LLaMA1 核心组件包含：</span></span><br/><span class="line"><span class="string">1. 词嵌入层（ParallelEmbedding）</span></span><br/><span class="line"><span class="string">2. 多个Transformer块（TransformerBlock）</span></span><br/><span class="line"><span class="string">3. 输出投影层（ColumnParallelLinear）</span></span><br/><span class="line"><span class="string"></span></span><br/><span class="line"><span class="string">每个Transformer块包含：</span></span><br/><span class="line"><span class="string">- 自注意力机制（Multi-Head Attention）</span></span><br/><span class="line"><span class="string">- 前馈网络（FeedForward，使用SwiGLU激活）</span></span><br/><span class="line"><span class="string">- RMSNorm归一化层</span></span><br/><span class="line"><span class="string">"""</span></span><br/></pre>
-<h3 id="关键模块解析">关键模块解析</h3><ul>
-<li>模型参数定义（ModelArgs）:</li>
-</ul>
-<pre><span class="line"><span class="meta">@dataclass</span></span><br/><span class="line"><span class="keyword">class</span> <span class="title class_">ModelArgs</span>:</span><br/><span class="line">    dim: <span class="built_in">int</span> = <span class="number">512</span>  <span class="comment"># 隐藏层维度</span></span><br/><span class="line">    n_layers: <span class="built_in">int</span> = <span class="number">8</span>  <span class="comment"># Transformer层数</span></span><br/><span class="line">    n_heads: <span class="built_in">int</span> = <span class="number">8</span>  <span class="comment"># 注意力头数</span></span><br/><span class="line">    vocab_size: <span class="built_in">int</span> = -<span class="number">1</span>  <span class="comment"># 词表大小（由tokenizer决定）</span></span><br/><span class="line">    multiple_of: <span class="built_in">int</span> = <span class="number">256</span>  <span class="comment"># SwiGLU隐藏层维度对齐基数</span></span><br/><span class="line">    norm_eps: <span class="built_in">float</span> = <span class="number">1e-5</span>  <span class="comment"># RMSNorm的epsilon值</span></span><br/><span class="line">    max_batch_size: <span class="built_in">int</span> = <span class="number">32</span>  <span class="comment"># 最大批处理量</span></span><br/><span class="line">    max_seq_len: <span class="built_in">int</span> = <span class="number">2048</span>  <span class="comment"># 最大序列长度</span></span><br/></pre>
-<ul>
-<li>RMSNorm（改进的层归一化）：</li>
-</ul>
-<pre><span class="line"><span class="keyword">class</span> <span class="title class_">RMSNorm</span>(nn.Module):</span><br/><span class="line">    <span class="keyword">def</span> <span class="title function_">__init__</span>(<span class="params">self, dim: <span class="built_in">int</span>, eps: <span class="built_in">float</span> = <span class="number">1e-6</span></span>):</span><br/><span class="line">        <span class="built_in">super</span>().__init__()</span><br/><span class="line">        <span class="variable language_">self</span>.eps = eps  <span class="comment"># 数值稳定性的小常数</span></span><br/><span class="line">        <span class="variable language_">self</span>.weight = nn.Parameter(torch.ones(dim))  <span class="comment"># 可学习的缩放参数</span></span><br/><span class="line"></span><br/><span class="line">    <span class="keyword">def</span> <span class="title function_">_norm</span>(<span class="params">self, x</span>):</span><br/><span class="line">        <span class="comment"># 计算均方根值进行归一化（相比LayerNorm去除了均值中心化）</span></span><br/><span class="line">        <span class="keyword">return</span> x * torch.rsqrt(x.<span class="built_in">pow</span>(<span class="number">2</span>).mean(-<span class="number">1</span>, keepdim=<span class="literal">True</span>) + <span class="variable language_">self</span>.eps)</span><br/><span class="line"></span><br/><span class="line">    <span class="keyword">def</span> <span class="title function_">forward</span>(<span class="params">self, x</span>):</span><br/><span class="line">        <span class="comment"># 归一化并应用缩放参数</span></span><br/><span class="line">        output = <span class="variable language_">self</span>._norm(x.<span class="built_in">float</span>()).type_as(x)  <span class="comment"># 转换为float计算后还原类型</span></span><br/><span class="line">        <span class="keyword">return</span> output * <span class="variable language_">self</span>.weight  <span class="comment"># 应用可学习的缩放参数</span></span><br/></pre>
-<ul>
-<li>旋转位置编码（RoPE）：</li>
-</ul>
-<pre><span class="line"><span class="keyword">def</span> <span class="title function_">precompute_freqs_cis</span>(<span class="params">dim: <span class="built_in">int</span>, end: <span class="built_in">int</span>, theta: <span class="built_in">float</span> = <span class="number">10000.0</span></span>):</span><br/><span class="line">    <span class="comment"># 计算频率向量</span></span><br/><span class="line">    <span class="comment"># theta 是频率的基数，dim 是向量的维度</span></span><br/><span class="line">    <span class="comment"># torch.arange(0, dim, 2) 生成从 0 到 dim-1 的偶数索引</span></span><br/><span class="line">    <span class="comment"># [: (dim // 2)] 取前 dim//2 个元素</span></span><br/><span class="line">    <span class="comment"># 最终 freqs 是一个长度为 dim//2 的向量，表示每个维度的频率</span></span><br/><span class="line">    freqs = <span class="number">1.0</span> / (theta ** (torch.arange(<span class="number">0</span>, dim, <span class="number">2</span>)[: (dim // <span class="number">2</span>)].<span class="built_in">float</span>() / dim))</span><br/><span class="line"></span><br/><span class="line">    <span class="comment"># 生成位置索引 t，从 0 到 end-1</span></span><br/><span class="line">    <span class="comment"># freqs.device 确保 t 和 freqs 在同一个设备上（如 CPU 或 GPU）</span></span><br/><span class="line">    t = torch.arange(end, device=freqs.device)  <span class="comment"># type: ignore</span></span><br/><span class="line"></span><br/><span class="line">    <span class="comment"># 计算外积，生成位置-频率矩阵</span></span><br/><span class="line">    <span class="comment"># freqs 是频率向量，t 是位置向量</span></span><br/><span class="line">    <span class="comment"># torch.outer(t, freqs) 生成一个形状为 (end, dim//2) 的矩阵</span></span><br/><span class="line">    freqs = torch.outer(t, freqs).<span class="built_in">float</span>()  <span class="comment"># type: ignore</span></span><br/><span class="line"></span><br/><span class="line">    <span class="comment"># 将频率矩阵转换为复数形式</span></span><br/><span class="line">    <span class="comment"># torch.polar 将幅度和相位转换为复数</span></span><br/><span class="line">    <span class="comment"># torch.ones_like(freqs) 是幅度（全为 1），freqs 是相位</span></span><br/><span class="line">    <span class="comment"># 最终 freqs_cis 是一个形状为 (end, dim//2) 的复数矩阵</span></span><br/><span class="line">    freqs_cis = torch.polar(torch.ones_like(freqs), freqs)  <span class="comment"># complex64</span></span><br/><span class="line"></span><br/><span class="line">    <span class="comment"># 返回预计算的频率矩阵</span></span><br/><span class="line">    <span class="keyword">return</span> freqs_cis</span><br/><span class="line"></span><br/><span class="line"><span class="keyword">def</span> <span class="title function_">reshape_for_broadcast</span>(<span class="params">freqs_cis: torch.Tensor, x: torch.Tensor</span>):</span><br/><span class="line">    <span class="comment"># 获取输入张量 x 的维度数</span></span><br/><span class="line">    ndim = x.ndim</span><br/><span class="line"></span><br/><span class="line">    <span class="comment"># 检查 x 的维度是否合法（至少有两个维度）</span></span><br/><span class="line">    <span class="keyword">assert</span> <span class="number">0</span> &lt;= <span class="number">1</span> &lt; ndim</span><br/><span class="line"></span><br/><span class="line">    <span class="comment"># 检查 freqs_cis 的形状是否与 x 的第 1 维和最后一维匹配</span></span><br/><span class="line">    <span class="comment"># freqs_cis 的形状应为 (x.shape[1], x.shape[-1])</span></span><br/><span class="line">    <span class="keyword">assert</span> freqs_cis.shape == (x.shape[<span class="number">1</span>], x.shape[-<span class="number">1</span>])</span><br/><span class="line"></span><br/><span class="line">    <span class="comment"># 生成新的形状，用于广播</span></span><br/><span class="line">    <span class="comment"># 对于 x 的每个维度：</span></span><br/><span class="line">    <span class="comment"># - 如果维度是第 1 维或最后一维，则保持不变</span></span><br/><span class="line">    <span class="comment"># - 否则设置为 1（便于广播）</span></span><br/><span class="line">    shape = [d <span class="keyword">if</span> i == <span class="number">1</span> <span class="keyword">or</span> i == ndim - <span class="number">1</span> <span class="keyword">else</span> <span class="number">1</span> <span class="keyword">for</span> i, d <span class="keyword">in</span> <span class="built_in">enumerate</span>(x.shape)]</span><br/><span class="line"></span><br/><span class="line">    <span class="comment"># 将 freqs_cis 调整为新的形状</span></span><br/><span class="line">    <span class="keyword">return</span> freqs_cis.view(*shape)</span><br/><span class="line"></span><br/><span class="line"><span class="keyword">def</span> <span class="title function_">apply_rotary_emb</span>(<span class="params"></span></span><br/><span class="line"><span class="params">    xq: torch.Tensor,  <span class="comment"># 查询向量</span></span></span><br/><span class="line"><span class="params">    xk: torch.Tensor,  <span class="comment"># 键向量</span></span></span><br/><span class="line"><span class="params">    freqs_cis: torch.Tensor,  <span class="comment"># 预计算的频率矩阵</span></span></span><br/><span class="line"><span class="params"></span>) -&gt; <span class="type">Tuple</span>[torch.Tensor, torch.Tensor]:</span><br/><span class="line">    <span class="comment"># 将查询向量 xq 转换为复数形式</span></span><br/><span class="line">    <span class="comment"># xq.float() 将 xq 转换为浮点数</span></span><br/><span class="line">    <span class="comment"># reshape(*xq.shape[:-1], -1, 2) 将最后一维拆分为两部分（实部和虚部）</span></span><br/><span class="line">    <span class="comment"># torch.view_as_complex 将实部和虚部组合为复数</span></span><br/><span class="line">    xq_ = torch.view_as_complex(xq.<span class="built_in">float</span>().reshape(*xq.shape[:-<span class="number">1</span>], -<span class="number">1</span>, <span class="number">2</span>))</span><br/><span class="line"></span><br/><span class="line">    <span class="comment"># 将键向量 xk 转换为复数形式（与 xq 相同）</span></span><br/><span class="line">    xk_ = torch.view_as_complex(xk.<span class="built_in">float</span>().reshape(*xk.shape[:-<span class="number">1</span>], -<span class="number">1</span>, <span class="number">2</span>))</span><br/><span class="line"></span><br/><span class="line">    <span class="comment"># 调整 freqs_cis 的形状，使其能够广播到 xq_ 和 xk_ 的形状</span></span><br/><span class="line">    freqs_cis = reshape_for_broadcast(freqs_cis, xq_)</span><br/><span class="line"></span><br/><span class="line">    <span class="comment"># 对查询向量应用旋转位置编码</span></span><br/><span class="line">    <span class="comment"># xq_ * freqs_cis 是复数乘法，相当于旋转</span></span><br/><span class="line">    <span class="comment"># torch.view_as_real 将复数转换回实数形式</span></span><br/><span class="line">    <span class="comment"># flatten(3) 将最后一维展平</span></span><br/><span class="line">    xq_out = torch.view_as_real(xq_ * freqs_cis).flatten(<span class="number">3</span>)</span><br/><span class="line"></span><br/><span class="line">    <span class="comment"># 对键向量应用旋转位置编码（与 xq 相同）</span></span><br/><span class="line">    xk_out = torch.view_as_real(xk_ * freqs_cis).flatten(<span class="number">3</span>)</span><br/><span class="line"></span><br/><span class="line">    <span class="comment"># 返回旋转后的查询和键向量，并确保数据类型与输入一致</span></span><br/><span class="line">    <span class="keyword">return</span> xq_out.type_as(xq), xk_out.type_as(xk)</span><br/></pre>
-<ul>
-<li>自注意力机制（Multi-Head Attention）：</li>
-</ul>
-<pre><span class="line"><span class="keyword">class</span> <span class="title class_">Attention</span>(nn.Module):</span><br/><span class="line">    <span class="keyword">def</span> <span class="title function_">__init__</span>(<span class="params">self, args: ModelArgs</span>):</span><br/><span class="line">        <span class="built_in">super</span>().__init__()</span><br/><span class="line">        <span class="comment"># 计算本地注意力头数（模型并行化）</span></span><br/><span class="line">        <span class="variable language_">self</span>.n_local_heads = args.n_heads // fs_init.get_model_parallel_world_size()</span><br/><span class="line">        <span class="variable language_">self</span>.head_dim = args.dim // args.n_heads  <span class="comment"># 每个注意力头的维度</span></span><br/><span class="line"></span><br/><span class="line">        <span class="comment"># 定义线性变换层（并行化）</span></span><br/><span class="line">        <span class="variable language_">self</span>.wq = ColumnParallelLinear(args.dim, args.n_heads * <span class="variable language_">self</span>.head_dim, bias=<span class="literal">False</span>)  <span class="comment"># 查询投影</span></span><br/><span class="line">        <span class="variable language_">self</span>.wk = ColumnParallelLinear(args.dim, args.n_heads * <span class="variable language_">self</span>.head_dim, bias=<span class="literal">False</span>)  <span class="comment"># 键投影</span></span><br/><span class="line">        <span class="variable language_">self</span>.wv = ColumnParallelLinear(args.dim, args.n_heads * <span class="variable language_">self</span>.head_dim, bias=<span class="literal">False</span>)  <span class="comment"># 值投影</span></span><br/><span class="line">        <span class="variable language_">self</span>.wo = RowParallelLinear(args.n_heads * <span class="variable language_">self</span>.head_dim, args.dim, bias=<span class="literal">False</span>)  <span class="comment"># 输出投影</span></span><br/><span class="line"></span><br/><span class="line">        <span class="comment"># 初始化KV缓存</span></span><br/><span class="line">        <span class="variable language_">self</span>.cache_k = torch.zeros((args.max_batch_size, args.max_seq_len, <span class="variable language_">self</span>.n_local_heads, <span class="variable language_">self</span>.head_dim)).cuda()</span><br/><span class="line">        <span class="variable language_">self</span>.cache_v = torch.zeros((args.max_batch_size, args.max_seq_len, <span class="variable language_">self</span>.n_local_heads, <span class="variable language_">self</span>.head_dim)).cuda()</span><br/><span class="line"></span><br/><span class="line">    <span class="keyword">def</span> <span class="title function_">forward</span>(<span class="params">self, x: torch.Tensor, start_pos: <span class="built_in">int</span>, freqs_cis: torch.Tensor, mask: <span class="type">Optional</span>[torch.Tensor]</span>):</span><br/><span class="line">        bsz, seqlen, _ = x.shape  <span class="comment"># 获取输入形状</span></span><br/><span class="line">        xq, xk, xv = <span class="variable language_">self</span>.wq(x), <span class="variable language_">self</span>.wk(x), <span class="variable language_">self</span>.wv(x)  <span class="comment"># 线性变换得到Q/K/V</span></span><br/><span class="line"></span><br/><span class="line">        <span class="comment"># 调整形状为多头注意力格式</span></span><br/><span class="line">        xq = xq.view(bsz, seqlen, <span class="variable language_">self</span>.n_local_heads, <span class="variable language_">self</span>.head_dim)</span><br/><span class="line">        xk = xk.view(bsz, seqlen, <span class="variable language_">self</span>.n_local_heads, <span class="variable language_">self</span>.head_dim)</span><br/><span class="line">        xv = xv.view(bsz, seqlen, <span class="variable language_">self</span>.n_local_heads, <span class="variable language_">self</span>.head_dim)</span><br/><span class="line"></span><br/><span class="line">        <span class="comment"># 应用旋转位置编码</span></span><br/><span class="line">        xq, xk = apply_rotary_emb(xq, xk, freqs_cis=freqs_cis)</span><br/><span class="line"></span><br/><span class="line">        <span class="comment"># 更新KV缓存</span></span><br/><span class="line">        <span class="variable language_">self</span>.cache_k = <span class="variable language_">self</span>.cache_k.to(xq)</span><br/><span class="line">        <span class="variable language_">self</span>.cache_v = <span class="variable language_">self</span>.cache_v.to(xq)</span><br/><span class="line">        <span class="variable language_">self</span>.cache_k[:bsz, start_pos : start_pos + seqlen] = xk</span><br/><span class="line">        <span class="variable language_">self</span>.cache_v[:bsz, start_pos : start_pos + seqlen] = xv</span><br/><span class="line"></span><br/><span class="line">        <span class="comment"># 获取缓存的K/V</span></span><br/><span class="line">        keys = <span class="variable language_">self</span>.cache_k[:bsz, : start_pos + seqlen]</span><br/><span class="line">        values = <span class="variable language_">self</span>.cache_v[:bsz, : start_pos + seqlen]</span><br/><span class="line"></span><br/><span class="line">        <span class="comment"># 计算注意力得分</span></span><br/><span class="line">        xq = xq.transpose(<span class="number">1</span>, <span class="number">2</span>)  <span class="comment"># 调整形状为 (bs, n_local_heads, seqlen, head_dim)</span></span><br/><span class="line">        keys = keys.transpose(<span class="number">1</span>, <span class="number">2</span>)</span><br/><span class="line">        values = values.transpose(<span class="number">1</span>, <span class="number">2</span>)</span><br/><span class="line">        scores = torch.matmul(xq, keys.transpose(<span class="number">2</span>, <span class="number">3</span>)) / math.sqrt(<span class="variable language_">self</span>.head_dim)  <span class="comment"># 缩放点积</span></span><br/><span class="line">        <span class="keyword">if</span> mask <span class="keyword">is</span> <span class="keyword">not</span> <span class="literal">None</span>:</span><br/><span class="line">            scores = scores + mask  <span class="comment"># 应用掩码</span></span><br/><span class="line">        scores = F.softmax(scores.<span class="built_in">float</span>(), dim=-<span class="number">1</span>).type_as(xq)  <span class="comment"># Softmax归一化</span></span><br/><span class="line">        output = torch.matmul(scores, values)  <span class="comment"># 加权求和</span></span><br/><span class="line">        output = output.transpose(<span class="number">1</span>, <span class="number">2</span>).contiguous().view(bsz, seqlen, -<span class="number">1</span>)  <span class="comment"># 调整形状</span></span><br/><span class="line">        <span class="keyword">return</span> <span class="variable language_">self</span>.wo(output)  <span class="comment"># 输出投影</span></span><br/></pre>
-<ul>
-<li>前馈网络（SwiGLU激活）：</li>
-</ul>
-<pre><span class="line"><span class="keyword">class</span> <span class="title class_">Attention</span>(nn.Module):</span><br/><span class="line">    <span class="keyword">def</span> <span class="title function_">__init__</span>(<span class="params">self, args: ModelArgs</span>):</span><br/><span class="line">        <span class="built_in">super</span>().__init__()</span><br/><span class="line">        <span class="comment"># 计算本地注意力头数（模型并行化）</span></span><br/><span class="line">        <span class="variable language_">self</span>.n_local_heads = args.n_heads // fs_init.get_model_parallel_world_size()</span><br/><span class="line">        <span class="variable language_">self</span>.head_dim = args.dim // args.n_heads  <span class="comment"># 每个注意力头的维度</span></span><br/><span class="line"></span><br/><span class="line">        <span class="comment"># 定义线性变换层（并行化）</span></span><br/><span class="line">        <span class="variable language_">self</span>.wq = ColumnParallelLinear(args.dim, args.n_heads * <span class="variable language_">self</span>.head_dim, bias=<span class="literal">False</span>)  <span class="comment"># 查询投影</span></span><br/><span class="line">        <span class="variable language_">self</span>.wk = ColumnParallelLinear(args.dim, args.n_heads * <span class="variable language_">self</span>.head_dim, bias=<span class="literal">False</span>)  <span class="comment"># 键投影</span></span><br/><span class="line">        <span class="variable language_">self</span>.wv = ColumnParallelLinear(args.dim, args.n_heads * <span class="variable language_">self</span>.head_dim, bias=<span class="literal">False</span>)  <span class="comment"># 值投影</span></span><br/><span class="line">        <span class="variable language_">self</span>.wo = RowParallelLinear(args.n_heads * <span class="variable language_">self</span>.head_dim, args.dim, bias=<span class="literal">False</span>)  <span class="comment"># 输出投影</span></span><br/><span class="line"></span><br/><span class="line">        <span class="comment"># 初始化KV缓存</span></span><br/><span class="line">        <span class="variable language_">self</span>.cache_k = torch.zeros((args.max_batch_size, args.max_seq_len, <span class="variable language_">self</span>.n_local_heads, <span class="variable language_">self</span>.head_dim)).cuda()</span><br/><span class="line">        <span class="variable language_">self</span>.cache_v = torch.zeros((args.max_batch_size, args.max_seq_len, <span class="variable language_">self</span>.n_local_heads, <span class="variable language_">self</span>.head_dim)).cuda()</span><br/><span class="line"></span><br/><span class="line">    <span class="keyword">def</span> <span class="title function_">forward</span>(<span class="params">self, x: torch.Tensor, start_pos: <span class="built_in">int</span>, freqs_cis: torch.Tensor, mask: <span class="type">Optional</span>[torch.Tensor]</span>):</span><br/><span class="line">        bsz, seqlen, _ = x.shape  <span class="comment"># 获取输入形状</span></span><br/><span class="line">        xq, xk, xv = <span class="variable language_">self</span>.wq(x), <span class="variable language_">self</span>.wk(x), <span class="variable language_">self</span>.wv(x)  <span class="comment"># 线性变换得到Q/K/V</span></span><br/><span class="line"></span><br/><span class="line">        <span class="comment"># 调整形状为多头注意力格式</span></span><br/><span class="line">        xq = xq.view(bsz, seqlen, <span class="variable language_">self</span>.n_local_heads, <span class="variable language_">self</span>.head_dim)</span><br/><span class="line">        xk = xk.view(bsz, seqlen, <span class="variable language_">self</span>.n_local_heads, <span class="variable language_">self</span>.head_dim)</span><br/><span class="line">        xv = xv.view(bsz, seqlen, <span class="variable language_">self</span>.n_local_heads, <span class="variable language_">self</span>.head_dim)</span><br/><span class="line"></span><br/><span class="line">        <span class="comment"># 应用旋转位置编码</span></span><br/><span class="line">        xq, xk = apply_rotary_emb(xq, xk, freqs_cis=freqs_cis)</span><br/><span class="line"></span><br/><span class="line">        <span class="comment"># 更新KV缓存</span></span><br/><span class="line">        <span class="variable language_">self</span>.cache_k = <span class="variable language_">self</span>.cache_k.to(xq)</span><br/><span class="line">        <span class="variable language_">self</span>.cache_v = <span class="variable language_">self</span>.cache_v.to(xq)</span><br/><span class="line">        <span class="variable language_">self</span>.cache_k[:bsz, start_pos : start_pos + seqlen] = xk</span><br/><span class="line">        <span class="variable language_">self</span>.cache_v[:bsz, start_pos : start_pos + seqlen] = xv</span><br/><span class="line"></span><br/><span class="line">        <span class="comment"># 获取缓存的K/V</span></span><br/><span class="line">        keys = <span class="variable language_">self</span>.cache_k[:bsz, : start_pos + seqlen]</span><br/><span class="line">        values = <span class="variable language_">self</span>.cache_v[:bsz, : start_pos + seqlen]</span><br/><span class="line"></span><br/><span class="line">        <span class="comment"># 计算注意力得分</span></span><br/><span class="line">        xq = xq.transpose(<span class="number">1</span>, <span class="number">2</span>)  <span class="comment"># 调整形状为 (bs, n_local_heads, seqlen, head_dim)</span></span><br/><span class="line">        keys = keys.transpose(<span class="number">1</span>, <span class="number">2</span>)</span><br/><span class="line">        values = values.transpose(<span class="number">1</span>, <span class="number">2</span>)</span><br/><span class="line">        scores = torch.matmul(xq, keys.transpose(<span class="number">2</span>, <span class="number">3</span>)) / math.sqrt(<span class="variable language_">self</span>.head_dim)  <span class="comment"># 缩放点积</span></span><br/><span class="line">        <span class="keyword">if</span> mask <span class="keyword">is</span> <span class="keyword">not</span> <span class="literal">None</span>:</span><br/><span class="line">            scores = scores + mask  <span class="comment"># 应用掩码</span></span><br/><span class="line">        scores = F.softmax(scores.<span class="built_in">float</span>(), dim=-<span class="number">1</span>).type_as(xq)  <span class="comment"># Softmax归一化</span></span><br/><span class="line">        output = torch.matmul(scores, values)  <span class="comment"># 加权求和</span></span><br/><span class="line">        output = output.transpose(<span class="number">1</span>, <span class="number">2</span>).contiguous().view(bsz, seqlen, -<span class="number">1</span>)  <span class="comment"># 调整形状</span></span><br/><span class="line">        <span class="keyword">return</span> <span class="variable language_">self</span>.wo(output)  <span class="comment"># 输出投影</span></span><br/></pre>
-<ul>
-<li>Transformer块结构:</li>
-</ul>
-<pre><span class="line"><span class="keyword">class</span> <span class="title class_">TransformerBlock</span>(nn.Module):</span><br/><span class="line">    <span class="keyword">def</span> <span class="title function_">__init__</span>(<span class="params">self, layer_id: <span class="built_in">int</span>, args: ModelArgs</span>):</span><br/><span class="line">        <span class="built_in">super</span>().__init__()</span><br/><span class="line">        <span class="variable language_">self</span>.n_heads = args.n_heads  <span class="comment"># 注意力头数</span></span><br/><span class="line">        <span class="variable language_">self</span>.dim = args.dim  <span class="comment"># 隐藏层维度</span></span><br/><span class="line">        <span class="variable language_">self</span>.head_dim = args.dim // args.n_heads  <span class="comment"># 每个注意力头的维度</span></span><br/><span class="line">        <span class="variable language_">self</span>.attention = Attention(args)  <span class="comment"># 自注意力模块</span></span><br/><span class="line">        <span class="variable language_">self</span>.feed_forward = FeedForward(dim=args.dim, hidden_dim=<span class="number">4</span> * args.dim, multiple_of=args.multiple_of)  <span class="comment"># 前馈网络</span></span><br/><span class="line">        <span class="variable language_">self</span>.layer_id = layer_id  <span class="comment"># 当前层ID</span></span><br/><span class="line">        <span class="variable language_">self</span>.attention_norm = RMSNorm(args.dim, eps=args.norm_eps)  <span class="comment"># 注意力前归一化</span></span><br/><span class="line">        <span class="variable language_">self</span>.ffn_norm = RMSNorm(args.dim, eps=args.norm_eps)  <span class="comment"># 前馈前归一化</span></span><br/><span class="line"></span><br/><span class="line">    <span class="keyword">def</span> <span class="title function_">forward</span>(<span class="params">self, x: torch.Tensor, start_pos: <span class="built_in">int</span>, freqs_cis: torch.Tensor, mask: <span class="type">Optional</span>[torch.Tensor]</span>):</span><br/><span class="line">        <span class="comment"># 残差连接结构</span></span><br/><span class="line">        h = x + <span class="variable language_">self</span>.attention.forward(<span class="variable language_">self</span>.attention_norm(x), start_pos, freqs_cis, mask)  <span class="comment"># 自注意力</span></span><br/><span class="line">        out = h + <span class="variable language_">self</span>.feed_forward.forward(<span class="variable language_">self</span>.ffn_norm(h))  <span class="comment"># 前馈网络</span></span><br/><span class="line">        <span class="keyword">return</span> out</span><br/></pre>
-<ul>
-<li>完整Transformer模型：</li>
-</ul>
-<pre><span class="line"><span class="keyword">class</span> <span class="title class_">Transformer</span>(nn.Module):</span><br/><span class="line">    <span class="keyword">def</span> <span class="title function_">__init__</span>(<span class="params">self, params: ModelArgs</span>):</span><br/><span class="line">        <span class="built_in">super</span>().__init__()</span><br/><span class="line">        <span class="variable language_">self</span>.params = params  <span class="comment"># 模型参数</span></span><br/><span class="line">        <span class="variable language_">self</span>.vocab_size = params.vocab_size  <span class="comment"># 词表大小</span></span><br/><span class="line">        <span class="variable language_">self</span>.n_layers = params.n_layers  <span class="comment"># Transformer层数</span></span><br/><span class="line"></span><br/><span class="line">        <span class="comment"># 词嵌入层（并行化）</span></span><br/><span class="line">        <span class="variable language_">self</span>.tok_embeddings = ParallelEmbedding(params.vocab_size, params.dim, init_method=<span class="keyword">lambda</span> x: x)</span><br/><span class="line"></span><br/><span class="line">        <span class="comment"># 堆叠Transformer块</span></span><br/><span class="line">        <span class="variable language_">self</span>.layers = torch.nn.ModuleList()</span><br/><span class="line">        <span class="keyword">for</span> layer_id <span class="keyword">in</span> <span class="built_in">range</span>(params.n_layers):</span><br/><span class="line">            <span class="variable language_">self</span>.layers.append(TransformerBlock(layer_id, params))</span><br/><span class="line"></span><br/><span class="line">        <span class="comment"># 最终归一化层</span></span><br/><span class="line">        <span class="variable language_">self</span>.norm = RMSNorm(params.dim, eps=params.norm_eps)</span><br/><span class="line">        <span class="comment"># 输出投影层（并行化）</span></span><br/><span class="line">        <span class="variable language_">self</span>.output = ColumnParallelLinear(params.dim, params.vocab_size, bias=<span class="literal">False</span>, init_method=<span class="keyword">lambda</span> x: x)</span><br/><span class="line"></span><br/><span class="line">        <span class="comment"># 预计算旋转位置编码</span></span><br/><span class="line">        <span class="variable language_">self</span>.freqs_cis = precompute_freqs_cis(<span class="variable language_">self</span>.params.dim // <span class="variable language_">self</span>.params.n_heads, <span class="variable language_">self</span>.params.max_seq_len * <span class="number">2</span>)</span><br/><span class="line"></span><br/><span class="line"><span class="meta">    @torch.inference_mode()</span></span><br/><span class="line">    <span class="keyword">def</span> <span class="title function_">forward</span>(<span class="params">self, tokens: torch.Tensor, start_pos: <span class="built_in">int</span></span>):</span><br/><span class="line">        _bsz, seqlen = tokens.shape  <span class="comment"># 获取输入形状</span></span><br/><span class="line">        h = <span class="variable language_">self</span>.tok_embeddings(tokens)  <span class="comment"># 词嵌入</span></span><br/><span class="line">        <span class="variable language_">self</span>.freqs_cis = <span class="variable language_">self</span>.freqs_cis.to(h.device)  <span class="comment"># 将频率矩阵移动到相同设备</span></span><br/><span class="line">        freqs_cis = <span class="variable language_">self</span>.freqs_cis[start_pos : start_pos + seqlen]  <span class="comment"># 截取当前序列的频率</span></span><br/><span class="line"></span><br/><span class="line">        <span class="comment"># 生成注意力掩码（防止未来信息泄露）</span></span><br/><span class="line">        mask = <span class="literal">None</span></span><br/><span class="line">        <span class="keyword">if</span> seqlen &gt; <span class="number">1</span>:</span><br/><span class="line">            mask = torch.full((<span class="number">1</span>, <span class="number">1</span>, seqlen, seqlen), <span class="built_in">float</span>(<span class="string">"-inf"</span>), device=tokens.device)</span><br/><span class="line">            mask = torch.triu(mask, diagonal=start_pos + <span class="number">1</span>).type_as(h)</span><br/><span class="line"></span><br/><span class="line">        <span class="comment"># 逐层通过Transformer块</span></span><br/><span class="line">        <span class="keyword">for</span> layer <span class="keyword">in</span> <span class="variable language_">self</span>.layers:</span><br/><span class="line">            h = layer(h, start_pos, freqs_cis, mask)</span><br/><span class="line">        h = <span class="variable language_">self</span>.norm(h)  <span class="comment"># 最终归一化</span></span><br/><span class="line">        output = <span class="variable language_">self</span>.output(h[:, -<span class="number">1</span>, :])  <span class="comment"># 输出最后一个token的logits</span></span><br/><span class="line">        <span class="keyword">return</span> output.<span class="built_in">float</span>()</span><br/></pre>
-<h3 id="完整代码">完整代码</h3><pre><span class="line"><span class="comment"># model.py</span></span><br/><span class="line"><span class="comment"># Copyright (c) Meta Platforms, Inc. and affiliates.</span></span><br/><span class="line"><span class="comment"># This software may be used and distributed according to the terms of the GNU General Public License version 3.</span></span><br/><span class="line"></span><br/><span class="line"><span class="keyword">from</span> typing <span class="keyword">import</span> <span class="type">Optional</span>, <span class="type">Tuple</span></span><br/><span class="line"><span class="keyword">from</span> dataclasses <span class="keyword">import</span> dataclass</span><br/><span class="line"><span class="keyword">import</span> math</span><br/><span class="line"></span><br/><span class="line"><span class="keyword">import</span> torch</span><br/><span class="line"><span class="keyword">from</span> torch <span class="keyword">import</span> nn</span><br/><span class="line"><span class="keyword">import</span> torch.nn.functional <span class="keyword">as</span> F</span><br/><span class="line"></span><br/><span class="line"><span class="keyword">import</span> fairscale.nn.model_parallel.initialize <span class="keyword">as</span> fs_init</span><br/><span class="line"><span class="keyword">from</span> fairscale.nn.model_parallel.layers <span class="keyword">import</span> (</span><br/><span class="line">    ParallelEmbedding,</span><br/><span class="line">    RowParallelLinear,</span><br/><span class="line">    ColumnParallelLinear,</span><br/><span class="line">)</span><br/><span class="line"></span><br/><span class="line"></span><br/><span class="line"><span class="meta">@dataclass</span></span><br/><span class="line"><span class="keyword">class</span> <span class="title class_">ModelArgs</span>:</span><br/><span class="line">    dim: <span class="built_in">int</span> = <span class="number">512</span></span><br/><span class="line">    n_layers: <span class="built_in">int</span> = <span class="number">8</span></span><br/><span class="line">    n_heads: <span class="built_in">int</span> = <span class="number">8</span></span><br/><span class="line">    vocab_size: <span class="built_in">int</span> = -<span class="number">1</span>  <span class="comment"># defined later by tokenizer</span></span><br/><span class="line">    multiple_of: <span class="built_in">int</span> = <span class="number">256</span>  <span class="comment"># make SwiGLU hidden layer size multiple of large power of 2</span></span><br/><span class="line">    norm_eps: <span class="built_in">float</span> = <span class="number">1e-5</span></span><br/><span class="line"></span><br/><span class="line">    max_batch_size: <span class="built_in">int</span> = <span class="number">32</span></span><br/><span class="line">    max_seq_len: <span class="built_in">int</span> = <span class="number">2048</span></span><br/><span class="line"></span><br/><span class="line"></span><br/><span class="line"><span class="keyword">class</span> <span class="title class_">RMSNorm</span>(torch.nn.Module):</span><br/><span class="line">    <span class="keyword">def</span> <span class="title function_">__init__</span>(<span class="params">self, dim: <span class="built_in">int</span>, eps: <span class="built_in">float</span> = <span class="number">1e-6</span></span>):</span><br/><span class="line">        <span class="built_in">super</span>().__init__()</span><br/><span class="line">        <span class="variable language_">self</span>.eps = eps</span><br/><span class="line">        <span class="variable language_">self</span>.weight = nn.Parameter(torch.ones(dim))</span><br/><span class="line"></span><br/><span class="line">    <span class="keyword">def</span> <span class="title function_">_norm</span>(<span class="params">self, x</span>):</span><br/><span class="line">        <span class="keyword">return</span> x * torch.rsqrt(x.<span class="built_in">pow</span>(<span class="number">2</span>).mean(-<span class="number">1</span>, keepdim=<span class="literal">True</span>) + <span class="variable language_">self</span>.eps)</span><br/><span class="line"></span><br/><span class="line">    <span class="keyword">def</span> <span class="title function_">forward</span>(<span class="params">self, x</span>):</span><br/><span class="line">        output = <span class="variable language_">self</span>._norm(x.<span class="built_in">float</span>()).type_as(x)</span><br/><span class="line">        <span class="keyword">return</span> output * <span class="variable language_">self</span>.weight</span><br/><span class="line"></span><br/><span class="line"></span><br/><span class="line"><span class="keyword">def</span> <span class="title function_">precompute_freqs_cis</span>(<span class="params">dim: <span class="built_in">int</span>, end: <span class="built_in">int</span>, theta: <span class="built_in">float</span> = <span class="number">10000.0</span></span>):</span><br/><span class="line">    freqs = <span class="number">1.0</span> / (theta ** (torch.arange(<span class="number">0</span>, dim, <span class="number">2</span>)[: (dim // <span class="number">2</span>)].<span class="built_in">float</span>() / dim))</span><br/><span class="line">    t = torch.arange(end, device=freqs.device)  <span class="comment"># type: ignore</span></span><br/><span class="line">    freqs = torch.outer(t, freqs).<span class="built_in">float</span>()  <span class="comment"># type: ignore</span></span><br/><span class="line">    freqs_cis = torch.polar(torch.ones_like(freqs), freqs)  <span class="comment"># complex64</span></span><br/><span class="line">    <span class="keyword">return</span> freqs_cis</span><br/><span class="line"></span><br/><span class="line"></span><br/><span class="line"><span class="keyword">def</span> <span class="title function_">reshape_for_broadcast</span>(<span class="params">freqs_cis: torch.Tensor, x: torch.Tensor</span>):</span><br/><span class="line">    ndim = x.ndim</span><br/><span class="line">    <span class="keyword">assert</span> <span class="number">0</span> &lt;= <span class="number">1</span> &lt; ndim</span><br/><span class="line">    <span class="keyword">assert</span> freqs_cis.shape == (x.shape[<span class="number">1</span>], x.shape[-<span class="number">1</span>])</span><br/><span class="line">    shape = [d <span class="keyword">if</span> i == <span class="number">1</span> <span class="keyword">or</span> i == ndim - <span class="number">1</span> <span class="keyword">else</span> <span class="number">1</span> <span class="keyword">for</span> i, d <span class="keyword">in</span> <span class="built_in">enumerate</span>(x.shape)]</span><br/><span class="line">    <span class="keyword">return</span> freqs_cis.view(*shape)</span><br/><span class="line"></span><br/><span class="line"></span><br/><span class="line"><span class="keyword">def</span> <span class="title function_">apply_rotary_emb</span>(<span class="params"></span></span><br/><span class="line"><span class="params">    xq: torch.Tensor,</span></span><br/><span class="line"><span class="params">    xk: torch.Tensor,</span></span><br/><span class="line"><span class="params">    freqs_cis: torch.Tensor,</span></span><br/><span class="line"><span class="params"></span>) -&gt; <span class="type">Tuple</span>[torch.Tensor, torch.Tensor]:</span><br/><span class="line">    xq_ = torch.view_as_complex(xq.<span class="built_in">float</span>().reshape(*xq.shape[:-<span class="number">1</span>], -<span class="number">1</span>, <span class="number">2</span>))</span><br/><span class="line">    xk_ = torch.view_as_complex(xk.<span class="built_in">float</span>().reshape(*xk.shape[:-<span class="number">1</span>], -<span class="number">1</span>, <span class="number">2</span>))</span><br/><span class="line">    freqs_cis = reshape_for_broadcast(freqs_cis, xq_)</span><br/><span class="line">    xq_out = torch.view_as_real(xq_ * freqs_cis).flatten(<span class="number">3</span>)</span><br/><span class="line">    xk_out = torch.view_as_real(xk_ * freqs_cis).flatten(<span class="number">3</span>)</span><br/><span class="line">    <span class="keyword">return</span> xq_out.type_as(xq), xk_out.type_as(xk)</span><br/><span class="line"></span><br/><span class="line"></span><br/><span class="line"><span class="keyword">class</span> <span class="title class_">Attention</span>(nn.Module):</span><br/><span class="line">    <span class="keyword">def</span> <span class="title function_">__init__</span>(<span class="params">self, args: ModelArgs</span>):</span><br/><span class="line">        <span class="built_in">super</span>().__init__()</span><br/><span class="line"></span><br/><span class="line">        <span class="variable language_">self</span>.n_local_heads = args.n_heads // fs_init.get_model_parallel_world_size()</span><br/><span class="line">        <span class="variable language_">self</span>.head_dim = args.dim // args.n_heads</span><br/><span class="line"></span><br/><span class="line">        <span class="variable language_">self</span>.wq = ColumnParallelLinear(</span><br/><span class="line">            args.dim,</span><br/><span class="line">            args.n_heads * <span class="variable language_">self</span>.head_dim,</span><br/><span class="line">            bias=<span class="literal">False</span>,</span><br/><span class="line">            gather_output=<span class="literal">False</span>,</span><br/><span class="line">            init_method=<span class="keyword">lambda</span> x: x,</span><br/><span class="line">        )</span><br/><span class="line">        <span class="variable language_">self</span>.wk = ColumnParallelLinear(</span><br/><span class="line">            args.dim,</span><br/><span class="line">            args.n_heads * <span class="variable language_">self</span>.head_dim,</span><br/><span class="line">            bias=<span class="literal">False</span>,</span><br/><span class="line">            gather_output=<span class="literal">False</span>,</span><br/><span class="line">            init_method=<span class="keyword">lambda</span> x: x,</span><br/><span class="line">        )</span><br/><span class="line">        <span class="variable language_">self</span>.wv = ColumnParallelLinear(</span><br/><span class="line">            args.dim,</span><br/><span class="line">            args.n_heads * <span class="variable language_">self</span>.head_dim,</span><br/><span class="line">            bias=<span class="literal">False</span>,</span><br/><span class="line">            gather_output=<span class="literal">False</span>,</span><br/><span class="line">            init_method=<span class="keyword">lambda</span> x: x,</span><br/><span class="line">        )</span><br/><span class="line">        <span class="variable language_">self</span>.wo = RowParallelLinear(</span><br/><span class="line">            args.n_heads * <span class="variable language_">self</span>.head_dim,</span><br/><span class="line">            args.dim,</span><br/><span class="line">            bias=<span class="literal">False</span>,</span><br/><span class="line">            input_is_parallel=<span class="literal">True</span>,</span><br/><span class="line">            init_method=<span class="keyword">lambda</span> x: x,</span><br/><span class="line">        )</span><br/><span class="line"></span><br/><span class="line">        <span class="variable language_">self</span>.cache_k = torch.zeros(</span><br/><span class="line">            (args.max_batch_size, args.max_seq_len, <span class="variable language_">self</span>.n_local_heads, <span class="variable language_">self</span>.head_dim)</span><br/><span class="line">        ).cuda()</span><br/><span class="line">        <span class="variable language_">self</span>.cache_v = torch.zeros(</span><br/><span class="line">            (args.max_batch_size, args.max_seq_len, <span class="variable language_">self</span>.n_local_heads, <span class="variable language_">self</span>.head_dim)</span><br/><span class="line">        ).cuda()</span><br/><span class="line"></span><br/><span class="line">    <span class="keyword">def</span> <span class="title function_">forward</span>(<span class="params">self, x: torch.Tensor, start_pos: <span class="built_in">int</span>, freqs_cis: torch.Tensor, mask: <span class="type">Optional</span>[torch.Tensor]</span>):</span><br/><span class="line">        bsz, seqlen, _ = x.shape</span><br/><span class="line">        xq, xk, xv = <span class="variable language_">self</span>.wq(x), <span class="variable language_">self</span>.wk(x), <span class="variable language_">self</span>.wv(x)</span><br/><span class="line"></span><br/><span class="line">        xq = xq.view(bsz, seqlen, <span class="variable language_">self</span>.n_local_heads, <span class="variable language_">self</span>.head_dim)</span><br/><span class="line">        xk = xk.view(bsz, seqlen, <span class="variable language_">self</span>.n_local_heads, <span class="variable language_">self</span>.head_dim)</span><br/><span class="line">        xv = xv.view(bsz, seqlen, <span class="variable language_">self</span>.n_local_heads, <span class="variable language_">self</span>.head_dim)</span><br/><span class="line"></span><br/><span class="line">        xq, xk = apply_rotary_emb(xq, xk, freqs_cis=freqs_cis)</span><br/><span class="line"></span><br/><span class="line">        <span class="variable language_">self</span>.cache_k = <span class="variable language_">self</span>.cache_k.to(xq)</span><br/><span class="line">        <span class="variable language_">self</span>.cache_v = <span class="variable language_">self</span>.cache_v.to(xq)</span><br/><span class="line"></span><br/><span class="line">        <span class="variable language_">self</span>.cache_k[:bsz, start_pos : start_pos + seqlen] = xk</span><br/><span class="line">        <span class="variable language_">self</span>.cache_v[:bsz, start_pos : start_pos + seqlen] = xv</span><br/><span class="line"></span><br/><span class="line">        keys = <span class="variable language_">self</span>.cache_k[:bsz, : start_pos + seqlen]</span><br/><span class="line">        values = <span class="variable language_">self</span>.cache_v[:bsz, : start_pos + seqlen]</span><br/><span class="line"></span><br/><span class="line">        xq = xq.transpose(<span class="number">1</span>, <span class="number">2</span>)</span><br/><span class="line">        keys = keys.transpose(<span class="number">1</span>, <span class="number">2</span>)</span><br/><span class="line">        values = values.transpose(<span class="number">1</span>, <span class="number">2</span>)</span><br/><span class="line">        scores = torch.matmul(xq, keys.transpose(<span class="number">2</span>, <span class="number">3</span>)) / math.sqrt(<span class="variable language_">self</span>.head_dim)</span><br/><span class="line">        <span class="keyword">if</span> mask <span class="keyword">is</span> <span class="keyword">not</span> <span class="literal">None</span>:</span><br/><span class="line">            scores = scores + mask  <span class="comment"># (bs, n_local_heads, slen, cache_len + slen)</span></span><br/><span class="line">        scores = F.softmax(scores.<span class="built_in">float</span>(), dim=-<span class="number">1</span>).type_as(xq)</span><br/><span class="line">        output = torch.matmul(scores, values)  <span class="comment"># (bs, n_local_heads, slen, head_dim)</span></span><br/><span class="line">        output = output.transpose(</span><br/><span class="line">            <span class="number">1</span>, <span class="number">2</span></span><br/><span class="line">        ).contiguous().view(bsz, seqlen, -<span class="number">1</span>)</span><br/><span class="line"></span><br/><span class="line">        <span class="keyword">return</span> <span class="variable language_">self</span>.wo(output)</span><br/><span class="line"></span><br/><span class="line"></span><br/><span class="line"><span class="keyword">class</span> <span class="title class_">FeedForward</span>(nn.Module):</span><br/><span class="line">    <span class="keyword">def</span> <span class="title function_">__init__</span>(<span class="params"></span></span><br/><span class="line"><span class="params">        self,</span></span><br/><span class="line"><span class="params">        dim: <span class="built_in">int</span>,</span></span><br/><span class="line"><span class="params">        hidden_dim: <span class="built_in">int</span>,</span></span><br/><span class="line"><span class="params">        multiple_of: <span class="built_in">int</span>,</span></span><br/><span class="line"><span class="params">    </span>):</span><br/><span class="line">        <span class="built_in">super</span>().__init__()</span><br/><span class="line">        hidden_dim = <span class="built_in">int</span>(<span class="number">2</span> * hidden_dim / <span class="number">3</span>)</span><br/><span class="line">        hidden_dim = multiple_of * ((hidden_dim + multiple_of - <span class="number">1</span>) // multiple_of)</span><br/><span class="line"></span><br/><span class="line">        <span class="variable language_">self</span>.w1 = ColumnParallelLinear(</span><br/><span class="line">            dim, hidden_dim, bias=<span class="literal">False</span>, gather_output=<span class="literal">False</span>, init_method=<span class="keyword">lambda</span> x: x</span><br/><span class="line">        )</span><br/><span class="line">        <span class="variable language_">self</span>.w2 = RowParallelLinear(</span><br/><span class="line">            hidden_dim, dim, bias=<span class="literal">False</span>, input_is_parallel=<span class="literal">True</span>, init_method=<span class="keyword">lambda</span> x: x</span><br/><span class="line">        )</span><br/><span class="line">        <span class="variable language_">self</span>.w3 = ColumnParallelLinear(</span><br/><span class="line">            dim, hidden_dim, bias=<span class="literal">False</span>, gather_output=<span class="literal">False</span>, init_method=<span class="keyword">lambda</span> x: x</span><br/><span class="line">        )</span><br/><span class="line"></span><br/><span class="line">    <span class="keyword">def</span> <span class="title function_">forward</span>(<span class="params">self, x</span>):</span><br/><span class="line">        <span class="keyword">return</span> <span class="variable language_">self</span>.w2(F.silu(<span class="variable language_">self</span>.w1(x)) * <span class="variable language_">self</span>.w3(x))</span><br/><span class="line"></span><br/><span class="line"></span><br/><span class="line"><span class="keyword">class</span> <span class="title class_">TransformerBlock</span>(nn.Module):</span><br/><span class="line">    <span class="keyword">def</span> <span class="title function_">__init__</span>(<span class="params">self, layer_id: <span class="built_in">int</span>, args: ModelArgs</span>):</span><br/><span class="line">        <span class="built_in">super</span>().__init__()</span><br/><span class="line">        <span class="variable language_">self</span>.n_heads = args.n_heads</span><br/><span class="line">        <span class="variable language_">self</span>.dim = args.dim</span><br/><span class="line">        <span class="variable language_">self</span>.head_dim = args.dim // args.n_heads</span><br/><span class="line">        <span class="variable language_">self</span>.attention = Attention(args)</span><br/><span class="line">        <span class="variable language_">self</span>.feed_forward = FeedForward(</span><br/><span class="line">            dim=args.dim, hidden_dim=<span class="number">4</span> * args.dim, multiple_of=args.multiple_of</span><br/><span class="line">        )</span><br/><span class="line">        <span class="variable language_">self</span>.layer_id = layer_id</span><br/><span class="line">        <span class="variable language_">self</span>.attention_norm = RMSNorm(args.dim, eps=args.norm_eps)</span><br/><span class="line">        <span class="variable language_">self</span>.ffn_norm = RMSNorm(args.dim, eps=args.norm_eps)</span><br/><span class="line"></span><br/><span class="line">    <span class="keyword">def</span> <span class="title function_">forward</span>(<span class="params">self, x: torch.Tensor, start_pos: <span class="built_in">int</span>, freqs_cis: torch.Tensor, mask: <span class="type">Optional</span>[torch.Tensor]</span>):</span><br/><span class="line">        h = x + <span class="variable language_">self</span>.attention.forward(<span class="variable language_">self</span>.attention_norm(x), start_pos, freqs_cis, mask)</span><br/><span class="line">        out = h + <span class="variable language_">self</span>.feed_forward.forward(<span class="variable language_">self</span>.ffn_norm(h))</span><br/><span class="line">        <span class="keyword">return</span> out</span><br/><span class="line"></span><br/><span class="line"></span><br/><span class="line"><span class="keyword">class</span> <span class="title class_">Transformer</span>(nn.Module):</span><br/><span class="line">    <span class="keyword">def</span> <span class="title function_">__init__</span>(<span class="params">self, params: ModelArgs</span>):</span><br/><span class="line">        <span class="built_in">super</span>().__init__()</span><br/><span class="line">        <span class="variable language_">self</span>.params = params</span><br/><span class="line">        <span class="variable language_">self</span>.vocab_size = params.vocab_size</span><br/><span class="line">        <span class="variable language_">self</span>.n_layers = params.n_layers</span><br/><span class="line"></span><br/><span class="line">        <span class="variable language_">self</span>.tok_embeddings = ParallelEmbedding(</span><br/><span class="line">            params.vocab_size, params.dim, init_method=<span class="keyword">lambda</span> x: x</span><br/><span class="line">        )</span><br/><span class="line"></span><br/><span class="line">        <span class="variable language_">self</span>.layers = torch.nn.ModuleList()</span><br/><span class="line">        <span class="keyword">for</span> layer_id <span class="keyword">in</span> <span class="built_in">range</span>(params.n_layers):</span><br/><span class="line">            <span class="variable language_">self</span>.layers.append(TransformerBlock(layer_id, params))</span><br/><span class="line"></span><br/><span class="line">        <span class="variable language_">self</span>.norm = RMSNorm(params.dim, eps=params.norm_eps)</span><br/><span class="line">        <span class="variable language_">self</span>.output = ColumnParallelLinear(</span><br/><span class="line">            params.dim, params.vocab_size, bias=<span class="literal">False</span>, init_method=<span class="keyword">lambda</span> x: x</span><br/><span class="line">        )</span><br/><span class="line"></span><br/><span class="line">        <span class="variable language_">self</span>.freqs_cis = precompute_freqs_cis(</span><br/><span class="line">            <span class="variable language_">self</span>.params.dim // <span class="variable language_">self</span>.params.n_heads, <span class="variable language_">self</span>.params.max_seq_len * <span class="number">2</span></span><br/><span class="line">        )</span><br/><span class="line"></span><br/><span class="line"><span class="meta">    @torch.inference_mode()</span></span><br/><span class="line">    <span class="keyword">def</span> <span class="title function_">forward</span>(<span class="params">self, tokens: torch.Tensor, start_pos: <span class="built_in">int</span></span>):</span><br/><span class="line">        _bsz, seqlen = tokens.shape</span><br/><span class="line">        h = <span class="variable language_">self</span>.tok_embeddings(tokens)</span><br/><span class="line">        <span class="variable language_">self</span>.freqs_cis = <span class="variable language_">self</span>.freqs_cis.to(h.device)</span><br/><span class="line">        freqs_cis = <span class="variable language_">self</span>.freqs_cis[start_pos : start_pos + seqlen]</span><br/><span class="line"></span><br/><span class="line">        mask = <span class="literal">None</span></span><br/><span class="line">        <span class="keyword">if</span> seqlen &gt; <span class="number">1</span>:</span><br/><span class="line">            mask = torch.full((<span class="number">1</span>, <span class="number">1</span>, seqlen, seqlen), <span class="built_in">float</span>(<span class="string">"-inf"</span>), device=tokens.device)</span><br/><span class="line">            mask = torch.triu(mask, diagonal=start_pos + <span class="number">1</span>).type_as(h)</span><br/><span class="line"></span><br/><span class="line">        <span class="keyword">for</span> layer <span class="keyword">in</span> <span class="variable language_">self</span>.layers:</span><br/><span class="line">            h = layer(h, start_pos, freqs_cis, mask)</span><br/><span class="line">        h = <span class="variable language_">self</span>.norm(h)</span><br/><span class="line">        output = <span class="variable language_">self</span>.output(h[:, -<span class="number">1</span>, :])  <span class="comment"># only compute last logits</span></span><br/><span class="line">        <span class="keyword">return</span> output.<span class="built_in">float</span>()</span><br/></pre>
-<hr/>
-<h2 id="LLaMA1-tokenizer-py">LLaMA1 tokenizer.py</h2><pre><span class="line"><span class="comment"># Copyright (c) Meta Platforms, Inc. and affiliates.</span></span><br/><span class="line"><span class="comment"># This software may be used and distributed according to the terms of the GNU General Public License version 3.</span></span><br/><span class="line"></span><br/><span class="line"><span class="keyword">from</span> sentencepiece <span class="keyword">import</span> SentencePieceProcessor</span><br/><span class="line"><span class="keyword">from</span> logging <span class="keyword">import</span> getLogger</span><br/><span class="line"><span class="keyword">from</span> typing <span class="keyword">import</span> <span class="type">List</span></span><br/><span class="line"><span class="keyword">import</span> os</span><br/><span class="line"></span><br/><span class="line"><span class="comment"># 初始化日志记录器</span></span><br/><span class="line">logger = getLogger()  <span class="comment"># 获取日志记录器实例</span></span><br/><span class="line"></span><br/><span class="line"><span class="comment"># 定义 Tokenizer 类</span></span><br/><span class="line"><span class="keyword">class</span> <span class="title class_">Tokenizer</span>:</span><br/><span class="line">    <span class="keyword">def</span> <span class="title function_">__init__</span>(<span class="params">self, model_path: <span class="built_in">str</span></span>):</span><br/><span class="line">        <span class="comment"># 初始化 Tokenizer 类，加载 SentencePiece 模型</span></span><br/><span class="line">        <span class="comment"># 参数 model_path 是 SentencePiece 模型文件的路径</span></span><br/><span class="line"></span><br/><span class="line">        <span class="comment"># 检查模型文件是否存在</span></span><br/><span class="line">        <span class="keyword">assert</span> os.path.isfile(model_path), model_path</span><br/><span class="line"></span><br/><span class="line">        <span class="comment"># 加载 SentencePiece 模型</span></span><br/><span class="line">        <span class="variable language_">self</span>.sp_model = SentencePieceProcessor(model_file=model_path)</span><br/><span class="line"></span><br/><span class="line">        <span class="comment"># 记录日志：模型加载成功</span></span><br/><span class="line">        logger.info(<span class="string">f"Reloaded SentencePiece model from <span class="subst">{model_path}</span>"</span>)</span><br/><span class="line"></span><br/><span class="line">        <span class="comment"># 获取词汇表大小</span></span><br/><span class="line">        <span class="variable language_">self</span>.n_words: <span class="built_in">int</span> = <span class="variable language_">self</span>.sp_model.vocab_size()</span><br/><span class="line"></span><br/><span class="line">        <span class="comment"># 获取 BOS（Begin of Sentence）标记的 ID</span></span><br/><span class="line">        <span class="variable language_">self</span>.bos_id: <span class="built_in">int</span> = <span class="variable language_">self</span>.sp_model.bos_id()</span><br/><span class="line"></span><br/><span class="line">        <span class="comment"># 获取 EOS（End of Sentence）标记的 ID</span></span><br/><span class="line">        <span class="variable language_">self</span>.eos_id: <span class="built_in">int</span> = <span class="variable language_">self</span>.sp_model.eos_id()</span><br/><span class="line"></span><br/><span class="line">        <span class="comment"># 获取 PAD（Padding）标记的 ID</span></span><br/><span class="line">        <span class="variable language_">self</span>.pad_id: <span class="built_in">int</span> = <span class="variable language_">self</span>.sp_model.pad_id()</span><br/><span class="line"></span><br/><span class="line">        <span class="comment"># 记录日志：词汇表大小、BOS ID、EOS ID</span></span><br/><span class="line">        logger.info(</span><br/><span class="line">            <span class="string">f"#words: <span class="subst">{self.n_words}</span> - BOS ID: <span class="subst">{self.bos_id}</span> - EOS ID: <span class="subst">{self.eos_id}</span>"</span></span><br/><span class="line">        )</span><br/><span class="line"></span><br/><span class="line">        <span class="comment"># 检查词汇表大小是否与模型的分词单元数量一致</span></span><br/><span class="line">        <span class="keyword">assert</span> <span class="variable language_">self</span>.sp_model.vocab_size() == <span class="variable language_">self</span>.sp_model.get_piece_size()</span><br/><span class="line"></span><br/><span class="line">    <span class="comment"># encode 方法</span></span><br/><span class="line">    <span class="keyword">def</span> <span class="title function_">encode</span>(<span class="params">self, s: <span class="built_in">str</span>, bos: <span class="built_in">bool</span>, eos: <span class="built_in">bool</span></span>) -&gt; <span class="type">List</span>[<span class="built_in">int</span>]:</span><br/><span class="line">        <span class="comment"># 将输入字符串编码为 token ID 列表</span></span><br/><span class="line">        <span class="comment"># 参数：</span></span><br/><span class="line">        <span class="comment">#   s: 输入字符串</span></span><br/><span class="line">        <span class="comment">#   bos: 是否在开头添加 BOS 标记</span></span><br/><span class="line">        <span class="comment">#   eos: 是否在结尾添加 EOS 标记</span></span><br/><span class="line">        <span class="comment"># 返回值：token ID 列表</span></span><br/><span class="line"></span><br/><span class="line">        <span class="comment"># 检查输入是否为字符串</span></span><br/><span class="line">        <span class="keyword">assert</span> <span class="built_in">type</span>(s) <span class="keyword">is</span> <span class="built_in">str</span></span><br/><span class="line"></span><br/><span class="line">        <span class="comment"># 使用 SentencePiece 模型将字符串编码为 token ID 列表</span></span><br/><span class="line">        t = <span class="variable language_">self</span>.sp_model.encode(s)</span><br/><span class="line"></span><br/><span class="line">        <span class="comment"># 如果 bos 为 True，在开头添加 BOS 标记</span></span><br/><span class="line">        <span class="keyword">if</span> bos:</span><br/><span class="line">            t = [<span class="variable language_">self</span>.bos_id] + t</span><br/><span class="line"></span><br/><span class="line">        <span class="comment"># 如果 eos 为 True，在结尾添加 EOS 标记</span></span><br/><span class="line">        <span class="keyword">if</span> eos:</span><br/><span class="line">            t = t + [<span class="variable language_">self</span>.eos_id]</span><br/><span class="line"></span><br/><span class="line">        <span class="comment"># 返回编码后的 token ID 列表</span></span><br/><span class="line">        <span class="keyword">return</span> t</span><br/><span class="line"></span><br/><span class="line">    <span class="comment"># decode 方法</span></span><br/><span class="line">    <span class="keyword">def</span> <span class="title function_">decode</span>(<span class="params">self, t: <span class="type">List</span>[<span class="built_in">int</span>]</span>) -&gt; <span class="built_in">str</span>:</span><br/><span class="line">        <span class="comment"># 将 token ID 列表解码为字符串</span></span><br/><span class="line">        <span class="comment"># 参数：</span></span><br/><span class="line">        <span class="comment">#   t: token ID 列表</span></span><br/><span class="line">        <span class="comment"># 返回值：解码后的字符串</span></span><br/><span class="line"></span><br/><span class="line">        <span class="comment"># 使用 SentencePiece 模型将 token ID 列表解码为字符串</span></span><br/><span class="line">        <span class="keyword">return</span> <span class="variable language_">self</span>.sp_model.decode(t)</span><br/></pre>
-<hr/>
-<h2 id="LLaMA1-generation-py">LLaMA1 generation.py</h2><pre><span class="line"><span class="comment"># Copyright (c) Meta Platforms, Inc. and affiliates.</span></span><br/><span class="line"><span class="comment"># This software may be used and distributed according to the terms of the GNU General Public License version 3.</span></span><br/><span class="line"></span><br/><span class="line"><span class="keyword">from</span> typing <span class="keyword">import</span> <span class="type">List</span></span><br/><span class="line"></span><br/><span class="line"><span class="keyword">import</span> torch</span><br/><span class="line"></span><br/><span class="line"><span class="keyword">from</span> llama.tokenizer <span class="keyword">import</span> Tokenizer</span><br/><span class="line"><span class="keyword">from</span> llama.model <span class="keyword">import</span> Transformer</span><br/><span class="line"></span><br/><span class="line"><span class="comment"># 定义 LLaMA 类</span></span><br/><span class="line"><span class="keyword">class</span> <span class="title class_">LLaMA</span>:</span><br/><span class="line">    <span class="keyword">def</span> <span class="title function_">__init__</span>(<span class="params">self, model: Transformer, tokenizer: Tokenizer</span>):</span><br/><span class="line">        <span class="comment"># 初始化 LLaMA 类</span></span><br/><span class="line">        <span class="comment"># 参数：</span></span><br/><span class="line">        <span class="comment">#   model: Transformer 模型实例</span></span><br/><span class="line">        <span class="comment">#   tokenizer: Tokenizer 实例</span></span><br/><span class="line">        <span class="variable language_">self</span>.model = model  <span class="comment"># 保存模型</span></span><br/><span class="line">        <span class="variable language_">self</span>.tokenizer = tokenizer  <span class="comment"># 保存分词器</span></span><br/><span class="line"></span><br/><span class="line">    <span class="comment"># generate 方法</span></span><br/><span class="line">    <span class="keyword">def</span> <span class="title function_">generate</span>(<span class="params"></span></span><br/><span class="line"><span class="params">        self,</span></span><br/><span class="line"><span class="params">        prompts: <span class="type">List</span>[<span class="built_in">str</span>],  <span class="comment"># 输入的提示文本列表</span></span></span><br/><span class="line"><span class="params">        max_gen_len: <span class="built_in">int</span>,  <span class="comment"># 生成文本的最大长度</span></span></span><br/><span class="line"><span class="params">        temperature: <span class="built_in">float</span> = <span class="number">0.8</span>,  <span class="comment"># 温度参数，控制生成文本的随机性</span></span></span><br/><span class="line"><span class="params">        top_p: <span class="built_in">float</span> = <span class="number">0.95</span>,  <span class="comment"># Top-p 采样参数，控制生成文本的多样性</span></span></span><br/><span class="line"><span class="params">    </span>) -&gt; <span class="type">List</span>[<span class="built_in">str</span>]:  <span class="comment"># 返回生成的文本列表</span></span><br/><span class="line">        bsz = <span class="built_in">len</span>(prompts)  <span class="comment"># 获取批处理大小（即提示文本的数量）</span></span><br/><span class="line">        params = <span class="variable language_">self</span>.model.params  <span class="comment"># 获取模型的参数</span></span><br/><span class="line">        <span class="comment"># 检查批处理大小是否超过模型支持的最大批处理大小</span></span><br/><span class="line">        <span class="keyword">assert</span> bsz &lt;= params.max_batch_size, (bsz, params.max_batch_size)</span><br/><span class="line"></span><br/><span class="line">        <span class="comment"># 将提示文本编码为 token ID 列表</span></span><br/><span class="line">        <span class="comment"># bos=True 表示在开头添加 BOS 标记，eos=False 表示不添加 EOS 标记</span></span><br/><span class="line">        prompt_tokens = [<span class="variable language_">self</span>.tokenizer.encode(x, bos=<span class="literal">True</span>, eos=<span class="literal">False</span>) <span class="keyword">for</span> x <span class="keyword">in</span> prompts]</span><br/><span class="line"></span><br/><span class="line">        <span class="comment"># 计算提示文本的最小长度和最大长度</span></span><br/><span class="line">        min_prompt_size = <span class="built_in">min</span>([<span class="built_in">len</span>(t) <span class="keyword">for</span> t <span class="keyword">in</span> prompt_tokens])</span><br/><span class="line">        max_prompt_size = <span class="built_in">max</span>([<span class="built_in">len</span>(t) <span class="keyword">for</span> t <span class="keyword">in</span> prompt_tokens])</span><br/><span class="line"></span><br/><span class="line">        <span class="comment"># 计算生成文本的总长度（不超过模型的最大序列长度）</span></span><br/><span class="line">        total_len = <span class="built_in">min</span>(params.max_seq_len, max_gen_len + max_prompt_size)</span><br/><span class="line"></span><br/><span class="line">        <span class="comment"># 初始化 token 张量，填充为 pad_id</span></span><br/><span class="line">        tokens = torch.full((bsz, total_len), <span class="variable language_">self</span>.tokenizer.pad_id).cuda().long()</span><br/><span class="line">        <span class="comment"># 将提示文本的 token ID 填充到 tokens 张量中</span></span><br/><span class="line">        <span class="keyword">for</span> k, t <span class="keyword">in</span> <span class="built_in">enumerate</span>(prompt_tokens):</span><br/><span class="line">            tokens[k, : <span class="built_in">len</span>(t)] = torch.tensor(t).long()</span><br/><span class="line"></span><br/><span class="line">        <span class="comment"># 创建输入文本的掩码（标记哪些位置是真实 token，哪些是填充 token）</span></span><br/><span class="line">        input_text_mask = tokens != <span class="variable language_">self</span>.tokenizer.pad_id</span><br/><span class="line"></span><br/><span class="line">        <span class="comment"># 初始化生成位置</span></span><br/><span class="line">        start_pos = min_prompt_size  <span class="comment"># 从提示文本的最小长度开始生成</span></span><br/><span class="line">        prev_pos = <span class="number">0</span>  <span class="comment"># 上一个生成位置</span></span><br/><span class="line"></span><br/><span class="line">        <span class="comment"># 自回归生成文本</span></span><br/><span class="line">        <span class="keyword">for</span> cur_pos <span class="keyword">in</span> <span class="built_in">range</span>(start_pos, total_len):</span><br/><span class="line">            <span class="comment"># 获取当前位置的 logits（未归一化的预测分数）</span></span><br/><span class="line">            logits = <span class="variable language_">self</span>.model.forward(tokens[:, prev_pos:cur_pos], prev_pos)</span><br/><span class="line"></span><br/><span class="line">            <span class="comment"># 根据温度参数调整 logits</span></span><br/><span class="line">            <span class="keyword">if</span> temperature &gt; <span class="number">0</span>:</span><br/><span class="line">                probs = torch.softmax(logits / temperature, dim=-<span class="number">1</span>)  <span class="comment"># 使用 softmax 归一化</span></span><br/><span class="line">                next_token = sample_top_p(probs, top_p)  <span class="comment"># 使用 Top-p 采样</span></span><br/><span class="line">            <span class="keyword">else</span>:</span><br/><span class="line">                next_token = torch.argmax(logits, dim=-<span class="number">1</span>)  <span class="comment"># 直接取概率最大的 token</span></span><br/><span class="line"></span><br/><span class="line">            <span class="comment"># 调整 next_token 的形状</span></span><br/><span class="line">            next_token = next_token.reshape(-<span class="number">1</span>)</span><br/><span class="line"></span><br/><span class="line">            <span class="comment"># 如果当前位置是提示文本部分，则保留原始 token；否则使用生成的 token</span></span><br/><span class="line">            next_token = torch.where(</span><br/><span class="line">                input_text_mask[:, cur_pos], tokens[:, cur_pos], next_token</span><br/><span class="line">            )</span><br/><span class="line"></span><br/><span class="line">            <span class="comment"># 将生成的 token 填充到 tokens 张量中</span></span><br/><span class="line">            tokens[:, cur_pos] = next_token</span><br/><span class="line">            prev_pos = cur_pos  <span class="comment"># 更新上一个生成位置</span></span><br/><span class="line"></span><br/><span class="line">        <span class="comment"># 解码生成的 token ID 列表为文本</span></span><br/><span class="line">        decoded = []</span><br/><span class="line">        <span class="keyword">for</span> i, t <span class="keyword">in</span> <span class="built_in">enumerate</span>(tokens.tolist()):</span><br/><span class="line">            <span class="comment"># 截取生成的文本（不超过提示文本长度 + 最大生成长度）</span></span><br/><span class="line">            t = t[: <span class="built_in">len</span>(prompt_tokens[i]) + max_gen_len]</span><br/><span class="line">            <span class="comment"># 如果遇到 EOS 标记，则截断</span></span><br/><span class="line">            <span class="keyword">try</span>:</span><br/><span class="line">                t = t[: t.index(<span class="variable language_">self</span>.tokenizer.eos_id)]</span><br/><span class="line">            <span class="keyword">except</span> ValueError:</span><br/><span class="line">                <span class="keyword">pass</span></span><br/><span class="line">            <span class="comment"># 解码为文本并添加到结果列表中</span></span><br/><span class="line">            decoded.append(<span class="variable language_">self</span>.tokenizer.decode(t))</span><br/><span class="line"></span><br/><span class="line">        <span class="comment"># 返回生成的文本列表</span></span><br/><span class="line">        <span class="keyword">return</span> decoded</span><br/><span class="line"></span><br/><span class="line"><span class="comment"># sample_top_p 函数</span></span><br/><span class="line"><span class="keyword">def</span> <span class="title function_">sample_top_p</span>(<span class="params">probs, p</span>):</span><br/><span class="line">    <span class="comment"># 对概率分布进行 Top-p 采样</span></span><br/><span class="line">    <span class="comment"># 参数：</span></span><br/><span class="line">    <span class="comment">#   probs: 概率分布张量</span></span><br/><span class="line">    <span class="comment">#   p: Top-p 采样的概率阈值</span></span><br/><span class="line"></span><br/><span class="line">    <span class="comment"># 对概率分布进行降序排序，并获取排序后的索引</span></span><br/><span class="line">    probs_sort, probs_idx = torch.sort(probs, dim=-<span class="number">1</span>, descending=<span class="literal">True</span>)</span><br/><span class="line"></span><br/><span class="line">    <span class="comment"># 计算累积概率</span></span><br/><span class="line">    probs_sum = torch.cumsum(probs_sort, dim=-<span class="number">1</span>)</span><br/><span class="line"></span><br/><span class="line">    <span class="comment"># 创建掩码，过滤掉累积概率超过 p 的部分</span></span><br/><span class="line">    mask = probs_sum - probs_sort &gt; p</span><br/><span class="line">    probs_sort[mask] = <span class="number">0.0</span>  <span class="comment"># 将超过 p 的部分置为 0</span></span><br/><span class="line"></span><br/><span class="line">    <span class="comment"># 重新归一化概率分布</span></span><br/><span class="line">    probs_sort.div_(probs_sort.<span class="built_in">sum</span>(dim=-<span class="number">1</span>, keepdim=<span class="literal">True</span>))</span><br/><span class="line"></span><br/><span class="line">    <span class="comment"># 从归一化后的概率分布中采样一个 token</span></span><br/><span class="line">    next_token = torch.multinomial(probs_sort, num_samples=<span class="number">1</span>)</span><br/><span class="line"></span><br/><span class="line">    <span class="comment"># 根据采样结果获取原始索引</span></span><br/><span class="line">    next_token = torch.gather(probs_idx, -<span class="number">1</span>, next_token)</span><br/><span class="line"></span><br/><span class="line">    <span class="comment"># 返回采样结果</span></span><br/><span class="line">    <span class="keyword">return</span> next_token</span><br/></pre>
-<hr/>
-</article></main><a hidden class="back" href="#top" aria-label="返回顶部">↑</a><dialog aria-label="查看原图"><button aria-label="关闭">×</button><img alt=""></dialog></body></html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LLaMA1 自学笔记 · w434</title>
+<meta name="theme-color" content="#fbf7ef"><link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/design.css?v=18fa3490e7"><script defer src="/site.js?v=57789d0f14"></script><link rel="stylesheet" href="/read.css?v=48001b0671"><link rel="stylesheet" href="/math/katex.min.css"><script defer src="/math/katex.min.js"></script><link rel="stylesheet" href="/sketches.css?v=e00c1d3fc5"><script defer src="/sketches.js?v=c9d94ef7d1"></script><script defer src="/read.js?v=ca457b8b08"></script></head>
+<body class="article-page project"><nav id="top" aria-label="站点"><div><a class="brand" href="/"><svg viewBox="0 0 48 42" width="40" height="35" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"/><path fill="#bc744a" stroke="none" d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0"/></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a href="/notes/">课程笔记</a><a href="/notes/?papers" aria-current="page">论文</a><a href="/notes/?books">书评</a><a href="/notes/?search" aria-label="搜索笔记" class="find"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.9"/><path d="m16 16 5.2 5.2"/></svg></a></div></div></nav><main id="reader"><article><header class="mast"><div><div class="crumb"><a href="/notes/?papers">← 论文</a><a href="https://arxiv.org/abs/2302.13971" class="source">arXiv ↗</a><a href="https://arxiv.org/pdf/2302.13971" class="source">PDF ↗</a></div><h1>LLaMA</h1><p class="paper-name" lang="en">Open and Efficient Foundation Language Models</p><p class="question">一次训练，反复使用。应当把计算量花在哪儿？</p></div><i class="stamp" aria-hidden="true" style="--x:75%;--y:25%"></i></header><nav class="tabs" aria-label="本篇目录"><div><div class="tablinks"><a href="#budget">成本实验</a><a href="#block">一层怎样工作</a><a href="#rotary">旋转位置</a><a href="#inference">从输入到输出</a><a href="#figures">论文插图</a><a href="#programs">代码</a></div><button class="spread" aria-pressed="false" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section class="chapter" id="budget" aria-label="成本实验"><h2 class="part-label">成本实验</h2><div class="front">
+<div class="text"><div class="standfirst"><p>一家图书馆只买一次书，读者却会借很多次。预训练和推理也有这样的区别。给定可接受的能力水平，<strong>一台在训练阶段多花一点、每次调用省一点的模型</strong>，服务足够久以后可能更便宜。</p>
+</div>
+<h2>把调用量调到 40</h2>
+<p>用一组假设单位。小模型训练成本 100，每次推理 1。大模型训练成本 60，每次推理 2。两条线的交点表示两种方案花费相同。</p>
+<p>这张图只用来解释目标函数的变化。实际模型是否达到同一质量、部署环境能否兑现节省，都要另外测量。</p>
+
+</div>
+<div class="sketch" data-demo="lifetime" data-args=""></div>
+</div>
+<p>若 <span class="math inline">A</span> 的预训练更贵，但每次推理比 <span class="math inline">B</span> 便宜，累计成本相交处为</p>
+<div class="math equation">N^\star=\frac{C_{\rm train,A}-C_{\rm train,B}}
+{c_{\rm infer,B}-c_{\rm infer,A}}.</div><p>论文指出 7B 模型在训练达到约一万亿词元时仍有改进。作者关心不同推理预算能得到什么能力，因此给小模型较长的训练。训练语料以网页为主，也包括代码、书籍、论文和百科。增加训练词元既可以扩展语料，也可以重访部分数据，两者对泛化的影响不同。</p>
+
+<div class="pair">
+<figure class="bars"><figcaption>MMLU 五样本准确率 · 表 9</figcaption><div class="band"><span>7B</span><div><i style="--w:35.1%" class=""></i></div><b>35.1%</b></div><div class="band"><span>13B</span><div><i style="--w:46.9%" class=""></i></div><b>46.9%</b></div><div class="band"><span>33B</span><div><i style="--w:57.8%" class=""></i></div><b>57.8%</b></div><div class="band"><span>65B</span><div><i style="--w:63.4%" class="on"></i></div><b>63.4%</b></div></figure>
+<div class="text">
+<h3>哪个结论能从这个对照得出？</h3>
+<p>在这一组配置和评估任务上，较大的模型得分更高。7B 与 13B 训练用量为 1.0T，33B 与 65B 是 1.4T。横跨两组的差异同时改变了参数量和词元数，不能拿来估算“只延长训练”的收益。</p>
+
+</div>
+</div>
+<p>参照 <a href="https://arxiv.org/abs/2302.13971">LLaMA 原文引言、表 2 与表 9</a>。</p>
+
+<div class="related"><a href="/post/9307eccf.html">论文 · Llama 2 ↗</a><a href="/post/e080db9.html">论文 · Llama 3 ↗</a><a href="/post/139c00ec.html">大模型基础与对齐 · Transformer 与 GPT-3 ↗</a></div><a class="continue" href="#block">一层怎样工作 →</a></section><section class="chapter" id="block" aria-label="一层怎样工作"><h2 class="part-label">一层怎样工作</h2><ol class="route"><li>输入与残差</li><li>RMSNorm → 注意力</li><li>加回残差</li><li>RMSNorm → SwiGLU</li><li>再加残差</li></ol>
+<h2>把残差路径单独写出来</h2>
+<div class="math equation">\begin{aligned}
+h&amp;=x+\operatorname{Attention}(\operatorname{RMSNorm}(x)),\\
+y&amp;=h+\operatorname{FFN}(\operatorname{RMSNorm}(h)).
+\end{aligned}</div><p>归一化发生在每个子层入口。残差分支可直接携带原表示，子层学习要增加的部分。</p>
+
+<div class="choice">
+<section class="choice-pane" data-name="RMSNorm 调尺度"><h3>RMSNorm 调尺度</h3>
+<div class="math equation">\operatorname{RMSNorm}(x)_i=
+g_i\frac{x_i}{\sqrt{\frac1d\sum_jx_j^2+\epsilon}}.</div><p>忽略 <span class="math inline">\epsilon</span>，把 <span class="math inline">[3,4]</span> 乘以 10 后，归一化结果不变。若改为加上 <span class="math inline">[10,10]</span>，方向会改变。RMSNorm 没有减均值，对整体平移的反应与 LayerNorm 不同。学习到的 <span class="math inline">g_i</span> 再分别调节各维尺度。</p>
+
+<figure class="plate" id="fig-3"><img alt="图 3 · 均方根归一化的分母" data-index="3" decoding="async" height="277" loading="lazy" src="/media/bb348255bf81e3b2c81d.png" tabindex="0" width="1015"/><figcaption><em>03</em> 均方根归一化的分母</figcaption></figure>
+</section>
+<section class="choice-pane" data-name="SwiGLU 调通路"><h3>SwiGLU 调通路</h3>
+<div class="math equation">\operatorname{FFN}(x)=W_2\big(\operatorname{SiLU}(W_1x)\odot W_3x\big)</div><p><span class="math inline">\operatorname{SiLU}(a)=a\,\sigma(a)</span>。一条投影产生门，另一条传递特征，逐元素相乘后再回到模型维度。同样宽度需要三组权重。若普通前馈层用宽度 <span class="math inline">4d</span>，参数量约 <span class="math inline">8d^2</span>，令 <span class="math inline">3dh=8d^2</span> 得 <span class="math inline">h\approx 8d/3</span>，实际实现还会对齐到便于并行的倍数。</p>
+
+<figure class="plate" id="fig-5"><img alt="图 5 · 门控支路与内容支路相乘" data-index="5" decoding="async" height="390" loading="lazy" src="/media/b960f755059d630cce60.png" tabindex="0" width="1135"/><figcaption><em>05</em> 门控支路与内容支路相乘</figcaption></figure>
+</section>
+<section class="choice-pane" data-name="读源码"><h3>读源码</h3>
+<p><code>TransformerBlock.forward</code> 可以沿着两次残差相加阅读。<code>attention_norm</code> 和 <code>ffn_norm</code> 分别服务一个子层。<code>w1</code> 与 <code>w3</code> 并行处理输入，<code>w2</code> 把门控结果投影回来。</p>
+
+<details class="listing"><summary>TransformerBlock · 两次预归一化与残差</summary><pre><span class="line"><span class="keyword">class</span> <span class="title class_">TransformerBlock</span>(nn.Module):</span>
+<span class="line">    <span class="keyword">def</span> <span class="title function_">__init__</span>(<span class="params">self, layer_id: <span class="built_in">int</span>, args: ModelArgs</span>):</span>
+<span class="line">        <span class="built_in">super</span>().__init__()</span>
+<span class="line">        <span class="variable language_">self</span>.n_heads = args.n_heads  <span class="comment"># 注意力头数</span></span>
+<span class="line">        <span class="variable language_">self</span>.dim = args.dim  <span class="comment"># 隐藏层维度</span></span>
+<span class="line">        <span class="variable language_">self</span>.head_dim = args.dim // args.n_heads  <span class="comment"># 每个注意力头的维度</span></span>
+<span class="line">        <span class="variable language_">self</span>.attention = Attention(args)  <span class="comment"># 自注意力模块</span></span>
+<span class="line">        <span class="variable language_">self</span>.feed_forward = FeedForward(dim=args.dim, hidden_dim=<span class="number">4</span> * args.dim, multiple_of=args.multiple_of)  <span class="comment"># 前馈网络</span></span>
+<span class="line">        <span class="variable language_">self</span>.layer_id = layer_id  <span class="comment"># 当前层ID</span></span>
+<span class="line">        <span class="variable language_">self</span>.attention_norm = RMSNorm(args.dim, eps=args.norm_eps)  <span class="comment"># 注意力前归一化</span></span>
+<span class="line">        <span class="variable language_">self</span>.ffn_norm = RMSNorm(args.dim, eps=args.norm_eps)  <span class="comment"># 前馈前归一化</span></span>
+<span class="line"></span>
+<span class="line">    <span class="keyword">def</span> <span class="title function_">forward</span>(<span class="params">self, x: torch.Tensor, start_pos: <span class="built_in">int</span>, freqs_cis: torch.Tensor, mask: <span class="type">Optional</span>[torch.Tensor]</span>):</span>
+<span class="line">        <span class="comment"># 残差连接结构</span></span>
+<span class="line">        h = x + <span class="variable language_">self</span>.attention.forward(<span class="variable language_">self</span>.attention_norm(x), start_pos, freqs_cis, mask)  <span class="comment"># 自注意力</span></span>
+<span class="line">        out = h + <span class="variable language_">self</span>.feed_forward.forward(<span class="variable language_">self</span>.ffn_norm(h))  <span class="comment"># 前馈网络</span></span>
+<span class="line">        <span class="keyword">return</span> out</span>
+</pre></details>
+</section>
+</div><a class="continue" href="#rotary">旋转位置 →</a></section><section class="chapter" id="rotary" aria-label="旋转位置"><h2 class="part-label">旋转位置</h2><div class="front">
+<div class="text">
+<h2>同时移动两个词，点积变吗？</h2>
+<p>把查询和键简化成初始方向相同的两个单位向量。每前进一步旋转 15°。先改共同位移，再改相对距离。</p>
+<p>第一项只让两支箭头一起转。第二项才改变夹角。线性投影得到的真实向量本来就可能不同，因此分数也包含内容关系。</p>
+
+</div>
+<div class="sketch" data-demo="rope" data-args=""></div>
+</div>
+<p>对一对坐标记旋转为 <span class="math inline">R_t</span>。利用旋转矩阵的正交性，</p>
+<div class="math equation">(R_m q)^\top(R_n k)=q^\top R_m^\top R_n k=q^\top R_{n-m}k.</div><p>在多维向量中，两两分组并给不同组设置不同旋转频率。若把坐标对视为复数，旋转就是乘以单位复数 <span class="math inline">e^{it\omega}</span>。语言模型对查询和键做旋转，值向量仍然用来承载内容。</p>
+
+<figure class="plate" id="fig-4"><img alt="图 4 · 二维旋转与复数乘法的等价写法" data-index="4" decoding="async" height="1046" loading="lazy" src="/media/1491552eeee3b023aad5.png" tabindex="0" width="762"/><figcaption><em>04</em> 二维旋转与复数乘法的等价写法</figcaption></figure>
+<details class="listing"><summary>预计算相位与 apply_rotary_emb</summary><pre><span class="line"><span class="keyword">def</span> <span class="title function_">precompute_freqs_cis</span>(<span class="params">dim: <span class="built_in">int</span>, end: <span class="built_in">int</span>, theta: <span class="built_in">float</span> = <span class="number">10000.0</span></span>):</span>
+<span class="line">    <span class="comment"># 计算频率向量</span></span>
+<span class="line">    <span class="comment"># theta 是频率的基数，dim 是向量的维度</span></span>
+<span class="line">    <span class="comment"># torch.arange(0, dim, 2) 生成从 0 到 dim-1 的偶数索引</span></span>
+<span class="line">    <span class="comment"># [: (dim // 2)] 取前 dim//2 个元素</span></span>
+<span class="line">    <span class="comment"># 最终 freqs 是一个长度为 dim//2 的向量，表示每个维度的频率</span></span>
+<span class="line">    freqs = <span class="number">1.0</span> / (theta ** (torch.arange(<span class="number">0</span>, dim, <span class="number">2</span>)[: (dim // <span class="number">2</span>)].<span class="built_in">float</span>() / dim))</span>
+<span class="line"></span>
+<span class="line">    <span class="comment"># 生成位置索引 t，从 0 到 end-1</span></span>
+<span class="line">    <span class="comment"># freqs.device 确保 t 和 freqs 在同一个设备上（如 CPU 或 GPU）</span></span>
+<span class="line">    t = torch.arange(end, device=freqs.device)  <span class="comment"># type: ignore</span></span>
+<span class="line"></span>
+<span class="line">    <span class="comment"># 计算外积，生成位置-频率矩阵</span></span>
+<span class="line">    <span class="comment"># freqs 是频率向量，t 是位置向量</span></span>
+<span class="line">    <span class="comment"># torch.outer(t, freqs) 生成一个形状为 (end, dim//2) 的矩阵</span></span>
+<span class="line">    freqs = torch.outer(t, freqs).<span class="built_in">float</span>()  <span class="comment"># type: ignore</span></span>
+<span class="line"></span>
+<span class="line">    <span class="comment"># 将频率矩阵转换为复数形式</span></span>
+<span class="line">    <span class="comment"># torch.polar 将幅度和相位转换为复数</span></span>
+<span class="line">    <span class="comment"># torch.ones_like(freqs) 是幅度（全为 1），freqs 是相位</span></span>
+<span class="line">    <span class="comment"># 最终 freqs_cis 是一个形状为 (end, dim//2) 的复数矩阵</span></span>
+<span class="line">    freqs_cis = torch.polar(torch.ones_like(freqs), freqs)  <span class="comment"># complex64</span></span>
+<span class="line"></span>
+<span class="line">    <span class="comment"># 返回预计算的频率矩阵</span></span>
+<span class="line">    <span class="keyword">return</span> freqs_cis</span>
+<span class="line"></span>
+<span class="line"><span class="keyword">def</span> <span class="title function_">reshape_for_broadcast</span>(<span class="params">freqs_cis: torch.Tensor, x: torch.Tensor</span>):</span>
+<span class="line">    <span class="comment"># 获取输入张量 x 的维度数</span></span>
+<span class="line">    ndim = x.ndim</span>
+<span class="line"></span>
+<span class="line">    <span class="comment"># 检查 x 的维度是否合法（至少有两个维度）</span></span>
+<span class="line">    <span class="keyword">assert</span> <span class="number">0</span> &lt;= <span class="number">1</span> &lt; ndim</span>
+<span class="line"></span>
+<span class="line">    <span class="comment"># 检查 freqs_cis 的形状是否与 x 的第 1 维和最后一维匹配</span></span>
+<span class="line">    <span class="comment"># freqs_cis 的形状应为 (x.shape[1], x.shape[-1])</span></span>
+<span class="line">    <span class="keyword">assert</span> freqs_cis.shape == (x.shape[<span class="number">1</span>], x.shape[-<span class="number">1</span>])</span>
+<span class="line"></span>
+<span class="line">    <span class="comment"># 生成新的形状，用于广播</span></span>
+<span class="line">    <span class="comment"># 对于 x 的每个维度：</span></span>
+<span class="line">    <span class="comment"># - 如果维度是第 1 维或最后一维，则保持不变</span></span>
+<span class="line">    <span class="comment"># - 否则设置为 1（便于广播）</span></span>
+<span class="line">    shape = [d <span class="keyword">if</span> i == <span class="number">1</span> <span class="keyword">or</span> i == ndim - <span class="number">1</span> <span class="keyword">else</span> <span class="number">1</span> <span class="keyword">for</span> i, d <span class="keyword">in</span> <span class="built_in">enumerate</span>(x.shape)]</span>
+<span class="line"></span>
+<span class="line">    <span class="comment"># 将 freqs_cis 调整为新的形状</span></span>
+<span class="line">    <span class="keyword">return</span> freqs_cis.view(*shape)</span>
+<span class="line"></span>
+<span class="line"><span class="keyword">def</span> <span class="title function_">apply_rotary_emb</span>(<span class="params"></span></span>
+<span class="line"><span class="params">    xq: torch.Tensor,  <span class="comment"># 查询向量</span></span></span>
+<span class="line"><span class="params">    xk: torch.Tensor,  <span class="comment"># 键向量</span></span></span>
+<span class="line"><span class="params">    freqs_cis: torch.Tensor,  <span class="comment"># 预计算的频率矩阵</span></span></span>
+<span class="line"><span class="params"></span>) -&gt; <span class="type">Tuple</span>[torch.Tensor, torch.Tensor]:</span>
+<span class="line">    <span class="comment"># 将查询向量 xq 转换为复数形式</span></span>
+<span class="line">    <span class="comment"># xq.float() 将 xq 转换为浮点数</span></span>
+<span class="line">    <span class="comment"># reshape(*xq.shape[:-1], -1, 2) 将最后一维拆分为两部分（实部和虚部）</span></span>
+<span class="line">    <span class="comment"># torch.view_as_complex 将实部和虚部组合为复数</span></span>
+<span class="line">    xq_ = torch.view_as_complex(xq.<span class="built_in">float</span>().reshape(*xq.shape[:-<span class="number">1</span>], -<span class="number">1</span>, <span class="number">2</span>))</span>
+<span class="line"></span>
+<span class="line">    <span class="comment"># 将键向量 xk 转换为复数形式（与 xq 相同）</span></span>
+<span class="line">    xk_ = torch.view_as_complex(xk.<span class="built_in">float</span>().reshape(*xk.shape[:-<span class="number">1</span>], -<span class="number">1</span>, <span class="number">2</span>))</span>
+<span class="line"></span>
+<span class="line">    <span class="comment"># 调整 freqs_cis 的形状，使其能够广播到 xq_ 和 xk_ 的形状</span></span>
+<span class="line">    freqs_cis = reshape_for_broadcast(freqs_cis, xq_)</span>
+<span class="line"></span>
+<span class="line">    <span class="comment"># 对查询向量应用旋转位置编码</span></span>
+<span class="line">    <span class="comment"># xq_ * freqs_cis 是复数乘法，相当于旋转</span></span>
+<span class="line">    <span class="comment"># torch.view_as_real 将复数转换回实数形式</span></span>
+<span class="line">    <span class="comment"># flatten(3) 将最后一维展平</span></span>
+<span class="line">    xq_out = torch.view_as_real(xq_ * freqs_cis).flatten(<span class="number">3</span>)</span>
+<span class="line"></span>
+<span class="line">    <span class="comment"># 对键向量应用旋转位置编码（与 xq 相同）</span></span>
+<span class="line">    xk_out = torch.view_as_real(xk_ * freqs_cis).flatten(<span class="number">3</span>)</span>
+<span class="line"></span>
+<span class="line">    <span class="comment"># 返回旋转后的查询和键向量，并确保数据类型与输入一致</span></span>
+<span class="line">    <span class="keyword">return</span> xq_out.type_as(xq), xk_out.type_as(xk)</span>
+</pre></details>
+<fieldset class="quiz"><legend>查询和键都向后移动 3 个位置，内容向量固定，旋转后的点积怎样变化？</legend><div><button data-answer="0">扩大 3 倍</button><button data-answer="0">符号相反</button><button data-answer="1">保持不变</button></div><p aria-live="polite" hidden>同一频率下两个位置增加相同的相位差，内积里的旋转只依赖位置差。</p></fieldset><a class="continue" href="#inference">从输入到输出 →</a></section><section class="chapter" id="inference" aria-label="从输入到输出"><h2 class="part-label">从输入到输出</h2><div class="pair">
+<div class="text">
+<h2>读模型代码的顺序</h2>
+<p>从 <code>tokenizer.py</code> 的编码开始，观察句首和句尾标记。一个批次的词元编号是 <span class="math inline">B\times T</span>，查表后成为 <span class="math inline">B\times T\times d</span>。多个注意力头拆成 <span class="math inline">B\times T\times h\times d_h</span>。</p>
+<p>第一代用 SentencePiece 的 BPE，数字会拆到单个数位。未知字符可以退回字节表示。词表编号是约定，不能直接拿另一套分词器的编号查当前的嵌入表。</p>
+
+</div>
+<aside class="case"><h3>为什么要记录 start_pos</h3>
+<p>提示词已经计算过的位置可以缓存键和值。再生成一个词时，查询只来自新位置，键值却覆盖历史和当前。旋转相位也要接着原来的位置数，否则缓存里的旧键与新查询不在同一坐标系。</p>
+
+</aside>
+</div>
+<details class="fold"><summary>从最后一个隐藏状态到下一个编号</summary><div>
+<p>输出投影给每个词一个 logit。正温度 <span class="math inline">T</span> 下，<span class="math inline">p_i=\exp(l_i/T)/\sum_j\exp(l_j/T)</span>。按概率降序保留累计质量达到阈值的最短前缀，重新归一化后采样，就是常见的 top-p。温度取零的接口通常直接用最大值，不能真的除以零。</p>
+
+</div></details>
+<details class="listing"><summary>tokenizer.py · 分词与特殊标记</summary><pre><span class="line"><span class="comment"># Copyright (c) Meta Platforms, Inc. and affiliates.</span></span>
+<span class="line"><span class="comment"># This software may be used and distributed according to the terms of the GNU General Public License version 3.</span></span>
+<span class="line"></span>
+<span class="line"><span class="keyword">from</span> sentencepiece <span class="keyword">import</span> SentencePieceProcessor</span>
+<span class="line"><span class="keyword">from</span> logging <span class="keyword">import</span> getLogger</span>
+<span class="line"><span class="keyword">from</span> typing <span class="keyword">import</span> <span class="type">List</span></span>
+<span class="line"><span class="keyword">import</span> os</span>
+<span class="line"></span>
+<span class="line"><span class="comment"># 初始化日志记录器</span></span>
+<span class="line">logger = getLogger()  <span class="comment"># 获取日志记录器实例</span></span>
+<span class="line"></span>
+<span class="line"><span class="comment"># 定义 Tokenizer 类</span></span>
+<span class="line"><span class="keyword">class</span> <span class="title class_">Tokenizer</span>:</span>
+<span class="line">    <span class="keyword">def</span> <span class="title function_">__init__</span>(<span class="params">self, model_path: <span class="built_in">str</span></span>):</span>
+<span class="line">        <span class="comment"># 初始化 Tokenizer 类，加载 SentencePiece 模型</span></span>
+<span class="line">        <span class="comment"># 参数 model_path 是 SentencePiece 模型文件的路径</span></span>
+<span class="line"></span>
+<span class="line">        <span class="comment"># 检查模型文件是否存在</span></span>
+<span class="line">        <span class="keyword">assert</span> os.path.isfile(model_path), model_path</span>
+<span class="line"></span>
+<span class="line">        <span class="comment"># 加载 SentencePiece 模型</span></span>
+<span class="line">        <span class="variable language_">self</span>.sp_model = SentencePieceProcessor(model_file=model_path)</span>
+<span class="line"></span>
+<span class="line">        <span class="comment"># 记录日志：模型加载成功</span></span>
+<span class="line">        logger.info(<span class="string">f"Reloaded SentencePiece model from <span class="subst">{model_path}</span>"</span>)</span>
+<span class="line"></span>
+<span class="line">        <span class="comment"># 获取词汇表大小</span></span>
+<span class="line">        <span class="variable language_">self</span>.n_words: <span class="built_in">int</span> = <span class="variable language_">self</span>.sp_model.vocab_size()</span>
+<span class="line"></span>
+<span class="line">        <span class="comment"># 获取 BOS（Begin of Sentence）标记的 ID</span></span>
+<span class="line">        <span class="variable language_">self</span>.bos_id: <span class="built_in">int</span> = <span class="variable language_">self</span>.sp_model.bos_id()</span>
+<span class="line"></span>
+<span class="line">        <span class="comment"># 获取 EOS（End of Sentence）标记的 ID</span></span>
+<span class="line">        <span class="variable language_">self</span>.eos_id: <span class="built_in">int</span> = <span class="variable language_">self</span>.sp_model.eos_id()</span>
+<span class="line"></span>
+<span class="line">        <span class="comment"># 获取 PAD（Padding）标记的 ID</span></span>
+<span class="line">        <span class="variable language_">self</span>.pad_id: <span class="built_in">int</span> = <span class="variable language_">self</span>.sp_model.pad_id()</span>
+<span class="line"></span>
+<span class="line">        <span class="comment"># 记录日志：词汇表大小、BOS ID、EOS ID</span></span>
+<span class="line">        logger.info(</span>
+<span class="line">            <span class="string">f"#words: <span class="subst">{self.n_words}</span> - BOS ID: <span class="subst">{self.bos_id}</span> - EOS ID: <span class="subst">{self.eos_id}</span>"</span></span>
+<span class="line">        )</span>
+<span class="line"></span>
+<span class="line">        <span class="comment"># 检查词汇表大小是否与模型的分词单元数量一致</span></span>
+<span class="line">        <span class="keyword">assert</span> <span class="variable language_">self</span>.sp_model.vocab_size() == <span class="variable language_">self</span>.sp_model.get_piece_size()</span>
+<span class="line"></span>
+<span class="line">    <span class="comment"># encode 方法</span></span>
+<span class="line">    <span class="keyword">def</span> <span class="title function_">encode</span>(<span class="params">self, s: <span class="built_in">str</span>, bos: <span class="built_in">bool</span>, eos: <span class="built_in">bool</span></span>) -&gt; <span class="type">List</span>[<span class="built_in">int</span>]:</span>
+<span class="line">        <span class="comment"># 将输入字符串编码为 token ID 列表</span></span>
+<span class="line">        <span class="comment"># 参数：</span></span>
+<span class="line">        <span class="comment">#   s: 输入字符串</span></span>
+<span class="line">        <span class="comment">#   bos: 是否在开头添加 BOS 标记</span></span>
+<span class="line">        <span class="comment">#   eos: 是否在结尾添加 EOS 标记</span></span>
+<span class="line">        <span class="comment"># 返回值：token ID 列表</span></span>
+<span class="line"></span>
+<span class="line">        <span class="comment"># 检查输入是否为字符串</span></span>
+<span class="line">        <span class="keyword">assert</span> <span class="built_in">type</span>(s) <span class="keyword">is</span> <span class="built_in">str</span></span>
+<span class="line"></span>
+<span class="line">        <span class="comment"># 使用 SentencePiece 模型将字符串编码为 token ID 列表</span></span>
+<span class="line">        t = <span class="variable language_">self</span>.sp_model.encode(s)</span>
+<span class="line"></span>
+<span class="line">        <span class="comment"># 如果 bos 为 True，在开头添加 BOS 标记</span></span>
+<span class="line">        <span class="keyword">if</span> bos:</span>
+<span class="line">            t = [<span class="variable language_">self</span>.bos_id] + t</span>
+<span class="line"></span>
+<span class="line">        <span class="comment"># 如果 eos 为 True，在结尾添加 EOS 标记</span></span>
+<span class="line">        <span class="keyword">if</span> eos:</span>
+<span class="line">            t = t + [<span class="variable language_">self</span>.eos_id]</span>
+<span class="line"></span>
+<span class="line">        <span class="comment"># 返回编码后的 token ID 列表</span></span>
+<span class="line">        <span class="keyword">return</span> t</span>
+<span class="line"></span>
+<span class="line">    <span class="comment"># decode 方法</span></span>
+<span class="line">    <span class="keyword">def</span> <span class="title function_">decode</span>(<span class="params">self, t: <span class="type">List</span>[<span class="built_in">int</span>]</span>) -&gt; <span class="built_in">str</span>:</span>
+<span class="line">        <span class="comment"># 将 token ID 列表解码为字符串</span></span>
+<span class="line">        <span class="comment"># 参数：</span></span>
+<span class="line">        <span class="comment">#   t: token ID 列表</span></span>
+<span class="line">        <span class="comment"># 返回值：解码后的字符串</span></span>
+<span class="line"></span>
+<span class="line">        <span class="comment"># 使用 SentencePiece 模型将 token ID 列表解码为字符串</span></span>
+<span class="line">        <span class="keyword">return</span> <span class="variable language_">self</span>.sp_model.decode(t)</span>
+</pre></details>
+<details class="listing"><summary>generation.py · 预填充、逐步解码与 top-p</summary><pre><span class="line"><span class="comment"># Copyright (c) Meta Platforms, Inc. and affiliates.</span></span>
+<span class="line"><span class="comment"># This software may be used and distributed according to the terms of the GNU General Public License version 3.</span></span>
+<span class="line"></span>
+<span class="line"><span class="keyword">from</span> typing <span class="keyword">import</span> <span class="type">List</span></span>
+<span class="line"></span>
+<span class="line"><span class="keyword">import</span> torch</span>
+<span class="line"></span>
+<span class="line"><span class="keyword">from</span> llama.tokenizer <span class="keyword">import</span> Tokenizer</span>
+<span class="line"><span class="keyword">from</span> llama.model <span class="keyword">import</span> Transformer</span>
+<span class="line"></span>
+<span class="line"><span class="comment"># 定义 LLaMA 类</span></span>
+<span class="line"><span class="keyword">class</span> <span class="title class_">LLaMA</span>:</span>
+<span class="line">    <span class="keyword">def</span> <span class="title function_">__init__</span>(<span class="params">self, model: Transformer, tokenizer: Tokenizer</span>):</span>
+<span class="line">        <span class="comment"># 初始化 LLaMA 类</span></span>
+<span class="line">        <span class="comment"># 参数：</span></span>
+<span class="line">        <span class="comment">#   model: Transformer 模型实例</span></span>
+<span class="line">        <span class="comment">#   tokenizer: Tokenizer 实例</span></span>
+<span class="line">        <span class="variable language_">self</span>.model = model  <span class="comment"># 保存模型</span></span>
+<span class="line">        <span class="variable language_">self</span>.tokenizer = tokenizer  <span class="comment"># 保存分词器</span></span>
+<span class="line"></span>
+<span class="line">    <span class="comment"># generate 方法</span></span>
+<span class="line">    <span class="keyword">def</span> <span class="title function_">generate</span>(<span class="params"></span></span>
+<span class="line"><span class="params">        self,</span></span>
+<span class="line"><span class="params">        prompts: <span class="type">List</span>[<span class="built_in">str</span>],  <span class="comment"># 输入的提示文本列表</span></span></span>
+<span class="line"><span class="params">        max_gen_len: <span class="built_in">int</span>,  <span class="comment"># 生成文本的最大长度</span></span></span>
+<span class="line"><span class="params">        temperature: <span class="built_in">float</span> = <span class="number">0.8</span>,  <span class="comment"># 温度参数，控制生成文本的随机性</span></span></span>
+<span class="line"><span class="params">        top_p: <span class="built_in">float</span> = <span class="number">0.95</span>,  <span class="comment"># Top-p 采样参数，控制生成文本的多样性</span></span></span>
+<span class="line"><span class="params">    </span>) -&gt; <span class="type">List</span>[<span class="built_in">str</span>]:  <span class="comment"># 返回生成的文本列表</span></span>
+<span class="line">        bsz = <span class="built_in">len</span>(prompts)  <span class="comment"># 获取批处理大小（即提示文本的数量）</span></span>
+<span class="line">        params = <span class="variable language_">self</span>.model.params  <span class="comment"># 获取模型的参数</span></span>
+<span class="line">        <span class="comment"># 检查批处理大小是否超过模型支持的最大批处理大小</span></span>
+<span class="line">        <span class="keyword">assert</span> bsz &lt;= params.max_batch_size, (bsz, params.max_batch_size)</span>
+<span class="line"></span>
+<span class="line">        <span class="comment"># 将提示文本编码为 token ID 列表</span></span>
+<span class="line">        <span class="comment"># bos=True 表示在开头添加 BOS 标记，eos=False 表示不添加 EOS 标记</span></span>
+<span class="line">        prompt_tokens = [<span class="variable language_">self</span>.tokenizer.encode(x, bos=<span class="literal">True</span>, eos=<span class="literal">False</span>) <span class="keyword">for</span> x <span class="keyword">in</span> prompts]</span>
+<span class="line"></span>
+<span class="line">        <span class="comment"># 计算提示文本的最小长度和最大长度</span></span>
+<span class="line">        min_prompt_size = <span class="built_in">min</span>([<span class="built_in">len</span>(t) <span class="keyword">for</span> t <span class="keyword">in</span> prompt_tokens])</span>
+<span class="line">        max_prompt_size = <span class="built_in">max</span>([<span class="built_in">len</span>(t) <span class="keyword">for</span> t <span class="keyword">in</span> prompt_tokens])</span>
+<span class="line"></span>
+<span class="line">        <span class="comment"># 计算生成文本的总长度（不超过模型的最大序列长度）</span></span>
+<span class="line">        total_len = <span class="built_in">min</span>(params.max_seq_len, max_gen_len + max_prompt_size)</span>
+<span class="line"></span>
+<span class="line">        <span class="comment"># 初始化 token 张量，填充为 pad_id</span></span>
+<span class="line">        tokens = torch.full((bsz, total_len), <span class="variable language_">self</span>.tokenizer.pad_id).cuda().long()</span>
+<span class="line">        <span class="comment"># 将提示文本的 token ID 填充到 tokens 张量中</span></span>
+<span class="line">        <span class="keyword">for</span> k, t <span class="keyword">in</span> <span class="built_in">enumerate</span>(prompt_tokens):</span>
+<span class="line">            tokens[k, : <span class="built_in">len</span>(t)] = torch.tensor(t).long()</span>
+<span class="line"></span>
+<span class="line">        <span class="comment"># 创建输入文本的掩码（标记哪些位置是真实 token，哪些是填充 token）</span></span>
+<span class="line">        input_text_mask = tokens != <span class="variable language_">self</span>.tokenizer.pad_id</span>
+<span class="line"></span>
+<span class="line">        <span class="comment"># 初始化生成位置</span></span>
+<span class="line">        start_pos = min_prompt_size  <span class="comment"># 从提示文本的最小长度开始生成</span></span>
+<span class="line">        prev_pos = <span class="number">0</span>  <span class="comment"># 上一个生成位置</span></span>
+<span class="line"></span>
+<span class="line">        <span class="comment"># 自回归生成文本</span></span>
+<span class="line">        <span class="keyword">for</span> cur_pos <span class="keyword">in</span> <span class="built_in">range</span>(start_pos, total_len):</span>
+<span class="line">            <span class="comment"># 获取当前位置的 logits（未归一化的预测分数）</span></span>
+<span class="line">            logits = <span class="variable language_">self</span>.model.forward(tokens[:, prev_pos:cur_pos], prev_pos)</span>
+<span class="line"></span>
+<span class="line">            <span class="comment"># 根据温度参数调整 logits</span></span>
+<span class="line">            <span class="keyword">if</span> temperature &gt; <span class="number">0</span>:</span>
+<span class="line">                probs = torch.softmax(logits / temperature, dim=-<span class="number">1</span>)  <span class="comment"># 使用 softmax 归一化</span></span>
+<span class="line">                next_token = sample_top_p(probs, top_p)  <span class="comment"># 使用 Top-p 采样</span></span>
+<span class="line">            <span class="keyword">else</span>:</span>
+<span class="line">                next_token = torch.argmax(logits, dim=-<span class="number">1</span>)  <span class="comment"># 直接取概率最大的 token</span></span>
+<span class="line"></span>
+<span class="line">            <span class="comment"># 调整 next_token 的形状</span></span>
+<span class="line">            next_token = next_token.reshape(-<span class="number">1</span>)</span>
+<span class="line"></span>
+<span class="line">            <span class="comment"># 如果当前位置是提示文本部分，则保留原始 token；否则使用生成的 token</span></span>
+<span class="line">            next_token = torch.where(</span>
+<span class="line">                input_text_mask[:, cur_pos], tokens[:, cur_pos], next_token</span>
+<span class="line">            )</span>
+<span class="line"></span>
+<span class="line">            <span class="comment"># 将生成的 token 填充到 tokens 张量中</span></span>
+<span class="line">            tokens[:, cur_pos] = next_token</span>
+<span class="line">            prev_pos = cur_pos  <span class="comment"># 更新上一个生成位置</span></span>
+<span class="line"></span>
+<span class="line">        <span class="comment"># 解码生成的 token ID 列表为文本</span></span>
+<span class="line">        decoded = []</span>
+<span class="line">        <span class="keyword">for</span> i, t <span class="keyword">in</span> <span class="built_in">enumerate</span>(tokens.tolist()):</span>
+<span class="line">            <span class="comment"># 截取生成的文本（不超过提示文本长度 + 最大生成长度）</span></span>
+<span class="line">            t = t[: <span class="built_in">len</span>(prompt_tokens[i]) + max_gen_len]</span>
+<span class="line">            <span class="comment"># 如果遇到 EOS 标记，则截断</span></span>
+<span class="line">            <span class="keyword">try</span>:</span>
+<span class="line">                t = t[: t.index(<span class="variable language_">self</span>.tokenizer.eos_id)]</span>
+<span class="line">            <span class="keyword">except</span> ValueError:</span>
+<span class="line">                <span class="keyword">pass</span></span>
+<span class="line">            <span class="comment"># 解码为文本并添加到结果列表中</span></span>
+<span class="line">            decoded.append(<span class="variable language_">self</span>.tokenizer.decode(t))</span>
+<span class="line"></span>
+<span class="line">        <span class="comment"># 返回生成的文本列表</span></span>
+<span class="line">        <span class="keyword">return</span> decoded</span>
+<span class="line"></span>
+<span class="line"><span class="comment"># sample_top_p 函数</span></span>
+<span class="line"><span class="keyword">def</span> <span class="title function_">sample_top_p</span>(<span class="params">probs, p</span>):</span>
+<span class="line">    <span class="comment"># 对概率分布进行 Top-p 采样</span></span>
+<span class="line">    <span class="comment"># 参数：</span></span>
+<span class="line">    <span class="comment">#   probs: 概率分布张量</span></span>
+<span class="line">    <span class="comment">#   p: Top-p 采样的概率阈值</span></span>
+<span class="line"></span>
+<span class="line">    <span class="comment"># 对概率分布进行降序排序，并获取排序后的索引</span></span>
+<span class="line">    probs_sort, probs_idx = torch.sort(probs, dim=-<span class="number">1</span>, descending=<span class="literal">True</span>)</span>
+<span class="line"></span>
+<span class="line">    <span class="comment"># 计算累积概率</span></span>
+<span class="line">    probs_sum = torch.cumsum(probs_sort, dim=-<span class="number">1</span>)</span>
+<span class="line"></span>
+<span class="line">    <span class="comment"># 创建掩码，过滤掉累积概率超过 p 的部分</span></span>
+<span class="line">    mask = probs_sum - probs_sort &gt; p</span>
+<span class="line">    probs_sort[mask] = <span class="number">0.0</span>  <span class="comment"># 将超过 p 的部分置为 0</span></span>
+<span class="line"></span>
+<span class="line">    <span class="comment"># 重新归一化概率分布</span></span>
+<span class="line">    probs_sort.div_(probs_sort.<span class="built_in">sum</span>(dim=-<span class="number">1</span>, keepdim=<span class="literal">True</span>))</span>
+<span class="line"></span>
+<span class="line">    <span class="comment"># 从归一化后的概率分布中采样一个 token</span></span>
+<span class="line">    next_token = torch.multinomial(probs_sort, num_samples=<span class="number">1</span>)</span>
+<span class="line"></span>
+<span class="line">    <span class="comment"># 根据采样结果获取原始索引</span></span>
+<span class="line">    next_token = torch.gather(probs_idx, -<span class="number">1</span>, next_token)</span>
+<span class="line"></span>
+<span class="line">    <span class="comment"># 返回采样结果</span></span>
+<span class="line">    <span class="keyword">return</span> next_token</span>
+</pre></details>
+<a class="continue" href="#figures">论文插图 →</a></section><section class="chapter" id="figures" aria-label="论文插图"><h2 class="part-label">论文插图</h2><div class="mosaic"><figure class="plate" id="fig-1"><img alt="图 1 · LLaMA 系列概览" data-index="1" decoding="async" height="392" loading="lazy" src="/media/b029263afdaaa096adfb.webp" tabindex="0" width="1632"/><figcaption><em>01</em> LLaMA 系列概览</figcaption></figure><figure class="plate" id="fig-2"><img alt="图 2 · LayerNorm" data-index="2" decoding="async" height="524" loading="lazy" src="/media/50c8eb3911bf169852f3.png" tabindex="0" width="1085"/><figcaption><em>02</em> LayerNorm</figcaption></figure><figure class="plate" id="fig-6"><img alt="图 6 · 前馈网络结构" data-index="6" decoding="async" height="847" loading="lazy" src="/media/16e4a51d8b947e01dda3.webp" tabindex="0" width="1738"/><figcaption><em>06</em> 前馈网络结构</figcaption></figure><figure class="plate" id="fig-7"><img alt="图 7 · 门控计算" data-index="7" decoding="async" height="1239" loading="lazy" src="/media/e04c99626696518e8e35.webp" tabindex="0" width="546"/><figcaption><em>07</em> 门控计算</figcaption></figure></div><a class="continue" href="#programs">代码 →</a></section><section class="chapter" id="programs" aria-label="代码"><h2 class="part-label">代码</h2><details class="listing"><summary>RMSNorm · import torch</summary><pre><span class="line"><span class="keyword">import</span> torch</span>
+<span class="line"><span class="keyword">import</span> torch.nn <span class="keyword">as</span> nn</span>
+<span class="line"></span>
+<span class="line"><span class="keyword">class</span> <span class="title class_">RMSNorm</span>(nn.Module):</span>
+<span class="line">    <span class="string">"""nlp 领域"""</span></span>
+<span class="line">    <span class="keyword">def</span> <span class="title function_">__init__</span>(<span class="params">self, dim</span>):</span>
+<span class="line">        <span class="string">"""</span></span>
+<span class="line"><span class="string">        :param dim: 输入的维度</span></span>
+<span class="line"><span class="string">        """</span></span>
+<span class="line">        <span class="built_in">super</span>(RMSNorm, <span class="variable language_">self</span>).__init__()</span>
+<span class="line">        <span class="variable language_">self</span>.scale = nn.Parameter(torch.ones(dim))  <span class="comment"># 可学习的缩放参数</span></span>
+<span class="line"></span>
+<span class="line">    <span class="keyword">def</span> <span class="title function_">forward</span>(<span class="params">self, x</span>):</span>
+<span class="line">        <span class="comment"># x 的形状为 [batch_size, seq_len, dim]</span></span>
+<span class="line"></span>
+<span class="line">        <span class="comment"># 计算均方根 (RMS) shape is [2, 4, 1]</span></span>
+<span class="line">        rms = torch.sqrt(torch.mean(x ** <span class="number">2</span>, dim=-<span class="number">1</span>, keepdim=<span class="literal">True</span>))</span>
+<span class="line"></span>
+<span class="line">        <span class="comment"># 归一化，并应用缩放参数</span></span>
+<span class="line">        <span class="keyword">return</span> x / rms * <span class="variable language_">self</span>.scale</span>
+<span class="line"></span>
+<span class="line"><span class="comment"># 测试 RMSNorm</span></span>
+<span class="line">batch_size, seq_len, dim = <span class="number">2</span>, <span class="number">4</span>, <span class="number">8</span></span>
+<span class="line">x = torch.randn(batch_size, seq_len, dim)</span>
+<span class="line"></span>
+<span class="line">rmsnorm = RMSNorm(dim)</span>
+<span class="line">output = rmsnorm(x)</span>
+<span class="line"></span>
+<span class="line"><span class="comment"># nn.RMSNorm 如果传入的是单个整数，则会将其视为一个单元素列表，</span></span>
+<span class="line"><span class="comment"># 模块会对最后一个维度进行归一化，并且该维度的大小应该符合这个指定值。</span></span>
+<span class="line">rmsnorm_pytorch = nn.RMSNorm(dim)</span>
+<span class="line">output_pytorch = rmsnorm_pytorch(x)</span>
+<span class="line"></span>
+<span class="line"><span class="built_in">print</span>(<span class="string">"输入和输出的形状: "</span>, x.shape, output.shape)</span>
+<span class="line"><span class="keyword">if</span> torch.allclose(output, output_pytorch, atol=<span class="number">1e-6</span>):</span>
+<span class="line">    <span class="built_in">print</span>(<span class="string">"结果验证通过: 自己实的 RMSNorm 和 pytorch nn.RMSNorm 结果一致！"</span>)</span>
+<span class="line"><span class="keyword">else</span>:</span>
+<span class="line">    <span class="built_in">print</span>(<span class="string">"结果验证失败: 自己实的 RMSNorm 和 pytorch nn.RMSNorm 结果不一致。"</span>)</span>
+</pre></details><details class="listing"><summary>SwiGLU · import torch</summary><pre><span class="line"><span class="keyword">import</span> torch</span>
+<span class="line"><span class="keyword">import</span> torch.nn <span class="keyword">as</span> nn</span>
+<span class="line"><span class="keyword">import</span> torch.nn.functional <span class="keyword">as</span> F</span>
+<span class="line"></span>
+<span class="line"><span class="keyword">class</span> <span class="title class_">SwiGLU</span>(nn.Module):</span>
+<span class="line">    <span class="keyword">def</span> <span class="title function_">__init__</span>(<span class="params">self, dim: <span class="built_in">int</span>, hidden_dim: <span class="built_in">int</span></span>):</span>
+<span class="line">        <span class="built_in">super</span>().__init__()</span>
+<span class="line">        <span class="comment"># 定义线性变换层</span></span>
+<span class="line">        <span class="variable language_">self</span>.w1 = nn.Linear(dim, hidden_dim)  <span class="comment"># 主分支</span></span>
+<span class="line">        <span class="variable language_">self</span>.w2 = nn.Linear(dim, hidden_dim)  <span class="comment"># 门控分支</span></span>
+<span class="line"></span>
+<span class="line">    <span class="keyword">def</span> <span class="title function_">forward</span>(<span class="params">self, x</span>):</span>
+<span class="line">        <span class="comment"># 主分支：Swish 激活函数</span></span>
+<span class="line">        swish = F.silu(<span class="variable language_">self</span>.w1(x))  <span class="comment"># silu 是 Swish 的 PyTorch 实现</span></span>
+<span class="line">        <span class="comment"># 门控分支：线性变换</span></span>
+<span class="line">        gate = <span class="variable language_">self</span>.w2(x)</span>
+<span class="line">        <span class="comment"># 逐元素相乘</span></span>
+<span class="line">        <span class="keyword">return</span> swish * gate</span>
+</pre></details><details class="listing"><summary>整体框架说明 · &quot;&quot;&quot;</summary><pre><span class="line"><span class="string">"""</span></span>
+<span class="line"><span class="string">LLaMA1 核心组件包含：</span></span>
+<span class="line"><span class="string">1. 词嵌入层（ParallelEmbedding）</span></span>
+<span class="line"><span class="string">2. 多个Transformer块（TransformerBlock）</span></span>
+<span class="line"><span class="string">3. 输出投影层（ColumnParallelLinear）</span></span>
+<span class="line"><span class="string"></span></span>
+<span class="line"><span class="string">每个Transformer块包含：</span></span>
+<span class="line"><span class="string">- 自注意力机制（Multi-Head Attention）</span></span>
+<span class="line"><span class="string">- 前馈网络（FeedForward，使用SwiGLU激活）</span></span>
+<span class="line"><span class="string">- RMSNorm归一化层</span></span>
+<span class="line"><span class="string">"""</span></span>
+</pre></details><details class="listing"><summary>关键模块解析 · @dataclass</summary><pre><span class="line"><span class="meta">@dataclass</span></span>
+<span class="line"><span class="keyword">class</span> <span class="title class_">ModelArgs</span>:</span>
+<span class="line">    dim: <span class="built_in">int</span> = <span class="number">512</span>  <span class="comment"># 隐藏层维度</span></span>
+<span class="line">    n_layers: <span class="built_in">int</span> = <span class="number">8</span>  <span class="comment"># Transformer层数</span></span>
+<span class="line">    n_heads: <span class="built_in">int</span> = <span class="number">8</span>  <span class="comment"># 注意力头数</span></span>
+<span class="line">    vocab_size: <span class="built_in">int</span> = -<span class="number">1</span>  <span class="comment"># 词表大小（由tokenizer决定）</span></span>
+<span class="line">    multiple_of: <span class="built_in">int</span> = <span class="number">256</span>  <span class="comment"># SwiGLU隐藏层维度对齐基数</span></span>
+<span class="line">    norm_eps: <span class="built_in">float</span> = <span class="number">1e-5</span>  <span class="comment"># RMSNorm的epsilon值</span></span>
+<span class="line">    max_batch_size: <span class="built_in">int</span> = <span class="number">32</span>  <span class="comment"># 最大批处理量</span></span>
+<span class="line">    max_seq_len: <span class="built_in">int</span> = <span class="number">2048</span>  <span class="comment"># 最大序列长度</span></span>
+</pre></details><details class="listing"><summary>关键模块解析 · class RMSNorm(nn.Module):</summary><pre><span class="line"><span class="keyword">class</span> <span class="title class_">RMSNorm</span>(nn.Module):</span>
+<span class="line">    <span class="keyword">def</span> <span class="title function_">__init__</span>(<span class="params">self, dim: <span class="built_in">int</span>, eps: <span class="built_in">float</span> = <span class="number">1e-6</span></span>):</span>
+<span class="line">        <span class="built_in">super</span>().__init__()</span>
+<span class="line">        <span class="variable language_">self</span>.eps = eps  <span class="comment"># 数值稳定性的小常数</span></span>
+<span class="line">        <span class="variable language_">self</span>.weight = nn.Parameter(torch.ones(dim))  <span class="comment"># 可学习的缩放参数</span></span>
+<span class="line"></span>
+<span class="line">    <span class="keyword">def</span> <span class="title function_">_norm</span>(<span class="params">self, x</span>):</span>
+<span class="line">        <span class="comment"># 计算均方根值进行归一化（相比LayerNorm去除了均值中心化）</span></span>
+<span class="line">        <span class="keyword">return</span> x * torch.rsqrt(x.<span class="built_in">pow</span>(<span class="number">2</span>).mean(-<span class="number">1</span>, keepdim=<span class="literal">True</span>) + <span class="variable language_">self</span>.eps)</span>
+<span class="line"></span>
+<span class="line">    <span class="keyword">def</span> <span class="title function_">forward</span>(<span class="params">self, x</span>):</span>
+<span class="line">        <span class="comment"># 归一化并应用缩放参数</span></span>
+<span class="line">        output = <span class="variable language_">self</span>._norm(x.<span class="built_in">float</span>()).type_as(x)  <span class="comment"># 转换为float计算后还原类型</span></span>
+<span class="line">        <span class="keyword">return</span> output * <span class="variable language_">self</span>.weight  <span class="comment"># 应用可学习的缩放参数</span></span>
+</pre></details><details class="listing"><summary>关键模块解析 · class Attention(nn.Module):</summary><pre><span class="line"><span class="keyword">class</span> <span class="title class_">Attention</span>(nn.Module):</span>
+<span class="line">    <span class="keyword">def</span> <span class="title function_">__init__</span>(<span class="params">self, args: ModelArgs</span>):</span>
+<span class="line">        <span class="built_in">super</span>().__init__()</span>
+<span class="line">        <span class="comment"># 计算本地注意力头数（模型并行化）</span></span>
+<span class="line">        <span class="variable language_">self</span>.n_local_heads = args.n_heads // fs_init.get_model_parallel_world_size()</span>
+<span class="line">        <span class="variable language_">self</span>.head_dim = args.dim // args.n_heads  <span class="comment"># 每个注意力头的维度</span></span>
+<span class="line"></span>
+<span class="line">        <span class="comment"># 定义线性变换层（并行化）</span></span>
+<span class="line">        <span class="variable language_">self</span>.wq = ColumnParallelLinear(args.dim, args.n_heads * <span class="variable language_">self</span>.head_dim, bias=<span class="literal">False</span>)  <span class="comment"># 查询投影</span></span>
+<span class="line">        <span class="variable language_">self</span>.wk = ColumnParallelLinear(args.dim, args.n_heads * <span class="variable language_">self</span>.head_dim, bias=<span class="literal">False</span>)  <span class="comment"># 键投影</span></span>
+<span class="line">        <span class="variable language_">self</span>.wv = ColumnParallelLinear(args.dim, args.n_heads * <span class="variable language_">self</span>.head_dim, bias=<span class="literal">False</span>)  <span class="comment"># 值投影</span></span>
+<span class="line">        <span class="variable language_">self</span>.wo = RowParallelLinear(args.n_heads * <span class="variable language_">self</span>.head_dim, args.dim, bias=<span class="literal">False</span>)  <span class="comment"># 输出投影</span></span>
+<span class="line"></span>
+<span class="line">        <span class="comment"># 初始化KV缓存</span></span>
+<span class="line">        <span class="variable language_">self</span>.cache_k = torch.zeros((args.max_batch_size, args.max_seq_len, <span class="variable language_">self</span>.n_local_heads, <span class="variable language_">self</span>.head_dim)).cuda()</span>
+<span class="line">        <span class="variable language_">self</span>.cache_v = torch.zeros((args.max_batch_size, args.max_seq_len, <span class="variable language_">self</span>.n_local_heads, <span class="variable language_">self</span>.head_dim)).cuda()</span>
+<span class="line"></span>
+<span class="line">    <span class="keyword">def</span> <span class="title function_">forward</span>(<span class="params">self, x: torch.Tensor, start_pos: <span class="built_in">int</span>, freqs_cis: torch.Tensor, mask: <span class="type">Optional</span>[torch.Tensor]</span>):</span>
+<span class="line">        bsz, seqlen, _ = x.shape  <span class="comment"># 获取输入形状</span></span>
+<span class="line">        xq, xk, xv = <span class="variable language_">self</span>.wq(x), <span class="variable language_">self</span>.wk(x), <span class="variable language_">self</span>.wv(x)  <span class="comment"># 线性变换得到Q/K/V</span></span>
+<span class="line"></span>
+<span class="line">        <span class="comment"># 调整形状为多头注意力格式</span></span>
+<span class="line">        xq = xq.view(bsz, seqlen, <span class="variable language_">self</span>.n_local_heads, <span class="variable language_">self</span>.head_dim)</span>
+<span class="line">        xk = xk.view(bsz, seqlen, <span class="variable language_">self</span>.n_local_heads, <span class="variable language_">self</span>.head_dim)</span>
+<span class="line">        xv = xv.view(bsz, seqlen, <span class="variable language_">self</span>.n_local_heads, <span class="variable language_">self</span>.head_dim)</span>
+<span class="line"></span>
+<span class="line">        <span class="comment"># 应用旋转位置编码</span></span>
+<span class="line">        xq, xk = apply_rotary_emb(xq, xk, freqs_cis=freqs_cis)</span>
+<span class="line"></span>
+<span class="line">        <span class="comment"># 更新KV缓存</span></span>
+<span class="line">        <span class="variable language_">self</span>.cache_k = <span class="variable language_">self</span>.cache_k.to(xq)</span>
+<span class="line">        <span class="variable language_">self</span>.cache_v = <span class="variable language_">self</span>.cache_v.to(xq)</span>
+<span class="line">        <span class="variable language_">self</span>.cache_k[:bsz, start_pos : start_pos + seqlen] = xk</span>
+<span class="line">        <span class="variable language_">self</span>.cache_v[:bsz, start_pos : start_pos + seqlen] = xv</span>
+<span class="line"></span>
+<span class="line">        <span class="comment"># 获取缓存的K/V</span></span>
+<span class="line">        keys = <span class="variable language_">self</span>.cache_k[:bsz, : start_pos + seqlen]</span>
+<span class="line">        values = <span class="variable language_">self</span>.cache_v[:bsz, : start_pos + seqlen]</span>
+<span class="line"></span>
+<span class="line">        <span class="comment"># 计算注意力得分</span></span>
+<span class="line">        xq = xq.transpose(<span class="number">1</span>, <span class="number">2</span>)  <span class="comment"># 调整形状为 (bs, n_local_heads, seqlen, head_dim)</span></span>
+<span class="line">        keys = keys.transpose(<span class="number">1</span>, <span class="number">2</span>)</span>
+<span class="line">        values = values.transpose(<span class="number">1</span>, <span class="number">2</span>)</span>
+<span class="line">        scores = torch.matmul(xq, keys.transpose(<span class="number">2</span>, <span class="number">3</span>)) / math.sqrt(<span class="variable language_">self</span>.head_dim)  <span class="comment"># 缩放点积</span></span>
+<span class="line">        <span class="keyword">if</span> mask <span class="keyword">is</span> <span class="keyword">not</span> <span class="literal">None</span>:</span>
+<span class="line">            scores = scores + mask  <span class="comment"># 应用掩码</span></span>
+<span class="line">        scores = F.softmax(scores.<span class="built_in">float</span>(), dim=-<span class="number">1</span>).type_as(xq)  <span class="comment"># Softmax归一化</span></span>
+<span class="line">        output = torch.matmul(scores, values)  <span class="comment"># 加权求和</span></span>
+<span class="line">        output = output.transpose(<span class="number">1</span>, <span class="number">2</span>).contiguous().view(bsz, seqlen, -<span class="number">1</span>)  <span class="comment"># 调整形状</span></span>
+<span class="line">        <span class="keyword">return</span> <span class="variable language_">self</span>.wo(output)  <span class="comment"># 输出投影</span></span>
+</pre></details><details class="listing"><summary>关键模块解析 · class Transformer(nn.Module):</summary><pre><span class="line"><span class="keyword">class</span> <span class="title class_">Transformer</span>(nn.Module):</span>
+<span class="line">    <span class="keyword">def</span> <span class="title function_">__init__</span>(<span class="params">self, params: ModelArgs</span>):</span>
+<span class="line">        <span class="built_in">super</span>().__init__()</span>
+<span class="line">        <span class="variable language_">self</span>.params = params  <span class="comment"># 模型参数</span></span>
+<span class="line">        <span class="variable language_">self</span>.vocab_size = params.vocab_size  <span class="comment"># 词表大小</span></span>
+<span class="line">        <span class="variable language_">self</span>.n_layers = params.n_layers  <span class="comment"># Transformer层数</span></span>
+<span class="line"></span>
+<span class="line">        <span class="comment"># 词嵌入层（并行化）</span></span>
+<span class="line">        <span class="variable language_">self</span>.tok_embeddings = ParallelEmbedding(params.vocab_size, params.dim, init_method=<span class="keyword">lambda</span> x: x)</span>
+<span class="line"></span>
+<span class="line">        <span class="comment"># 堆叠Transformer块</span></span>
+<span class="line">        <span class="variable language_">self</span>.layers = torch.nn.ModuleList()</span>
+<span class="line">        <span class="keyword">for</span> layer_id <span class="keyword">in</span> <span class="built_in">range</span>(params.n_layers):</span>
+<span class="line">            <span class="variable language_">self</span>.layers.append(TransformerBlock(layer_id, params))</span>
+<span class="line"></span>
+<span class="line">        <span class="comment"># 最终归一化层</span></span>
+<span class="line">        <span class="variable language_">self</span>.norm = RMSNorm(params.dim, eps=params.norm_eps)</span>
+<span class="line">        <span class="comment"># 输出投影层（并行化）</span></span>
+<span class="line">        <span class="variable language_">self</span>.output = ColumnParallelLinear(params.dim, params.vocab_size, bias=<span class="literal">False</span>, init_method=<span class="keyword">lambda</span> x: x)</span>
+<span class="line"></span>
+<span class="line">        <span class="comment"># 预计算旋转位置编码</span></span>
+<span class="line">        <span class="variable language_">self</span>.freqs_cis = precompute_freqs_cis(<span class="variable language_">self</span>.params.dim // <span class="variable language_">self</span>.params.n_heads, <span class="variable language_">self</span>.params.max_seq_len * <span class="number">2</span>)</span>
+<span class="line"></span>
+<span class="line"><span class="meta">    @torch.inference_mode()</span></span>
+<span class="line">    <span class="keyword">def</span> <span class="title function_">forward</span>(<span class="params">self, tokens: torch.Tensor, start_pos: <span class="built_in">int</span></span>):</span>
+<span class="line">        _bsz, seqlen = tokens.shape  <span class="comment"># 获取输入形状</span></span>
+<span class="line">        h = <span class="variable language_">self</span>.tok_embeddings(tokens)  <span class="comment"># 词嵌入</span></span>
+<span class="line">        <span class="variable language_">self</span>.freqs_cis = <span class="variable language_">self</span>.freqs_cis.to(h.device)  <span class="comment"># 将频率矩阵移动到相同设备</span></span>
+<span class="line">        freqs_cis = <span class="variable language_">self</span>.freqs_cis[start_pos : start_pos + seqlen]  <span class="comment"># 截取当前序列的频率</span></span>
+<span class="line"></span>
+<span class="line">        <span class="comment"># 生成注意力掩码（防止未来信息泄露）</span></span>
+<span class="line">        mask = <span class="literal">None</span></span>
+<span class="line">        <span class="keyword">if</span> seqlen &gt; <span class="number">1</span>:</span>
+<span class="line">            mask = torch.full((<span class="number">1</span>, <span class="number">1</span>, seqlen, seqlen), <span class="built_in">float</span>(<span class="string">"-inf"</span>), device=tokens.device)</span>
+<span class="line">            mask = torch.triu(mask, diagonal=start_pos + <span class="number">1</span>).type_as(h)</span>
+<span class="line"></span>
+<span class="line">        <span class="comment"># 逐层通过Transformer块</span></span>
+<span class="line">        <span class="keyword">for</span> layer <span class="keyword">in</span> <span class="variable language_">self</span>.layers:</span>
+<span class="line">            h = layer(h, start_pos, freqs_cis, mask)</span>
+<span class="line">        h = <span class="variable language_">self</span>.norm(h)  <span class="comment"># 最终归一化</span></span>
+<span class="line">        output = <span class="variable language_">self</span>.output(h[:, -<span class="number">1</span>, :])  <span class="comment"># 输出最后一个token的logits</span></span>
+<span class="line">        <span class="keyword">return</span> output.<span class="built_in">float</span>()</span>
+</pre></details><details class="listing"><summary>完整代码 · # model.py</summary><pre><span class="line"><span class="comment"># model.py</span></span>
+<span class="line"><span class="comment"># Copyright (c) Meta Platforms, Inc. and affiliates.</span></span>
+<span class="line"><span class="comment"># This software may be used and distributed according to the terms of the GNU General Public License version 3.</span></span>
+<span class="line"></span>
+<span class="line"><span class="keyword">from</span> typing <span class="keyword">import</span> <span class="type">Optional</span>, <span class="type">Tuple</span></span>
+<span class="line"><span class="keyword">from</span> dataclasses <span class="keyword">import</span> dataclass</span>
+<span class="line"><span class="keyword">import</span> math</span>
+<span class="line"></span>
+<span class="line"><span class="keyword">import</span> torch</span>
+<span class="line"><span class="keyword">from</span> torch <span class="keyword">import</span> nn</span>
+<span class="line"><span class="keyword">import</span> torch.nn.functional <span class="keyword">as</span> F</span>
+<span class="line"></span>
+<span class="line"><span class="keyword">import</span> fairscale.nn.model_parallel.initialize <span class="keyword">as</span> fs_init</span>
+<span class="line"><span class="keyword">from</span> fairscale.nn.model_parallel.layers <span class="keyword">import</span> (</span>
+<span class="line">    ParallelEmbedding,</span>
+<span class="line">    RowParallelLinear,</span>
+<span class="line">    ColumnParallelLinear,</span>
+<span class="line">)</span>
+<span class="line"></span>
+<span class="line"></span>
+<span class="line"><span class="meta">@dataclass</span></span>
+<span class="line"><span class="keyword">class</span> <span class="title class_">ModelArgs</span>:</span>
+<span class="line">    dim: <span class="built_in">int</span> = <span class="number">512</span></span>
+<span class="line">    n_layers: <span class="built_in">int</span> = <span class="number">8</span></span>
+<span class="line">    n_heads: <span class="built_in">int</span> = <span class="number">8</span></span>
+<span class="line">    vocab_size: <span class="built_in">int</span> = -<span class="number">1</span>  <span class="comment"># defined later by tokenizer</span></span>
+<span class="line">    multiple_of: <span class="built_in">int</span> = <span class="number">256</span>  <span class="comment"># make SwiGLU hidden layer size multiple of large power of 2</span></span>
+<span class="line">    norm_eps: <span class="built_in">float</span> = <span class="number">1e-5</span></span>
+<span class="line"></span>
+<span class="line">    max_batch_size: <span class="built_in">int</span> = <span class="number">32</span></span>
+<span class="line">    max_seq_len: <span class="built_in">int</span> = <span class="number">2048</span></span>
+<span class="line"></span>
+<span class="line"></span>
+<span class="line"><span class="keyword">class</span> <span class="title class_">RMSNorm</span>(torch.nn.Module):</span>
+<span class="line">    <span class="keyword">def</span> <span class="title function_">__init__</span>(<span class="params">self, dim: <span class="built_in">int</span>, eps: <span class="built_in">float</span> = <span class="number">1e-6</span></span>):</span>
+<span class="line">        <span class="built_in">super</span>().__init__()</span>
+<span class="line">        <span class="variable language_">self</span>.eps = eps</span>
+<span class="line">        <span class="variable language_">self</span>.weight = nn.Parameter(torch.ones(dim))</span>
+<span class="line"></span>
+<span class="line">    <span class="keyword">def</span> <span class="title function_">_norm</span>(<span class="params">self, x</span>):</span>
+<span class="line">        <span class="keyword">return</span> x * torch.rsqrt(x.<span class="built_in">pow</span>(<span class="number">2</span>).mean(-<span class="number">1</span>, keepdim=<span class="literal">True</span>) + <span class="variable language_">self</span>.eps)</span>
+<span class="line"></span>
+<span class="line">    <span class="keyword">def</span> <span class="title function_">forward</span>(<span class="params">self, x</span>):</span>
+<span class="line">        output = <span class="variable language_">self</span>._norm(x.<span class="built_in">float</span>()).type_as(x)</span>
+<span class="line">        <span class="keyword">return</span> output * <span class="variable language_">self</span>.weight</span>
+<span class="line"></span>
+<span class="line"></span>
+<span class="line"><span class="keyword">def</span> <span class="title function_">precompute_freqs_cis</span>(<span class="params">dim: <span class="built_in">int</span>, end: <span class="built_in">int</span>, theta: <span class="built_in">float</span> = <span class="number">10000.0</span></span>):</span>
+<span class="line">    freqs = <span class="number">1.0</span> / (theta ** (torch.arange(<span class="number">0</span>, dim, <span class="number">2</span>)[: (dim // <span class="number">2</span>)].<span class="built_in">float</span>() / dim))</span>
+<span class="line">    t = torch.arange(end, device=freqs.device)  <span class="comment"># type: ignore</span></span>
+<span class="line">    freqs = torch.outer(t, freqs).<span class="built_in">float</span>()  <span class="comment"># type: ignore</span></span>
+<span class="line">    freqs_cis = torch.polar(torch.ones_like(freqs), freqs)  <span class="comment"># complex64</span></span>
+<span class="line">    <span class="keyword">return</span> freqs_cis</span>
+<span class="line"></span>
+<span class="line"></span>
+<span class="line"><span class="keyword">def</span> <span class="title function_">reshape_for_broadcast</span>(<span class="params">freqs_cis: torch.Tensor, x: torch.Tensor</span>):</span>
+<span class="line">    ndim = x.ndim</span>
+<span class="line">    <span class="keyword">assert</span> <span class="number">0</span> &lt;= <span class="number">1</span> &lt; ndim</span>
+<span class="line">    <span class="keyword">assert</span> freqs_cis.shape == (x.shape[<span class="number">1</span>], x.shape[-<span class="number">1</span>])</span>
+<span class="line">    shape = [d <span class="keyword">if</span> i == <span class="number">1</span> <span class="keyword">or</span> i == ndim - <span class="number">1</span> <span class="keyword">else</span> <span class="number">1</span> <span class="keyword">for</span> i, d <span class="keyword">in</span> <span class="built_in">enumerate</span>(x.shape)]</span>
+<span class="line">    <span class="keyword">return</span> freqs_cis.view(*shape)</span>
+<span class="line"></span>
+<span class="line"></span>
+<span class="line"><span class="keyword">def</span> <span class="title function_">apply_rotary_emb</span>(<span class="params"></span></span>
+<span class="line"><span class="params">    xq: torch.Tensor,</span></span>
+<span class="line"><span class="params">    xk: torch.Tensor,</span></span>
+<span class="line"><span class="params">    freqs_cis: torch.Tensor,</span></span>
+<span class="line"><span class="params"></span>) -&gt; <span class="type">Tuple</span>[torch.Tensor, torch.Tensor]:</span>
+<span class="line">    xq_ = torch.view_as_complex(xq.<span class="built_in">float</span>().reshape(*xq.shape[:-<span class="number">1</span>], -<span class="number">1</span>, <span class="number">2</span>))</span>
+<span class="line">    xk_ = torch.view_as_complex(xk.<span class="built_in">float</span>().reshape(*xk.shape[:-<span class="number">1</span>], -<span class="number">1</span>, <span class="number">2</span>))</span>
+<span class="line">    freqs_cis = reshape_for_broadcast(freqs_cis, xq_)</span>
+<span class="line">    xq_out = torch.view_as_real(xq_ * freqs_cis).flatten(<span class="number">3</span>)</span>
+<span class="line">    xk_out = torch.view_as_real(xk_ * freqs_cis).flatten(<span class="number">3</span>)</span>
+<span class="line">    <span class="keyword">return</span> xq_out.type_as(xq), xk_out.type_as(xk)</span>
+<span class="line"></span>
+<span class="line"></span>
+<span class="line"><span class="keyword">class</span> <span class="title class_">Attention</span>(nn.Module):</span>
+<span class="line">    <span class="keyword">def</span> <span class="title function_">__init__</span>(<span class="params">self, args: ModelArgs</span>):</span>
+<span class="line">        <span class="built_in">super</span>().__init__()</span>
+<span class="line"></span>
+<span class="line">        <span class="variable language_">self</span>.n_local_heads = args.n_heads // fs_init.get_model_parallel_world_size()</span>
+<span class="line">        <span class="variable language_">self</span>.head_dim = args.dim // args.n_heads</span>
+<span class="line"></span>
+<span class="line">        <span class="variable language_">self</span>.wq = ColumnParallelLinear(</span>
+<span class="line">            args.dim,</span>
+<span class="line">            args.n_heads * <span class="variable language_">self</span>.head_dim,</span>
+<span class="line">            bias=<span class="literal">False</span>,</span>
+<span class="line">            gather_output=<span class="literal">False</span>,</span>
+<span class="line">            init_method=<span class="keyword">lambda</span> x: x,</span>
+<span class="line">        )</span>
+<span class="line">        <span class="variable language_">self</span>.wk = ColumnParallelLinear(</span>
+<span class="line">            args.dim,</span>
+<span class="line">            args.n_heads * <span class="variable language_">self</span>.head_dim,</span>
+<span class="line">            bias=<span class="literal">False</span>,</span>
+<span class="line">            gather_output=<span class="literal">False</span>,</span>
+<span class="line">            init_method=<span class="keyword">lambda</span> x: x,</span>
+<span class="line">        )</span>
+<span class="line">        <span class="variable language_">self</span>.wv = ColumnParallelLinear(</span>
+<span class="line">            args.dim,</span>
+<span class="line">            args.n_heads * <span class="variable language_">self</span>.head_dim,</span>
+<span class="line">            bias=<span class="literal">False</span>,</span>
+<span class="line">            gather_output=<span class="literal">False</span>,</span>
+<span class="line">            init_method=<span class="keyword">lambda</span> x: x,</span>
+<span class="line">        )</span>
+<span class="line">        <span class="variable language_">self</span>.wo = RowParallelLinear(</span>
+<span class="line">            args.n_heads * <span class="variable language_">self</span>.head_dim,</span>
+<span class="line">            args.dim,</span>
+<span class="line">            bias=<span class="literal">False</span>,</span>
+<span class="line">            input_is_parallel=<span class="literal">True</span>,</span>
+<span class="line">            init_method=<span class="keyword">lambda</span> x: x,</span>
+<span class="line">        )</span>
+<span class="line"></span>
+<span class="line">        <span class="variable language_">self</span>.cache_k = torch.zeros(</span>
+<span class="line">            (args.max_batch_size, args.max_seq_len, <span class="variable language_">self</span>.n_local_heads, <span class="variable language_">self</span>.head_dim)</span>
+<span class="line">        ).cuda()</span>
+<span class="line">        <span class="variable language_">self</span>.cache_v = torch.zeros(</span>
+<span class="line">            (args.max_batch_size, args.max_seq_len, <span class="variable language_">self</span>.n_local_heads, <span class="variable language_">self</span>.head_dim)</span>
+<span class="line">        ).cuda()</span>
+<span class="line"></span>
+<span class="line">    <span class="keyword">def</span> <span class="title function_">forward</span>(<span class="params">self, x: torch.Tensor, start_pos: <span class="built_in">int</span>, freqs_cis: torch.Tensor, mask: <span class="type">Optional</span>[torch.Tensor]</span>):</span>
+<span class="line">        bsz, seqlen, _ = x.shape</span>
+<span class="line">        xq, xk, xv = <span class="variable language_">self</span>.wq(x), <span class="variable language_">self</span>.wk(x), <span class="variable language_">self</span>.wv(x)</span>
+<span class="line"></span>
+<span class="line">        xq = xq.view(bsz, seqlen, <span class="variable language_">self</span>.n_local_heads, <span class="variable language_">self</span>.head_dim)</span>
+<span class="line">        xk = xk.view(bsz, seqlen, <span class="variable language_">self</span>.n_local_heads, <span class="variable language_">self</span>.head_dim)</span>
+<span class="line">        xv = xv.view(bsz, seqlen, <span class="variable language_">self</span>.n_local_heads, <span class="variable language_">self</span>.head_dim)</span>
+<span class="line"></span>
+<span class="line">        xq, xk = apply_rotary_emb(xq, xk, freqs_cis=freqs_cis)</span>
+<span class="line"></span>
+<span class="line">        <span class="variable language_">self</span>.cache_k = <span class="variable language_">self</span>.cache_k.to(xq)</span>
+<span class="line">        <span class="variable language_">self</span>.cache_v = <span class="variable language_">self</span>.cache_v.to(xq)</span>
+<span class="line"></span>
+<span class="line">        <span class="variable language_">self</span>.cache_k[:bsz, start_pos : start_pos + seqlen] = xk</span>
+<span class="line">        <span class="variable language_">self</span>.cache_v[:bsz, start_pos : start_pos + seqlen] = xv</span>
+<span class="line"></span>
+<span class="line">        keys = <span class="variable language_">self</span>.cache_k[:bsz, : start_pos + seqlen]</span>
+<span class="line">        values = <span class="variable language_">self</span>.cache_v[:bsz, : start_pos + seqlen]</span>
+<span class="line"></span>
+<span class="line">        xq = xq.transpose(<span class="number">1</span>, <span class="number">2</span>)</span>
+<span class="line">        keys = keys.transpose(<span class="number">1</span>, <span class="number">2</span>)</span>
+<span class="line">        values = values.transpose(<span class="number">1</span>, <span class="number">2</span>)</span>
+<span class="line">        scores = torch.matmul(xq, keys.transpose(<span class="number">2</span>, <span class="number">3</span>)) / math.sqrt(<span class="variable language_">self</span>.head_dim)</span>
+<span class="line">        <span class="keyword">if</span> mask <span class="keyword">is</span> <span class="keyword">not</span> <span class="literal">None</span>:</span>
+<span class="line">            scores = scores + mask  <span class="comment"># (bs, n_local_heads, slen, cache_len + slen)</span></span>
+<span class="line">        scores = F.softmax(scores.<span class="built_in">float</span>(), dim=-<span class="number">1</span>).type_as(xq)</span>
+<span class="line">        output = torch.matmul(scores, values)  <span class="comment"># (bs, n_local_heads, slen, head_dim)</span></span>
+<span class="line">        output = output.transpose(</span>
+<span class="line">            <span class="number">1</span>, <span class="number">2</span></span>
+<span class="line">        ).contiguous().view(bsz, seqlen, -<span class="number">1</span>)</span>
+<span class="line"></span>
+<span class="line">        <span class="keyword">return</span> <span class="variable language_">self</span>.wo(output)</span>
+<span class="line"></span>
+<span class="line"></span>
+<span class="line"><span class="keyword">class</span> <span class="title class_">FeedForward</span>(nn.Module):</span>
+<span class="line">    <span class="keyword">def</span> <span class="title function_">__init__</span>(<span class="params"></span></span>
+<span class="line"><span class="params">        self,</span></span>
+<span class="line"><span class="params">        dim: <span class="built_in">int</span>,</span></span>
+<span class="line"><span class="params">        hidden_dim: <span class="built_in">int</span>,</span></span>
+<span class="line"><span class="params">        multiple_of: <span class="built_in">int</span>,</span></span>
+<span class="line"><span class="params">    </span>):</span>
+<span class="line">        <span class="built_in">super</span>().__init__()</span>
+<span class="line">        hidden_dim = <span class="built_in">int</span>(<span class="number">2</span> * hidden_dim / <span class="number">3</span>)</span>
+<span class="line">        hidden_dim = multiple_of * ((hidden_dim + multiple_of - <span class="number">1</span>) // multiple_of)</span>
+<span class="line"></span>
+<span class="line">        <span class="variable language_">self</span>.w1 = ColumnParallelLinear(</span>
+<span class="line">            dim, hidden_dim, bias=<span class="literal">False</span>, gather_output=<span class="literal">False</span>, init_method=<span class="keyword">lambda</span> x: x</span>
+<span class="line">        )</span>
+<span class="line">        <span class="variable language_">self</span>.w2 = RowParallelLinear(</span>
+<span class="line">            hidden_dim, dim, bias=<span class="literal">False</span>, input_is_parallel=<span class="literal">True</span>, init_method=<span class="keyword">lambda</span> x: x</span>
+<span class="line">        )</span>
+<span class="line">        <span class="variable language_">self</span>.w3 = ColumnParallelLinear(</span>
+<span class="line">            dim, hidden_dim, bias=<span class="literal">False</span>, gather_output=<span class="literal">False</span>, init_method=<span class="keyword">lambda</span> x: x</span>
+<span class="line">        )</span>
+<span class="line"></span>
+<span class="line">    <span class="keyword">def</span> <span class="title function_">forward</span>(<span class="params">self, x</span>):</span>
+<span class="line">        <span class="keyword">return</span> <span class="variable language_">self</span>.w2(F.silu(<span class="variable language_">self</span>.w1(x)) * <span class="variable language_">self</span>.w3(x))</span>
+<span class="line"></span>
+<span class="line"></span>
+<span class="line"><span class="keyword">class</span> <span class="title class_">TransformerBlock</span>(nn.Module):</span>
+<span class="line">    <span class="keyword">def</span> <span class="title function_">__init__</span>(<span class="params">self, layer_id: <span class="built_in">int</span>, args: ModelArgs</span>):</span>
+<span class="line">        <span class="built_in">super</span>().__init__()</span>
+<span class="line">        <span class="variable language_">self</span>.n_heads = args.n_heads</span>
+<span class="line">        <span class="variable language_">self</span>.dim = args.dim</span>
+<span class="line">        <span class="variable language_">self</span>.head_dim = args.dim // args.n_heads</span>
+<span class="line">        <span class="variable language_">self</span>.attention = Attention(args)</span>
+<span class="line">        <span class="variable language_">self</span>.feed_forward = FeedForward(</span>
+<span class="line">            dim=args.dim, hidden_dim=<span class="number">4</span> * args.dim, multiple_of=args.multiple_of</span>
+<span class="line">        )</span>
+<span class="line">        <span class="variable language_">self</span>.layer_id = layer_id</span>
+<span class="line">        <span class="variable language_">self</span>.attention_norm = RMSNorm(args.dim, eps=args.norm_eps)</span>
+<span class="line">        <span class="variable language_">self</span>.ffn_norm = RMSNorm(args.dim, eps=args.norm_eps)</span>
+<span class="line"></span>
+<span class="line">    <span class="keyword">def</span> <span class="title function_">forward</span>(<span class="params">self, x: torch.Tensor, start_pos: <span class="built_in">int</span>, freqs_cis: torch.Tensor, mask: <span class="type">Optional</span>[torch.Tensor]</span>):</span>
+<span class="line">        h = x + <span class="variable language_">self</span>.attention.forward(<span class="variable language_">self</span>.attention_norm(x), start_pos, freqs_cis, mask)</span>
+<span class="line">        out = h + <span class="variable language_">self</span>.feed_forward.forward(<span class="variable language_">self</span>.ffn_norm(h))</span>
+<span class="line">        <span class="keyword">return</span> out</span>
+<span class="line"></span>
+<span class="line"></span>
+<span class="line"><span class="keyword">class</span> <span class="title class_">Transformer</span>(nn.Module):</span>
+<span class="line">    <span class="keyword">def</span> <span class="title function_">__init__</span>(<span class="params">self, params: ModelArgs</span>):</span>
+<span class="line">        <span class="built_in">super</span>().__init__()</span>
+<span class="line">        <span class="variable language_">self</span>.params = params</span>
+<span class="line">        <span class="variable language_">self</span>.vocab_size = params.vocab_size</span>
+<span class="line">        <span class="variable language_">self</span>.n_layers = params.n_layers</span>
+<span class="line"></span>
+<span class="line">        <span class="variable language_">self</span>.tok_embeddings = ParallelEmbedding(</span>
+<span class="line">            params.vocab_size, params.dim, init_method=<span class="keyword">lambda</span> x: x</span>
+<span class="line">        )</span>
+<span class="line"></span>
+<span class="line">        <span class="variable language_">self</span>.layers = torch.nn.ModuleList()</span>
+<span class="line">        <span class="keyword">for</span> layer_id <span class="keyword">in</span> <span class="built_in">range</span>(params.n_layers):</span>
+<span class="line">            <span class="variable language_">self</span>.layers.append(TransformerBlock(layer_id, params))</span>
+<span class="line"></span>
+<span class="line">        <span class="variable language_">self</span>.norm = RMSNorm(params.dim, eps=params.norm_eps)</span>
+<span class="line">        <span class="variable language_">self</span>.output = ColumnParallelLinear(</span>
+<span class="line">            params.dim, params.vocab_size, bias=<span class="literal">False</span>, init_method=<span class="keyword">lambda</span> x: x</span>
+<span class="line">        )</span>
+<span class="line"></span>
+<span class="line">        <span class="variable language_">self</span>.freqs_cis = precompute_freqs_cis(</span>
+<span class="line">            <span class="variable language_">self</span>.params.dim // <span class="variable language_">self</span>.params.n_heads, <span class="variable language_">self</span>.params.max_seq_len * <span class="number">2</span></span>
+<span class="line">        )</span>
+<span class="line"></span>
+<span class="line"><span class="meta">    @torch.inference_mode()</span></span>
+<span class="line">    <span class="keyword">def</span> <span class="title function_">forward</span>(<span class="params">self, tokens: torch.Tensor, start_pos: <span class="built_in">int</span></span>):</span>
+<span class="line">        _bsz, seqlen = tokens.shape</span>
+<span class="line">        h = <span class="variable language_">self</span>.tok_embeddings(tokens)</span>
+<span class="line">        <span class="variable language_">self</span>.freqs_cis = <span class="variable language_">self</span>.freqs_cis.to(h.device)</span>
+<span class="line">        freqs_cis = <span class="variable language_">self</span>.freqs_cis[start_pos : start_pos + seqlen]</span>
+<span class="line"></span>
+<span class="line">        mask = <span class="literal">None</span></span>
+<span class="line">        <span class="keyword">if</span> seqlen &gt; <span class="number">1</span>:</span>
+<span class="line">            mask = torch.full((<span class="number">1</span>, <span class="number">1</span>, seqlen, seqlen), <span class="built_in">float</span>(<span class="string">"-inf"</span>), device=tokens.device)</span>
+<span class="line">            mask = torch.triu(mask, diagonal=start_pos + <span class="number">1</span>).type_as(h)</span>
+<span class="line"></span>
+<span class="line">        <span class="keyword">for</span> layer <span class="keyword">in</span> <span class="variable language_">self</span>.layers:</span>
+<span class="line">            h = layer(h, start_pos, freqs_cis, mask)</span>
+<span class="line">        h = <span class="variable language_">self</span>.norm(h)</span>
+<span class="line">        output = <span class="variable language_">self</span>.output(h[:, -<span class="number">1</span>, :])  <span class="comment"># only compute last logits</span></span>
+<span class="line">        <span class="keyword">return</span> output.<span class="built_in">float</span>()</span>
+</pre></details></section></div></article><nav class="neighbours" aria-label="前后篇"><a href="/post/4f1c98ac.html">← Personalized Visual Instruction Tuning</a><a href="/post/9307eccf.html">Llama 2 →</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
+ <a class="up" href="#top" hidden aria-label="回到开头">↑</a>
+ <dialog id="zoom" aria-label="查看插图"><div class="zoom-body"><img alt=""></div><div class="zoom-tools"><button data-move="-1" aria-label="上一张">←</button><span></span><button data-move="1" aria-label="下一张">→</button><button id="actual" aria-label="切换原尺寸">放大</button><button id="exit" aria-label="关闭插图">×</button></div></dialog></body></html>

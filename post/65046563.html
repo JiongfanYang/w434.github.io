@@ -1,8 +1,148 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>人工智能基础 局部搜索和优化&amp;约束满足问题部分总结 | w434&#x27;s blog</title><link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="/design.css"><script defer src="/site.js"></script></head>
-<body><nav id="top"><a href="/">w434's blog</a><a href="/#posts">主页</a><a href="/notes/">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a></nav><main class="read"><article><h1>人工智能基础 局部搜索和优化&amp;约束满足问题部分总结</h1><details class="toc"><summary>目录</summary><a href="#page-1">1　局部搜索</a><a href="#page-2">2　模拟退火</a><a href="#page-3">3　遗传算法</a><a href="#page-4">4　连续空间中的更新</a><a href="#page-5">5　约束满足问题</a></details><p><img alt="局部搜索" decoding="async" height="1706" id="page-1" loading="lazy" src="/media/c51c183be7787a1d1d11.webp" tabindex="0" width="1279"/><span class="proof"><strong>局部搜索</strong><span class="equation">当前状态 → 邻域候选 → 更新当前状态</span>当任务只要求最终配置时，可以只保存少量候选状态。爬山法遇到局部最优或平台时，可能无法继续改善。</span></p>
-<p><img alt="模拟退火" decoding="async" height="1706" id="page-2" loading="lazy" src="/media/6ff78cee86e95ae969f1.webp" tabindex="0" width="1279"/><span class="proof"><strong>模拟退火</strong><span class="equation">能量上升 ΔE &gt; 0 时，接受概率为 exp(−ΔE / T)</span>温度高时更容易越过局部障碍。温度逐步降低后，算法越来越倾向于接受能量下降的移动。</span></p>
-<p><img alt="遗传算法" decoding="async" height="1706" id="page-3" loading="lazy" src="/media/1b6da84eb984e93cebc4.webp" tabindex="0" width="1279"/><span class="proof"><strong>遗传算法</strong><span class="equation">选择 → 交叉 → 变异</span>选择让适应度较高的个体更可能留下后代，交叉组合已有结构，变异则引入新的局部变化。</span></p>
-<p><img alt="连续空间中的更新" decoding="async" height="1706" id="page-4" loading="lazy" src="/media/51cf7a46c8b3a98899b1.webp" tabindex="0" width="1279"/><span class="proof"><strong>连续空间中的更新</strong><span class="equation">x ← x − η ∇f(x)</span>梯度给出局部上升最快的方向。求最小时沿相反方向移动，学习率 η 控制每次移动的幅度。</span></p>
-<p><img alt="约束满足问题" decoding="async" height="1706" id="page-5" loading="lazy" src="/media/afe6b42eaf59ed9edb77.webp" tabindex="0" width="1279"/><span class="proof"><strong>约束满足问题</strong><span class="equation">CSP = (X, D, C)</span>X 是变量集合，D 给出各变量可取的值，C 描述变量之间的约束。求解要求完整赋值同时满足所有约束。</span></p>
-</article></main><a hidden class="back" href="#top" aria-label="返回顶部">↑</a><dialog aria-label="查看原图"><button aria-label="关闭">×</button><img alt=""></dialog></body></html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>人工智能基础 局部搜索和优化&amp;约束满足问题部分总结 · w434</title>
+<meta name="theme-color" content="#fbf7ef"><link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/design.css?v=18fa3490e7"><script defer src="/site.js?v=57789d0f14"></script><link rel="stylesheet" href="/read.css?v=48001b0671"><link rel="stylesheet" href="/math/katex.min.css"><script defer src="/math/katex.min.js"></script><link rel="stylesheet" href="/sketches.css?v=e00c1d3fc5"><script defer src="/sketches.js?v=c9d94ef7d1"></script><script defer src="/read.js?v=ca457b8b08"></script></head>
+<body class="article-page learn"><nav id="top" aria-label="站点"><div><a class="brand" href="/"><svg viewBox="0 0 48 42" width="40" height="35" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"/><path fill="#bc744a" stroke="none" d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0"/></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a href="/notes/" aria-current="page">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a href="/notes/?search" aria-label="搜索笔记" class="find"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.9"/><path d="m16 16 5.2 5.2"/></svg></a></div></div></nav><main id="reader"><article><header class="mast"><div><div class="crumb"><a href="/notes/#ai">← 人工智能基础</a></div><h1>局部搜索与约束满足</h1><p class="question">每一步都在变好，怎么还会错过最高峰？</p></div><i class="stamp" aria-hidden="true" style="--x:50%;--y:0%"></i></header><nav class="tabs" aria-label="本篇目录"><div><div class="tablinks"><a href="#hill">起点与邻居</a><a href="#anneal">偶尔下坡</a><a href="#variation">组合与微调</a><a href="#constraints">约束从哪里传过来</a></div><button class="spread" aria-pressed="false" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section class="chapter" id="hill" aria-label="起点与邻居"><h2 class="part-label">起点与邻居</h2><div class="standfirst"><p>向右走一步能看见的地方，和站在山顶俯瞰的地方，差得很远。局部搜索只要求一个好终点，有时连来路也不保留。代价是它需要想办法走出眼前的小山谷。</p>
+</div><section class="topic" id="page-1" data-num="01"><h2 data-num="01"><span>什么情况下，爬山法一步都走不动？</span></h2><div class="cue" hidden>只接受严格改善的邻居时，局部峰顶和平台内部都可能让搜索停下。没有更优邻居，并不能推出全局最优。</div>
+<div class="tour">
+<div class="sketch" data-demo="hill" data-args=""></div>
+<div class="stops">
+<details class="stop" data-act="左坡" data-values=""><summary><span>只看相邻两格</span></summary><div>
+<p>从 <span class="math inline">x=1</span> 出发，每次选更高的邻居，走到 <span class="math inline">x=3</span> 就停。它的高度是 8，可全图还有一座高度为 10 的峰。若目标是最小化代价，把地形上下翻转，就是最陡下降。</p>
+
+</div></details>
+<details class="stop" data-act="平台" data-values=""><summary><span>平地比坡更棘手</span></summary><div>
+<p>从 <span class="math inline">x=7</span> 看左右，高度都是 4。允许等高移动，有机会穿过这段平台，但也可能原地往返。可以限制连续横移次数，或记录最近访问的位置。若四周全是严格更低的邻居，横移无效。</p>
+
+</div></details>
+<details class="stop" data-act="换个起点" data-values=""><summary><span>把起点放到另一边</span></summary><div>
+<p>拖动起点，找一找哪些位置最后会到 <span class="math inline">x=10</span>。若每次独立重启成功的概率都是 <span class="math inline">p&gt;0</span>，试 <span class="math inline">r</span> 次至少成功一次的概率为 <span class="math inline">1-(1-p)^r</span>。有限时间内仍可能全部失败。</p>
+
+</div></details>
+</div>
+</div>
+<div class="choice">
+<section class="choice-pane" data-name="最陡爬山"><h3>最陡爬山</h3>
+<p>把邻居都检查一遍，挑提升最大的。如果逐一比较，只需保留当前解、暂时最好的候选和分数。没有更高点就停，这种方法并不完备。</p>
+
+</section>
+<section class="choice-pane" data-name="随机爬山"><h3>随机爬山</h3>
+<p>从所有更好的邻居中随机选一个，也可以让提升大的邻居更容易入选。一次更新的改进未必最大，有时能绕到另一片山坡。</p>
+
+</section>
+<section class="choice-pane" data-name="首选爬山"><h3>首选爬山</h3>
+<p>随机检查候选，一遇到改善就接受，适合一个状态有大量邻居的情况。若一直找不到改善，要有遍历完毕或尝试次数的停止条件。</p>
+
+</section>
+<section class="choice-pane" data-name="随机重启"><h3>随机重启</h3>
+<p>每次在新的初始位置独立搜索，保留至今最好的终点。若起点分布完全漏掉高峰附近，单靠增加重启次数也难以补救。</p>
+
+</section>
+</div>
+</section><a class="continue" href="#anneal">偶尔下坡 →</a></section><section class="chapter" id="anneal" aria-label="偶尔下坡"><h2 class="part-label">偶尔下坡</h2><section class="topic" id="page-2" data-num="02"><h2 data-num="02"><span>为什么退火开始时可以接受变差的解？</span></h2><div class="cue" hidden>最大化时下降 <span class="math inline">d&gt;0</span> 的候选以 <span class="math inline">e^{-d/T}</span> 的概率被接受。高温允许探索，低温更偏向保住好值。降温太快可能来不及跨过低谷。</div>
+<div class="pair">
+<div class="text">
+<h2>同一步，试两个温度</h2>
+<p>从高度 8 走到 6，损失 <span class="math inline">d=2</span>。抽到的均匀随机数为 0.4。</p>
+<p><span class="math inline">T=3</span> 时，<span class="math inline">e^{-2/3}\approx0.513</span>，可以下坡。把温度调到 0.5，接受概率只剩 <span class="math inline">e^{-4}\approx0.018</span>，同一个随机数会使我们留下。</p>
+<p>一般地，令 <span class="math inline">\Delta=f(x&#x27;)-f(x)</span>。改进或持平就接受，其余按 <span class="math inline">\min(1,e^{\Delta/T})</span> 抽签。实际实现还可单独保存找到过的最佳状态。</p>
+
+</div>
+<div class="sketch" data-demo="anneal" data-args=""></div>
+</div>
+<div class="pair">
+<aside class="case"><h3>一起找 · 局部束搜索</h3>
+<p>同时保留 <span class="math inline">k</span> 个状态，每个最多有 <span class="math inline">b</span> 个后继。把至多 <span class="math inline">kb</span> 个后继放在一起，若没有命中目标，选最好的一批作为下一轮的 <span class="math inline">k</span> 个状态。一个状态可能贡献多个名额。这让信息流动，也容易让所有候选聚到同一座峰上。</p>
+
+</aside>
+<aside class="note"><h3>分头找 · 随机重启</h3>
+<p>重启之间独立，上一轮很好的候选不会挤掉别的搜索。随机束搜索折中地按适应度抽取后继，允许弱一些的候选生存。保留多样性的目的，是给其他区域继续探索的机会。</p>
+
+</aside>
+</div>
+<p>树搜索常关心动作序列，会维护前沿和路径信息。局部优化重视当前解及其邻域，适合只要一份可行排班、不关心如何从空表填到满表的任务。参见 <a href="https://inst.eecs.berkeley.edu/~cs188/textbook/search/local.html">CS 188 局部搜索</a>。</p>
+
+</section><a class="continue" href="#variation">组合与微调 →</a></section><section class="chapter" id="variation" aria-label="组合与微调"><h2 class="part-label">组合与微调</h2><section class="topic" id="page-3" data-num="03"><h2 data-num="03"><span>遗传算法比随机束搜索多了什么？</span></h2><div class="cue" hidden>一个后代可以组合两个亲本的局部结构。适应度影响选择，交叉重新组合，突变则给原本没有的取值一次出现的机会。</div>
+<div class="tour">
+<div class="sketch" data-demo="gene" data-args=""></div>
+<div class="stops">
+<details class="stop" data-act="四四分" data-values=""><summary><span>用八位串做个体</span></summary><div>
+<p>把每位的 1 看成一分。两个亲本各得 4 和 5 分。子代拿甲的前四位，再接乙的后四位，结果只有 4 分。重组并不保证每次都进步。</p>
+
+</div></details>
+<details class="stop" data-act="保留前两位" data-values=""><summary><span>改变交叉位置</span></summary><div>
+<p>换成保留甲的前两位，乙的第三、四位恰好都是 1，子代现在有 6 分。若一组相互依赖的位总被切开，交叉也可能破坏已经找到的好组合。</p>
+
+</div></details>
+<details class="stop" data-act="翻转第五位" data-values=""><summary><span>给新值留一点机会</span></summary><div>
+<p>第五位在双亲中都是 0。只在这两个亲本间交叉，永远不能在这个位置得分。点最后一行任意一位试着翻转。这里手动指定一次突变，实际算法按突变率抽样。</p>
+
+</div></details>
+</div>
+</div>
+<p>一组候选称为种群。按适应度选择父母，交叉、突变后产生下一代，再进行筛选。如果所有亲本都一模一样，单靠交叉没法获得新的信息。</p>
+
+</section>
+<section class="topic" id="page-4" data-num="04"><h2 data-num="04"><span>连续空间没有天然的下一格，该怎么迈步？</span></h2><div class="cue" hidden>可以在每个坐标上试探 <span class="math inline">\pm\Delta</span>，也可以利用梯度。最小化时沿负梯度走，最大化时沿正梯度走。学习率决定走多远。</div>
+<div class="pair">
+<div class="text">
+<h2>试一下，或直接求斜率</h2>
+<p>六维向量每次只动一个坐标，正反方向共 12 个邻居。比较函数值能直接选方向，也可用中心差分近似斜率。</p>
+<div class="math equation">\partial_i f(x)\approx\frac{f(x+\Delta e_i)-f(x-\Delta e_i)}{2\Delta}.</div><p>可导时，最小化更新为 <span class="math inline">x\gets x-\alpha\nabla f(x)</span>。右图的 <span class="math inline">f=(x^2+12y^2)/2</span> 在纵向更陡，普通梯度下降每步把 <span class="math inline">y</span> 乘以 <span class="math inline">1-12\alpha</span>。</p>
+
+</div>
+<div class="sketch" data-demo="optim" data-args=""></div>
+</div>
+<fieldset class="quiz"><legend>只用梯度下降，学习率从 0.15 调到 0.18，纵向距离会怎样？</legend><div><button data-answer="0">更快缩小</button><button data-answer="1">来回翻转且放大</button><button data-answer="0">停在原处</button></div><p aria-live="polite" hidden>两个倍率分别是 <span class="math inline">-0.8</span> 与 <span class="math inline">-1.16</span>。绝对值跨过 1，来回摆动就由收敛变为发散。</p></fieldset>
+</section><a class="continue" href="#constraints">约束从哪里传过来 →</a></section><section class="chapter" id="constraints" aria-label="约束从哪里传过来"><h2 class="part-label">约束从哪里传过来</h2><section class="topic" id="page-5" data-num="05"><h2 data-num="05"><span>每条边都找得到合法配色，整张图一定能涂完吗？</span></h2><div class="cue" hidden>两色三角形的每个颜色都能在相邻点找到不同颜色，满足弧一致。但三点两两不同至少需要三色，局部支持不保证存在全局解。</div>
+<div class="tour">
+<div class="sketch" data-demo="arc" data-args=""></div>
+<div class="stops">
+<details class="stop" data-act="两色" data-values="0"><summary><span>先别急着枚举</span></summary><div>
+<p>三角形的三条边要求两端不同色。每个橙色在邻居处都能找到绿色，绿色也能找到橙色。虽没有值可删，整张图的可行方案却为零。</p>
+
+</div></details>
+<details class="stop" data-act="两色" data-values="2"><summary><span>固定 A，观察连锁反应</span></summary><div>
+<p>A 指定橙色后，B 和 C 只能是绿色。再往前一步，B 的绿色在 C 找不到支持，B 的值域变空。这一分支可以立即回溯。</p>
+
+</div></details>
+<details class="stop" data-act="三色" data-values="3"><summary><span>再给一种颜色</span></summary><div>
+<p>固定 A 后，B 和 C 各余两色。它们可以交换颜色，正好两种解。数字是对整张小图枚举得到的答案，约束传播本身只负责删去不可能的候选。</p>
+
+</div></details>
+</div>
+</div>
+<p>用 <span class="math inline">(X,D,C)</span> 描述约束满足问题。变量 <span class="math inline">X_i</span> 可离散也可连续，每个变量有自己的域 <span class="math inline">D_i</span>。一条约束由作用范围及允许的取值关系构成。全部赋值且满足所有硬约束，才叫可行解。加上偏好或代价后，约束优化要在可行解中选出目标最好的一个。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>约束</th>
+<th>例子</th>
+<th>能做的推理</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>一元</td>
+<td>A 必须是橙色</td>
+<td>去掉 A 域中其他值，达到点一致</td>
+</tr>
+<tr>
+<td>二元</td>
+<td>B 与 C 不同</td>
+<td>检查 B 的每个值能否在 C 中得到支持，反向也检查</td>
+</tr>
+<tr>
+<td>多元与全局</td>
+<td><span class="math inline">\operatorname{AllDifferent}(A,B,C)</span></td>
+<td>三个变量合起来只有两种值，直接判定不可行</td>
+</tr>
+</tbody>
+</table></div>
+<p>弧一致检查中的“存在一个支持”是逐条边成立的，不要求这几个支持彼此兼容。删值后重新检查受影响的弧，直到没有变化或出现空域。参见 <a href="https://inst.eecs.berkeley.edu/~cs188/textbook/csp/filtering.html">CS 188 的约束过滤</a>。</p>
+
+</section>
+<div class="related"><a href="/post/8374f50b.html">人工智能基础 · 搜索问题 ↗</a><a href="/post/db64592f.html">人工智能基础 · 对抗搜索 ↗</a><a href="/post/afe31b5e.html">计算机视觉 · 优化方法 ↗</a></div></section></div></article><nav class="neighbours" aria-label="前后篇"><a href="/post/8374f50b.html">← 搜索问题</a><a href="/post/db64592f.html">对抗搜索 →</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
+ <a class="up" href="#top" hidden aria-label="回到开头">↑</a>
+ <dialog id="zoom" aria-label="查看插图"><div class="zoom-body"><img alt=""></div><div class="zoom-tools"><button data-move="-1" aria-label="上一张">←</button><span></span><button data-move="1" aria-label="下一张">→</button><button id="actual" aria-label="切换原尺寸">放大</button><button id="exit" aria-label="关闭插图">×</button></div></dialog></body></html>

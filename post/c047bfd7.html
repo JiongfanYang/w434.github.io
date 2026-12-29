@@ -1,6 +1,9 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>数据结构与算法A 第七章图 | w434&#x27;s blog</title><link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="/design.css"><script defer src="/site.js"></script></head>
-<body><nav id="top"><a href="/">w434's blog</a><a href="/#posts">主页</a><a href="/notes/">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a></nav><main class="read"><article><h1>数据结构与算法A 第七章图</h1><details class="toc"><summary>目录</summary><a class="main" href="#图的定义和基本术语">图的定义和基本术语</a><a class="main" href="#图的ADT">图的ADT</a><a class="main" href="#图的存储结构">图的存储结构</a><a class="sub" href="#相邻矩阵">相邻矩阵</a><a class="sub" href="#邻接表">邻接表</a><a class="sub" href="#十字链表">十字链表</a><a class="main" href="#图的周游">图的周游</a><a class="sub" href="#深度优先搜索">深度优先搜索</a><a class="sub" href="#广度优先搜索">广度优先搜索</a><a class="sub" href="#拓扑搜索">拓扑搜索</a><a class="main" href="#最短路径">最短路径</a><a class="sub" href="#单源路径问题">单源路径问题</a><a class="sub" href="#每对顶点间的最短路径">每对顶点间的最短路径</a><a class="main" href="#最小生成树">最小生成树</a><a class="sub" href="#Prim算法">Prim算法</a><a class="sub" href="#Kruskal-算法">Kruskal 算法</a></details><ul>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>数据结构与算法A 第七章图 · w434</title>
+<meta name="theme-color" content="#fbf7ef"><link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/design.css?v=18fa3490e7"><script defer src="/site.js?v=57789d0f14"></script><link rel="stylesheet" href="/read.css?v=48001b0671"><script defer src="/read.js?v=ca457b8b08"></script></head>
+<body class="article-page bound"><nav id="top" aria-label="站点"><div><a class="brand" href="/"><svg viewBox="0 0 48 42" width="40" height="35" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"/><path fill="#bc744a" stroke="none" d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0"/></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a href="/notes/" aria-current="page">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a href="/notes/?search" aria-label="搜索笔记" class="find"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.9"/><path d="m16 16 5.2 5.2"/></svg></a></div></div></nav><main id="reader"><article class="study"><h1>数据结构与算法A 第七章图</h1><details class="toc"><summary>目录</summary><a class="main" href="#图的定义和基本术语">图的定义和基本术语</a><a class="main" href="#图的ADT">图的ADT</a><a class="main" href="#图的存储结构">图的存储结构</a><a class="sub" href="#相邻矩阵">相邻矩阵</a><a class="sub" href="#邻接表">邻接表</a><a class="sub" href="#十字链表">十字链表</a><a class="main" href="#图的周游">图的周游</a><a class="sub" href="#深度优先搜索">深度优先搜索</a><a class="sub" href="#广度优先搜索">广度优先搜索</a><a class="sub" href="#拓扑搜索">拓扑搜索</a><a class="main" href="#最短路径">最短路径</a><a class="sub" href="#单源路径问题">单源路径问题</a><a class="sub" href="#每对顶点间的最短路径">每对顶点间的最短路径</a><a class="main" href="#最小生成树">最小生成树</a><a class="sub" href="#Prim算法">Prim算法</a><a class="sub" href="#Kruskal-算法">Kruskal 算法</a></details><ul>
 <li><p>在图这种非线性结构中，结点之间的关系可以是任意的：</p>
 <ol>
 <li>线性结构：唯一前驱、唯一后继，反应一种线性关系</li>
@@ -41,7 +44,7 @@
 <li><p>完全图具有最大的边数</p>
 </li>
 </ul>
-<p><img alt="数据结构与算法A 第七章图 · 1" decoding="async" height="1280" loading="lazy" src="/media/91ec0fa2a33ba92d40f9.webp" tabindex="0" width="2475"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+<p><span class="scan" hidden="">自动识别，公式以原图为准
 完全图</span></p>
 <ul>
 <li>G’是图G的子图:图G= ( V，E )，G’= ( V’，E’)中，若 V’≤V，E’≤E，并且E’中的边所关联的顶点都在 V’中</li>
@@ -79,7 +82,7 @@
 <li><p>连通分量：无向图中的极大连通子图</p>
 </li>
 </ul>
-<p><img alt="数据结构与算法A 第七章图 · 4" decoding="async" height="1280" loading="lazy" src="/media/29588858c10a5dddcc1c.webp" tabindex="0" width="3292"/></p>
+<p></p>
 <ul>
 <li><p>有向图 G 是强连通图：G中任意两个顶点vi,vj都有一条从vi到vj的有向路径，同时还有一条从vj到vi的有向路径</p>
 </li>
@@ -88,7 +91,7 @@
 <li><p>连通图的生成树：含有该连通图全部顶点的一个极小连通子图。若连通图 G 的顶点个数是 n ,则 G 的生成树的边数为 n-1 ，反之不成立</p>
 </li>
 </ul>
-<p><img alt="生成树与生成森林" decoding="async" height="1075" id="page-5" loading="lazy" src="/media/0a6c20727489fa957d6b.webp" tabindex="0" width="4000"/><span class="proof"><strong>生成树与生成森林</strong><span class="equation">连通图的生成树含 n−1 条边</span>保留所有顶点，去掉环又不破坏连通性，就得到一棵生成树。若原图有 k 个连通分量，各分量分别取生成树，共得到 n−k 条边。</span></p>
+<p><span class="proof"><strong>生成树与生成森林</strong><span class="equation">连通图的生成树含 n−1 条边</span>保留所有顶点，去掉环又不破坏连通性，就得到一棵生成树。若原图有 k 个连通分量，各分量分别取生成树，共得到 n−k 条边。</span></p>
 <ul>
 <li><p>如果无向图 G 的一个生成树 G’ 上添加一条边，则 G’中一定有环，反之如果 G’ 的边数小于 n-1 则 G’ 一定不连通</p>
 </li>
@@ -128,11 +131,11 @@
 <li><p>网络(带权图)的相邻矩阵定义如下：</p>
 </li>
 </ul>
-<p><img alt="数据结构与算法A 第七章图 · 8" decoding="async" height="1118" loading="lazy" src="/media/c83ca08f3c2859c5fc66.webp" tabindex="0" width="3825"/></p>
+<p></p>
 <ul>
 <li>对于带权有向图，第i行所有0 &lt; A[i,j] &lt; 无限 的元素个数之和就是顶点vi的出度，第j列中所有0 &lt; A[i,j] &lt; 无限 的元素数目之和为顶点vj的入度</li>
 </ul>
-<p><img alt="数据结构与算法A 第七章图 · 9" decoding="async" height="1280" loading="lazy" src="/media/bdbc732b4c71c4dc047c.webp" tabindex="0" width="2452"/></p>
+<p></p>
 <pre><span class="line"><span class="comment">// 相邻矩阵</span></span><br/><span class="line"><span class="keyword">class</span> <span class="title class_">Edge</span> </span><br/><span class="line">{ <span class="comment">// 边类</span></span><br/><span class="line"><span class="keyword">public</span>:</span><br/><span class="line">    <span class="type">int</span> from,to,weight； <span class="comment">// 边的始点, 终点, 权</span></span><br/><span class="line">    <span class="built_in">Edge</span>() </span><br/><span class="line">    { <span class="comment">// 缺省构造函数</span></span><br/><span class="line">        from = <span class="number">-1</span>; to = <span class="number">-1</span>; weight = <span class="number">0</span>; </span><br/><span class="line">    }</span><br/><span class="line">    <span class="built_in">Edge</span>(<span class="type">int</span> f,<span class="type">int</span> t,<span class="type">int</span> w)</span><br/><span class="line">    { <span class="comment">// 给定参数的构造函数</span></span><br/><span class="line">        from = f; to = t; weight = w; </span><br/><span class="line">    }</span><br/><span class="line">};</span><br/><span class="line"><span class="keyword">class</span> <span class="title class_">Graph</span> </span><br/><span class="line">{</span><br/><span class="line"><span class="keyword">public</span>:</span><br/><span class="line">    <span class="type">int</span> numVertex; <span class="comment">// 图中顶点的个数</span></span><br/><span class="line">    <span class="type">int</span> numEdge; <span class="comment">// 图中边的条数</span></span><br/><span class="line">    <span class="type">int</span> *Mark; <span class="comment">// 图的顶点访问标记</span></span><br/><span class="line">    <span class="type">int</span> *Indegree; <span class="comment">// 存放图中顶点的入度</span></span><br/><span class="line">};</span><br/><span class="line"></span><br/><span class="line"><span class="keyword">class</span> <span class="title class_">Graphm</span> : <span class="keyword">public</span> Graph</span><br/><span class="line">{</span><br/><span class="line"><span class="keyword">private</span>:</span><br/><span class="line">    <span class="type">int</span> ** matrix;</span><br/><span class="line"><span class="keyword">public</span>:</span><br/><span class="line">    <span class="built_in">Graphm</span>(<span class="type">int</span> numVert) : <span class="built_in">Graph</span>(numVert) </span><br/><span class="line">    {  	<span class="comment">//构造函数</span></span><br/><span class="line">        <span class="type">int</span> i, j;</span><br/><span class="line">        matrix = (<span class="type">int</span> **) <span class="keyword">new</span> <span class="type">int</span>* [numVertex];    <span class="comment">//声明一个相邻矩阵；</span></span><br/><span class="line">        <span class="keyword">for</span> (<span class="type">int</span> i=<span class="number">0</span>; i&lt;numVertex; i++) 		<span class="comment">//构造一个相邻矩阵；</span></span><br/><span class="line">            matrix[i]= <span class="keyword">new</span> <span class="type">int</span>[numVertex];</span><br/><span class="line">        <span class="keyword">for</span> (<span class="type">int</span> i=<span class="number">0</span>; i&lt;numVertex; i++) 		<span class="comment">//初始化相邻矩阵；</span></span><br/><span class="line">            <span class="keyword">for</span> (<span class="type">int</span> j=<span class="number">0</span>; j&lt;numVertex; j++)</span><br/><span class="line">            matrix[i][j]=<span class="number">0</span>;</span><br/><span class="line">    }</span><br/><span class="line">    ～<span class="built_in">Graph</span>()</span><br/><span class="line">    {  			<span class="comment">//析构函数</span></span><br/><span class="line">        <span class="keyword">for</span> (<span class="type">int</span> i=<span class="number">0</span>; i&lt;numVertex; i++) 			</span><br/><span class="line">            <span class="keyword">delete</span>[] matrix[i];</span><br/><span class="line">        <span class="keyword">delete</span>[] matrix;</span><br/><span class="line">    }</span><br/><span class="line">    <span class="function">Edge <span class="title">FirstEdge</span><span class="params">(<span class="type">int</span> oneVertex)</span> </span></span><br/><span class="line"><span class="function">    </span>{ 	<span class="comment">//返回顶点oneVertex的第一条边；</span></span><br/><span class="line">        Edge  myEdge;</span><br/><span class="line">        myEdge.from = oneVertex;  myEdge.to = <span class="number">-1</span>;</span><br/><span class="line">        <span class="keyword">for</span> (<span class="type">int</span> i=<span class="number">0</span>; i&lt;numVertex; i++) </span><br/><span class="line">        {</span><br/><span class="line">            <span class="keyword">if</span> (matrix[oneVertex][i]!=<span class="number">0</span>)</span><br/><span class="line">            {</span><br/><span class="line">                myEdge.to=i;	myEdge.weight = matrix[oneVertex][i];</span><br/><span class="line">                <span class="keyword">break</span>;</span><br/><span class="line">            }</span><br/><span class="line">        }</span><br/><span class="line">        <span class="keyword">return</span> myEdge;</span><br/><span class="line">    }</span><br/><span class="line">    <span class="function">Edge <span class="title">NextEdge</span><span class="params">(Edge preEdge)</span> </span></span><br/><span class="line"><span class="function">    </span>{ <span class="comment">//返回与边preEdge有相同顶点的下一条边</span></span><br/><span class="line">        Edge  myEdge;</span><br/><span class="line">        myEdge.from = preEdge.from; </span><br/><span class="line">        myEdge.to = <span class="number">-1</span>;                         <span class="comment">//-1可以判断是非边</span></span><br/><span class="line">        <span class="keyword">for</span> (<span class="type">int</span> i=preEdge.to<span class="number">+1</span>; i&lt;numVertex; i++) </span><br/><span class="line">        {</span><br/><span class="line">            <span class="keyword">if</span> (matrix[preEdge.from][i]!=<span class="number">0</span>)</span><br/><span class="line">            {</span><br/><span class="line">                myEdge.to=i;	</span><br/><span class="line">                myEdge.weight = matrix[oneVertex][i];</span><br/><span class="line">                <span class="keyword">break</span>;</span><br/><span class="line">            }</span><br/><span class="line">        }</span><br/><span class="line">        <span class="keyword">return</span> myEdge;</span><br/><span class="line">    }</span><br/><span class="line">    <span class="function"><span class="type">void</span> <span class="title">setEdge</span><span class="params">(<span class="type">int</span> from, <span class="type">int</span> to, <span class="type">int</span> weight)</span> </span></span><br/><span class="line"><span class="function">    </span>{  	 <span class="comment">//为图设定一条边；</span></span><br/><span class="line">        <span class="keyword">if</span> (matrix[from][to]&lt;=<span class="number">0</span>)</span><br/><span class="line">        {</span><br/><span class="line">            numEdge++;	</span><br/><span class="line">            indegree[to]++;</span><br/><span class="line">        }</span><br/><span class="line">        matrix[from][to]=weight;</span><br/><span class="line">    }</span><br/><span class="line">    <span class="function"><span class="type">void</span> <span class="title">delEdge</span><span class="params">(<span class="type">int</span> from, <span class="type">int</span> to)</span> </span></span><br/><span class="line"><span class="function">    </span>{ 		<span class="comment">//删掉图的一条边；</span></span><br/><span class="line">        <span class="keyword">if</span> (matrix[from][to]&gt;<span class="number">0</span>)</span><br/><span class="line">        {</span><br/><span class="line">            numEdge--;	</span><br/><span class="line">            indegree[to]--;</span><br/><span class="line">        }</span><br/><span class="line">        matrix[from][to]=<span class="number">0</span>; <span class="comment">//0可以判断是非边</span></span><br/><span class="line">    }</span><br/><span class="line">};</span><br/></pre>
 <h3 id="邻接表">邻接表</h3><ul>
 <li><p>对于稀疏图，可以采用邻接表存储法:边较少，相邻矩阵就会出现大量的零元素,相邻矩阵的零元素将耗费大量的存储空间和时间</p>
@@ -140,7 +143,7 @@
 <li><p>邻接表 ( adjacency list ) 链式存储结构，由顶点表和边表(依附于同一个顶点的边组织成一个单链表)组成</p>
 <ol>
 <li>顶点表：对应n个顶点，包括顶点数据和指向边表的指针</li>
-<li>边链表：对应m条边，包括与顶点 vi 邻接的另一顶点的序号和指向边表下一表目指针<br/> <img alt="数据结构与算法A 第七章图 · 10" decoding="async" height="274" loading="lazy" src="/media/425799ddfa1f57ed0030.webp" tabindex="0" width="1235"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+<li>边链表：对应m条边，包括与顶点 vi 邻接的另一顶点的序号和指向边表下一表目指针<br/> <img alt="数据结构与算法A 第七章图 · 10" decoding="async" height="274" loading="lazy" src="/media/425799ddfa1f57ed0030.webp" tabindex="0" width="1235"/><span class="scan" hidden="">自动识别，公式以原图为准
 顶点结点
 data
 firstarc
@@ -151,7 +154,7 @@ Info</span></li>
 <li><p>无向图的邻接表表示：需要|V|＋ 2|E|个存储单元，无向图同一条边在邻接表中出现两次</p>
 </li>
 </ul>
-<p><img alt="数据结构与算法A 第七章图 · 11" decoding="async" height="808" loading="lazy" src="/media/cb43335703c8f1370a1b.webp" tabindex="0" width="1903"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+<p><img alt="数据结构与算法A 第七章图 · 11" decoding="async" height="808" loading="lazy" src="/media/cb43335703c8f1370a1b.webp" tabindex="0" width="1903"/><span class="scan" hidden="">自动识别，公式以原图为准
 无向图的邻接表表示
 无向图同一条边在邻接表中出现两次</span></p>
 <ul>
@@ -160,13 +163,13 @@ Info</span></li>
 <li><p>有向图的逆邻接表（入边表）：顶点vi的边表中表示的是以该顶点为终点的边，顶点vi边表的表目个数就是该顶点的入度</p>
 </li>
 </ul>
-<p><img alt="数据结构与算法A 第七章图 · 12" decoding="async" height="868" loading="lazy" src="/media/1f719119ec7168af9350.webp" tabindex="0" width="1718"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+<p><img alt="数据结构与算法A 第七章图 · 12" decoding="async" height="868" loading="lazy" src="/media/1f719119ec7168af9350.webp" tabindex="0" width="1718"/><span class="scan" hidden="">自动识别，公式以原图为准
 有向图的邻接表（出边表）
 有向图的逆邻接表（入边表）</span></p>
 <ul>
 <li>带权图：每一个边结点需要设置一个域来保存权值信息</li>
 </ul>
-<p><img alt="数据结构与算法A 第七章图 · 13" decoding="async" height="686" loading="lazy" src="/media/ca9adde6df53cd5f2764.webp" tabindex="0" width="1806"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+<p><img alt="数据结构与算法A 第七章图 · 13" decoding="async" height="686" loading="lazy" src="/media/ca9adde6df53cd5f2764.webp" tabindex="0" width="1806"/><span class="scan" hidden="">自动识别，公式以原图为准
 带权图的邻接表表示</span></p>
 <ul>
 <li>边表中的表目顺序按照顶点编号从小到大排序</li>
@@ -175,7 +178,7 @@ Info</span></li>
 <h3 id="十字链表">十字链表</h3><ul>
 <li>十字链表是有向图的另一种链式存储结构，可以看成是邻接表和逆邻接表的结合：<ol>
 <li>每一条弧有一个表目，共有5个域：头 headvex、尾 tailvex 、下一条共尾弧 tailnextarc；下一条共头弧 headnextarc；弧权值等 info 域</li>
-<li>顶点表目由3个域组成：data 域；firstinarc 第一条以该顶点为终点的弧；firstoutarc 第一条以该顶点为始点的弧<br/> <img alt="数据结构与算法A 第七章图 · 14" decoding="async" height="205" loading="lazy" src="/media/fe9b8b577e6baea21773.webp" tabindex="0" width="1380"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+<li>顶点表目由3个域组成：data 域；firstinarc 第一条以该顶点为终点的弧；firstoutarc 第一条以该顶点为始点的弧<br/> <img alt="数据结构与算法A 第七章图 · 14" decoding="async" height="205" loading="lazy" src="/media/fe9b8b577e6baea21773.webp" tabindex="0" width="1380"/><span class="scan" hidden="">自动识别，公式以原图为准
 data
 firstoutarc
 顶点结点
@@ -187,7 +190,7 @@ info</span></li>
 </ol>
 </li>
 </ul>
-<p><img alt="数据结构与算法A 第七章图 · 15" decoding="async" height="653" loading="lazy" src="/media/a08ae42c6f92420fe177.webp" tabindex="0" width="1357"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+<p><img alt="数据结构与算法A 第七章图 · 15" decoding="async" height="653" loading="lazy" src="/media/a08ae42c6f92420fe177.webp" tabindex="0" width="1357"/><span class="scan" hidden="">自动识别，公式以原图为准
 顶点表</span></p>
 <ul>
 <li><p>十字链表中很容易找到以vi为始点和终点的弧</p>
@@ -230,7 +233,7 @@ info</span></li>
 </ol>
 </li>
 </ul>
-<p><img alt="数据结构与算法A 第七章图 · 16" decoding="async" height="656" loading="lazy" src="/media/ddf52e31e83e44ab0bd4.webp" tabindex="0" width="1454"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+<p><img alt="数据结构与算法A 第七章图 · 16" decoding="async" height="656" loading="lazy" src="/media/ddf52e31e83e44ab0bd4.webp" tabindex="0" width="1454"/><span class="scan" hidden="">自动识别，公式以原图为准
 深度优先搜索过程
 深度优先生成树</span></p>
 <pre><span class="line"><span class="comment">// 图的深度优先周游算法</span></span><br/><span class="line"><span class="function"><span class="type">void</span> <span class="title">DFS</span><span class="params">(Graph&amp; G, <span class="type">int</span> v)</span> </span></span><br/><span class="line"><span class="function"></span>{ <span class="comment">// 深度优先搜索的递归实现</span></span><br/><span class="line">    G.Mark[v] = VISITED; <span class="comment">// 把标记位设置为 VISITED</span></span><br/><span class="line">    <span class="built_in">Visit</span>(G,v); <span class="comment">// 访问顶点v</span></span><br/><span class="line">    <span class="keyword">for</span> (Edge e = G.<span class="built_in">FirstEdge</span>(v); G.<span class="built_in">IsEdge</span>(e);e = G.<span class="built_in">NextEdge</span>(e))</span><br/><span class="line">        <span class="keyword">if</span> (G.Mark[G.<span class="built_in">ToVertex</span>(e)] == UNVISITED)</span><br/><span class="line">            <span class="built_in">DFS</span>(G, G.<span class="built_in">ToVertex</span>(e));</span><br/><span class="line">    <span class="built_in">PostVisit</span>(G,v); <span class="comment">// 对顶点v的后访问</span></span><br/><span class="line">}</span><br/></pre>
@@ -251,7 +254,7 @@ info</span></li>
 </ol>
 </li>
 </ul>
-<p><img alt="数据结构与算法A 第七章图 · 17" decoding="async" height="765" loading="lazy" src="/media/00dcc9c3f145ad30396b.png" tabindex="0" width="1398"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+<p><img alt="数据结构与算法A 第七章图 · 17" decoding="async" height="765" loading="lazy" src="/media/00dcc9c3f145ad30396b.png" tabindex="0" width="1398"/><span class="scan" hidden="">自动识别，公式以原图为准
 （a）有向图
 （b）广度优先搜索树</span></p>
 <ul>
@@ -354,10 +357,10 @@ info</span></li>
 <p><img alt="数据结构与算法A 第七章图 · 26" decoding="async" height="572" loading="lazy" src="/media/4da17441102e62f26cb4.png" tabindex="0" width="1316"/></p>
 <p><img alt="数据结构与算法A 第七章图 · 27" decoding="async" height="557" loading="lazy" src="/media/1397d417155a159a5cf3.png" tabindex="0" width="1322"/></p>
 <p><img alt="数据结构与算法A 第七章图 · 28" decoding="async" height="559" loading="lazy" src="/media/3f5f0763e4c4bf4a069e.png" tabindex="0" width="1325"/></p>
-<p><img alt="数据结构与算法A 第七章图 · 29" decoding="async" height="726" loading="lazy" src="/media/94465cc038e0c6333759.png" tabindex="0" width="1355"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+<p><img alt="数据结构与算法A 第七章图 · 29" decoding="async" height="726" loading="lazy" src="/media/94465cc038e0c6333759.png" tabindex="0" width="1355"/><span class="scan" hidden="">自动识别，公式以原图为准
 至此，从v1到其他所有点的路径就全部求出来了。</span></p>
 <p><img alt="数据结构与算法A 第七章图 · 30" decoding="async" height="626" loading="lazy" src="/media/e3e9f425b5da0d5440f2.webp" tabindex="0" width="1004"/></p>
-<p><img alt="数据结构与算法A 第七章图 · 31" decoding="async" height="758" loading="lazy" src="/media/8b9c7c31c149bdc2378b.png" tabindex="0" width="1639"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+<p><img alt="数据结构与算法A 第七章图 · 31" decoding="async" height="758" loading="lazy" src="/media/8b9c7c31c149bdc2378b.png" tabindex="0" width="1639"/><span class="scan" hidden="">自动识别，公式以原图为准
 Length:0
 length:50
 length:10
@@ -406,9 +409,9 @@ length:60</span></p>
 </ol>
 </li>
 </ul>
-<p><img alt="数据结构与算法A 第七章图 · 32" decoding="async" height="857" loading="lazy" src="/media/791a8a4941c2d6d7ffce.webp" tabindex="0" width="1370"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+<p><img alt="数据结构与算法A 第七章图 · 32" decoding="async" height="857" loading="lazy" src="/media/791a8a4941c2d6d7ffce.webp" tabindex="0" width="1370"/><span class="scan" hidden="">自动识别，公式以原图为准
 path=</span></p>
-<p><img alt="数据结构与算法A 第七章图 · 33" decoding="async" height="859" loading="lazy" src="/media/bebe9360fbc63760262d.webp" tabindex="0" width="1376"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+<p><img alt="数据结构与算法A 第七章图 · 33" decoding="async" height="859" loading="lazy" src="/media/bebe9360fbc63760262d.webp" tabindex="0" width="1376"/><span class="scan" hidden="">自动识别，公式以原图为准
 径长度为5
 顶点为v1</span></p>
 <ul>
@@ -472,4 +475,6 @@ path=</span></p>
 <li>Kruskal算法的时间复杂度是O(eloge)，主要取决于边数，适合于构造稀疏图的最小生成树</li>
 </ul>
 <hr/>
-</article></main><a hidden class="back" href="#top" aria-label="返回顶部">↑</a><dialog aria-label="查看原图"><button aria-label="关闭">×</button><img alt=""></dialog></body></html>
+</article><nav class="neighbours" aria-label="前后篇"><a href="/post/c353c3c1.html">← 第六章树</a><a href="/post/aff45373.html">第八章内排序 →</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
+ <a class="up" href="#top" hidden aria-label="回到开头">↑</a>
+ <dialog id="zoom" aria-label="查看插图"><div class="zoom-body"><img alt=""></div><div class="zoom-tools"><button data-move="-1" aria-label="上一张">←</button><span></span><button data-move="1" aria-label="下一张">→</button><button id="actual" aria-label="切换原尺寸">放大</button><button id="exit" aria-label="关闭插图">×</button></div></dialog></body></html>
