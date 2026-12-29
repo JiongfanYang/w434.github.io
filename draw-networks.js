@@ -365,7 +365,8 @@ experiments.netFair=c=>{
 experiments.netCubic=c=>{
  diagram(c,'CUBIC 窗口从旧峰值的七成附近恢复，在 K 处斜率为零然后继续向上试探',291,[['峰值 W',20,160,80,5],['保留率 β',.5,.9,.7,.05],['时间（s）',0,9,4,.1]],(w,b,t)=>{
   const k=Math.cbrt(w*(1-b)/.4),f=v=>w+.4*(v-k)**3,X=v=>51+384*v/9,Y=v=>231-(v-b*w)*176/(f(9)-b*w);
-  let g=ntTop('W(t) = 0.4 (t − K)³ + Wₘₐₓ')+grid(51,55,384,176,64,44)+seg(52,Y(w),435,Y(w),clay,1.8,ntDash)+seg(X(k),55,X(k),233,line,1.6,ntDash)+curve(160,u=>[X(9*u),Y(f(9*u))],ink,3.4)+ntDot([X(k),Y(w)],clay,6)+ntDot([X(t),Y(f(t))],ntBlue,7)+text(42,Y(w)+5,w,'accent','end')+text(42,237,ntF(b*w,1),'','end');
+  let g=ntTop('W(t) = 0.4 (t − K)³ + Wₘₐₓ')+grid(51,55,384,176,64,44)+seg(52,Y(w),435,Y(w),clay,1.8,ntDash)+seg(X(k),55,X(k),233,line,1.6,ntDash)+curve(160,u=>[X(9*u),Y(f(9*u))],ink,3.4)+ntDot([X(k),Y(w)],clay,6)+ntDot([X(t),Y(f(t))],ntBlue,7)+text(44,Math.min(Y(w)+5,213),w,'accent','end')+text(44,237,ntF(b*w,1),'','end');
+  if(Y(w)>208)g+=seg(46,211,51,Y(w),clay,1);
   for(let i=0;i<=9;i+=3)g+=text(X(i),254,i);
   g+=ntKey(58,284,'旧峰值 t = K',clay)+ntKey(268,284,'当前窗口',ntBlue);
   return [g,stats(['K 秒',ntF(k)],['当前段数',ntF(f(t)),1],['斜率',ntF(1.2*(t-k)**2)])]

@@ -3,14 +3,14 @@
 <html lang="zh-CN"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
 <title>计算机视觉 20 RNN and Transformers · w434</title>
 <meta content="#fbf7ef" name="theme-color"/><link href="/favicon.svg" rel="icon"/>
-<link href="/design.css?v=18fa3490e7" rel="stylesheet"/><script defer="" src="/site.js?v=57789d0f14"></script><link href="/read.css?v=48001b0671" rel="stylesheet"/><link href="/math/katex.min.css" rel="stylesheet"/><script defer="" src="/math/katex.min.js"></script><link href="/sketches.css?v=e00c1d3fc5" rel="stylesheet"/><script defer="" src="/illustrations.js?v=f54aba39a2"></script><script defer="" src="/notebook.js?v=78896fb0fb"></script><script defer="" src="/read.js?v=ca457b8b08"></script><link href="/lecture.css?v=2f2e0a0f9c" rel="stylesheet"/><link href="/volumes.css?v=e4a6028856" rel="stylesheet"/></head>
+<link href="/design.css?v=edf36bf54c" rel="stylesheet"/><script defer="" src="/site.js?v=56c10e4e0e"></script><link href="/read.css?v=854c7ca8b5" rel="stylesheet"/><link href="/math/katex.min.css" rel="stylesheet"/><script defer="" src="/math/katex.min.js"></script><link href="/sketches.css?v=e00c1d3fc5" rel="stylesheet"/><script defer="" src="/illustrations.js?v=265909b599"></script><script defer="" src="/notebook.js?v=78896fb0fb"></script><script defer="" src="/read.js?v=de74ad6daa"></script><link href="/lecture.css?v=2f2e0a0f9c" rel="stylesheet"/><link href="/volumes.css?v=e4a6028856" rel="stylesheet"/></head>
 <body class="article-page learn lectures"><nav aria-label="站点" id="top"><div><a class="brand" href="/"><svg aria-hidden="true" fill="none" height="35" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85" viewbox="0 0 48 42" width="40"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"></path><path d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0" fill="#bc744a" stroke="none"></path></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a aria-current="page" href="/notes/">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a aria-label="搜索笔记" class="find" href="/notes/?search"><svg aria-hidden="true" fill="none" height="21" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" viewbox="0 0 24 24" width="21"><circle cx="10.5" cy="10.5" r="6.9"></circle><path d="m16 16 5.2 5.2"></path></svg></a></div></div></nav><main id="reader"><article data-course="vision" data-slug="3b6aa2ce"><header class="mast"><div><div class="crumb"><a href="/notes/#vision">← 计算机视觉 · 20</a></div><h1>循环网络与 Transformer <em>RNN and Transformers</em></h1></div><i aria-hidden="true" class="stamp" style="--x:0%;--y:0%"></i></header><nav aria-label="本篇目录" class="tabs"><div><div class="tablinks"><a href="#chain">Recurrent Networks</a><a href="#memory">BPTT</a><a href="#gates">LSTM</a><a href="#attend">Attention</a><a href="#windows">ViT 与 Swin</a></div><button aria-pressed="false" class="spread" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section aria-label="Recurrent Networks" class="chapter" id="chain"><h2 class="part-label">Recurrent Networks</h2>
-<h2 data-outline="" id="Recurrent-Neural-Networks-Process-Sequences"><span class="group-anchor" id="Recurrent-Neural-Networks"></span>Recurrent Neural Networks · Process Sequences</h2>
+<h2 data-outline="" id="Recurrent-Neural-Networks-Process-Sequences"><span class="group-anchor" id="RNN"></span>Recurrent Neural Networks · Process Sequences</h2>
 <p>普通的图像分类模型将一幅图映射到固定维数的类别分数。处理视频、文本或图像描述时，输入与输出可以有不同长度，还可能在不同时间出现。直接套用单幅图像的 CNN 分类头无法表示这些对应关系。</p>
 <div class="pair">
 <figure class="plate" id="fig-1"><img alt="图 1 · 从 one-to-one 到同步与异步的 many-to-many" data-index="1" decoding="async" height="479" loading="lazy" src="/media/53ea92b76b84e791d430.webp" tabindex="0" width="1903"/><figcaption id="figures"><em>01</em> 从 one-to-one 到同步与异步的 many-to-many</figcaption></figure>
 <div class="text">
-<p><strong>Recurrent Neural Network (RNN)</strong> 通过一个随时间更新的内部状态处理序列。对于本身没有时间顺序的数据，也可以先指定扫描顺序。例如将图像按行或按 patch 序列化，再交给循环网络处理，即 sequential processing of non-sequential data。</p>
+<p><span class="group-anchor" id="Sequential-Processing-of-Non-Sequential-Data"></span><strong>Recurrent Neural Network (RNN)</strong> 通过一个随时间更新的内部状态处理序列。对于本身没有时间顺序的数据，也可以先指定扫描顺序。例如将图像按行或按 patch 序列化，再交给循环网络处理，即 sequential processing of non-sequential data。</p>
 </div>
 </div>
 <div class="table"><table>
@@ -49,7 +49,7 @@
 </tr>
 </tbody>
 </table></div>
-<h2 data-outline="" id="RNN">Vanilla RNN · Hidden State</h2>
+<h2 data-outline="" id="heading-2"><span class="group-anchor" id="Recurrent-Neural-Networks"></span>Vanilla RNN · Hidden State</h2>
 <p>设输入序列为 <span class="math inline unit">x_1,\ldots,x_T</span>，<span class="math inline unit">x_t\in\R^D</span>。在时刻 <span class="math inline unit">t</span>，当前输入 <span class="math inline unit">x_t</span> 只包含本步信息。若希望输出依赖更早的输入，可以维护一个向量 <span class="math inline unit">h_t\in\R^H</span>，称为 <strong>hidden state</strong>。它由当前输入和前一状态共同决定。</p>
 <div class="math equation">h_t=f_W(h_{t-1},x_t).</div>
 <div class="exhibit">
@@ -66,7 +66,7 @@ y_t&amp;=W_y h_t+b_y.
 </div>
 <p><span class="math inline unit">W_h\in\R^{H\times H}</span> 控制历史状态的变换，<span class="math inline unit">W_x\in\R^{H\times D}</span> 提取当前输入信息。通过递归代入可以得到</p>
 <div class="math equation" data-narrow="\begin{aligned}h_2=\\\tanh\!(W_h\tanh(W_hh_0+W_xx_1+b_h)\\{}+W_xx_2+b_h).\end{aligned}">h_2=\tanh\!\left(W_h\tanh(W_hh_0+W_xx_1+b_h)+W_xx_2+b_h\right).</div><p>这说明 <span class="math inline unit">h_2</span> 已经同时依赖 <span class="math inline unit">x_1,x_2</span>。同理，<span class="math inline unit">h_t</span> 可以依赖整个前缀 <span class="math inline unit">x_{1:t}</span>。后续的 LSTM 会进一步区分内部记忆与对外输出的状态。</p>
-<h2 data-outline="" id="RNN-Computational-Graph"><span class="group-anchor" id="RNN-Computational-Graph-Sequence-to-Sequence"></span>RNN Computational Graph</h2>
+<h2 data-outline="" id="RNN-Computational-Graph">RNN Computational Graph</h2>
 <p>初始状态 <span class="math inline unit">h_0</span> 可设为零，也可随机初始化后作为参数学习。在时间上展开网络，每步更新的输入不同，但权重矩阵始终共享。</p>
 <div class="twin">
 <figure class="plate" id="fig-3"><img alt="图 3 · 展开后的计算图 · 每个时间步复用同一组参数 W" data-index="3" decoding="async" height="518" loading="lazy" src="/media/3f1090003fd029e53024.webp" tabindex="0" width="1902"/><figcaption><em>03</em> 展开后的计算图 · 每个时间步复用同一组参数 W</figcaption></figure>
@@ -77,7 +77,7 @@ y_t&amp;=W_y h_t+b_y.
 <div class="pair">
 <figure class="plate" id="fig-5"><img alt="图 5 · Sequence to Sequence · 编码输入序列，再解码目标序列" data-index="5" decoding="async" height="786" loading="lazy" src="/media/6fc6f932f3194e625c9a.webp" tabindex="0" width="1902"/><figcaption><em>05</em> Sequence to Sequence · 编码输入序列，再解码目标序列</figcaption></figure>
 <div class="text">
-<h2 data-outline="" id="Sequential-Processing-of-Non-Sequential-Data">Sequence to Sequence</h2>
+<h2 data-outline="" id="heading-5"><span class="group-anchor" id="RNN-Computational-Graph-Sequence-to-Sequence"></span>Sequence to Sequence</h2>
 <p>传统 <strong>Seq2Seq</strong> 是 many-to-one 与 one-to-many 的组合。Encoder 先把整个输入序列编码为一个固定维度的向量，Decoder 再以此为条件生成输出序列。</p>
 <p>机器翻译中的输入和输出不要求逐词同步，源语言句末的内容也可能影响目标语言句首的选择。因此这一结构先读取完整源序列，再从其表示开始解码。</p>
 </div>
@@ -127,7 +127,7 @@ y_t&amp;=W_y h_t+b_y.
 </tbody>
 </table></div>
 <p>训练时每一步输入都来自真实序列，称为 <strong>Teacher Forcing</strong>。测试时没有后续的真实字符，需要从预测分布中采样或选择一个字符，再反馈给模型。GPT 也使用根据前缀预测下一 token 的自回归目标，内部的序列建模结构则采用 Transformer。</p>
-<a class="continue" href="#memory">BPTT →</a></section><section aria-label="BPTT" class="chapter" id="memory"><h2 class="part-label">BPTT</h2><h2 data-outline="" id="Backpropagation-Through-Time"><span class="group-anchor" id="Truncated-Backpropagation-Through-Time"></span>Backpropagation Through Time</h2>
+<a class="continue" href="#memory">BPTT →</a></section><section aria-label="BPTT" class="chapter" id="memory"><h2 class="part-label">BPTT</h2><h2 data-outline="" id="Backpropagation-Through-Time">Backpropagation Through Time</h2>
 <p>前向遍历整个序列并累加损失，再沿展开后的时间轴反向计算梯度，这一过程称为 <strong>Backpropagation Through Time (BPTT)</strong>。虽然参数没有复制存储，每一步的中间激活仍需用于反向传播，长序列会增加计算图和显存开销。</p>
 <div class="twin">
 <div class="text">
@@ -137,7 +137,7 @@ y_t&amp;=W_y h_t+b_y.
 </div>
 <div class="text">
 <figure class="plate" id="fig-8"><img alt="图 8 · Truncated BPTT · 块间传递状态，梯度在边界截断" data-index="8" decoding="async" height="600" loading="lazy" src="/media/0c73ec33a621d1a70f98.webp" tabindex="0" width="1904"/><figcaption><em>08</em> Truncated BPTT · 块间传递状态，梯度在边界截断</figcaption></figure>
-<h3 id="section-9">Truncated BPTT</h3>
+<h3 id="section-9"><span class="group-anchor" id="Truncated-Backpropagation-Through-Time"></span>Truncated BPTT</h3>
 <p>将序列划分成较短的块，在一个 batch 内按块执行前向和反向传播。将前一块末态的数值传给下一块，但在边界处执行 <code>h = h.detach()</code>。这缩短了梯度路径，也舍弃了跨越边界的梯度贡献。</p>
 </div>
 </div>
@@ -321,14 +321,14 @@ c_t={}&amp;f_t\odot f_{t-1}\odot c_{t-2}\\
 <div class="pair">
 <figure class="plate" id="fig-14"><img alt="图 14 · Single-tier 与 multi-tier RNN · 横向沿时间递归，纵向沿网络深度传递" data-index="14" decoding="async" height="809" loading="lazy" src="/media/c095a2774513e59fd2f6.webp" tabindex="0" width="1899"/><figcaption><em>14</em> Single-tier 与 multi-tier RNN · 横向沿时间递归，纵向沿网络深度传递</figcaption></figure>
 <div class="text">
-<h2 data-outline="" id="Multi-Layer-RNNs"><span class="group-anchor" id="RNN-1"></span>Multi-Layer RNNs</h2>
+<h2 data-outline="" id="Multi-Layer-RNNs">Multi-Layer RNNs</h2>
 <p>一个 RNN 的 hidden state 可以作为下一层 RNN 的输入。对第 <span class="math inline unit">\ell</span> 层有</p>
 <div class="math equation">h_t^{(\ell)}=f^{(\ell)}(h_{t-1}^{(\ell)},h_t^{(\ell-1)}).</div><p>图中同一列对应一个时间步的多层特征计算，类似 CNN 的层级特征提取。每一行在时间轴上共享参数，不同层拥有各自权重。若使用 LSTM，每层还独立维护自己的 <span class="math inline unit">c_t^{(\ell)}</span>。</p>
 </div>
-</div><a class="continue" href="#attend">Attention →</a></section><section aria-label="Attention" class="chapter" id="attend"><h2 class="part-label">Attention</h2><h2 data-outline="" id="Motivation-of-Attention">Motivation of Attention</h2>
+</div><a class="continue" href="#attend">Attention →</a></section><section aria-label="Attention" class="chapter" id="attend"><h2 class="part-label">Attention</h2><h2 data-outline="" id="Motivation-of-Attention"><span class="group-anchor" id="Transformer"></span>Motivation of Attention</h2>
 <p>RNN 每一步只需更新固定大小的状态，逐步推断时内存开销小。传统 Seq2Seq 将整个输入序列压缩到固定维数的向量，容易形成 <strong>information bottleneck</strong>。序列越长，与某个输出有关的局部信息越难全部保留。</p>
 <p><strong>Attention layer</strong> 让每个输出位置可以直接利用输入序列中的相关位置。它可以视为一种可微的检索。Query 与 Key 的相似度决定分配的权重，Value 决定实际汇聚的信息。</p>
-<h3 id="Attention-Layer"><span class="group-anchor" id="Self-Attention-Layer"></span>Attention layer · 输入与计算</h3>
+<h3 id="Attention-Layer">Attention layer · 输入与计算</h3>
 <div class="pair">
 <div class="text">
 <p>设 Query 有 <span class="math inline unit">N_Q</span> 个，输入有 <span class="math inline unit">N_X</span> 个，分别堆成矩阵</p>
@@ -365,8 +365,8 @@ Y_i&amp;=\sum_{j=1}^{N_X} A_{ij}V_j .
 <p>因此 Self-Attention 具有 <strong>permutation equivariance</strong>，即输入置换会引起输出的相同置换。网络若要利用顺序，需要把位置信息与输入相加或拼接。可采用 learned position embeddings，也可以使用不同频率的 sine / cosine 特征。</p>
 <div class="pair">
 <div class="text">
-<h2 data-outline="" id="Multi-Head-Attention"><span class="group-anchor" id="1D-Convolution"></span>Multi-Head Attention</h2>
-<p>单个 Query 与 Key 的点积对应一套相似关系。将 <span class="math inline unit">Q,K,V</span> 分别做 <span class="math inline unit">h</span> 组线性投影，各组并行应用 attention，随后拼接并投影，使模型能在不同表示子空间中汇聚信息。</p>
+<h2 data-outline="" id="Multi-Head-Attention">Multi-Head Attention</h2>
+<p>一组 Queries 和 Keys 的点积给出一套相似关系。将 <span class="math inline unit">Q,K,V</span> 分别做 <span class="math inline unit">h</span> 组线性投影，各组并行应用 attention，随后拼接并投影，使模型能在不同表示子空间中汇聚信息。</p>
 <div class="math equation">\begin{aligned}
 Z_j&amp;=\operatorname{Attention}(QW_j^Q,KW_j^K,VW_j^V),\\
 Y&amp;=\operatorname{Concat}(Z_1,\ldots,Z_h)W^O.
@@ -446,8 +446,8 @@ Y&amp;=U+\operatorname{MLP}(\operatorname{LN}(U)).
 <span class="line" style="--hanging:3ch"><span class="keyword">assert</span> block(<wbr/>source,<wbr/> source,<wbr/> target,<wbr/> allowed).<wbr/>shape == target.<wbr/>shape</span>
 </code></pre>
 </div></details>
-<h3 id="Transformer"><span class="group-anchor" id="Swin-Transformer-Window-Attention"></span><span class="group-anchor" id="Transformer-1"></span>Transformer</h3>
-<p>叠加多个 Transformer blocks 就得到深层模型。<a href="https://arxiv.org/abs/1706.03762">Attention Is All You Need</a> 中的 base model 使用 <span class="math inline unit">d_{\rm model}=512</span>，Encoder 和 Decoder 各 <span class="math inline unit">6</span> 层，共 <span class="math inline unit">12</span> 层，每层 <span class="math inline unit">8</span> 个 attention heads。需要区分层数与头数。若设置 <span class="math inline unit">6</span> 个头，<span class="math inline unit">512</span> 不能被 <span class="math inline unit">6</span> 整除，无法等分成各头。</p>
+<h3 id="heading-31"><span class="group-anchor" id="Transformer-1"></span>Transformer</h3>
+<p>叠加多个 Transformer blocks 就得到深层模型。Vaswani 等人的 <a href="https://arxiv.org/abs/1706.03762">Attention Is All You Need</a> 中的 base model 使用 <span class="math inline unit">d_{\rm model}=512</span>，Encoder 和 Decoder 各 <span class="math inline unit">6</span> 层，共 <span class="math inline unit">12</span> 层，每层 <span class="math inline unit">8</span> 个 attention heads。需要区分层数与头数。若设置 <span class="math inline unit">6</span> 个头，<span class="math inline unit">512</span> 不能被 <span class="math inline unit">6</span> 整除，无法等分成各头。</p>
 <details class="fold"><summary>PyTorch · Encoder–Decoder Transformer</summary><div>
 <pre><code class="language-python"><span class="line" style="--hanging:3ch"><span class="keyword">import</span> <span class="built_in">torch</span></span>
 <span class="line" style="--hanging:3ch"><span class="keyword">import</span> <span class="built_in">torch</span>.<wbr/><span class="built_in">nn</span> <span class="keyword">as</span> <span class="built_in">nn</span></span>
@@ -469,15 +469,15 @@ Y&amp;=U+\operatorname{MLP}(\operatorname{LN}(U)).
 </div></details><a class="continue" href="#windows">ViT 与 Swin →</a></section><section aria-label="ViT 与 Swin" class="chapter" id="windows"><h2 class="part-label">ViT 与 Swin</h2><h2 data-outline="" id="Three-Ways-of-Processing-Sequences">Three Ways of Processing Sequences</h2>
 <div class="triptych">
 <div class="text">
-<figure class="plate" id="fig-18"><img alt="图 18 · RNN" data-index="18" decoding="async" height="258" loading="lazy" src="/media/39f6c583abc807531a43.webp" tabindex="0" width="663"/><figcaption><em>18</em> RNN</figcaption></figure>
+<figure class="plate" id="fig-18"><span class="group-anchor" id="RNN-1"></span><img alt="图 18 · RNN" data-index="18" decoding="async" height="258" loading="lazy" src="/media/39f6c583abc807531a43.webp" tabindex="0" width="663"/><figcaption><em>18</em> RNN</figcaption></figure>
 <p>状态从前向后递归传递，最后一个输出在一层循环后就能依赖整个前缀。推断时状态占用小，但沿时间的递归依赖难以并行。</p>
 </div>
 <div class="text">
-<figure class="plate" id="fig-19"><img alt="图 19 · 1D Convolution" data-index="19" decoding="async" height="268" loading="lazy" src="/media/4f6d5b4ddbc08c7128b1.webp" tabindex="0" width="679"/><figcaption><em>19</em> 1D Convolution</figcaption></figure>
+<figure class="plate" id="fig-19"><span class="group-anchor" id="1D-Convolution"></span><img alt="图 19 · 1D Convolution" data-index="19" decoding="async" height="268" loading="lazy" src="/media/4f6d5b4ddbc08c7128b1.webp" tabindex="0" width="679"/><figcaption><em>19</em> 1D Convolution</figcaption></figure>
 <p>同一层的各位置可以并行计算。局部核限制了单层感受野。若要覆盖很长的序列，需增加层数、核宽或 dilation。</p>
 </div>
 <div class="text">
-<figure class="plate" id="fig-20"><img alt="图 20 · Self-Attention" data-index="20" decoding="async" height="479" loading="lazy" src="/media/c484eee77bc3d672bdba.webp" tabindex="0" width="759"/><figcaption><em>20</em> Self-Attention</figcaption></figure>
+<figure class="plate" id="fig-20"><span class="group-anchor" id="Self-Attention-Layer"></span><img alt="图 20 · Self-Attention" data-index="20" decoding="async" height="479" loading="lazy" src="/media/c484eee77bc3d672bdba.webp" tabindex="0" width="759"/><figcaption><em>20</em> Self-Attention</figcaption></figure>
 <p>无掩码时每个输出都可以直接依赖所有输入，位置之间可以并行计算。显式保存全部注意力分数的内存随长度平方增长。</p>
 </div>
 </div>
@@ -506,7 +506,7 @@ Y&amp;=U+\operatorname{MLP}(\operatorname{LN}(U)).
 <figure class="plate" id="fig-24"><img alt="图 24 · Patch merging · 合并 2 × 2 的相邻 tokens" data-index="24" decoding="async" height="833" loading="lazy" src="/media/c05c27c910cc7e28a03b.webp" tabindex="0" width="1911"/><figcaption><em>24</em> Patch merging · 合并 2 × 2 的相邻 tokens</figcaption></figure>
 <figure class="plate" id="fig-25"><img alt="图 25 · 多阶段的分层主干网络" data-index="25" decoding="async" height="556" loading="lazy" src="/media/5f32b104c997a48e1e8c.webp" tabindex="0" width="1900"/><figcaption><em>25</em> 多阶段的分层主干网络</figcaption></figure>
 </div>
-<h3 id="section-38">Window Attention 与 Shifted Windows</h3>
+<h3 id="section-38"><span class="group-anchor" id="Swin-Transformer-Window-Attention"></span>Window Attention 与 Shifted Windows</h3>
 <p>在 <span class="math inline unit">H\times W</span> 的 token 网格上，全局注意力每头需要 <span class="math inline unit">H^2W^2</span> 个分数。若将网格划分为 <span class="math inline unit">M\times M</span> 的窗口，每个窗口需要 <span class="math inline unit">M^4</span> 个分数。两边都能整除 <span class="math inline unit">M</span> 时，总计</p>
 <div class="math equation">M^4\frac{H}{M}\frac{W}{M}=M^2HW.</div><p>当 <span class="math inline unit">M</span> 固定时，该项与图像的 token 数成线性关系。局限是不同窗口之间无法交换信息。<a href="https://arxiv.org/abs/2103.14030">Swin Transformer</a> 在连续的两个 blocks 中交替使用 W-MSA 和 SW-MSA，改变窗口划分，使上一层不同窗口中的特征在下一层相互作用。</p>
 <figure class="plate" id="fig-26"><img alt="图 26 · 先按固定边界分组，再将窗口移动约半个窗口宽度" data-index="26" decoding="async" height="587" loading="lazy" src="/media/4c1e255764e05d2451ef.webp" tabindex="0" width="1907"/><figcaption><em>26</em> 先按固定边界分组，再将窗口移动约半个窗口宽度</figcaption></figure>

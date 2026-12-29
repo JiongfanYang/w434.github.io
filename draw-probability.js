@@ -74,7 +74,7 @@ experiments.modeMass=c=>{
 experiments.memExp=c=>{
  diagram(c,'生存函数上两点的高度之比仅取决于间隔 t',244,[['已经等待 s',0,3,1,.1],['继续等待 t',.1,3,1,.1],['速率 λ',.2,1.5,.6,.1]],(s,t,l)=>{
   const X=x=>36+65*x,Y=y=>203-y*164,S=x=>Math.exp(-l*x),a=S(s),b=S(s+t);
-  let g=grid(36,39,390,164,65,41)+seg(36,203,426,203,ink)+text(20,44,'1')+N(7,i=>text(X(i),225,i)).join('')+text(36,21,'S(x) = P(X > x)','legend','start');
+  let g=grid(36,39,390,164,65,41)+seg(36,203,426,203,ink)+text(20,44,'1')+N(7,i=>text(X(i),225,i)).join('')+(X(s+t/2)<225?text(426,21,'S(x) = P(X > x)','legend','end'):text(36,21,'S(x) = P(X > x)','legend','start'));
   g+=curve(160,u=>[X(6*u),Y(S(6*u))],ink,2.5);
   for(const [x,color] of [[s,clay],[s+t,ink]]){
    const y=Y(S(x));g+=seg(X(x),203,X(x),y,color,1.6)+seg(36,y,X(x),y,color,1,'stroke-dasharray="3 4"')+dot(X(x),y,4,color);

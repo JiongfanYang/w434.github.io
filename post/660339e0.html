@@ -3,15 +3,15 @@
 <html lang="zh-CN"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
 <title>Deep Learning with PyTorch: A 60 Minute Blitz 自学笔记 · w434</title>
 <meta content="#fbf7ef" name="theme-color"/><link href="/favicon.svg" rel="icon"/>
-<link href="/design.css?v=18fa3490e7" rel="stylesheet"/><script defer="" src="/site.js?v=57789d0f14"></script><link href="/read.css?v=48001b0671" rel="stylesheet"/><link href="/math/katex.min.css" rel="stylesheet"/><script defer="" src="/math/katex.min.js"></script><link href="/sketches.css?v=e00c1d3fc5" rel="stylesheet"/><script defer="" src="/draw-pytorch.js?v=418588652f"></script><script defer="" src="/notebook.js?v=78896fb0fb"></script><script defer="" src="/read.js?v=ca457b8b08"></script><link href="/lecture.css?v=2f2e0a0f9c" rel="stylesheet"/><link href="/volumes.css?v=e4a6028856" rel="stylesheet"/></head>
-<body class="article-page learn lectures"><nav aria-label="站点" id="top"><div><a class="brand" href="/"><svg aria-hidden="true" fill="none" height="35" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85" viewbox="0 0 48 42" width="40"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"></path><path d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0" fill="#bc744a" stroke="none"></path></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a aria-current="page" href="/notes/">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a aria-label="搜索笔记" class="find" href="/notes/?search"><svg aria-hidden="true" fill="none" height="21" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" viewbox="0 0 24 24" width="21"><circle cx="10.5" cy="10.5" r="6.9"></circle><path d="m16 16 5.2 5.2"></path></svg></a></div></div></nav><main id="reader"><article data-course="pytorch" data-slug="660339e0"><header class="mast"><div><div class="crumb"><a href="/notes/#pytorch">← PyTorch 自学笔记</a></div><h1>一小时入门 PyTorch <em>A 60 Minute Blitz</em></h1></div><i aria-hidden="true" class="stamp" style="--x:50%;--y:25%"></i></header><nav aria-label="本篇目录" class="tabs"><div><div class="tablinks"><a href="#tensors">Tensors</a><a href="#autograd">自动微分</a><a href="#network">神经网络</a><a href="#classifier">CIFAR-10</a></div><button aria-pressed="false" class="spread" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section aria-label="Tensors" class="chapter" id="tensors"><h2 class="part-label">Tensors</h2><h2 data-outline="" id="section-1">张量与数组</h2>
+<link href="/design.css?v=edf36bf54c" rel="stylesheet"/><script defer="" src="/site.js?v=56c10e4e0e"></script><link href="/read.css?v=854c7ca8b5" rel="stylesheet"/><link href="/math/katex.min.css" rel="stylesheet"/><script defer="" src="/math/katex.min.js"></script><link href="/sketches.css?v=e00c1d3fc5" rel="stylesheet"/><script defer="" src="/draw-pytorch.js?v=418588652f"></script><script defer="" src="/notebook.js?v=78896fb0fb"></script><script defer="" src="/read.js?v=de74ad6daa"></script><link href="/lecture.css?v=2f2e0a0f9c" rel="stylesheet"/><link href="/volumes.css?v=e4a6028856" rel="stylesheet"/></head>
+<body class="article-page learn lectures"><nav aria-label="站点" id="top"><div><a class="brand" href="/"><svg aria-hidden="true" fill="none" height="35" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85" viewbox="0 0 48 42" width="40"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"></path><path d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0" fill="#bc744a" stroke="none"></path></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a aria-current="page" href="/notes/">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a aria-label="搜索笔记" class="find" href="/notes/?search"><svg aria-hidden="true" fill="none" height="21" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" viewbox="0 0 24 24" width="21"><circle cx="10.5" cy="10.5" r="6.9"></circle><path d="m16 16 5.2 5.2"></path></svg></a></div></div></nav><main id="reader"><article data-course="pytorch" data-slug="660339e0"><header class="mast"><div><div class="crumb"><a href="/notes/#pytorch">← PyTorch 自学笔记</a></div><h1>一小时入门 PyTorch <em>A 60 Minute Blitz</em></h1></div><i aria-hidden="true" class="stamp" style="--x:50%;--y:25%"></i></header><nav aria-label="本篇目录" class="tabs"><div><div class="tablinks"><a href="#tensors">Tensors</a><a href="#autograd">自动微分</a><a href="#network">神经网络</a><a href="#classifier">CIFAR-10</a></div><button aria-pressed="false" class="spread" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section aria-label="Tensors" class="chapter" id="tensors"><h2 class="part-label">Tensors</h2><h2 data-outline="" id="section-1"><span class="group-anchor" id="Tensor"></span>张量与数组</h2>
 <p>张量（Tensor）是 PyTorch 表示模型输入、输出和参数的基本数据结构。标量、向量、矩阵分别是零维、一维、二维张量。与 NumPy 的 <code>ndarray</code> 类似，张量也可以做索引、切片和线性代数运算，还能放到 GPU 等设备上计算。</p>
 <details class="fold"><summary>导入 torch 与 NumPy</summary><div>
 <pre><code class="language-python"><span class="line" style="--hanging:3ch"><span class="keyword">import</span> <span class="built_in">torch</span></span>
 <span class="line" style="--hanging:3ch"><span class="keyword">import</span> numpy <span class="keyword">as</span> np</span>
 </code></pre>
 </div></details>
-<h2 data-outline="" id="Tensor"><span class="group-anchor" id="Tensor-Initialization"></span>Tensor Initialization</h2>
+<h2 data-outline="" id="heading-2"><span class="group-anchor" id="Tensor-Initialization"></span>Tensor Initialization</h2>
 <p>以 <code>data = [[1, 2], [3, 4]]</code> 为例。从 Python 序列创建张量时，<code>torch.tensor</code> 根据数据推断类型。若从已有的 NumPy 数组构造，可用 <code>torch.from_numpy</code>。</p>
 <details class="fold"><summary>直接从嵌套列表构造</summary><div>
 <pre><code class="language-python"><span class="line" style="--hanging:3ch">data = [[<span class="number">1</span>,<wbr/> <span class="number">2</span>],<wbr/> [<span class="number">3</span>,<wbr/> <span class="number">4</span>]]</span>
@@ -222,7 +222,7 @@
 <span class="line" style="--hanging:3ch"><span class="comment">#         [3., 3., 3., 3.]])</span></span>
 </code></pre>
 </div></details>
-<h3 id="Background">In-place Operations</h3>
+<h3 id="heading-10">In-place Operations</h3>
 <p>函数名末尾的下划线常表示原地操作，例如 <code>copy_</code>、<code>t_</code>、<code>add_</code>。执行 <code>tensor.add_(5)</code> 后，同一块存储中的每行变成 <span class="math inline unit">(6,5,6,6)</span>。</p>
 <details class="fold"><summary>原地加 5 前后的张量</summary><div>
 <pre><code class="language-python"><span class="line" style="--hanging:3ch"><span class="built_in">print</span>(<wbr/>tensor,<wbr/> <span class="string">"\n"</span>)</span>
@@ -268,7 +268,7 @@
 </div></details>
 </div>
 <div class="text">
-<h3 id="NumPy-array-to-Tensor"><span class="group-anchor" id="Usage-in-PyTorch"></span>NumPy → Tensor</h3>
+<h3 id="NumPy-array-to-Tensor">NumPy → Tensor</h3>
 <p><code>n = np.ones(5)</code>，<code>t = torch.from_numpy(n)</code>。用 <code>np.add(n, 1, out=n)</code> 写回原数组，<code>t</code> 的值同步改变，类型也沿用 NumPy 默认的 <code>float64</code>。</p>
 <details class="fold"><summary>从数组一侧改写</summary><div>
 <pre><code class="language-python"><span class="line" style="--hanging:3ch">n = np.<wbr/>ones(<wbr/><span class="number">5</span>)</span>
@@ -286,10 +286,10 @@
 </div>
 </div>
 <p>若希望修改彼此独立，在数组侧调用 <code>copy()</code>，或在张量侧调用 <code>clone()</code>。</p>
-<a class="continue" href="#autograd">自动微分 →</a></section><section aria-label="自动微分" class="chapter" id="autograd"><h2 class="part-label">自动微分</h2><h2 data-outline="" id="A-Gentle-Introduction-to-torch-autograd"><span class="group-anchor" id="Optional-Reading-Vector-Calculus-using-autograd"></span>A Gentle Introduction to torch.autograd</h2>
+<a class="continue" href="#autograd">自动微分 →</a></section><section aria-label="自动微分" class="chapter" id="autograd"><h2 class="part-label">自动微分</h2><h2 data-outline="" id="A-Gentle-Introduction-to-torch-autograd"><span class="group-anchor" id="Background"></span>A Gentle Introduction to torch.autograd</h2>
 <p>神经网络是由权重和偏置参数化的嵌套函数。前向传播（Forward Pass）依次计算各层输出，得到预测和损失。反向传播（Backward Pass）从损失出发，按链式法则求各参数的梯度。随后由优化器根据这些梯度更新参数。</p>
 <ol class="route"><li>输入 <span class="math inline unit">x</span></li><li>预测 <span class="math inline unit">f_\theta(x)</span></li><li>损失 <span class="math inline unit">L</span></li><li><code>backward()</code></li><li><code>step()</code></li></ol>
-<h3 id="section-15">ResNet-18 的一次训练更新</h3>
+<h3 id="section-15"><span class="group-anchor" id="Usage-in-PyTorch"></span>ResNet-18 的一次训练更新</h3>
 <p>用 <code>torchvision</code> 加载预训练的 ResNet-18。随机输入形状为 <span class="math inline unit">(1,3,64,64)</span>，代表一张三通道图像。给它配一个 <span class="math inline unit">(1,1000)</span> 的随机目标，以匹配 1000 个输出。例中把 <code>prediction - labels</code> 求和得到标量，调用 <code>backward()</code>，再用学习率 0.01、动量 0.9 的 SGD 更新。</p>
 <details class="fold"><summary>载入预训练权重、计算梯度、执行 SGD</summary><div>
 <pre><code class="language-python"><span class="line" style="--hanging:3ch"><span class="keyword">import</span> <span class="built_in">torch</span></span>
@@ -356,7 +356,7 @@
 </div></details>
 <div class="pair">
 <div class="text">
-<h2 data-outline="" id="section-17">Vector–Jacobian Product</h2>
+<h2 data-outline="" id="section-17"><span class="group-anchor" id="Optional-Reading-Vector-Calculus-using-autograd"></span>Vector–Jacobian Product</h2>
 <p>设 <span class="math inline unit">y=f(x)</span> 有 <span class="math inline unit">m</span> 维输出和 <span class="math inline unit">n</span> 维输入，<span class="math inline unit">J_{ij}=\partial y_i/\partial x_j</span>。对于标量 <span class="math inline unit">L=g(y)</span>，令 <span class="math inline unit">v=\nabla_y L</span>。链式法则给出</p>
 <div class="math equation">\begin{aligned}
 J&amp;=\begin{bmatrix}
@@ -425,7 +425,7 @@ J&amp;=\begin{bmatrix}
 <h3 id="section-21">训练过程</h3>
 <ol class="route"><li>定义可学习参数</li><li>遍历 Mini-batch</li><li>前向传播</li><li>计算损失</li><li>反向传播</li><li>更新参数</li></ol>
 <p>最简单的更新是 <span class="math inline">\theta\leftarrow\theta-\eta\nabla_\theta L</span>。<code>forward</code> 中可以组合已有层与可微张量运算，常规网络无需再手写相应的 <code>backward</code>。</p>
-<h2 data-outline="" id="Define-the-network"><span class="group-anchor" id="Define-a-Convolutional-Neural-Network"></span><span class="group-anchor" id="Update-the-weights"></span>Define the Network</h2>
+<h2 data-outline="" id="Define-the-network">Define the Network</h2>
 <details class="fold"><summary>完整 Net 定义与网络结构打印</summary><div>
 <pre><code class="language-python"><span class="line" style="--hanging:3ch"><span class="keyword">import</span> <span class="built_in">torch</span></span>
 <span class="line" style="--hanging:3ch"><span class="keyword">import</span> <span class="built_in">torch</span>.<wbr/><span class="built_in">nn</span> <span class="keyword">as</span> <span class="built_in">nn</span></span>
@@ -590,7 +590,7 @@ J&amp;=\begin{bmatrix}
 </tr>
 </tbody>
 </table></div>
-<h2 data-outline="" id="Loss-Function"><span class="group-anchor" id="Define-a-Loss-function-and-optimizer"></span>Loss Function</h2>
+<h2 data-outline="" id="Loss-Function">Loss Function</h2>
 <p>损失函数比较网络的 <code>output</code> 和监督信号 <code>target</code>。本例用 <code>view(1, -1)</code> 将 10 个目标值整理成与输出一致的形状，再用 <code>nn.MSELoss()</code> 计算</p>
 <div class="math equation">L=\tfrac1{10}\sum_{i=1}^{10}(\hat y_i-y_i)^2.</div>
 <details class="fold"><summary>构造虚拟目标并计算 MSE</summary><div>
@@ -641,7 +641,7 @@ J&amp;=\begin{bmatrix}
 <span class="line" style="--hanging:3ch"><span class="comment"># tensor([ 0.0081, -0.0080, -0.0039,  0.0150,  0.0003, -0.0105])</span></span>
 </code></pre>
 </div></details>
-<h3 id="What-about-data">Stochastic Gradient Descent</h3>
+<h3 id="heading-26"><span class="group-anchor" id="Update-the-weights"></span>Stochastic Gradient Descent</h3>
 <p>手工更新时用 <code>torch.no_grad()</code> 保护参数写入，避免把更新本身留在下一次求导历史中。也可以把更新交给 <code>torch.optim</code>。下面是两种等价写法，训练时选择其中一种。</p>
 <details class="fold"><summary>不经过优化器的原地 SGD 更新</summary><div>
 <pre><code class="language-python"><span class="line" style="--hanging:3ch"><span class="comment"># weight = weight - learning_rate * gradient</span></span>
@@ -667,17 +667,17 @@ J&amp;=\begin{bmatrix}
 </code></pre>
 </div></details>
 <p>SGD、Nesterov-SGD、Adam、RMSprop 等优化器都遵循类似的调用结构。除非有意跨批次累积梯度，每轮反传前调用 <code>optimizer.zero_grad()</code>。</p>
-<a class="continue" href="#classifier">CIFAR-10 →</a></section><section aria-label="CIFAR-10" class="chapter" id="classifier"><h2 class="part-label">CIFAR-10</h2><h2 data-outline="" id="Training-a-Classifier"><span class="group-anchor" id="Training-an-image-classifier"></span>Training a Classifier</h2>
+<a class="continue" href="#classifier">CIFAR-10 →</a></section><section aria-label="CIFAR-10" class="chapter" id="classifier"><h2 class="part-label">CIFAR-10</h2><h2 data-outline="" id="Training-a-Classifier">Training a Classifier</h2>
 <p>数据常先用 Python 工具读成数组，再转换成 Tensor。图像可用 Pillow 或 OpenCV，音频可用 SciPy 或 librosa，文本可用 Python、Cython、NLTK 或 spaCy。视觉任务中，<code>torchvision.datasets</code> 封装 ImageNet、CIFAR-10、MNIST 等数据集，配合图像变换和 <code>torch.utils.data.DataLoader</code> 分批读取。</p>
 <div class="pair">
 <div class="text">
-<h3 id="section-28">CIFAR-10</h3>
+<h3 id="section-28"><span class="group-anchor" id="What-about-data"></span>CIFAR-10</h3>
 <p>每张彩色图有 <span class="math inline unit">32\times32</span> 个像素，转换后的形状为 <span class="math inline unit">(3,32,32)</span>。按类别下标从 0 到 9，依次为 airplane、automobile、bird、cat、deer、dog、frog、horse、ship、truck。代码用 plane、car 简写前两类。</p>
 </div>
 <figure class="plate" id="fig-5"><img alt="图 5 · CIFAR-10 的十个类别，每一行是同一类别的不同样本" data-index="5" decoding="async" height="651" loading="lazy" src="/media/e8d9eb3333359241314a.webp" tabindex="0" width="1372"/><figcaption><em>05</em> CIFAR-10 的十个类别，每一行是同一类别的不同样本</figcaption></figure>
 </div>
 <ol class="route"><li>加载并标准化</li><li>定义 CNN</li><li>损失与优化器</li><li>训练</li><li>测试</li></ol>
-<h2 data-outline="" id="Load-and-normalize-CIFAR10">Load and Normalize CIFAR-10</h2>
+<h2 data-outline="" id="Load-and-normalize-CIFAR10"><span class="group-anchor" id="Training-an-image-classifier"></span>Load and Normalize CIFAR-10</h2>
 <p><code>ToTensor()</code> 将常见 8 位 PIL 图片转换为 <span class="math inline unit">[0,1]</span> 内的浮点张量，<code>Normalize</code> 用每通道均值 0.5、标准差 0.5 作变换，<span class="math inline unit">x'=(x-0.5)/0.5=2x-1</span>，得到 <span class="math inline unit">[-1,1]</span> 的输入。训练数据打乱，测试数据保持顺序，每批 4 张。</p>
 <details class="fold"><summary>定义变换、训练集、测试集和 DataLoader</summary><div>
 <pre><code class="language-python"><span class="line" style="--hanging:3ch"><span class="keyword">import</span> <span class="built_in">torch</span></span>
@@ -759,7 +759,7 @@ J&amp;=\begin{bmatrix}
 </div>
 <figure class="plate" id="fig-6"><img alt="图 6 · 同一批训练图像，依次为蛙、飞机、鹿、汽车" data-index="6" decoding="async" height="407" loading="lazy" src="/media/39cdcd3fa7234023c581.webp" tabindex="0" width="1288"/><figcaption><em>06</em> 同一批训练图像，依次为蛙、飞机、鹿、汽车</figcaption></figure>
 </div>
-<h2 data-outline="" id="section-31">从单通道 LeNet 到彩色图像</h2>
+<h2 data-outline="" id="section-31"><span class="group-anchor" id="Define-a-Convolutional-Neural-Network"></span>从单通道 LeNet 到彩色图像</h2>
 <p>保留卷积核和池化尺寸，只把第一层改为 <code>nn.Conv2d(3, 6, 5)</code>。第一层参数量增加 <span class="math inline unit">6(3-1)5^2=300</span>，展平后仍是 400 维。最后输出 10 个原始分数（Logits）。</p>
 <details class="fold"><summary>三通道卷积分类器</summary><div>
 <pre><code class="language-python"><span class="line" style="--hanging:3ch"><span class="keyword">import</span> <span class="built_in">torch</span>.<wbr/><span class="built_in">nn</span> <span class="keyword">as</span> <span class="built_in">nn</span></span>
@@ -789,7 +789,7 @@ J&amp;=\begin{bmatrix}
 <span class="line" style="--hanging:3ch">net = <span class="type">Net</span>(<wbr/>)</span>
 </code></pre>
 </div></details>
-<h3 id="section-32">Classification Cross-Entropy 与 Momentum</h3>
+<h3 id="section-32"><span class="group-anchor" id="Define-a-Loss-function-and-optimizer"></span>Classification Cross-Entropy 与 Momentum</h3>
 <p><code>nn.CrossEntropyLoss</code> 直接接收 Logits 和类别索引。对单张图像真类 <span class="math inline unit">y</span>，</p>
 <div class="math equation">L=-z_y+\log\sum_{c=1}^{10}e^{z_c}.</div><p>用学习率 0.001、动量 0.9 的 SGD 更新。每轮遍历训练集，每 2000 个批次打印一次最近一段的平均损失。</p>
 <details class="fold"><summary>交叉熵与带动量的 SGD</summary><div>
@@ -799,7 +799,7 @@ J&amp;=\begin{bmatrix}
 <span class="line" style="--hanging:3ch">optimizer = optim.<wbr/><span class="type">SGD</span>(<wbr/>net.<wbr/>parameters(<wbr/>),<wbr/> lr=<span class="number">0.001</span>,<wbr/> momentum=<span class="number">0.9</span>)</span>
 </code></pre>
 </div></details>
-<details class="fold"><summary>训练两个 epoch 并记录平均损失</summary><div>
+<details class="fold"><summary><span class="group-anchor" id="Train-the-network"></span>训练两个 epoch 并记录平均损失</summary><div>
 <pre><code class="language-python"><span class="line" style="--hanging:3ch"><span class="keyword">for</span> epoch <span class="keyword">in</span> <span class="built_in">range</span>(<wbr/><span class="number">2</span>):  <span class="comment"># loop over the dataset multiple times</span></span>
 
 <span class="line" style="--hanging:7ch">    running_loss = <span class="number">0.0</span></span>
@@ -853,7 +853,7 @@ J&amp;=\begin{bmatrix}
 </div>
 <div class="sketch" data-args="" data-panel="cifarProgress"></div>
 </div>
-<h2 data-outline="" id="Train-the-network"><span class="group-anchor" id="Test-the-network-on-the-test-data"></span>Test the Network</h2>
+<h2 data-outline="" id="heading-34"><span class="group-anchor" id="Test-the-network-on-the-test-data"></span>Test the Network</h2>
 <p>测试时从独立的测试集中取样本，比较预测标签和真实标签。为了演示存取流程，重新创建相同结构的网络，再载入刚保存的状态。同一进程中直接使用训练好的网络也可以。</p>
 <div class="pair">
 <div class="text">

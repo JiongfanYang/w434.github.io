@@ -3,25 +3,25 @@
 <html lang="zh-CN"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
 <title>Janus-Pro:Unified Multimodal Understanding and Generation with Data and Model Scaling · w434</title>
 <meta content="#fbf7ef" name="theme-color"/><link href="/favicon.svg" rel="icon"/>
-<link href="/design.css?v=18fa3490e7" rel="stylesheet"/><script defer="" src="/site.js?v=57789d0f14"></script><link href="/read.css?v=48001b0671" rel="stylesheet"/><link href="/math/katex.min.css" rel="stylesheet"/><script defer="" src="/math/katex.min.js"></script><link href="/sketches.css?v=e00c1d3fc5" rel="stylesheet"/><script defer="" src="/illustrations.js?v=f54aba39a2"></script><script defer="" src="/charts.js?v=d97198591e"></script><script defer="" src="/notebook.js?v=78896fb0fb"></script><script defer="" src="/read.js?v=ca457b8b08"></script><link href="/lecture.css?v=2f2e0a0f9c" rel="stylesheet"/><link href="/volumes.css?v=e4a6028856" rel="stylesheet"/></head>
-<body class="article-page project lectures"><nav aria-label="站点" id="top"><div><a class="brand" href="/"><svg aria-hidden="true" fill="none" height="35" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85" viewbox="0 0 48 42" width="40"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"></path><path d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0" fill="#bc744a" stroke="none"></path></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a href="/notes/">课程笔记</a><a aria-current="page" href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a aria-label="搜索笔记" class="find" href="/notes/?search"><svg aria-hidden="true" fill="none" height="21" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" viewbox="0 0 24 24" width="21"><circle cx="10.5" cy="10.5" r="6.9"></circle><path d="m16 16 5.2 5.2"></path></svg></a></div></div></nav><main id="reader"><article data-course="papers" data-slug="9ffc0448"><header class="mast"><div><div class="crumb"><a href="/notes/?papers">← 论文</a><a class="source" href="https://arxiv.org/abs/2501.17811">arXiv ↗</a><a class="source" href="https://arxiv.org/pdf/2501.17811">PDF ↗</a></div><h1 id="Janus-Pro-Unified-Multimodal-Understanding-and-Generation-with-Data-and-Model-Scaling">Janus-Pro</h1><p class="paper-name" lang="en">Janus-Pro: Unified Multimodal Understanding and Generation with Data and Model Scaling</p></div><i aria-hidden="true" class="stamp" style="--x:75%;--y:25%"></i></header><nav aria-label="本篇目录" class="tabs"><div><div class="tablinks"><a href="#design">研究动机与架构</a><a href="#recipe">训练策略</a><a href="#scaling">数据与模型扩展</a><a href="#evidence">评估与分项结果</a><a href="#limits">定性结果与局限</a></div><button aria-pressed="false" class="spread" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section aria-label="研究动机与架构" class="chapter" id="design"><h2 class="part-label">研究动机与架构</h2><div class="standfirst"><p>Janus 已在小规模语言主干上验证了解耦视觉编码的效果。受训练数据和模型容量限制，初代模型使用短提示时表现较弱，文生图质量也不够稳定。Janus-Pro 沿用双路径架构，从训练策略、数据和模型规模三个方面改进。</p>
+<link href="/design.css?v=edf36bf54c" rel="stylesheet"/><script defer="" src="/site.js?v=56c10e4e0e"></script><link href="/read.css?v=854c7ca8b5" rel="stylesheet"/><link href="/math/katex.min.css" rel="stylesheet"/><script defer="" src="/math/katex.min.js"></script><link href="/sketches.css?v=e00c1d3fc5" rel="stylesheet"/><script defer="" src="/illustrations.js?v=265909b599"></script><script defer="" src="/charts.js?v=d97198591e"></script><script defer="" src="/notebook.js?v=78896fb0fb"></script><script defer="" src="/read.js?v=de74ad6daa"></script><link href="/lecture.css?v=2f2e0a0f9c" rel="stylesheet"/><link href="/volumes.css?v=e4a6028856" rel="stylesheet"/></head>
+<body class="article-page project lectures"><nav aria-label="站点" id="top"><div><a class="brand" href="/"><svg aria-hidden="true" fill="none" height="35" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85" viewbox="0 0 48 42" width="40"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"></path><path d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0" fill="#bc744a" stroke="none"></path></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a href="/notes/">课程笔记</a><a aria-current="page" href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a aria-label="搜索笔记" class="find" href="/notes/?search"><svg aria-hidden="true" fill="none" height="21" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" viewbox="0 0 24 24" width="21"><circle cx="10.5" cy="10.5" r="6.9"></circle><path d="m16 16 5.2 5.2"></path></svg></a></div></div></nav><main id="reader"><article data-course="papers" data-slug="9ffc0448"><header class="mast"><div><div class="crumb"><a href="/notes/?papers">← 论文</a><a class="source" href="https://arxiv.org/abs/2501.17811">arXiv ↗</a><a class="source" href="https://arxiv.org/pdf/2501.17811">PDF ↗</a></div><h1 id="Janus-Pro-Unified-Multimodal-Understanding-and-Generation-with-Data-and-Model-Scaling">Janus-Pro</h1><p class="paper-name" lang="en">Janus-Pro: Unified Multimodal Understanding and Generation with Data and Model Scaling</p></div><i aria-hidden="true" class="stamp" style="--x:75%;--y:25%"></i></header><nav aria-label="本篇目录" class="tabs"><div><div class="tablinks"><a href="#design">研究动机与架构</a><a href="#recipe">训练策略</a><a href="#scaling">数据与模型扩展</a><a href="#evidence">评估与分项结果</a><a href="#limits">定性结果与局限</a></div><button aria-pressed="false" class="spread" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section aria-label="研究动机与架构" class="chapter" id="design"><h2 class="part-label">研究动机与架构</h2><div class="standfirst"><p><span class="group-anchor" id="Abstract"></span><span class="group-anchor" id="研究背景与问题"></span>Janus 已在小规模语言主干上验证了解耦视觉编码的效果。受训练数据和模型容量限制，初代模型使用短提示时表现较弱，文生图质量也不够稳定。Janus-Pro 沿用双路径架构，从训练策略、数据和模型规模三个方面改进。</p>
 </div><div class="pair">
-<figure class="plate" id="fig-1"><img alt="图 1 · 理解性能与语言主干规模的关系，以及 GenEval、DPG-Bench 的生成表现" data-index="1" decoding="async" height="652" loading="lazy" src="/media/6ce6c172d793e6785dd3.webp" tabindex="0" width="1723"/><figcaption id="figures"><em>01</em> 理解性能与语言主干规模的关系，以及 GenEval、DPG-Bench 的生成表现</figcaption></figure>
+<figure class="plate" id="fig-1"><span class="group-anchor" id="1-Introduction"></span><img alt="图 1 · 理解性能与语言主干规模的关系，以及 GenEval、DPG-Bench 的生成表现" data-index="1" decoding="async" height="652" loading="lazy" src="/media/6ce6c172d793e6785dd3.webp" tabindex="0" width="1723"/><figcaption id="figures"><em>01</em> 理解性能与语言主干规模的关系，以及 GenEval、DPG-Bench 的生成表现</figcaption></figure>
 <figure class="plate" id="fig-2"><img alt="图 2 · 同一批短提示下的 Janus 和 Janus-Pro 结果" data-index="2" decoding="async" height="869" loading="lazy" src="/media/0612f12dac295cea32a8.webp" tabindex="0" width="1842"/><figcaption><em>02</em> 同一批短提示下的 Janus 和 Janus-Pro 结果</figcaption></figure>
 </div>
-<h2 data-outline="" id="Abstract"><span class="group-anchor" id="2-1-Architecture"></span><span class="group-anchor" id="1-Introduction"></span>Architecture</h2>
+<h2 data-outline="" id="heading-1"><span class="group-anchor" id="2-Method"></span><span class="group-anchor" id="方法架构"></span><span class="group-anchor" id="2-1-Architecture"></span>Architecture</h2>
 <p>模型提供 Janus-Pro-1B 和 Janus-Pro-7B 两种规模。需要检验的是，解耦方案能否随数据和语言模型扩展，同时改善多模态理解、生成稳定性与文生图指令遵循能力。</p>
 <figure class="plate" id="fig-3"><img alt="图 3 · 沿用 Janus 的两个视觉编码器、统一自回归 Transformer 及独立预测头" data-index="3" decoding="async" height="741" loading="lazy" src="/media/18cc015c7355517bd74c.webp" tabindex="0" width="1851"/><figcaption><em>03</em> 沿用 Janus 的两个视觉编码器、统一自回归 Transformer 及独立预测头</figcaption></figure>
 <div class="twin">
 <aside class="case"><h3>Understanding</h3>
-<p>SigLIP 从图像提取高维语义特征，将二维网格展平为一维序列，再由 Understanding Adaptor 映射到 LLM 的输入空间。与文本嵌入拼接后，使用原生语言预测头。</p>
+<p>SigLIP 从图像提取高维语义特征，将二维网格展平为一维序列，再由 Understanding Adaptor 映射到 LLM 的输入空间。与文本嵌入拼接后，使用 LLM 内置的文本预测头（Prediction Head）。</p>
 </aside>
 <aside class="note"><h3>Generation</h3>
 <p>VQ Tokenizer 把图像变为离散 ID。展平后取相应 Codebook Embedding，经 Generation Adaptor 接入同一主干。用随机初始化后训练的 Image Head 自回归预测下一枚图像 ID。</p>
 </aside>
 </div>
 <p>两类任务都遵循 <span class="math inline">p(x_{1:T})=\prod_t p_\theta(x_t\mid x_{&lt;t})</span>，区别在于输入编码与预测词表。有关视觉表示冲突的直接消融见 <a href="/post/e232842e.html#evidence">Janus 的 Exp-A 至 Exp-F</a>。</p>
-<a class="continue" href="#recipe">训练策略 →</a></section><section aria-label="训练策略" class="chapter" id="recipe"><h2 class="part-label">训练策略</h2><h2 data-outline="" id="2-Method"><span class="group-anchor" id="2-2-Optimized-Training-Strategy"></span>Optimized Training Strategy</h2>
+<a class="continue" href="#recipe">训练策略 →</a></section><section aria-label="训练策略" class="chapter" id="recipe"><h2 class="part-label">训练策略</h2><h2 data-outline="" id="heading-2"><span class="group-anchor" id="核心创新点"></span><span class="group-anchor" id="2-2-Optimized-Training-Strategy"></span>Optimized Training Strategy</h2>
 <p>初代 Stage I 训练适配器与图像头。Stage II 解冻 LLM，两个视觉编码器仍冻结。Stage III 在监督微调中进一步解冻理解编码器。</p>
 <p>原方案受 PixArt 启发，把 Stage II 的文生图训练分成两段。先使用 ImageNet 类别名让模型学习基本像素依赖，再转入常规图文对。第一段占这一阶段文生图训练步数的 <span class="math inline unit">120/180=66.67\%</span>。后续实验发现，在固定 LLM 的条件下，第一阶段已经可以学会按类别名生成合理的图像。</p>
 <div class="twin">
@@ -53,7 +53,7 @@
 </thead>
 <tbody>
 <tr>
-<td>理解侧预训练</td>
+<td><span class="group-anchor" id="Multimodal-Understanding"></span>理解侧预训练</td>
 <td data-col="数据增量">参考 DeepSeek-VL2 增加约 9,000 万条，包括 YFCC 等图像描述及 Docmatix 等表格、图表、文档数据</td>
 <td data-col="作用">覆盖更多图文关系及结构化内容</td>
 </tr>
@@ -63,7 +63,7 @@
 <td data-col="作用">拓展对话任务与语言覆盖</td>
 </tr>
 <tr>
-<td>生成侧预训练</td>
+<td><span class="group-anchor" id="Visual-Generation"></span>生成侧预训练</td>
 <td data-col="数据增量">加入约 7,200 万条合成美学样本，使真实与合成数据达到 1 ∶ 1</td>
 <td data-col="作用">减少噪声较大的真实图文对带来的不稳定</td>
 </tr>
@@ -104,7 +104,7 @@
 </tr>
 </tbody>
 </table></div>
-<h2 data-outline="" id="3-Experiments"><span class="group-anchor" id="3-3-Comparison-with-State-of-the-arts"></span><span class="group-anchor" id="3-2-Evaluation-Setup"></span><span class="group-anchor" id="3-1-Implementation-Details"></span>Implementation Details</h2>
+<h2 data-outline="" id="3-Experiments"><span class="group-anchor" id="3-1-Implementation-Details"></span>Implementation Details</h2>
 <p>理解使用 SigLIP-Large-Patch16-384。生成侧码本有 16,384 个条目，图像下采样 16 倍。两套适配器均为两层 MLP。理解输入把长边调整为 384，短边以 RGB <span class="math inline unit">(127,127,127)</span> 填充。生成输入把短边调整为 384，长边裁剪到 384。</p>
 <p>训练采用 Sequence Packing，每步按指定比例混合数据。第二阶段超参数表列出 360K 步的计划，正文说明实际在 <strong>270K 步</strong> Early Stopping。</p>
 <div class="table"><table>
@@ -131,15 +131,48 @@
 </tr>
 </tbody>
 </table></div>
-<p>使用基于 PyTorch 的 HAI-LLM 分布式框架，每个节点配备 8 张 40 GB A100。两种规模的 Batch Size 依次为 256、512、128。</p>
-<a class="continue" href="#evidence">评估与分项结果 →</a></section><section aria-label="评估与分项结果" class="chapter" id="evidence"><h2 class="part-label">评估与分项结果</h2><h2 data-outline="" id="Multimodal-Understanding"><span class="group-anchor" id="Multimodal-Understanding-Performance"></span><span class="group-anchor" id="Multimodal-Understanding-1"></span>Multimodal Understanding</h2>
+<p>使用基于 PyTorch 的 HAI-LLM 分布式框架，每个节点配备 8 张 40 GB NVIDIA A100 GPU。两种规模的 Batch Size 依次为 256、512、128。</p>
+<details class="fold"><summary>两种规模共享的训练超参数</summary><div>
+<p><a href="https://arxiv.org/pdf/2501.17811#page=5">表 2</a> 的三项配比依次指多模态理解、纯文本、视觉生成。两个模型均用 AdamW，<span class="math inline unit">(\beta_1,\beta_2)=(0.9,0.95)</span>，权重衰减为 0，梯度裁剪阈值为 1。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>阶段</th>
+<th>学习率</th>
+<th>Warm-up 步数</th>
+<th>数据配比</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>I</td>
+<td data-col="学习率"><span class="math inline unit">10^{-3}</span></td>
+<td data-col="Warm-up 步数">600</td>
+<td data-col="数据配比">1 ∶ 0 ∶ 3</td>
+</tr>
+<tr>
+<td>II</td>
+<td data-col="学习率"><span class="math inline unit">10^{-4}</span></td>
+<td data-col="Warm-up 步数">5,000</td>
+<td data-col="数据配比">2 ∶ 3 ∶ 5</td>
+</tr>
+<tr>
+<td>III</td>
+<td data-col="学习率"><span class="math inline unit">4\times10^{-5}</span></td>
+<td data-col="Warm-up 步数">0</td>
+<td data-col="数据配比">5 ∶ 1 ∶ 4</td>
+</tr>
+</tbody>
+</table></div>
+</div></details>
+<a class="continue" href="#evidence">评估与分项结果 →</a></section><section aria-label="评估与分项结果" class="chapter" id="evidence"><h2 class="part-label">评估与分项结果</h2><h2 data-outline="" id="heading-7"><span class="group-anchor" id="3-2-Evaluation-Setup"></span><span class="group-anchor" id="3-3-Comparison-with-State-of-the-arts"></span><span class="group-anchor" id="实验结果"></span><span class="group-anchor" id="Multimodal-Understanding-Performance"></span><span class="group-anchor" id="Multimodal-Understanding-1"></span>Multimodal Understanding</h2>
 <p>理解基准包括 GQA、POPE、MME、SEED、MMBench、MM-Vet 和 MMMU。<a href="https://arxiv.org/pdf/2501.17811#page=6">表 3</a> 记录了理解专用与统一模型的对照。</p>
 <div class="sketch" data-args="多模态理解 · 表 3|MMBench ↑,100,,69.4,75.5,79.2|MME-P ↑,1800,,1338,1444,1567.1|POPE ↑,100,,87.0,86.2,87.4|SEED ↑,100,,63.7,68.3,72.1|GQA ↑,100,,59.1,59.3,62.0|MMMU ↑,100,,30.5,36.3,41.0|MM-Vet ↑,100,,34.3,39.8,50.0" data-chart="Janus,Pro-1B,Pro-7B"></div>
 <p>Pro-7B 的 MMBench 达到 79.2，高于 Janus 的 69.4 与 TokenFlow-XL 13B 的 68.9。原文也指出与后者相比，GQA 是例外。小版本相对初代在 POPE 上略有下降，整体提升没有均匀地分布到每个指标上。</p>
-<h2 data-outline="" id="Visual-Generation"><span class="group-anchor" id="Visual-Generation-Performance"></span><span class="group-anchor" id="Visual-Generation-1"></span>Visual Generation</h2>
+<h2 data-outline="" id="heading-8"><span class="group-anchor" id="Visual-Generation-Performance"></span><span class="group-anchor" id="Visual-Generation-1"></span>Visual Generation</h2>
 <div class="front">
 <div class="text">
-<h3 data-outline="" id="deepseek要点总结">GenEval</h3>
+<h3 data-outline="" id="heading-9">GenEval</h3>
 <p>GenEval 逐实例检验对象、计数、位置、颜色及属性绑定。Pro-7B 总分为 <strong>0.80</strong>，高于论文所列的 DALL-E 3（0.67）与 SD3-Medium（0.74）。</p>
 <p>位置项从 0.46 提高到 0.79，计数项从 0.30 提高到 0.59。单物体项原本已有 0.97，提升空间很小。</p>
 </div>
@@ -148,20 +181,20 @@
 <div class="pair">
 <figure class="bars"><figcaption>DPG-Bench 总分 · 表 5</figcaption><div class="band"><span>Janus</span><div><i class="" style="--w:79.68%"></i></div><b>79.68</b></div><div class="band"><span>Pro-1B</span><div><i class="" style="--w:82.63%"></i></div><b>82.63</b></div><div class="band"><span>Pro-7B</span><div><i class="on" style="--w:84.19%"></i></div><b>84.19</b></div></figure>
 <div class="text">
-<h3 data-outline="" id="研究背景与问题"><span class="group-anchor" id="方法架构"></span><span class="group-anchor" id="核心创新点"></span>DPG-Bench</h3>
+<h3 data-outline="" id="heading-10">DPG-Bench</h3>
 <p>Dense Prompt Graph Benchmark 包含 1,065 条信息密集的长提示，用于评估细致的语义对齐。Pro-7B 的 84.19 超过表中 DALL-E 3 的 83.50 和 SD3-Medium 的 84.08。后者相差 0.11 分，论文给出的点估计不足以判断差异的统计显著性。</p>
 </div>
 </div><a class="continue" href="#limits">定性结果与局限 →</a></section><section aria-label="定性结果与局限" class="chapter" id="limits"><h2 class="part-label">定性结果与局限</h2><div class="exhibit">
 <div class="text">
-<h2 data-outline="" id="3-4-Qualitative-Results"><span class="group-anchor" id="局限性"></span><span class="group-anchor" id="实验结果"></span>Qualitative Results</h2>
+<h2 data-outline="" id="3-4-Qualitative-Results">Qualitative Results</h2>
 <p>原图展示多种上下文里的多模态理解表现。论文还展示了 7B 版本在 <span class="math inline unit">384\times384</span> 分辨率下合成的写实场景和创意组合。比较复杂提示时，需分别检查主体、局部属性、数量和相对位置。</p>
 </div>
 <figure class="plate" id="fig-5"><img alt="图 5 · 论文的多模态示例，图像、指令与对应输出并列" data-index="5" decoding="async" height="1243" loading="lazy" src="/media/ecd399eeca3a2fcf2f2a.webp" tabindex="0" width="1032"/><figcaption><em>05</em> 论文的多模态示例，图像、指令与对应输出并列</figcaption></figure>
 </div>
-<h2 data-outline="" id="4-Conclusion"><span class="group-anchor" id="实际意义"></span><span class="group-anchor" id="贡献总结"></span>Conclusion</h2>
+<h2 data-outline="" id="4-Conclusion"><span class="group-anchor" id="deepseek要点总结"></span><span class="group-anchor" id="实际意义"></span><span class="group-anchor" id="贡献总结"></span>Conclusion</h2>
 <p>改进来自更合理的训练安排、数据扩展和语言主干扩展。Janus 与 Pro-1B 的对照同时改变了训练策略和数据，Pro-1B 与 Pro-7B 的第三阶段步数也不同。要把某项增益单独归因给合成数据，需要在相同主干、相同预算下改变真实与合成的比例，并重复测量。</p>
 <div class="twin">
-<aside class="case"><h3>理解侧的分辨率限制</h3>
+<aside class="case"><h3><span class="group-anchor" id="局限性"></span>理解侧的分辨率限制</h3>
 <p>输入固定为 <span class="math inline unit">384\times384</span>，密集文档和小字在缩放时丢失信息，直接影响 OCR 与细粒度理解。</p>
 </aside>
 <aside class="note"><h3>生成侧的重建限制</h3>

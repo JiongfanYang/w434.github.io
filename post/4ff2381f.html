@@ -3,7 +3,7 @@
 <html lang="zh-CN"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
 <title>计算机视觉 21 Image Segmentation · w434</title>
 <meta content="#fbf7ef" name="theme-color"/><link href="/favicon.svg" rel="icon"/>
-<link href="/design.css?v=18fa3490e7" rel="stylesheet"/><script defer="" src="/site.js?v=57789d0f14"></script><link href="/read.css?v=48001b0671" rel="stylesheet"/><link href="/math/katex.min.css" rel="stylesheet"/><script defer="" src="/math/katex.min.js"></script><link href="/sketches.css?v=e00c1d3fc5" rel="stylesheet"/><script defer="" src="/illustrations.js?v=f54aba39a2"></script><script defer="" src="/notebook.js?v=78896fb0fb"></script><script defer="" src="/read.js?v=ca457b8b08"></script><link href="/lecture.css?v=2f2e0a0f9c" rel="stylesheet"/><link href="/volumes.css?v=e4a6028856" rel="stylesheet"/></head>
+<link href="/design.css?v=edf36bf54c" rel="stylesheet"/><script defer="" src="/site.js?v=56c10e4e0e"></script><link href="/read.css?v=854c7ca8b5" rel="stylesheet"/><link href="/math/katex.min.css" rel="stylesheet"/><script defer="" src="/math/katex.min.js"></script><link href="/sketches.css?v=e00c1d3fc5" rel="stylesheet"/><script defer="" src="/illustrations.js?v=265909b599"></script><script defer="" src="/notebook.js?v=78896fb0fb"></script><script defer="" src="/read.js?v=de74ad6daa"></script><link href="/lecture.css?v=2f2e0a0f9c" rel="stylesheet"/><link href="/volumes.css?v=e4a6028856" rel="stylesheet"/></head>
 <body class="article-page learn lectures"><nav aria-label="站点" id="top"><div><a class="brand" href="/"><svg aria-hidden="true" fill="none" height="35" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85" viewbox="0 0 48 42" width="40"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"></path><path d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0" fill="#bc744a" stroke="none"></path></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a aria-current="page" href="/notes/">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a aria-label="搜索笔记" class="find" href="/notes/?search"><svg aria-hidden="true" fill="none" height="21" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" viewbox="0 0 24 24" width="21"><circle cx="10.5" cy="10.5" r="6.9"></circle><path d="m16 16 5.2 5.2"></path></svg></a></div></div></nav><main id="reader"><article data-course="vision" data-slug="4ff2381f"><header class="mast"><div><div class="crumb"><a href="/notes/#vision">← 计算机视觉 · 21</a></div><h1>图像分割 <em>Image Segmentation</em></h1></div><i aria-hidden="true" class="stamp" style="--x:0%;--y:0%"></i></header><nav aria-label="本篇目录" class="tabs"><div><div class="tablinks"><a href="#mask">Semantic Segmentation</a><a href="#fcn">Sliding Window 与 FCN</a><a href="#upsample">Upsampling</a><a href="#skip">U-Net 与 Transformers</a></div><button aria-pressed="false" class="spread" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section aria-label="Semantic Segmentation" class="chapter" id="mask"><h2 class="part-label">Semantic Segmentation</h2><h2 data-outline="" id="Computer-Vision-Tasks-Semantic-Segmentation">Computer Vision Tasks</h2>
 <figure class="plate" id="fig-1"><img alt="图 1 · 同一场景可以给出整图类别、像素类别、实例框或实例掩膜" data-index="1" decoding="async" height="785" loading="lazy" src="/media/13669ef4c459fe9b1610.webp" tabindex="0" width="1910"/><figcaption id="figures"><em>01</em> 同一场景可以给出整图类别、像素类别、实例框或实例掩膜</figcaption></figure>
 <div class="table"><table>
@@ -38,7 +38,7 @@
 </tbody>
 </table></div>
 <p>语义分割以照片为输入，输出与原图对齐的语义图。图中两只狗即使紧挨在一起，所有对应像素的语义标签仍是 dog。物体检测给出两个框，实例分割则结合检测与像素分类的要求，进一步区分每个前景像素所属的个体。</p>
-<h3 data-outline="" id="section-2">像素分类与区域重合</h3>
+<h3 data-outline="" id="section-2"><span class="group-anchor" id="Semantic-Segmentation"></span>像素分类与区域重合</h3>
 <p>给定一个前景类，将预测和真值的交集记作 <span class="math inline unit">TP</span>，误报记作 <span class="math inline unit">FP</span>，漏报记作 <span class="math inline unit">FN</span>。Intersection over Union 和 Dice 系数分别为</p>
 <div class="math equation" data-narrow="\begin{gathered}\operatorname{IoU}=\frac{TP}{TP+FP+FN},\\\operatorname{Dice}=\frac{2TP}{2TP+FP+FN}.\end{gathered}">\operatorname{IoU}=\frac{TP}{TP+FP+FN},\qquad\operatorname{Dice}=\frac{2TP}{2TP+FP+FN}.</div>
 <div class="tour">
@@ -67,19 +67,19 @@
 </div>
 <figure class="plate" id="fig-2"><img alt="图 2 · 用局部图像块区分牛与草地的中心像素" data-index="2" decoding="async" height="716" loading="lazy" src="/media/9b592ff96ccc9520922e.webp" tabindex="0" width="1902"/><figcaption><em>02</em> 用局部图像块区分牛与草地的中心像素</figcaption></figure>
 </div>
-<h2 data-outline="" id="Make-a-CNN-Fully-Convolutional">Make a CNN Fully Convolutional</h2>
-<p><a href="https://arxiv.org/abs/1411.4038">FCN</a> 是 Fully Convolutional Network，即全卷积网络。原分类 CNN 末端的全连接层可以改写为特定尺寸的卷积层。</p>
+<h2 data-outline="" id="Make-a-CNN-Fully-Convolutional"><span class="group-anchor" id="FCN"></span>Make a CNN Fully Convolutional</h2>
+<p><a href="https://arxiv.org/abs/1411.4038">FCN</a> 是 Fully Convolutional Network，即全卷积网络。分类 CNN 末端的多层感知器（MLP）由若干全连接层和非线性激活组成。每一层全连接运算都可以改写为特定尺寸的卷积。</p>
 <p>一个 FC 将 <span class="math inline unit">C\times h\times w</span> 特征展平并输出 <span class="math inline unit">K</span> 个分数。将权重矩阵的每一行还原为一个 <span class="math inline unit">C\times h\times w</span> 卷积核，</p>
 <div class="math equation">y_k=b_k+\sum_{c,i,j} W_{kcij}X_{cij}.</div>
 <figure class="plate" id="fig-3"><img alt="图 3 · 第一个全连接层覆盖整块输入，后续的全连接层可用 1 × 1 卷积实现" data-index="3" decoding="async" height="437" loading="lazy" src="/media/5d60920957ef0119d839.webp" tabindex="0" width="1902"/><figcaption><em>03</em> 第一个全连接层覆盖整块输入，后续的全连接层可用 1 × 1 卷积实现</figcaption></figure>
 <p>原输入尺寸下得到 <span class="math inline unit">K\times1\times1</span>。换成更大图像，卷积核可在空间上滑动，得到一张更大的类别得分图。全图只提取一次中间特征，各位置共享权重和计算，再上采样到原图尺寸。</p>
 <figure class="plate" id="fig-4"><img alt="图 4 · 一次全图前向传播得到密集预测并计算逐像素损失" data-index="4" decoding="async" height="625" loading="lazy" src="/media/efea51cd30293f73757b.webp" tabindex="0" width="1910"/><figcaption><em>04</em> 一次全图前向传播得到密集预测并计算逐像素损失</figcaption></figure>
 <p>若输出步幅为 32，输入 <span class="math inline unit">512\times512</span> 只剩 <span class="math inline unit">16\times16</span> 个得分位置。直接放大 32 倍虽可恢复像素数，细小目标和边界细节仍容易丢失。</p>
-<h2 data-outline="" id="FCN"><span class="group-anchor" id="Skip-Connections"></span>Skip Connections</h2>
+<h2 data-outline="" id="heading-5"><span class="group-anchor" id="Skip-Connections"></span>Skip Connections</h2>
 <p>将深层低分辨率的得分图先放大，再与高分辨率浅层特征融合，用浅层的精细位置信息补充深层语义。FCN 可以先将通道投影到同一类别数再逐项求和，例如依次融合 stride 16、8 的分支。也可以沿通道拼接后卷积。</p>
 <figure class="plate" id="fig-5"><img alt="图 5 · 跨尺度跳接逐步合并语义和位置" data-index="5" decoding="async" height="760" loading="lazy" src="/media/d42fd8efc6c0bf755e16.webp" tabindex="0" width="1908"/><figcaption><em>05</em> 跨尺度跳接逐步合并语义和位置</figcaption></figure>
 <p>预测 logits 一般为 <span class="math inline unit">N\times K\times H\times W</span>，整数标签为 <span class="math inline unit">N\times H\times W</span>。应先将连续分数对齐到目标尺寸，再沿类别轴取最大值对应的下标。</p>
-<a class="continue" href="#upsample">Upsampling →</a></section><section aria-label="Upsampling" class="chapter" id="upsample"><h2 class="part-label">Upsampling</h2><h2 data-outline="" id="Upsampling-with-Interpolation">Interpolation</h2>
+<a class="continue" href="#upsample">Upsampling →</a></section><section aria-label="Upsampling" class="chapter" id="upsample"><h2 class="part-label">Upsampling</h2><h2 data-outline="" id="Upsampling-with-Interpolation"><span class="group-anchor" id="Upsampling"></span>Interpolation</h2>
 <div class="pair">
 <div class="text">
 <p><strong>Nearest Neighbor</strong> 直接复制最近格的值。它保留原有取值集合，适合离散类别标签。</p>
@@ -88,7 +88,7 @@
 </div>
 <figure class="plate" id="fig-6"><img alt="图 6 · 同一矩阵采用最近邻和双线性插值的结果" data-index="6" decoding="async" height="505" loading="lazy" src="/media/355058eae98e3bd1720e.png" tabindex="0" width="1914"/><figcaption><em>06</em> 同一矩阵采用最近邻和双线性插值的结果</figcaption></figure>
 </div>
-<h2 data-outline="" id="Upsampling"><span class="group-anchor" id="Upsampling-with-Unpooling"></span>Max Unpooling</h2>
+<h2 data-outline="" id="heading-7"><span class="group-anchor" id="Upsampling-with-Unpooling"></span>Max Unpooling</h2>
 <p>Max Pooling 时需要记录每个窗口最大值的下标。Unpooling 把当前低分辨率特征放回记录的位置，其余位置补零。图中最大值为 <span class="math inline unit">5,6,7,8</span>，解码器给出的新特征为 <span class="math inline unit">1,2,3,4</span>。保留的是最大值的<strong>位置</strong>。</p>
 <figure class="plate" id="fig-7"><img alt="图 7 · 将解码器数值散回池化阶段保存的四个位置" data-index="7" decoding="async" height="692" loading="lazy" src="/media/8514dba7f36328b76441.png" tabindex="0" width="1898"/><figcaption><em>07</em> 将解码器数值散回池化阶段保存的四个位置</figcaption></figure>
 <p>这与 Max Pooling backward 把梯度路由到最大值位置的方式相同。池化时丢弃的其余像素无法从下标恢复。</p>
@@ -107,10 +107,10 @@
 <p>固定权重并忽略 bias，卷积是线性映射 <span class="math inline unit">y=Ax</span>。由 <span class="math inline">\langle Ax,u\rangle=\langle x,A^\top u\rangle</span>，<span class="math inline unit">A^\top</span> 把输出域的量分配回输入域，与卷积对输入的反传同形。一般 <span class="math inline unit">A^\top A\ne I</span>，转置卷积并不保证恢复原输入。</p>
 <p>在 <a href="https://docs.pytorch.org/docs/stable/generated/torch.nn.ConvTranspose2d.html">ConvTranspose2d</a> 中，每个空间维度的输出长度为</p>
 <div class="math equation">H'=(H-1)s-2p+d(k-1)+o+1.</div><p><span class="math inline unit">s,p,d,k,o</span> 依次是步幅、padding、dilation、核尺寸和 output padding。后者用于消除多个输入尺寸映到同一输出尺寸的歧义。上图取 <span class="math inline unit">H=2,s=2,k=3,d=1,p=o=0</span>，得到 5。不同裁剪方向要和编码端的坐标约定一致。</p>
-</div></details><a class="continue" href="#skip">U-Net 与 Transformers →</a></section><section aria-label="U-Net 与 Transformers" class="chapter" id="skip"><h2 class="part-label">U-Net 与 Transformers</h2><h2 data-outline="" id="Semantic-Segmentation"><span class="group-anchor" id="Semantic-Segmentation-with-U-Net"></span>Semantic Segmentation with U-Net</h2>
+</div></details><a class="continue" href="#skip">U-Net 与 Transformers →</a></section><section aria-label="U-Net 与 Transformers" class="chapter" id="skip"><h2 class="part-label">U-Net 与 Transformers</h2><h2 data-outline="" id="heading-10"><span class="group-anchor" id="Semantic-Segmentation-with-U-Net"></span>Semantic Segmentation with U-Net</h2>
 <div class="exhibit">
 <div class="text">
-<p><a href="https://arxiv.org/abs/1505.04597">U-Net</a> 用对称的下采样与上采样路径构成编码器和解码器。编码端用池化或带步幅的卷积缩小特征图，解码端逐级恢复空间尺寸。</p>
+<p><a href="https://arxiv.org/abs/1505.04597">U-Net</a> 用对称的下采样与上采样路径构成编码器（Encoder）和解码器（Decoder）。编码端用池化或带步幅的卷积缩小特征图，解码端逐级恢复空间尺寸。</p>
 <p>把对应分辨率的浅层特征裁剪或对齐后，与上采样特征在通道轴拼接，再卷积融合。若两路分别有 64 和 48 个通道，拼接后为 112 个。</p>
 </div>
 <figure class="plate" id="fig-9"><img alt="图 9 · U 形结构中相同空间尺度的特征可以直接连接" data-index="9" decoding="async" height="751" loading="lazy" src="/media/5eaaa443f3ab91cc52e5.webp" tabindex="0" width="1909"/><figcaption><em>09</em> U 形结构中相同空间尺度的特征可以直接连接</figcaption></figure>

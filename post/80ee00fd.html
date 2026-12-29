@@ -3,8 +3,8 @@
 <html lang="zh-CN"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
 <title>计算机视觉 06 3D Vision and Camera Calibration · w434</title>
 <meta content="#fbf7ef" name="theme-color"/><link href="/favicon.svg" rel="icon"/>
-<link href="/design.css?v=18fa3490e7" rel="stylesheet"/><script defer="" src="/site.js?v=57789d0f14"></script><link href="/read.css?v=48001b0671" rel="stylesheet"/><link href="/math/katex.min.css" rel="stylesheet"/><script defer="" src="/math/katex.min.js"></script><link href="/sketches.css?v=e00c1d3fc5" rel="stylesheet"/><script defer="" src="/illustrations.js?v=f54aba39a2"></script><script defer="" src="/notebook.js?v=78896fb0fb"></script><script defer="" src="/read.js?v=ca457b8b08"></script><link href="/lecture.css?v=2f2e0a0f9c" rel="stylesheet"/><link href="/volumes.css?v=e4a6028856" rel="stylesheet"/></head>
-<body class="article-page learn lectures"><nav aria-label="站点" id="top"><div><a class="brand" href="/"><svg aria-hidden="true" fill="none" height="35" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85" viewbox="0 0 48 42" width="40"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"></path><path d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0" fill="#bc744a" stroke="none"></path></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a aria-current="page" href="/notes/">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a aria-label="搜索笔记" class="find" href="/notes/?search"><svg aria-hidden="true" fill="none" height="21" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" viewbox="0 0 24 24" width="21"><circle cx="10.5" cy="10.5" r="6.9"></circle><path d="m16 16 5.2 5.2"></path></svg></a></div></div></nav><main id="reader"><article data-course="vision" data-slug="80ee00fd"><header class="mast"><div><div class="crumb"><a href="/notes/#vision">← 计算机视觉 · 06</a></div><h1>三维视觉与相机标定 <em>3D Vision and Camera Calibration</em></h1></div><i aria-hidden="true" class="stamp" style="--x:0%;--y:0%"></i></header><nav aria-label="本篇目录" class="tabs"><div><div class="tablinks"><a href="#ambiguity">3D Vision</a><a href="#matrix">Camera Calibration</a><a href="#triangulation">Triangulation</a><a href="#vanishing">Vanishing Points</a></div><button aria-pressed="false" class="spread" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section aria-label="3D Vision" class="chapter" id="ambiguity"><h2 class="part-label">3D Vision</h2><h2 data-outline="" id="Single-view-Ambiguity-单一视角的歧义性"><span class="group-anchor" id="align"></span>Single-view Ambiguity · 单一视角的歧义性</h2>
+<link href="/design.css?v=edf36bf54c" rel="stylesheet"/><script defer="" src="/site.js?v=56c10e4e0e"></script><link href="/read.css?v=854c7ca8b5" rel="stylesheet"/><link href="/math/katex.min.css" rel="stylesheet"/><script defer="" src="/math/katex.min.js"></script><link href="/sketches.css?v=e00c1d3fc5" rel="stylesheet"/><script defer="" src="/illustrations.js?v=265909b599"></script><script defer="" src="/notebook.js?v=78896fb0fb"></script><script defer="" src="/read.js?v=de74ad6daa"></script><link href="/lecture.css?v=2f2e0a0f9c" rel="stylesheet"/><link href="/volumes.css?v=e4a6028856" rel="stylesheet"/></head>
+<body class="article-page learn lectures"><nav aria-label="站点" id="top"><div><a class="brand" href="/"><svg aria-hidden="true" fill="none" height="35" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85" viewbox="0 0 48 42" width="40"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"></path><path d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0" fill="#bc744a" stroke="none"></path></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a aria-current="page" href="/notes/">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a aria-label="搜索笔记" class="find" href="/notes/?search"><svg aria-hidden="true" fill="none" height="21" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" viewbox="0 0 24 24" width="21"><circle cx="10.5" cy="10.5" r="6.9"></circle><path d="m16 16 5.2 5.2"></path></svg></a></div></div></nav><main id="reader"><article data-course="vision" data-slug="80ee00fd"><header class="mast"><div><div class="crumb"><a href="/notes/#vision">← 计算机视觉 · 06</a></div><h1>三维视觉与相机标定 <em>3D Vision and Camera Calibration</em></h1></div><i aria-hidden="true" class="stamp" style="--x:0%;--y:0%"></i></header><nav aria-label="本篇目录" class="tabs"><div><div class="tablinks"><a href="#ambiguity">3D Vision</a><a href="#matrix">Camera Calibration</a><a href="#triangulation">Triangulation</a><a href="#vanishing">Vanishing Points</a></div><button aria-pressed="false" class="spread" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section aria-label="3D Vision" class="chapter" id="ambiguity"><h2 class="part-label">3D Vision</h2><h2 data-outline="" id="Single-view-Ambiguity-单一视角的歧义性"><span class="group-anchor" id="3D-Vision"></span><span class="group-anchor" id="align"></span>Single-view Ambiguity · 单一视角的歧义性</h2>
 <p>3D Vision 的目标是从图像重建三维结构。给定相机和一幅图像，许多 3D 点可能投影到同一个 2D 像素。设相机中心为 <span class="math inline unit">C</span>，齐次像素坐标为 <span class="math inline unit">x</span>，则满足投影关系的一条反投影射线可写为</p>
 <div class="math equation" data-narrow="\begin{gathered}X(\lambda)=C+\lambda R^\top K^{-1}x,\\\lambda&gt;0.\end{gathered}">X(\lambda)=C+\lambda R^\top K^{-1}x,\qquad\lambda&gt;0.</div>
 <div class="pair">
@@ -22,7 +22,7 @@
 </div>
 <div class="pair">
 <div class="text">
-<h3 id="3D-Vision">Stereo vision</h3>
+<h3 id="heading-4">Stereo vision</h3>
 <p>使用两台校准好的相机，得到同一场景的两个视图。找到对应像素后，利用两个不同视点提供的视差和已知相机参数做三角测量。</p>
 </div>
 <figure class="plate" id="fig-4"><img alt="图 4 · 两台相机的三角化" data-index="4" decoding="async" height="584" loading="lazy" src="/media/016c62524443e3fe5a50.webp" tabindex="0" width="2148"/><figcaption><em>04</em> 两台相机的三角化</figcaption></figure>
@@ -47,7 +47,7 @@
 <p>用神经网络学习由图像估计深度或其他三维属性的映射。训练数据提供统计先验，解仍然取决于场景与训练分布的关系。</p>
 </div>
 <figure class="plate" id="fig-7"><img alt="图 7 · 学习单目深度" data-index="7" decoding="async" height="586" loading="lazy" src="/media/964c5dde59d310880fe2.webp" tabindex="0" width="2126"/><figcaption><em>07</em> 学习单目深度</figcaption></figure>
-</div><a class="continue" href="#matrix">Camera Calibration →</a></section><section aria-label="Camera Calibration" class="chapter" id="matrix"><h2 class="part-label">Camera Calibration</h2><h2 data-outline="" id="Camera-Calibration-相机校准"><span class="group-anchor" id="Camera-calibration"></span><span class="group-anchor" id="Review-Camera-Parameters"></span>Camera Calibration · 相机标定</h2>
+</div><a class="continue" href="#matrix">Camera Calibration →</a></section><section aria-label="Camera Calibration" class="chapter" id="matrix"><h2 class="part-label">Camera Calibration</h2><h2 data-outline="" id="Camera-Calibration-相机校准"><span class="group-anchor" id="Review-Camera-Parameters"></span>Camera Calibration · 相机标定</h2>
 <p>核心是建立已知三维点与其二维投影之间的对应关系。先回顾 Camera parameters。相机外参 <span class="math inline unit">R,t</span> 将世界坐标变换至相机坐标，内参 <span class="math inline unit">K</span> 将投影方向映射到像素位置。</p>
 <div class="pair">
 <figure class="plate" id="fig-8"><img alt="图 8 · 世界点到相机平面的变换" data-index="8" decoding="async" height="925" loading="lazy" src="/media/395a4a280bbc08a03206.webp" tabindex="0" width="2152"/><figcaption><em>08</em> 世界点到相机平面的变换</figcaption></figure>
@@ -55,13 +55,13 @@
 </div>
 <div class="pair">
 <div class="text">
-<h3 id="section-9">Calibration with known points</h3>
+<h3 id="section-9"><span class="group-anchor" id="Camera-calibration"></span>Calibration with known points</h3>
 <p>给定 <span class="math inline unit">n</span> 个已知三维坐标 <span class="math inline unit">X_i</span> 和对应的图像投影 <span class="math inline unit">x_i</span>，估计相机参数。</p>
 <div class="math equation">\tilde x_i\sim P\tilde X_i=K[R\mid t]\tilde X_i.</div><p><span class="math inline unit">\sim</span> 表示齐次坐标相差一个非零尺度。<span class="math inline unit">P</span> 是未知的 <span class="math inline unit">3\times4</span> 投影矩阵。先求出 <span class="math inline unit">P</span>，再通过矩阵分解恢复参数。</p>
 </div>
 <figure class="plate" id="fig-10"><img alt="图 10 · 已知匹配与未知投影矩阵" data-index="10" decoding="async" height="880" loading="lazy" src="/media/7da8b991e9ceea615f5c.webp" tabindex="0" width="2145"/><figcaption><em>10</em> 已知匹配与未知投影矩阵</figcaption></figure>
 </div>
-<h2 data-outline="" id="Camera-calibration-Linear-method"><span class="group-anchor" id="Camera-Calibration-Linear-vs-nonlinear-从P中如何求得K-R-T"></span>Camera calibration · Linear method</h2>
+<h2 data-outline="" id="Camera-calibration-Linear-method">Camera calibration · Linear method</h2>
 <p>对于 <span class="math inline">(x_i,y_i)\leftrightarrow(X_i,Y_i,Z_i)</span>，设 <span class="math inline unit">P</span> 的三行分别为 <span class="math inline unit">p_1^\top,p_2^\top,p_3^\top</span>。将投影式的分母消去可得</p>
 <div class="math equation">\begin{aligned}
 (p_1^\top-x_i p_3^\top)\tilde X_i&amp;=0,\\
@@ -77,7 +77,7 @@
 <p>实际可获得更多点对。在 <span class="math inline unit">\Vert p\Vert ^2=1</span> 的约束下最小化 <span class="math inline unit">E=p^\top A^\top Ap</span>。引入 Lagrange multiplier，对 <span class="math inline unit">p</span> 求一阶导并令其为零，得到 <span class="math inline unit">A^\top Ap=\lambda p</span>。取最小特征值对应的特征向量，再还原为 <span class="math inline unit">P</span>。</p>
 </div>
 </div>
-<h2 data-outline="" id="section-11">Linear vs. Nonlinear Calibration</h2>
+<h2 data-outline="" id="section-11"><span class="group-anchor" id="Camera-Calibration-Linear-vs-nonlinear-从P中如何求得K-R-T"></span>Linear vs. Nonlinear Calibration</h2>
 <p>线性标定容易建立和求解，但得到的 <span class="math inline unit">P</span> 并不直接给出焦距、主点、旋转和位移。将 <span class="math inline unit">P</span> 写成 <span class="math inline unit">[B\mid p_4]</span>，则 <span class="math inline unit">B=KR</span>，<span class="math inline unit">p_4=Kt</span>。观察到 <span class="math inline unit">K</span> 是上三角矩阵，<span class="math inline unit">R</span> 是正交矩阵，因此需要 <strong>RQ decomposition</strong>。</p>
 <div class="pair">
 <figure class="plate" id="fig-14"><img alt="图 14 · 相机矩阵的两种参数化" data-index="14" decoding="async" height="302" loading="lazy" src="/media/139aa3c62cef2f87cb97.webp" tabindex="0" width="1889"/><figcaption><em>14</em> 相机矩阵的两种参数化</figcaption></figure>
@@ -156,7 +156,7 @@ y_jp_{j3}^\top-p_{j2}^\top
 <figure class="plate" id="fig-23"><img alt="图 23 · 相机中心与消失点" data-index="23" decoding="async" height="450" loading="lazy" src="/media/360f2273a771027105b3.webp" tabindex="0" width="2132"/><figcaption><em>23</em> 相机中心与消失点</figcaption></figure>
 <figure class="plate" id="fig-24"><img alt="图 24 · 无穷远方向" data-index="24" decoding="async" height="775" loading="lazy" src="/media/b150dedcd3562c1f3672.webp" tabindex="0" width="2073"/><figcaption><em>24</em> 无穷远方向</figcaption></figure>
 </div>
-<h3 id="section-21">三组正交方向</h3>
+<h3 id="section-21"><span class="group-anchor" id="Calibration-from-vanishing-points"></span>三组正交方向</h3>
 <p>设场景具有三个正交消失方向，将世界坐标轴与它们对齐。沿各方向分别寻找平行边并求其交点。考虑 <span class="math inline unit">v_1,v_2</span> 有限而 <span class="math inline unit">v_3</span> 在无穷远的特殊场景。</p>
 <figure class="plate" id="fig-25"><img alt="图 25 · 正交方向的室内场景" data-index="25" decoding="async" height="668" loading="lazy" src="/media/a4b144e46cac1f7f53e4.webp" tabindex="0" width="1158"/><figcaption><em>25</em> 正交方向的室内场景</figcaption></figure>
 <p>若 <span class="math inline unit">P=[p_1\ p_2\ p_3\ p_4]</span>，三个消失点分别与前三列成比例，世界坐标原点的投影与第四列成比例。</p>
@@ -180,7 +180,7 @@ y_jp_{j3}^\top-p_{j2}^\top
 <p>约束含有非线性项，但可将 <span class="math inline unit">c_x^2+c_y^2+f^2</span> 视为一个整体求解。要使至少一条方程直接含有 <span class="math inline unit">f^2</span>，至少需要两个有限消失点，即有一对满足 <span class="math inline unit">w_iw_j\ne0</span>。</p>
 <p>这只是必要条件。若一个点在无穷远，涉及它的两条约束可能相关，未必能同时确定主点与焦距。若已知主点，两个有限正交消失点就可以给出焦距。约束不足时需要额外视图或已知参数。</p>
 <p>这种标定方法无须专用标定板与精确的 2D–3D 点对应，有条件自动化。局限在于适用场景需要明确的正交方向，且消失点的定位误差可能很大。</p>
-<h2 data-outline="" id="Calibration-from-vanishing-points"><span class="group-anchor" id="Rotation-from-vanishing-points"></span>Rotation from vanishing points</h2>
+<h2 data-outline="" id="heading-24"><span class="group-anchor" id="Rotation-from-vanishing-points"></span>Rotation from vanishing points</h2>
 <div class="pair">
 <figure class="plate" id="fig-31"><img alt="图 31 · 从消失点取出旋转方向" data-index="31" decoding="async" height="789" loading="lazy" src="/media/c330b9df2a3faca31337.webp" tabindex="0" width="2154"/><figcaption><em>31</em> 从消失点取出旋转方向</figcaption></figure>
 <div class="text">

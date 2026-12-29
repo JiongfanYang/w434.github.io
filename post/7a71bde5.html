@@ -3,7 +3,7 @@
 <html lang="zh-CN"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
 <title>计算机视觉 13 Image Recognition · w434</title>
 <meta content="#fbf7ef" name="theme-color"/><link href="/favicon.svg" rel="icon"/>
-<link href="/design.css?v=18fa3490e7" rel="stylesheet"/><script defer="" src="/site.js?v=57789d0f14"></script><link href="/read.css?v=48001b0671" rel="stylesheet"/><link href="/math/katex.min.css" rel="stylesheet"/><script defer="" src="/math/katex.min.js"></script><link href="/sketches.css?v=e00c1d3fc5" rel="stylesheet"/><script defer="" src="/illustrations.js?v=f54aba39a2"></script><script defer="" src="/notebook.js?v=78896fb0fb"></script><script defer="" src="/read.js?v=ca457b8b08"></script><link href="/lecture.css?v=2f2e0a0f9c" rel="stylesheet"/><link href="/volumes.css?v=e4a6028856" rel="stylesheet"/></head>
+<link href="/design.css?v=edf36bf54c" rel="stylesheet"/><script defer="" src="/site.js?v=56c10e4e0e"></script><link href="/read.css?v=854c7ca8b5" rel="stylesheet"/><link href="/math/katex.min.css" rel="stylesheet"/><script defer="" src="/math/katex.min.js"></script><link href="/sketches.css?v=e00c1d3fc5" rel="stylesheet"/><script defer="" src="/illustrations.js?v=265909b599"></script><script defer="" src="/notebook.js?v=78896fb0fb"></script><script defer="" src="/read.js?v=de74ad6daa"></script><link href="/lecture.css?v=2f2e0a0f9c" rel="stylesheet"/><link href="/volumes.css?v=e4a6028856" rel="stylesheet"/></head>
 <body class="article-page learn lectures"><nav aria-label="站点" id="top"><div><a class="brand" href="/"><svg aria-hidden="true" fill="none" height="35" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85" viewbox="0 0 48 42" width="40"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"></path><path d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0" fill="#bc744a" stroke="none"></path></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a aria-current="page" href="/notes/">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a aria-label="搜索笔记" class="find" href="/notes/?search"><svg aria-hidden="true" fill="none" height="21" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" viewbox="0 0 24 24" width="21"><circle cx="10.5" cy="10.5" r="6.9"></circle><path d="m16 16 5.2 5.2"></path></svg></a></div></div></nav><main id="reader"><article data-course="vision" data-slug="7a71bde5"><header class="mast"><div><div class="crumb"><a href="/notes/#vision">← 计算机视觉 · 13</a></div><h1>图像识别 <em>Image Recognition</em></h1></div><i aria-hidden="true" class="stamp" style="--x:0%;--y:0%"></i></header><nav aria-label="本篇目录" class="tabs"><div><div class="tablinks"><a href="#recognition">Introduction to Recognition</a><a href="#regression">Linear Regression</a><a href="#validation">Model Selection</a><a href="#views">Linear Classifier</a><a href="#scores">Classification Losses</a></div><button aria-pressed="false" class="spread" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section aria-label="Introduction to Recognition" class="chapter" id="recognition"><h2 class="part-label">Introduction to Recognition</h2><h2 data-outline="" id="Introduction-to-Recognition">Recognition 与 Semantic Gap</h2>
 <p>Recognition 的目标是从图像中恢复语义。Image classification 判断图像所属类别，object detection 同时给出位置，semantic segmentation 为每个像素赋予语义类别，instance segmentation 还要区分同类物体中的不同实例。</p>
 <figure class="plate" id="fig-1"><img alt="图 1 · 不同层次的视觉识别任务" data-index="1" decoding="async" height="805" loading="lazy" src="/media/a65facc36506123375d4.webp" tabindex="0" width="1905"/><figcaption id="figures"><em>01</em> 不同层次的视觉识别任务</figcaption></figure>
@@ -30,10 +30,10 @@
 <p>只给出 <span class="math inline unit">x</span>，希望发现重要的结构和模式，或学习数据分布 <span class="math inline unit">P(x)</span>。聚类、降维和生成建模是典型任务。</p>
 <figure class="plate" id="fig-7"><img alt="图 7 · 无标签数据的结构" data-index="7" decoding="async" height="708" loading="lazy" src="/media/1d2b58aaa2f1df2da68e.webp" tabindex="0" width="1895"/><figcaption><em>07</em> 无标签数据的结构</figcaption></figure>
 </div>
-</div><a class="continue" href="#regression">Linear Regression →</a></section><section aria-label="Linear Regression" class="chapter" id="regression"><h2 class="part-label">Linear Regression</h2><h2 data-outline="" id="section-5">从模型到训练目标</h2>
+</div><a class="continue" href="#regression">Linear Regression →</a></section><section aria-label="Linear Regression" class="chapter" id="regression"><h2 class="part-label">Linear Regression</h2><h2 data-outline="" id="section-5"><span class="group-anchor" id="Linear-Regression-Model"></span><span class="group-anchor" id="Linear-Regression"></span>从模型到训练目标</h2>
 <p>给定 <span class="math inline unit">N</span> 个标量样本 <span class="math inline unit">(x_i,y_i)</span>，选择线性模型 <span class="math inline unit">\hat y_i=mx_i+b</span>。将输入增广为 <span class="math inline unit">\tilde x_i=(x_i,1)^\top</span>，令 <span class="math inline unit">w=(m,b)^\top</span>，就有 <span class="math inline unit">\hat y_i=w^\top\tilde x_i</span>。定义平方残差和，求出使它最小的参数，这就是训练过程。</p>
 <figure class="plate" id="fig-8"><img alt="图 8 · 回归直线与残差" data-index="8" decoding="async" height="640" loading="lazy" src="/media/2f30e5c872023e2649e4.webp" tabindex="0" width="1897"/><figcaption><em>08</em> 回归直线与残差</figcaption></figure>
-<h3 data-outline="" id="Linear-Regression-Model"><span class="group-anchor" id="Solve-Linear-Regression-with-Least-Squares"></span><span class="group-anchor" id="Linear-Regression"></span>Solve Linear Regression with Least Squares</h3>
+<h3 data-outline="" id="heading-6"><span class="group-anchor" id="Solve-Linear-Regression-with-Least-Squares"></span>Solve Linear Regression with Least Squares</h3>
 <p>将 <span class="math inline unit">\tilde x_i^\top</span> 按行堆成设计矩阵 <span class="math inline unit">X</span>，标签堆成列向量 <span class="math inline unit">y</span>。</p>
 <div class="math equation">\begin{aligned}
 w^*&amp;=\argmin_w\sum_{i=1}^N(y_i-w^\top\tilde x_i)^2\\
@@ -102,15 +102,15 @@ w^*&amp;=(X^\top X+\lambda I)^{-1}X^\top y.
 </table></div>
 <figure class="plate" id="fig-11"><img alt="图 11 · 交叉验证与独立测试集" data-index="11" decoding="async" height="299" loading="lazy" src="/media/7763cfea709a21e80308.webp" tabindex="0" width="1898"/><figcaption><span class="group-anchor" id="split"></span><em>11</em> 交叉验证与独立测试集</figcaption></figure>
 <p>做 <span class="math inline unit">K</span> 折交叉验证时，测试集仍需单独保留，候选超参数的每一折都要重新拟合。确定超参数后再用可用训练数据重新训练。</p>
-<h2 data-outline="" id="多维输入线性回归"><span class="group-anchor" id="多维输入输出线性回归"></span>多维输入与输出</h2>
+<h2 data-outline="" id="多维输入线性回归">多维输入与输出</h2>
 <p>若 <span class="math inline unit">x_i\in\mathbb R^D</span>，增广后 <span class="math inline unit">X</span> 的每一行为 <span class="math inline unit">(x_{i1},\ldots,x_{iD},1)</span>，形状为 <span class="math inline unit">N\times(D+1)</span>。对应的 <span class="math inline unit">w</span> 含 <span class="math inline unit">D</span> 个系数和一个偏置，最小二乘推导不变。</p>
 <figure class="plate source-eq" id="fig-12"><img alt="图 12 · 多维输入的设计矩阵" data-index="12" decoding="async" height="624" loading="lazy" src="/media/c971c2ae77e541f3e492.png" tabindex="0" width="1770"/><figcaption><em>12</em> 多维输入的设计矩阵</figcaption></figure>
-<p>若同时预测 <span class="math inline unit">D_{\rm out}</span> 个输出，令 <span class="math inline">Y\in\mathbb R^{N\times D_{\rm out}}</span>、<span class="math inline">W\in\mathbb R^{(D_{\rm in}+1)\times D_{\rm out}}</span>。每个输出占一列。</p>
+<p><span class="group-anchor" id="多维输入输出线性回归"></span>若同时预测 <span class="math inline unit">D_{\rm out}</span> 个输出，令 <span class="math inline">Y\in\mathbb R^{N\times D_{\rm out}}</span>、<span class="math inline">W\in\mathbb R^{(D_{\rm in}+1)\times D_{\rm out}}</span>。每个输出占一列。</p>
 <div class="math equation" data-narrow="\begin{aligned}W^*\\{}=\argmin_W\Vert Y-XW\Vert _F^2
 \\{}=(X^\top X)^{-1}X^\top Y.\end{aligned}">W^*=\argmin_W\Vert Y-XW\Vert _F^2
 =(X^\top X)^{-1}X^\top Y.</div>
 <figure class="plate source-eq" id="fig-13"><img alt="图 13 · 多维输出的回归矩阵" data-index="13" decoding="async" height="671" loading="lazy" src="/media/a495bc620338e8762309.png" tabindex="0" width="1760"/><figcaption><em>13</em> 多维输出的回归矩阵</figcaption></figure>
-<aside class="result"><h3>回归模型中的训练与评价</h3>
+<aside class="result"><h3><span class="group-anchor" id="Summary"></span>回归模型中的训练与评价</h3>
 <p>机器学习通过数据确定程序中的映射或模式。有监督学习学习输入与目标的关系，无监督学习从未标注数据中提取结构。在最小二乘回归中，正则化控制模型拟合的自由程度。训练集用于找参数，验证集用于选超参数，测试集用于最终泛化估计。</p>
 </aside><a class="continue" href="#views">Linear Classifier →</a></section><section aria-label="Linear Classifier" class="chapter" id="views"><h2 class="part-label">Linear Classifier</h2><h2 data-outline="" id="Linear-Classifier">Image Classification</h2>
 <p>给定一张照片，从预先确定的类别集合中选择一个标签。对 <span class="math inline unit">C</span> 个互斥类别，标签可用 one-hot 向量 <span class="math inline unit">y\in\{0,1\}^C</span> 表示，只有真实类别对应分量为 1。实现中也可以存储等价的整数类别索引。</p>
@@ -119,7 +119,7 @@ w^*&amp;=(X^\top X+\lambda I)^{-1}X^\top y.
 <figure class="plate" id="fig-15"><img alt="图 15 · 像素向量和类别分数" data-index="15" decoding="async" height="581" loading="lazy" src="/media/3d73a0790bdb71439531.webp" tabindex="0" width="1785"/><figcaption><em>15</em> 像素向量和类别分数</figcaption></figure>
 </div>
 <p>将 <span class="math inline unit">32\times32\times3</span> 的图像展平为 3072 维向量。若有 10 类，令 <span class="math inline unit">W\in\mathbb R^{10\times3072}</span>、<span class="math inline unit">b\in\mathbb R^{10}</span>，类别分数与推断为</p>
-<div class="math equation" data-narrow="\begin{gathered}s=Wx+b,\\\hat y=\argmax_j s_j.\end{gathered}">s=Wx+b,\qquad \hat y=\argmax_j s_j.</div><h2 data-outline="" id="Linear-Classifier-Three-Viewpoints">Three Viewpoints</h2>
+<div class="math equation" data-narrow="\begin{gathered}s=Wx+b,\\\hat y=\argmax_j s_j.\end{gathered}">s=Wx+b,\qquad \hat y=\argmax_j s_j.</div><h2 data-outline="" id="heading-12">Three Viewpoints</h2>
 <h3 data-outline="" id="Linear-Classifier-1-Algebraic-Viewpoint-代数观点">Algebraic Viewpoint</h3>
 <p>把偏置拼到 <span class="math inline unit">W</span> 的最右侧，在输入向量末尾添加 1。分类变为一个矩阵乘法。以 <span class="math inline unit">2\times2</span> 的图像为例，展平后的输入是 <span class="math inline unit">(56,231,24,2)^\top</span>。</p>
 <figure class="plate" id="fig-16"><img alt="图 16 · 合并偏置项" data-index="16" decoding="async" height="782" loading="lazy" src="/media/e7b441790d8fbad759e9.webp" tabindex="0" width="1771"/><figcaption><em>16</em> 合并偏置项</figcaption></figure>
@@ -131,7 +131,7 @@ w^*&amp;=(X^\top X+\lambda I)^{-1}X^\top y.
 <p>每个类别分数都是输入空间上的仿射函数。对同一 <span class="math inline unit">x</span> 取最高的曲面。两个类别 <span class="math inline unit">i,j</span> 的分数相等时，</p>
 <div class="math equation">(w_i-w_j)^\top x+(b_i-b_j)=0 .</div><p>这给出两类之间的候选决策超平面，只有两者同时高于其他类别的部分才是实际决策边界。</p>
 <figure class="plate" id="fig-18"><img alt="图 18 · 几何决策面" data-index="18" decoding="async" height="677" loading="lazy" src="/media/6286d8f0980b338a6555.webp" tabindex="0" width="1774"/><figcaption><em>18</em> 几何决策面</figcaption></figure>
-<h3 data-outline="" id="线性分类的局限性">线性分类器的局限性</h3>
+<h3 data-outline="" id="线性分类的局限性"><span class="group-anchor" id="Linear-Classifier-Three-Viewpoints"></span>线性分类器的局限性</h3>
 <p>XOR、同心环以及同一类别散布在多个分离区域等情况，可能无法被线性决策面正确分开。即使输入维数很高，线性可分性也没有保证。要训练分类器，还需要损失函数衡量一组分数与真实标签的差距。</p>
 <figure class="plate" id="fig-19"><img alt="图 19 · 非线性分布" data-index="19" decoding="async" height="572" loading="lazy" src="/media/7f31ee07cf01c53cba6c.webp" tabindex="0" width="1784"/><figcaption><em>19</em> 非线性分布</figcaption></figure><a class="continue" href="#scores">Classification Losses →</a></section><section aria-label="Classification Losses" class="chapter" id="scores"><h2 class="part-label">Classification Losses</h2><h2 data-outline="" id="L2-Loss">L2 Loss</h2>
 <p>可以使用回归完成分类。以 one-hot 为目标，最小化 <span class="math inline unit">\sum_i\Vert Wx_i-y_i\Vert _2^2</span>，再以最大分量作为预测。引入偏置时同样可使用增广输入。平方损失会约束每个分数靠近指定的 0 或 1。</p>
@@ -161,7 +161,7 @@ w^*&amp;=(X^\top X+\lambda I)^{-1}X^\top y.
 </div></details>
 </div>
 </div>
-<h2 data-outline="" id="Summary"><span class="group-anchor" id="Summary-1"></span>Summary</h2>
+<h2 data-outline="" id="heading-20"><span class="group-anchor" id="Summary-1"></span>Summary</h2>
 <p>L2 约束分数数值，cross-entropy 关注正确类概率，SVM 关注正确类与竞争类的相对间隔。可统一加入 <span class="math inline">L(W)=\lambda\Vert W\Vert _F^2+\sum_iL_i</span>，通过 weight decay 限制权重尺度。下一步是求解使损失最小的 <span class="math inline unit">W</span>，并用非线性表示处理线性不可分的数据。</p>
 <figure class="plate" id="fig-23"><img alt="图 23 · 三种分类目标对照" data-index="23" decoding="async" height="674" loading="lazy" src="/media/88d393e347c34d2769a1.png" tabindex="0" width="1752"/><figcaption><em>23</em> 三种分类目标对照</figcaption></figure>
 <div class="related"><a href="/post/afe31b5e.html">计算机视觉 · 优化方法 ↗</a><a href="/post/d0a281de.html">计算机视觉 · 神经网络 ↗</a><a href="/post/4ff2381f.html">计算机视觉 · 图像分割 ↗</a><a href="/post/29366c6d.html">机器学习概论 · 线性回归与神经网络 ↗</a></div></section></div></article><nav aria-label="前后篇" class="neighbours"><a href="/post/f9dac6c3.html">← 光流估计</a><a href="/post/afe31b5e.html">优化方法 →</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>

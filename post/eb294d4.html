@@ -3,14 +3,14 @@
 <html lang="zh-CN"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
 <title>计算机视觉 08 Two-View Stereo · w434</title>
 <meta content="#fbf7ef" name="theme-color"/><link href="/favicon.svg" rel="icon"/>
-<link href="/design.css?v=18fa3490e7" rel="stylesheet"/><script defer="" src="/site.js?v=57789d0f14"></script><link href="/read.css?v=48001b0671" rel="stylesheet"/><link href="/math/katex.min.css" rel="stylesheet"/><script defer="" src="/math/katex.min.js"></script><link href="/sketches.css?v=e00c1d3fc5" rel="stylesheet"/><script defer="" src="/illustrations.js?v=f54aba39a2"></script><script defer="" src="/notebook.js?v=78896fb0fb"></script><script defer="" src="/read.js?v=ca457b8b08"></script><link href="/lecture.css?v=2f2e0a0f9c" rel="stylesheet"/><link href="/volumes.css?v=e4a6028856" rel="stylesheet"/></head>
-<body class="article-page learn lectures"><nav aria-label="站点" id="top"><div><a class="brand" href="/"><svg aria-hidden="true" fill="none" height="35" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85" viewbox="0 0 48 42" width="40"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"></path><path d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0" fill="#bc744a" stroke="none"></path></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a aria-current="page" href="/notes/">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a aria-label="搜索笔记" class="find" href="/notes/?search"><svg aria-hidden="true" fill="none" height="21" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" viewbox="0 0 24 24" width="21"><circle cx="10.5" cy="10.5" r="6.9"></circle><path d="m16 16 5.2 5.2"></path></svg></a></div></div></nav><main id="reader"><article data-course="vision" data-slug="eb294d4"><header class="mast"><div><div class="crumb"><a href="/notes/#vision">← 计算机视觉 · 08</a></div><h1>双目立体视觉 <em>Two-View Stereo</em></h1></div><i aria-hidden="true" class="stamp" style="--x:0%;--y:0%"></i></header><nav aria-label="本篇目录" class="tabs"><div><div class="tablinks"><a href="#stereo">Two-View Stereo</a><a href="#depth">Depth from Disparity</a><a href="#matching">Local Stereo Matching</a><a href="#failures">Window Size 与失效情形</a><a href="#constraints">Global Stereo Matching</a><a href="#dp">Dynamic Programming</a><a href="#global">整图优化与主动光</a></div><button aria-pressed="false" class="spread" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section aria-label="Two-View Stereo" class="chapter" id="stereo"><h2 class="part-label">Two-View Stereo</h2><h2 data-outline="" id="Basic-Stereo-Matching-Algorithm"><span class="group-anchor" id="Stereo-Matching"></span><span class="group-anchor" id="Local-Stereo-Matching-使得局部的利益最大化"></span>Basic Stereo Matching Algorithm</h2>
+<link href="/design.css?v=edf36bf54c" rel="stylesheet"/><script defer="" src="/site.js?v=56c10e4e0e"></script><link href="/read.css?v=854c7ca8b5" rel="stylesheet"/><link href="/math/katex.min.css" rel="stylesheet"/><script defer="" src="/math/katex.min.js"></script><link href="/sketches.css?v=e00c1d3fc5" rel="stylesheet"/><script defer="" src="/illustrations.js?v=265909b599"></script><script defer="" src="/notebook.js?v=78896fb0fb"></script><script defer="" src="/read.js?v=de74ad6daa"></script><link href="/lecture.css?v=2f2e0a0f9c" rel="stylesheet"/><link href="/volumes.css?v=e4a6028856" rel="stylesheet"/></head>
+<body class="article-page learn lectures"><nav aria-label="站点" id="top"><div><a class="brand" href="/"><svg aria-hidden="true" fill="none" height="35" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85" viewbox="0 0 48 42" width="40"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"></path><path d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0" fill="#bc744a" stroke="none"></path></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a aria-current="page" href="/notes/">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a aria-label="搜索笔记" class="find" href="/notes/?search"><svg aria-hidden="true" fill="none" height="21" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" viewbox="0 0 24 24" width="21"><circle cx="10.5" cy="10.5" r="6.9"></circle><path d="m16 16 5.2 5.2"></path></svg></a></div></div></nav><main id="reader"><article data-course="vision" data-slug="eb294d4"><header class="mast"><div><div class="crumb"><a href="/notes/#vision">← 计算机视觉 · 08</a></div><h1>双目立体视觉 <em>Two-View Stereo</em></h1></div><i aria-hidden="true" class="stamp" style="--x:0%;--y:0%"></i></header><nav aria-label="本篇目录" class="tabs"><div><div class="tablinks"><a href="#stereo">Two-View Stereo</a><a href="#depth">Depth from Disparity</a><a href="#matching">Local Stereo Matching</a><a href="#failures">Window Size 与失效情形</a><a href="#constraints">Global Stereo Matching</a><a href="#dp">Dynamic Programming</a><a href="#global">整图优化与主动光</a></div><button aria-pressed="false" class="spread" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section aria-label="Two-View Stereo" class="chapter" id="stereo"><h2 class="part-label">Two-View Stereo</h2><h2 data-outline="" id="Basic-Stereo-Matching-Algorithm"><span class="group-anchor" id="Two-View-Stereo"></span>Basic Stereo Matching Algorithm</h2>
 <p>输入是一对已校准的 stereo images，两台相机的投影矩阵已知。输出是 <strong>dense depth map</strong>。重建三维几何包括两个步骤，先建立像素间的对应关系，再根据对应点作三角测量。</p>
 <ol class="route"><li>左图像素</li><li>右图 epipolar line</li><li>Correspondence</li><li>Triangulation</li><li>Depth</li></ol>
 <p>对左图的每一个像素，先求它在右侧图像中的对应极线，检查极线上的候选点并选择最佳匹配。若两条反投影射线确定了同一个空间点，就能得到该点的深度。</p>
 <div class="exhibit">
 <div class="text">
-<h2 data-outline="" id="Two-View-Stereo"><span class="group-anchor" id="A-Simple-Stereo-System"></span>A Simple Stereo System</h2>
+<h2 data-outline="" id="heading-2"><span class="group-anchor" id="A-Simple-Stereo-System"></span>A Simple Stereo System</h2>
 <p>最简单的情形是 <strong>epipolar lines 与水平 scanlines 重合</strong>。两相机的成像平面相互平行，也平行于 baseline。相机中心位于同一高度，光轴同向，焦距相同。若两幅图的垂直主点坐标相同，同一个空间点投影到同一行。</p>
 </div>
 <figure class="plate" id="fig-1"><img alt="图 1 · 理想平行双目" data-index="1" decoding="async" height="817" loading="lazy" src="/media/b5f83ab2597053940729.webp" tabindex="0" width="885"/><figcaption id="figures"><em>01</em> 理想平行双目</figcaption></figure>
@@ -36,7 +36,7 @@ r_3&amp;=r_1\times r_2,\qquad R_{\rm rect}=[r_1\ r_2\ r_3]^\top .
 <figure class="plate" id="fig-5"><img alt="图 5 · 校正后的对应关系" data-index="5" decoding="async" height="697" loading="lazy" src="/media/bf02e3ff021835388b93.webp" tabindex="0" width="1911"/><figcaption><em>05</em> 校正后的对应关系</figcaption></figure>
 </div>
 <p>若 <span class="math inline unit">R</span> 将左相机坐标旋转到右相机坐标，一种实现为 <span class="math inline unit">H_L=K'R_{\rm rect}K_L^{-1}</span>，<span class="math inline unit">H_R=K'R_{\rm rect}R^\top K_R^{-1}</span>。仅已知 <span class="math inline unit">F</span> 时也能作 projective rectification。恢复有绝对尺度的深度仍需要标定信息。</p>
-<a class="continue" href="#depth">Depth from Disparity →</a></section><section aria-label="Depth from Disparity" class="chapter" id="depth"><h2 class="part-label">Depth from Disparity</h2><h2 data-outline="" id="section-6">由视差恢复深度</h2>
+<a class="continue" href="#depth">Depth from Disparity →</a></section><section aria-label="Depth from Disparity" class="chapter" id="depth"><h2 class="part-label">Depth from Disparity</h2><h2 data-outline="" id="section-6"><span class="group-anchor" id="Depth-from-Disparity-差异的深度"></span>由视差恢复深度</h2>
 <p>令左、右相机的中心分别为 <span class="math inline unit">O=(0,0,0)</span>、<span class="math inline unit">O'=(B,0,0)</span>，空间点为 <span class="math inline unit">(X,Y,Z)</span>。校正后取相同的焦距 <span class="math inline unit">f</span>，图像坐标已扣除主点。</p>
 <div class="pair">
 <figure class="plate" id="fig-6"><img alt="图 6 · 相似三角形" data-index="6" decoding="async" height="713" loading="lazy" src="/media/12c8781a3743ee6965fd.webp" tabindex="0" width="1897"/><figcaption><em>06</em> 相似三角形</figcaption></figure>
@@ -58,11 +58,11 @@ Z&amp;=\frac{fB}{d}.
 <div class="sketch" data-args="" data-demo="parallax"></div>
 </div>
 <p>修正后的算法先在必要时校正两幅图，再对每个左像素在右图同行寻找对应点。此时三角测量可直接用 <span class="math inline unit">d=x-x'</span> 和 <span class="math inline unit">Z=Bf/d</span> 完成。<span class="math inline unit">d=0</span> 对应无限远或无法分辨的远点，不能直接作有限深度除法。</p>
-<a class="continue" href="#matching">Local Stereo Matching →</a></section><section aria-label="Local Stereo Matching" class="chapter" id="matching"><h2 class="part-label">Local Stereo Matching</h2><h2 data-outline="" id="section-8">沿扫描线匹配窗口</h2>
+<a class="continue" href="#matching">Local Stereo Matching →</a></section><section aria-label="Local Stereo Matching" class="chapter" id="matching"><h2 class="part-label">Local Stereo Matching</h2><h2 data-outline="" id="section-8"><span class="group-anchor" id="Local-Stereo-Matching-使得局部的利益最大化"></span><span class="group-anchor" id="Stereo-Matching"></span>沿扫描线匹配窗口</h2>
 <p>以左图 <span class="math inline unit">(x,y)</span> 为中心固定一个窗口，在右图的对应 scanline 上滑动同样大小的窗口。对每个像素独立选择最优位置，暂时不要求相邻像素的最优解相互一致。</p>
 <figure class="plate" id="fig-8"><img alt="图 8 · 限制水平搜索范围" data-index="8" decoding="async" height="458" loading="lazy" src="/media/fb0682ee96fe74d83689.webp" tabindex="0" width="1869"/><figcaption><em>08</em> 限制水平搜索范围</figcaption></figure>
 <p>这里以左图为基准，正深度满足 <span class="math inline unit">x&gt;x'</span>。右图中 <span class="math inline unit">x'&gt;x</span> 的暗区无需计算。若最大视差为 <span class="math inline unit">D</span>，只搜索 <span class="math inline unit">x-D\le x'\le x</span> 与有效图像区域的交集。</p>
-<h3 id="Depth-from-Disparity-差异的深度"><span class="group-anchor" id="Similarity-Metrics"></span>Similarity Metrics</h3>
+<h3 id="heading-9"><span class="group-anchor" id="Similarity-Metrics"></span>Similarity Metrics</h3>
 <p>将两个 <span class="math inline unit">K\times K</span> 的窗口展平为 <span class="math inline unit">w_L=w_L(x,y)</span> 和 <span class="math inline unit">w_R=w_R(x-d,y)</span>，各有 <span class="math inline unit">K^2</span> 个分量。<span class="math inline unit">K</span> 是需要调节的超参数。</p>
 <div class="twin">
 <aside class="case"><h3>Sum of Squared Differences</h3>
@@ -169,7 +169,7 @@ Z&amp;=\frac{fB}{d}.
 </div>
 <p>设路径为 <span class="math inline unit">\mathcal P</span>，将每条边的代价统一记成 <span class="math inline unit">e(q,p)</span>，到终点的总成本为</p>
 <div class="math equation">C(\mathcal P)=\sum_{(q,p)\in\mathcal P}e(q,p).</div>
-<figure class="plate source-eq" id="fig-19"><img alt="图 19 · 一条路径的总代价" data-index="19" decoding="async" height="182" loading="lazy" src="/media/2ad043314f4934439b57.png" tabindex="0" width="1898"/><figcaption><em>19</em> 一条路径的总代价</figcaption></figure><a class="continue" href="#dp">Dynamic Programming →</a></section><section aria-label="Dynamic Programming" class="chapter" id="dp"><h2 class="part-label">Dynamic Programming</h2><h2 data-outline="" id="section-17">最短路径与最优子结构</h2>
+<figure class="plate source-eq" id="fig-19"><img alt="图 19 · 一条路径的总代价" data-index="19" decoding="async" height="182" loading="lazy" src="/media/2ad043314f4934439b57.png" tabindex="0" width="1898"/><figcaption><em>19</em> 一条路径的总代价</figcaption></figure><a class="continue" href="#dp">Dynamic Programming →</a></section><section aria-label="Dynamic Programming" class="chapter" id="dp"><h2 class="part-label">Dynamic Programming</h2><h2 data-outline="" id="section-17"><span class="group-anchor" id="Stereo-Matching-with-Dynamic-Programming"></span>最短路径与最优子结构</h2>
 <p>令 <span class="math inline unit">C(i,j)</span> 表示到节点 <span class="math inline unit">(i,j)</span> 的最小累计代价。若上一列可以从任意状态 <span class="math inline unit">k</span> 转移，则</p>
 <div class="math equation">C(i,j)=\min_k\big(C(k,j-1)+e_{k\to i,j}\big).</div>
 <figure class="plate" id="fig-20"><img alt="图 20 · 动态规划的状态图" data-index="20" decoding="async" height="562" loading="lazy" src="/media/e4339112f052584d5f2c.webp" tabindex="0" width="1900"/><figcaption><em>20</em> 动态规划的状态图</figcaption></figure>
@@ -192,7 +192,7 @@ Z&amp;=\frac{fB}{d}.
 <span class="line" style="--hanging:14ch">            C[i][j] = <span class="built_in">min</span>(C[i][j], e[k][j] + C[k][j - <span class="number">1</span>])</span>
 </pre></details>
 <p>原例用 <span class="math inline unit">e[k,j]</span> 表示离开前驱 <span class="math inline unit">k</span> 的费用，未区分目标状态 <span class="math inline unit">i</span>，因此同一列会得到相同的最优值。实际匹配需要保留与两个端点有关的代价。</p>
-<h2 data-outline="" id="Activate-Stereo">Scanline Stereo</h2>
+<h2 data-outline="" id="heading-18">Scanline Stereo</h2>
 <p>扫描匹配网格时，每个节点只需考虑左上、左侧和上方三个前驱。状态表示两条扫描线已处理完的前缀长度。令 <span class="math inline unit">C(0,0)=0</span>，<span class="math inline unit">C(i,0)=i\lambda_o</span>，<span class="math inline unit">C(0,j)=j\lambda_o</span>。</p>
 <div class="math equation">C(i,j)=\min\begin{cases}
 C(i-1,j-1)+e(i,j),\\
@@ -259,7 +259,7 @@ e(I)&amp;=|\partial_x I|+|\partial_y I|,\\
 s^*&amp;=\argmin_s\sum_{i=1}^n e(I(s_i)),\\
 M(i,j)&amp;=e(i,j)+\min_{\delta\in\{-1,0,1\}}M(i-1,j+\delta).
 \end{aligned}</div><p>初始行取自身能量。最后一行选最小值，回溯得到 seam。删除接缝后更新能量，重复操作直至目标尺寸。与 stereo matching 共享最优前缀的思想，但允许的边和边代价不同。</p>
-<figure class="plate" id="fig-26"><img alt="图 26 · 低能量接缝" data-index="26" decoding="async" height="667" loading="lazy" src="/media/8355c6a0388e12090407.webp" tabindex="0" width="1907"/><figcaption><em>26</em> 低能量接缝</figcaption></figure><a class="continue" href="#global">整图优化与主动光 →</a></section><section aria-label="整图优化与主动光" class="chapter" id="global"><h2 class="part-label">整图优化与主动光</h2><h2 data-outline="" id="Stereo-Matching-with-Dynamic-Programming"><span class="group-anchor" id="Stereo-Matching-via-Global-Optimization"></span>Stereo Matching via Global Optimization</h2>
+<figure class="plate" id="fig-26"><img alt="图 26 · 低能量接缝" data-index="26" decoding="async" height="667" loading="lazy" src="/media/8355c6a0388e12090407.webp" tabindex="0" width="1907"/><figcaption><em>26</em> 低能量接缝</figcaption></figure><a class="continue" href="#global">整图优化与主动光 →</a></section><section aria-label="整图优化与主动光" class="chapter" id="global"><h2 class="part-label">整图优化与主动光</h2><h2 data-outline="" id="heading-22"><span class="group-anchor" id="Stereo-Matching-via-Global-Optimization"></span>Stereo Matching via Global Optimization</h2>
 <p>逐条扫描线动态规划没有约束相邻行，容易引入条纹。将视差图 <span class="math inline unit">d</span> 作为一个整体，可以同时优化匹配和邻域平滑。</p>
 <div class="math equation">\begin{aligned}
 E(d)&amp;=E_d(d)+\lambda E_s(d),\\
@@ -279,7 +279,7 @@ E_s(d)&amp;=\sum_{(p,q)\in\mathcal E}V(d_p,d_q).
 <div class="exhibit">
 <figure class="plate" id="fig-29"><img alt="图 29 · 双分支匹配" data-index="29" decoding="async" height="570" loading="lazy" src="/media/bd342195e2a07e37982d.png" tabindex="0" width="1907"/><figcaption><em>29</em> 双分支匹配</figcaption></figure>
 <div class="text">
-<h3 id="Apple-TrueDepth">Supervised Matching</h3>
+<h3 id="heading-25">Supervised Matching</h3>
 <p>两个 patch 输入共享权重的 CNN。输出特征归一化后作点积 <span class="math inline">s=x^\top x'/(\Vert x\Vert \Vert x'\Vert )</span>。用标记的正负匹配学习相似度，例如用 <span class="math inline unit">y\in\{-1,1\}</span> 和 hinge loss <span class="math inline unit">\max(0,1-ys)</span>。</p>
 </div>
 </div>
@@ -294,10 +294,10 @@ I_w(x,y)&amp;=I_R(x-d(x,y),y).
 \end{aligned}</div><p>最小化有效区域的 <span class="math inline unit">\Vert I_w-I_L\Vert</span>。已知基线下视差正比于 inverse depth。遮挡位置没有正确的重建对应，需要单独处理。</p>
 </div>
 </div>
-<h2 data-outline="" id="Active-Stereo-with-Structured-Light"><span class="group-anchor" id="Kinect-Structured-Infrared-Light"></span>Active Stereo with Structured Light</h2>
+<h2 data-outline="" id="Active-Stereo-with-Structured-Light"><span class="group-anchor" id="Activate-Stereo"></span>Active Stereo with Structured Light</h2>
 <p>主动投射可辨识的图案，给低纹理区域增加对应线索。标定好的投影仪提供已知的投射方向，一台相机读取落在表面上的编码，用投影光束和观察光线进行三角化。</p>
 <figure class="plate" id="fig-31"><img alt="图 31 · 投射编码图案" data-index="31" decoding="async" height="462" loading="lazy" src="/media/a1363ea348a8244652cf.webp" tabindex="0" width="1910"/><figcaption><em>31</em> 投射编码图案</figcaption></figure>
-<p>初代 Kinect 采用 structured infrared light。Apple TrueDepth 向面部投射红外点阵并读取变形后的图案，建立深度信息。</p>
+<p><span class="group-anchor" id="Kinect-Structured-Infrared-Light"></span><span class="group-anchor" id="Apple-TrueDepth"></span>初代 Kinect 采用 structured infrared light。Apple TrueDepth 向面部投射红外点阵并读取变形后的图案，建立深度信息。</p>
 <h3 id="Laser-Scanning">Laser Scanning</h3>
 <p>将激光展开为已知平面。表面凹凸使成像中的激光条纹发生偏移。用相机中心通过条纹像素作射线，与激光平面相交即可确定空间点。逐条扫描可以覆盖整个表面。</p>
 <figure class="plate" id="fig-32"><img alt="图 32 · 单条激光线的三角化" data-index="32" decoding="async" height="536" loading="lazy" src="/media/fa7162bacea5997f2e9a.webp" tabindex="0" width="1905"/><figcaption><em>32</em> 单条激光线的三角化</figcaption></figure>

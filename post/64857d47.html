@@ -3,8 +3,8 @@
 <html lang="zh-CN"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
 <title>自然语言处理 lec4-2 Language Modelling · w434</title>
 <meta content="#fbf7ef" name="theme-color"/><link href="/favicon.svg" rel="icon"/>
-<link href="/design.css?v=18fa3490e7" rel="stylesheet"/><script defer="" src="/site.js?v=57789d0f14"></script><link href="/read.css?v=48001b0671" rel="stylesheet"/><link href="/math/katex.min.css" rel="stylesheet"/><script defer="" src="/math/katex.min.js"></script><link href="/labs.css?v=798d70f26b" rel="stylesheet"/><script defer="" src="/labs.js?v=1c53ee5ba0"></script><link href="/sketches.css?v=e00c1d3fc5" rel="stylesheet"/><script defer="" src="/illustrations.js?v=f54aba39a2"></script><script defer="" src="/notebook.js?v=78896fb0fb"></script><script defer="" src="/read.js?v=ca457b8b08"></script><link href="/lecture.css?v=2f2e0a0f9c" rel="stylesheet"/><link href="/volumes.css?v=e4a6028856" rel="stylesheet"/></head>
-<body class="article-page learn lectures"><nav aria-label="站点" id="top"><div><a class="brand" href="/"><svg aria-hidden="true" fill="none" height="35" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85" viewbox="0 0 48 42" width="40"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"></path><path d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0" fill="#bc744a" stroke="none"></path></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a aria-current="page" href="/notes/">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a aria-label="搜索笔记" class="find" href="/notes/?search"><svg aria-hidden="true" fill="none" height="21" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" viewbox="0 0 24 24" width="21"><circle cx="10.5" cy="10.5" r="6.9"></circle><path d="m16 16 5.2 5.2"></path></svg></a></div></div></nav><main id="reader"><article data-course="nlp" data-slug="64857d47"><header class="mast"><div><div class="crumb"><a href="/notes/#nlp">← 自然语言处理 · 4-2</a></div><h1>统计语言模型 <em>Language Modelling</em></h1></div><i aria-hidden="true" class="stamp" style="--x:75%;--y:0%"></i></header><nav aria-label="本篇目录" class="tabs"><div><div class="tablinks"><a href="#order">N-gram Language Models</a><a href="#mle">参数估计</a><a href="#perplexity">模型评估</a><a href="#unseen">未见事件</a><a href="#interpolate">插值与回退</a><a href="#smooth">概率平滑</a></div><button aria-pressed="false" class="spread" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section aria-label="N-gram Language Models" class="chapter" id="order"><h2 class="part-label">N-gram Language Models</h2><h2 data-outline="" id="section-1">从整句频率到词序列</h2>
+<link href="/design.css?v=edf36bf54c" rel="stylesheet"/><script defer="" src="/site.js?v=56c10e4e0e"></script><link href="/read.css?v=854c7ca8b5" rel="stylesheet"/><link href="/math/katex.min.css" rel="stylesheet"/><script defer="" src="/math/katex.min.js"></script><link href="/labs.css?v=798d70f26b" rel="stylesheet"/><script defer="" src="/labs.js?v=1c53ee5ba0"></script><link href="/sketches.css?v=e00c1d3fc5" rel="stylesheet"/><script defer="" src="/illustrations.js?v=265909b599"></script><script defer="" src="/notebook.js?v=78896fb0fb"></script><script defer="" src="/read.js?v=de74ad6daa"></script><link href="/lecture.css?v=2f2e0a0f9c" rel="stylesheet"/><link href="/volumes.css?v=e4a6028856" rel="stylesheet"/></head>
+<body class="article-page learn lectures"><nav aria-label="站点" id="top"><div><a class="brand" href="/"><svg aria-hidden="true" fill="none" height="35" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85" viewbox="0 0 48 42" width="40"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"></path><path d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0" fill="#bc744a" stroke="none"></path></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a aria-current="page" href="/notes/">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a aria-label="搜索笔记" class="find" href="/notes/?search"><svg aria-hidden="true" fill="none" height="21" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" viewbox="0 0 24 24" width="21"><circle cx="10.5" cy="10.5" r="6.9"></circle><path d="m16 16 5.2 5.2"></path></svg></a></div></div></nav><main id="reader"><article data-course="nlp" data-slug="64857d47"><header class="mast"><div><div class="crumb"><a href="/notes/#nlp">← 自然语言处理 · 4-2</a></div><h1>统计语言模型 <em>Language Modelling</em></h1></div><i aria-hidden="true" class="stamp" style="--x:75%;--y:0%"></i></header><nav aria-label="本篇目录" class="tabs"><div><div class="tablinks"><a href="#order">N-gram Language Models</a><a href="#mle">参数估计</a><a href="#perplexity">模型评估</a><a href="#unseen">未见事件</a><a href="#interpolate">插值与回退</a><a href="#smooth">概率平滑</a></div><button aria-pressed="false" class="spread" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section aria-label="N-gram Language Models" class="chapter" id="order"><h2 class="part-label">N-gram Language Models</h2><h2 data-outline="" id="section-1"><span class="group-anchor" id="N-gram-Language-Models"></span>从整句频率到词序列</h2>
 <p>若每个句子 <span class="math inline unit">s</span> 都是样本空间中的一个点，最直接的做法是在语料 <span class="math inline unit">S</span> 中统计完整句子出现的次数，</p>
 <div class="math equation">\hat p(s)=\frac{\operatorname{count}_S(s)}{|S|}.</div>
 <figure class="plate source-eq" id="fig-1"><img alt="图 1 · 分母为语料中句子的总出现次数，包括重复的句子" data-index="1" decoding="async" height="476" loading="lazy" src="/media/af2748783a8aed3f79ea.webp" tabindex="0" width="2168"/><figcaption id="figures"><em>01</em> 分母为语料中句子的总出现次数，包括重复的句子</figcaption></figure>
@@ -29,7 +29,7 @@ p(s)&amp;=P(X_1=w_1,\ldots,X_n=\mathrm{STOP})\\
 </div>
 <div class="exhibit">
 <div class="text">
-<h3 id="N-gram-Language-Models"><span class="group-anchor" id="Evaluating-Language-Models"></span><span class="group-anchor" id="How-do-We-Evaluate-a-Language-Model"></span><span class="group-anchor" id="N-gram-Language-Models-1"></span>Unigram Language Model</h3>
+<h3 id="heading-5">Unigram Language Model</h3>
 <p>零阶模型完全忽略历史，<span class="math inline unit">\hat p(w_i)=c(w_i)/\sum_v c(v)</span>。这和朴素贝叶斯文本分类中给定类别后的 Bag-of-Words 假设相似。仅凭边际频率，冠词等高频词在每一位置都占优势，同一组词的不同排列得到相同乘积。</p>
 </div>
 <figure class="plate source-eq" id="fig-4"><img alt="图 4 · Unigram 的 Maximum Likelihood Estimate" data-index="4" decoding="async" height="272" loading="lazy" src="/media/653674d2c33a8e5d6340.webp" tabindex="0" width="1855"/><figcaption><em>04</em> Unigram 的 Maximum Likelihood Estimate</figcaption></figure>
@@ -42,7 +42,7 @@ p(s)&amp;=P(X_1=w_1,\ldots,X_n=\mathrm{STOP})\\
 </div>
 <figure class="plate source-eq" id="fig-5"><img alt="图 5 · 二阶近似用两个历史词预测一个目标词" data-index="5" decoding="async" height="207" loading="lazy" src="/media/fcbb43a9d617e0082f99.png" tabindex="0" width="1692"/><figcaption><em>05</em> 二阶近似用两个历史词预测一个目标词</figcaption></figure>
 </div>
-<h2 data-outline="" id="section-7">N-gram 与模型阶数</h2>
+<h2 data-outline="" id="section-7"><span class="group-anchor" id="N-gram-Language-Models-1"></span>N-gram 与模型阶数</h2>
 <p><span class="math inline unit">n</span> 阶 Markov 模型涉及 <span class="math inline unit">n+1</span> 个词。Unigram、Bigram、Trigram 分别对应零、一、二阶。还可以使用 4-gram、5-gram 等，但窗口越大，存储和概率估计代价越高，讲义中讨论的传统计数模型一般不超过 7-gram。</p>
 <p>设 <span class="math inline unit">\mathcal V</span> 为有限词表，三元模型的参数为 <span class="math inline unit">p(a\mid b,c)</span>，其中 <span class="math inline">a\in\mathcal V\cup\{\mathrm{STOP}\}</span>，<span class="math inline unit">b,c</span> 为词表中的词或句首标记。固定 <span class="math inline unit">b,c</span> 后，对所有可能的 <span class="math inline unit">a</span> 求和为 1。</p>
 <div class="pair">
@@ -70,7 +70,7 @@ p(s)={}&amp;p(\text{the})\,p(\text{cat}\mid\text{the})\\
 \end{aligned}</div><h3 id="section-10">Sparsity</h3>
 <figure class="bars"><figcaption>指定语料中的概率条目数（万）</figcaption><div class="band"><span>一元</span><div><i class="" style="--w:3.1161130434782605%"></i></div><b>71.6706</b></div><div class="band"><span>二元</span><div><i class="" style="--w:54.51197826086957%"></i></div><b>1253.7755</b></div><div class="band"><span>三元</span><div><i class="on" style="--w:96.41079565217392%"></i></div><b>2217.4483</b></div></figure>
 <p>讲义统计的三个模型分别存储 716,706、12,537,755 和 22,174,483 条概率。以一元项为词表量级，可能的二元组合已经超过 <span class="math inline unit">5\times10^{11}</span>，实际只观察到很小的一部分。增加同分布训练数据通常能改善估计，但无法消除所有空缺。</p>
-<a class="continue" href="#perplexity">模型评估 →</a></section><section aria-label="模型评估" class="chapter" id="perplexity"><h2 class="part-label">模型评估</h2><h2 data-outline="" id="Evaluation">Evaluation</h2>
+<a class="continue" href="#perplexity">模型评估 →</a></section><section aria-label="模型评估" class="chapter" id="perplexity"><h2 class="part-label">模型评估</h2><h2 data-outline="" id="Evaluation"><span class="group-anchor" id="How-do-We-Evaluate-a-Language-Model"></span>Evaluation</h2>
 <p>一个好的语言模型应给真实、自然的句子较高概率。对同一个句子 <span class="math inline unit">s</span>，可以比较不同模型给 <span class="math inline unit">p(w_1,\ldots,w_n)</span> 的分数。为了评价对未知文本的预测能力，在独立测试集 <span class="math inline unit">D</span> 上计算总体表现。</p>
 <div class="exhibit">
 <div class="text">
@@ -137,7 +137,7 @@ p(s)={}&amp;p(\text{the})\,p(\text{cat}\mid\text{the})\\
 </tr>
 </tbody>
 </table></div>
-<p>各词概率十分接近时，模型区分候选的能力有限。用训练集估计 N-gram，在<strong>相同测试文本、词表、切分与边界约定</strong>下，PPL 越低，真实词得到的平均对数概率越高。</p>
+<p><span class="group-anchor" id="Evaluating-Language-Models"></span>各词概率十分接近时，模型区分候选的能力有限。用训练集估计 N-gram，在<strong>相同测试文本、词表、切分与边界约定</strong>下，PPL 越低，真实词得到的平均对数概率越高。</p>
 <p>用同一参考模型评价不同领域的语料，PPL 较高可能表示预测任务较难，也可能反映领域不匹配。翻译、识别等下游任务仍要分别评估。参见 <a href="https://web.stanford.edu/~jurafsky/slp3/3.pdf">Jurafsky 与 Martin 的 N-gram 章节</a>。</p>
 <div class="front">
 <div class="text">
@@ -290,8 +290,8 @@ c(u,v,w)/C(u,v),&amp; c(u,v,w)&gt;0,\\
 \end{cases}</div>
 <figure class="plate source-eq" id="fig-18"><img alt="图 18 · 递归到一元模型时使用词的相对频率" data-index="18" decoding="async" height="222" loading="lazy" src="/media/80d76f9eedd9bce07fd2.webp" tabindex="0" width="1760"/><figcaption><em>18</em> 递归到一元模型时使用词的相对频率</figcaption></figure>
 <p><strong>Stupid Backoff 给出排序分数。</strong> 对已见项沿用完整 MLE 质量，再给未见项加分，对所有候选求和一般不为 1，不能直接按概率计算 PPL。</p>
-<a class="continue" href="#smooth">概率平滑 →</a></section><section aria-label="概率平滑" class="chapter" id="smooth"><h2 class="part-label">概率平滑</h2><h2 data-outline="" id="Smoothing"><span class="group-anchor" id="More-in-LM"></span><span class="group-anchor" id="A-Basic-Smoothing-Solution"></span>Smoothing</h2>
-<h3 id="section-24">Add-One Smoothing</h3>
+<a class="continue" href="#smooth">概率平滑 →</a></section><section aria-label="概率平滑" class="chapter" id="smooth"><h2 class="part-label">概率平滑</h2><h2 data-outline="" id="Smoothing">Smoothing</h2>
+<h3 id="section-24"><span class="group-anchor" id="A-Basic-Smoothing-Solution"></span>Add-One Smoothing</h3>
 <p>对每个可能的候选加 1，即 Laplace Smoothing。若所有位置加相同增量 <span class="math inline unit">\delta&gt;0</span>，预测词表大小为 <span class="math inline unit">V</span>，则</p>
 <div class="math equation">p_\delta(w\mid h)=\frac{c(h,w)+\delta}{C(h)+V\delta}.</div>
 <figure class="plate source-eq" id="fig-19"><img alt="图 19 · 取 delta=1。分子增加 1，分母必须增加整个词表的大小" data-index="19" decoding="async" height="242" loading="lazy" src="/media/ea85758ce146e903ac91.png" tabindex="0" width="1691"/><figcaption><em>19</em> 取 <span class="math inline unit">\delta=1</span>。分子增加 1，分母必须增加整个词表的大小</figcaption></figure>
@@ -326,7 +326,7 @@ p(w\mid h)={}&amp;\frac{\max(c(h,w)-d,0)}{C(h)}\\
 <p>“弗朗西斯科”全部出现在“圣”之后。即使这一搭配从 6 次增到 60 次，前词种类始终只有 1。“咖啡”曾接在四种前词之后，因此在低阶接续分布中得到的概率是前者的四倍。平滑方法的系统比较见 <a href="https://aclanthology.org/P96-1041/">Chen 与 Goodman</a>。</p>
 </div>
 </div>
-<h2 data-outline="" id="Beyond-N-gram-Language-Models">Beyond N-gram Language Models</h2>
+<h2 data-outline="" id="Beyond-N-gram-Language-Models"><span class="group-anchor" id="More-in-LM"></span>Beyond N-gram Language Models</h2>
 <p>计数模型易于构建，可以直接参与下游候选的排序。固定窗口限制了可利用的上下文，稀疏性又限制了窗口长度。即使两个词语义接近，它们的计数也不会自然共享。下一节通过分布式词表示和神经网络来学习这种共享关系。</p>
 <div class="related"><a href="/post/53eacd1.html">自然语言处理 · 分类评估与语言模型初步 ↗</a><a href="/post/b3dcc626.html">自然语言处理 · 神经语言模型 ↗</a><a href="/post/68bc60d9.html">生成模型基础 · 自回归模型 ↗</a></div></section></div></article><nav aria-label="前后篇" class="neighbours"><a href="/post/53eacd1.html">← 分类评估与语言模型初步</a><a href="/post/b3dcc626.html">神经语言模型 →</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
 <a aria-label="回到开头" class="up" hidden="" href="#top">↑</a>

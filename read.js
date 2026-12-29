@@ -65,11 +65,15 @@ function setupDirectory(){
  pick.addEventListener('focusout',e=>{if(e.relatedTarget&&!pick.contains(e.relatedTarget))hide()});
  function check(){
   const bar=$('.tablinks');
-  const total=links.reduce((s,a)=>s+a.offsetWidth,0)+parseFloat(getComputedStyle(bar).gap)*(links.length-1)+toggle.offsetWidth+45;
-  pick.classList.toggle('compact',innerWidth<775||total>top.clientWidth);
+  // Measure the laid-out row, including the directory control and both gaps.
+  const narrow=innerWidth<775;
+  pick.classList.toggle('compact',narrow);
+  if(!narrow&&bar.scrollWidth>bar.clientWidth)pick.classList.add('compact');
  }
+ check();document.fonts.ready.then(check);
+ document.fonts.addEventListener('loadingdone',check);
+ addEventListener('resize',check);
  prev.onclick=()=>links[active-1]?.click();next.onclick=()=>links[active+1]?.click();
- check();document.fonts.ready.then(check);addEventListener('resize',check);
  return ()=>{
   const name=links[active].textContent;
   $('span',btn).textContent=name;
@@ -111,7 +115,10 @@ function go(el,scroll=true){
  if(scroll){
   const primary=el.matches('.chapter');
   if(primary&&pick.getBoundingClientRect().top>0&&!spread)return;
-  const dest=primary&&!spread?pick:el;
+  // Anchors may point to a figure, an alias or a heading represented by a tab.
+  const heading=el.matches('.group-anchor')?el.parentElement:el;
+  const control=heading.matches('.choice-pane > h3:first-child')&&!spread?heading.closest('.choice')?.querySelector('.switches'):null;
+  const dest=primary&&!spread?pick:control||heading;
   const offset=dest===pick?0:(pick?.offsetHeight||0)+18;
   const y=dest.getBoundingClientRect().top+scrollY-offset;
   if(dest===pick&&Math.abs(dest.getBoundingClientRect().top)<1&&scrollY>article.offsetTop+$('.mast').offsetHeight+12){
@@ -131,7 +138,9 @@ if(pick){
   if(!a||e.ctrlKey||e.shiftKey||e.altKey||e.metaKey)return;
   const target=jumpTo(a.hash);if(!target)return;
   e.preventDefault();
-  if(location.hash!==a.hash)history.pushState({},'',a.hash);
+  if(location.hash!==a.hash){
+   try{history.pushState({},'',a.hash)}catch(e){if(e.name!=='SecurityError')throw e}
+  }
   go(target)
  });
  addEventListener('popstate',()=>{const target=jumpTo(location.hash);if(target)go(target);else show(0)});
@@ -160,14 +169,6 @@ for(const chooser of all('.choice')){
   buttons.append(b);return b;
  });
  chooser.prepend(buttons);labels[0]?.click();
-}
-for(const quiz of all('.quiz')){
- const out=$('p',quiz),opts=all('button',quiz);
- for(const b of opts)b.onclick=()=>{
-  const ok=b.dataset.answer==='1';
-  opts.forEach(o=>o.setAttribute('aria-pressed',String(o===b)));
-  out.hidden=false;out.dataset.ok=String(ok);
- };
 }
 for(const slab of all('pre')){
  const wrap=document.createElement('div');wrap.className='code';
@@ -209,6 +210,7 @@ document.addEventListener('keydown',e=>{
 });
 addEventListener('beforeprint',()=>{
  if(printing)return;printing=true;
+ for(const img of items)if(!img.hidden&&img.loading==='lazy')img.loading='eager';
  restore=all('details:not([open])');restore.forEach(d=>d.open=true)
 });
 addEventListener('afterprint',()=>{restore.forEach(d=>d.open=false);printing=false});
@@ -240,46 +242,4 @@ addEventListener('afterprint',()=>{restore.forEach(d=>d.open=false);printing=fal
 (()=>{
  const topics=all('.topic');
  topics.forEach(t=>$('h2',t).dataset.num=t.dataset.num);
- const cards=topics.filter(t=>$('.cue',t));
- if(!cards.length)return;
- const start=document.createElement('button');
- start.innerHTML='<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="8" y="5" width="13" height="16" rx="2"/><path d="M5 18 2 6q-.3-1.5 1.3-2l10-2.3q2-.5 2.7 1M12 10h5M12 14h3"/></svg>抽题自测';
- start.className='draw';start.setAttribute('aria-haspopup','dialog');$('.crumb').append(start);
- const win=document.createElement('dialog');win.className='recall';win.setAttribute('aria-labelledby','rq');
- win.innerHTML='<div class="sheet"><div class="strip"><span></span><button aria-label="关闭自测">×</button></div><div class="line"><i></i></div><div aria-live="polite"><h2 id="rq"></h2><div class="reply" hidden></div></div><div class="actions"><button class="affirm"></button><button class="again">再复习</button><a href="#">回看推导 ↗</a></div></div>';
- document.body.append(win);
- const act=$('.affirm',win),repeat=$('.again',win),answer=$('.reply',win),title=$('h2',win),jump=$('a',win);
- let todo=[],flipped=false,done=0,busy=false;
- function show(){
-  const current=todo[0];
-  flipped=false;answer.hidden=true;repeat.hidden=true;answer.innerHTML='';
-  $('.strip span',win).textContent='已掌握  '+done+' / '+cards.length;
-  $('.line i',win).style.width=(100*done/cards.length)+'%';
-  if(current){
-   title.innerHTML=$('h2',current).innerHTML;
-   answer.innerHTML=$('.cue',current).innerHTML;
-   jump.href='#'+current.id;jump.hidden=false;
-   act.textContent='看答案'
-  }else{
-   title.textContent='这一轮，全都记住了。';jump.hidden=true;
-   act.textContent='再抽一轮'
-  }
-  win.scrollTop=0;act.focus({preventScroll:true})
- }
- function newRound(){
-  busy=true;todo=cards.slice();done=0;
-  for(let j=todo.length-1;j>0;j--){const k=Math.floor(Math.random()*(j+1));[todo[j],todo[k]]=[todo[k],todo[j]]}
-  show()
- }
- start.onclick=()=>{win.showModal();if(!busy||!todo.length)newRound();else act.focus()};
- act.onclick=()=>{
-  if(!todo.length)return newRound();
-  if(flipped){todo.shift();done++;show();return}
-  flipped=true;answer.hidden=false;repeat.hidden=false;act.textContent='记住了'
- };
- repeat.onclick=()=>{todo.push(todo.shift());show()};
- jump.onclick=e=>{e.preventDefault();const node=todo[0];win.close();const a=$('.directory a[href="#'+node.id+'"]');if(a)a.click();else location.hash=node.id};
- $('.strip button',win).onclick=()=>win.close();
- win.onclick=e=>{if(e.target===win)win.close()}
 })();
-

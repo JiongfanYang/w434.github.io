@@ -3,20 +3,20 @@
 <html lang="zh-CN"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
 <title>DeepSeek-R1:Incentivizing Reasoning Capability in LLMs via Reinforcement Learning · w434</title>
 <meta content="#fbf7ef" name="theme-color"/><link href="/favicon.svg" rel="icon"/>
-<link href="/design.css?v=18fa3490e7" rel="stylesheet"/><script defer="" src="/site.js?v=57789d0f14"></script><link href="/read.css?v=48001b0671" rel="stylesheet"/><link href="/math/katex.min.css" rel="stylesheet"/><script defer="" src="/math/katex.min.js"></script><link href="/sketches.css?v=e00c1d3fc5" rel="stylesheet"/><script defer="" src="/illustrations.js?v=f54aba39a2"></script><script defer="" src="/charts.js?v=d97198591e"></script><script defer="" src="/notebook.js?v=78896fb0fb"></script><script defer="" src="/read.js?v=ca457b8b08"></script><link href="/lecture.css?v=2f2e0a0f9c" rel="stylesheet"/><link href="/volumes.css?v=e4a6028856" rel="stylesheet"/></head>
-<body class="article-page project lectures"><nav aria-label="站点" id="top"><div><a class="brand" href="/"><svg aria-hidden="true" fill="none" height="35" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85" viewbox="0 0 48 42" width="40"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"></path><path d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0" fill="#bc744a" stroke="none"></path></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a href="/notes/">课程笔记</a><a aria-current="page" href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a aria-label="搜索笔记" class="find" href="/notes/?search"><svg aria-hidden="true" fill="none" height="21" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" viewbox="0 0 24 24" width="21"><circle cx="10.5" cy="10.5" r="6.9"></circle><path d="m16 16 5.2 5.2"></path></svg></a></div></div></nav><main id="reader"><article data-course="papers" data-slug="30f06d20"><header class="mast"><div><div class="crumb"><a href="/notes/?papers">← 论文</a><a class="source" href="https://arxiv.org/abs/2501.12948">arXiv ↗</a><a class="source" href="https://arxiv.org/pdf/2501.12948">PDF ↗</a></div><h1 id="DeepSeek-R1-Incentivizing-Reasoning-Capability-in-LLMs-via-Reinforcement-Learning">DeepSeek-R1</h1><p class="paper-name" lang="en">DeepSeek-R1: Incentivizing Reasoning Capability in LLMs via Reinforcement Learning</p></div><i aria-hidden="true" class="stamp" style="--x:75%;--y:25%"></i></header><nav aria-label="本篇目录" class="tabs"><div><div class="tablinks"><a href="#introduction">研究背景</a><a href="#grpo">R1-Zero 与 GRPO</a><a href="#group">组内优势与奖励</a><a href="#pipeline">R1 的四阶段训练</a><a href="#evidence">实验与对照</a><a href="#limits">讨论与局限</a></div><button aria-pressed="false" class="spread" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section aria-label="研究背景" class="chapter" id="introduction"><h2 class="part-label">研究背景</h2><div class="standfirst"><p>DeepSeek-R1-Zero 从预训练模型直接开始大规模 Reinforcement Learning（RL），没有先用推理示范做 Supervised Fine-Tuning（SFT）。模型逐渐学会验证与反思，同时出现了可读性差、语言混合的问题。DeepSeek-R1 在此基础上引入冷启动数据与多阶段训练。</p>
-</div><h2 data-outline="" id="Post-Training-在基础模型上进行大规模强化学习">Post-training 与 Inference-time Scaling</h2>
+<link href="/design.css?v=edf36bf54c" rel="stylesheet"/><script defer="" src="/site.js?v=56c10e4e0e"></script><link href="/read.css?v=854c7ca8b5" rel="stylesheet"/><link href="/math/katex.min.css" rel="stylesheet"/><script defer="" src="/math/katex.min.js"></script><link href="/sketches.css?v=e00c1d3fc5" rel="stylesheet"/><script defer="" src="/illustrations.js?v=265909b599"></script><script defer="" src="/charts.js?v=d97198591e"></script><script defer="" src="/notebook.js?v=78896fb0fb"></script><script defer="" src="/read.js?v=de74ad6daa"></script><link href="/lecture.css?v=2f2e0a0f9c" rel="stylesheet"/><link href="/volumes.css?v=e4a6028856" rel="stylesheet"/></head>
+<body class="article-page project lectures"><nav aria-label="站点" id="top"><div><a class="brand" href="/"><svg aria-hidden="true" fill="none" height="35" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85" viewbox="0 0 48 42" width="40"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"></path><path d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0" fill="#bc744a" stroke="none"></path></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a href="/notes/">课程笔记</a><a aria-current="page" href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a aria-label="搜索笔记" class="find" href="/notes/?search"><svg aria-hidden="true" fill="none" height="21" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" viewbox="0 0 24 24" width="21"><circle cx="10.5" cy="10.5" r="6.9"></circle><path d="m16 16 5.2 5.2"></path></svg></a></div></div></nav><main id="reader"><article data-course="papers" data-slug="30f06d20"><header class="mast"><div><div class="crumb"><a href="/notes/?papers">← 论文</a><a class="source" href="https://arxiv.org/abs/2501.12948">arXiv ↗</a><a class="source" href="https://arxiv.org/pdf/2501.12948">PDF ↗</a></div><h1 id="DeepSeek-R1-Incentivizing-Reasoning-Capability-in-LLMs-via-Reinforcement-Learning">DeepSeek-R1</h1><p class="paper-name" lang="en">DeepSeek-R1: Incentivizing Reasoning Capability in LLMs via Reinforcement Learning</p></div><i aria-hidden="true" class="stamp" style="--x:75%;--y:25%"></i></header><nav aria-label="本篇目录" class="tabs"><div><div class="tablinks"><a href="#introduction">研究背景</a><a href="#grpo">R1-Zero 与 GRPO</a><a href="#group">组内优势与奖励</a><a href="#pipeline">R1 的四阶段训练</a><a href="#evidence">实验与对照</a><a href="#limits">讨论与局限</a></div><button aria-pressed="false" class="spread" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section aria-label="研究背景" class="chapter" id="introduction"><h2 class="part-label">研究背景</h2><div class="standfirst"><p><span class="group-anchor" id="Abstract"></span>DeepSeek-R1-Zero 从预训练模型直接开始大规模 Reinforcement Learning（RL），没有先用推理示范做 Supervised Fine-Tuning（SFT）。模型逐渐学会验证与反思，同时出现了可读性差、语言混合的问题。DeepSeek-R1 在此基础上引入冷启动数据与多阶段训练。</p>
+</div><h2 data-outline="" id="heading-1"><span class="group-anchor" id="1-Introduction"></span>Post-training 与 Inference-time Scaling</h2>
 <p>Post-training 的计算成本通常小于从头预训练。它能提高推理准确率，帮助模型适应用户偏好与社会价值观。o1 系列展示了另一维度的扩展规律，在推理时为 Chain-of-Thought（CoT）分配更多计算量，数学、编程与科学推理的表现都能改善。如何学习有效使用这些计算量仍有很大探索空间。</p>
-<p>以往训练依赖大量人工推理轨迹，收集成本高，而且可能限制模型探索其他解题策略。DeepSeek 先在 <strong>DeepSeek-V3-Base</strong> 上直接应用 Group Relative Policy Optimization（GRPO），用数千步 RL 观察策略能否自主发展出复杂的推理行为，再研究如何把这部分能力迁移到通用助手和小型 Dense Model 中。</p>
+<p>以往训练依赖大量人工推理轨迹，收集成本高，而且可能限制模型探索其他解题策略。DeepSeek 先在 <strong>DeepSeek-V3-Base</strong> 上直接应用 <a href="https://arxiv.org/abs/2402.03300">Shao 等人在 DeepSeekMath 中提出的组相对策略优化</a>（Group Relative Policy Optimization，GRPO），用数千步 RL 观察策略能否自主发展出复杂的推理行为，再研究如何把这部分能力迁移到通用助手和小型 Dense Model 中。</p>
 <div class="twin">
-<aside class="case"><h3>DeepSeek-R1-Zero</h3>
+<aside class="case"><h3><span class="group-anchor" id="DeepSeek-R1-Zero"></span>DeepSeek-R1-Zero</h3>
 <p>保留预训练的知识和语言能力，提供可验证的题目、答案判定规则及格式奖励，省去初始的推理 SFT。这样能单独观察 RL 过程中回答长度、复查与修正行为的演变。</p>
 </aside>
-<aside class="note"><h3>DeepSeek-R1</h3>
+<aside class="note"><h3><span class="group-anchor" id="DeepSeek-R1"></span>DeepSeek-R1</h3>
 <p>先以数千条可读的长 CoT 冷启动。推理 RL 接近收敛时，以 Rejection Sampling 收集新示范，加入写作、事实问答与自我认知数据，重新微调基座，最后用面向各类场景的 RL 对齐用户偏好。</p>
 </aside>
 </div>
-<h2 data-outline="" id="1-Introduction"><span class="group-anchor" id="Others"></span><span class="group-anchor" id="1-1-Contributions"></span>Contributions</h2>
+<h2 data-outline="" id="heading-2"><span class="group-anchor" id="1-1-Contributions"></span>Contributions</h2>
 <div class="table"><table>
 <thead>
 <tr>
@@ -27,7 +27,7 @@
 </thead>
 <tbody>
 <tr>
-<td>纯 RL 的公开研究</td>
+<td><span class="group-anchor" id="Post-Training-在基础模型上进行大规模强化学习"></span>纯 RL 的公开研究</td>
 <td data-col="训练阶段">基座直接进行推理 RL</td>
 <td data-col="观察">出现 Self-verification、Reflection 和长 CoT</td>
 </tr>
@@ -37,14 +37,14 @@
 <td data-col="观察">分别提供可读示范、探索策略、扩大监督覆盖、对齐人类偏好</td>
 </tr>
 <tr>
-<td>Distillation</td>
+<td><span class="group-anchor" id="Distillation-小模型也可以很强大"></span>Distillation</td>
 <td data-col="训练阶段">大模型的成功轨迹用于小模型 SFT</td>
 <td data-col="观察">在文中的小模型对照里，迁移已有策略比自行探索更有效</td>
 </tr>
 </tbody>
 </table></div>
-<p>评价需区分 <strong>Reasoning</strong>（数学、代码、科学推理）、<strong>Knowledge</strong>（知识和事实准确性）与 <strong>Others</strong>（指令遵循、开放式写作等）。它们对长推理及偏好对齐的响应并不相同。</p>
-<a class="continue" href="#grpo">R1-Zero 与 GRPO →</a></section><section aria-label="R1-Zero 与 GRPO" class="chapter" id="grpo"><h2 class="part-label">R1-Zero 与 GRPO</h2><h2 data-outline="" id="2-Approach"><span class="group-anchor" id="Group-Relative-Policy-Optimization-组相对策略优化"></span>Group Relative Policy Optimization</h2>
+<p><span class="group-anchor" id="1-2-Summary-of-Evaluation-Results"></span><span class="group-anchor" id="Reasoning-tasks"></span><span class="group-anchor" id="Knowledge"></span><span class="group-anchor" id="Others"></span>评价需区分 <strong>Reasoning</strong>（数学、代码、科学推理）、<strong>Knowledge</strong>（知识和事实准确性）与 <strong>Others</strong>（指令遵循、开放式写作等）。它们对长推理及偏好对齐的响应并不相同。</p>
+<a class="continue" href="#grpo">R1-Zero 与 GRPO →</a></section><section aria-label="R1-Zero 与 GRPO" class="chapter" id="grpo"><h2 class="part-label">R1-Zero 与 GRPO</h2><h2 data-outline="" id="2-Approach"><span class="group-anchor" id="2-1-Overview"></span><span class="group-anchor" id="2-2-DeepSeek-R1-Zero-Reinforcement-Learning-on-the-Base-Model"></span><span class="group-anchor" id="2-2-1-Reinforcement-Learning-Algorithm"></span><span class="group-anchor" id="1-纯强化学习驱动推理"></span><span class="group-anchor" id="Group-Relative-Policy-Optimization-组相对策略优化"></span>Group Relative Policy Optimization</h2>
 <p>许多强化学习方法依赖先收集的监督数据。R1-Zero 用可自动判定的任务直接提供奖励。常见的 PPO 实现还要训练一个与策略模型规模相近的 Critic 估计价值。GRPO 让同题回答的分数构成基线，省去独立的价值网络，但每题需要生成一组候选。</p>
 <p>从问题分布抽取 <span class="math inline unit">q</span>，固定旧策略 <span class="math inline unit">\pi_{\theta_{\rm old}}</span>，独立采样 <span class="math inline unit">G</span> 份回答 <span class="math inline unit">o_i</span>。令 <span class="math inline unit">\pi_i=\pi_\theta(o_i\mid q)</span>。沿用原文回答级记法，定义两个概率比。</p>
 <div class="math equation" data-narrow="\begin{gathered}\rho_i=\frac{\pi_i}{\pi_{\theta_{\rm old}}(o_i\mid q)},\\u_i=\frac{\pi_{\rm ref}(o_i\mid q)}{\pi_i}\end{gathered}">\rho_i=\frac{\pi_i}{\pi_{\theta_{\rm old}}(o_i\mid q)},\qquad u_i=\frac{\pi_{\rm ref}(o_i\mid q)}{\pi_i}</div><p>旧策略决定采样分布，参考策略 <span class="math inline unit">\pi_{\rm ref}</span> 用来约束整体偏移。目标是最大化采样期望下的组均值。</p>
@@ -56,7 +56,7 @@
 <div class="math equation">\mathbb E_\theta[u-\log u-1]=D_{\rm KL}(\pi_\theta\Vert\pi_{\rm ref}).</div><p>由 <span class="math inline unit">\log u\leq u-1</span> 得 <span class="math inline unit">D_i\geq0</span>。这里的等式针对当前策略下的期望。使用旧策略的有限批次时要区分采样分布和目标分布。</p>
 </div></details><a class="continue" href="#group">组内优势与奖励 →</a></section><section aria-label="组内优势与奖励" class="chapter" id="group"><h2 class="part-label">组内优势与奖励</h2><div class="front">
 <div class="text">
-<h2 data-outline="" id="Abstract"><span class="group-anchor" id="Knowledge"></span>Advantage Estimation</h2>
+<h2 data-outline="" id="heading-4">Advantage Estimation</h2>
 <p>设 <span class="math inline unit">r_i</span> 是第 <span class="math inline unit">i</span> 个回答的奖励。先减去同题均值，再按组内标准差缩放。</p>
 <div class="math equation" data-narrow="\begin{gathered}\bar r=\frac1G\sum_i r_i,\\s^2=\frac1G\sum_i(r_i-\bar r)^2\end{gathered}">\bar r=\frac1G\sum_i r_i,\quad s^2=\frac1G\sum_i(r_i-\bar r)^2</div><div class="math equation">A_i=\frac{r_i-\bar r}{s}</div>
 <figure class="plate source-eq" id="fig-2"><img alt="图 2 · 由同一问题的多个回答估计组内相对优势" data-index="2" decoding="async" height="100" loading="lazy" src="/media/e14c178e1ca40ab8807b.png" tabindex="0" width="1080"/><figcaption><em>02</em> 由同一问题的多个回答估计组内相对优势</figcaption></figure>
@@ -67,43 +67,43 @@
 <aside class="note"><h3>采样数与有效组</h3>
 <p>若每次独立答对的概率为 <span class="math inline unit">p</span>，二值奖励组里同时含对、错回答的概率为 <span class="math inline unit">1-p^G-(1-p)^G</span>。增大 <span class="math inline unit">G</span> 可提高单组出现差异的概率，但固定生成预算下能覆盖的题目变少。实际比较还应控制输出长度，观察有效组比例和留出题准确率。</p>
 </aside>
-<h2 data-outline="" id="Reasoning-tasks"><span class="group-anchor" id="2-2-3-Training-Template"></span><span class="group-anchor" id="2-2-2-Reward-Modeling"></span>Reward Modeling 与 Training Template</h2>
+<h2 data-outline="" id="heading-5"><span class="group-anchor" id="2-2-2-Reward-Modeling"></span>Reward Modeling 与 Training Template</h2>
 <div class="pair">
 <div class="text">
 <p><strong>Accuracy reward</strong> 评价结果。数学题可比较规定格式的最终答案，编程题可运行测试用例。有限测试只覆盖部分输入，结果正确也不能保证每一步都成立。</p>
-<p><strong>Format reward</strong> 约束推理放在 <code>&lt;think&gt;</code> 与 <code>&lt;/think&gt;</code> 之间，再给出最终答案。模板只规定结构，并未要求在某一步反思、验证或改用指定解法。</p>
+<p><span class="group-anchor" id="2-2-3-Training-Template"></span><strong>Format reward</strong> 约束推理放在 <code>&lt;think&gt;</code> 与 <code>&lt;/think&gt;</code> 之间，再给出最终答案。模板只规定结构，并未要求在某一步反思、验证或改用指定解法。</p>
 </div>
 <figure class="plate" id="fig-3"><img alt="图 3 · DeepSeek-R1-Zero 的训练模板，推理与最终答案分开标记" data-index="3" decoding="async" height="233" loading="lazy" src="/media/5b1a4f57ed83e8023cbd.png" tabindex="0" width="1180"/><figcaption><em>03</em> DeepSeek-R1-Zero 的训练模板，推理与最终答案分开标记</figcaption></figure>
 </div>
 <p>R1-Zero 没有引入神经网络形式的 Outcome Reward Model 或 Process Reward Model。大规模优化可能使策略利用评价模型的缺陷，形成 Reward Hacking。反复重训奖励模型也会增加计算与流程成本。</p>
-<h2 data-outline="" id="1-2-Summary-of-Evaluation-Results"><span class="group-anchor" id="Self-evolution-Process-of-DeepSeek-R1-Zero"></span>Self-evolution 与 Aha Moment</h2>
+<h2 data-outline="" id="heading-6"><span class="group-anchor" id="2-2-4-Performance-Self-evolution-Process-and-Aha-Moment-of-DeepSeek-R1-Zero"></span><span class="group-anchor" id="Performance-of-DeepSeek-R1-Zero"></span>Self-evolution 与 Aha Moment</h2>
 <p><a href="https://arxiv.org/pdf/2501.12948v1#page=6">初版第 2.2.4 节</a> 报告，随 RL 训练推进，AIME 2024 的平均 pass@1 从 15.6% 提高到 71.0%，Majority Voting 达到 86.7%。<a href="https://arxiv.org/pdf/2501.12948v2#page=4">修订版图 1</a> 把终点的单次成绩更新为 77.9%。下文的阶段对照统一取修订版。</p>
-<p>直接从基座训练可以追踪 Self-evolution。平均回答长度随训练增长，模型开始分配更多 Test-time Computation，重审前面的步骤、尝试替代方法。在复杂任务中，这些行为可以帮助模型发现早期错误。</p>
+<p><span class="group-anchor" id="Self-evolution-Process-of-DeepSeek-R1-Zero"></span>直接从基座训练可以追踪 Self-evolution。平均回答长度随训练增长，模型开始分配更多 Test-time Computation，重审前面的步骤、尝试替代方法。在复杂任务中，这些行为可以帮助模型发现早期错误。</p>
 <div class="exhibit">
 <div class="text">
-<h3 data-outline="" id="2-2-4-Performance-Self-evolution-Process-and-Aha-Moment-of-DeepSeek-R1-Zero"><span class="group-anchor" id="Aha-Moment-顿悟时刻-of-DeepSeek-R1-Zero"></span>Aha Moment</h3>
+<h3 data-outline="" id="heading-7"><span class="group-anchor" id="Aha-Moment-顿悟时刻-of-DeepSeek-R1-Zero"></span>Aha Moment</h3>
 <p>论文展示了中间检查点的一条解答。模型列式后主动中止原路径，重新检查等式和自己的推导，再调整解法。这种重新分配计算的行为并未写入奖励模板。</p>
 <p>个例支持“训练中出现了自我修正”。若要识别复查的独立贡献，可固定题集和 token 预算，对照允许复查与顺序续写两组，分别记录从错改对、从对改错的比例。</p>
 </div>
 <figure class="plate" id="fig-4"><img alt="图 4 · 原笔记保留的推理案例，红字处开始重审前面的步骤" data-index="4" decoding="async" height="902" loading="lazy" src="/media/346498fb9343c734cf64.png" tabindex="0" width="1843"/><figcaption><em>04</em> 原笔记保留的推理案例，红字处开始重审前面的步骤</figcaption></figure>
 </div>
-<p><strong>Drawback</strong>　长输出可能混用语言，反复试探也会损害可读性。下一阶段要把可验证任务上获得的推理模式转化为可读、连贯且适用于多种任务的输出。</p>
-<a class="continue" href="#pipeline">R1 的四阶段训练 →</a></section><section aria-label="R1 的四阶段训练" class="chapter" id="pipeline"><h2 class="part-label">R1 的四阶段训练</h2><h2 data-outline="" id="2-2-DeepSeek-R1-Zero-Reinforcement-Learning-on-the-Base-Model"><span class="group-anchor" id="2-3-DeepSeek-R1-Reinforcement-Learning-with-Cold-Start"></span><span class="group-anchor" id="2-2-1-Reinforcement-Learning-Algorithm"></span>Reinforcement Learning with Cold Start</h2>
+<p><span class="group-anchor" id="Drawback-of-DeepSeek-R1-Zero"></span><strong>Drawback</strong>　长输出可能混用语言，反复试探也会损害可读性。下一阶段要把可验证任务上获得的推理模式转化为可读、连贯且适用于多种任务的输出。</p>
+<a class="continue" href="#pipeline">R1 的四阶段训练 →</a></section><section aria-label="R1 的四阶段训练" class="chapter" id="pipeline"><h2 class="part-label">R1 的四阶段训练</h2><h2 data-outline="" id="heading-8"><span class="group-anchor" id="2-冷启动与多阶段训练"></span><span class="group-anchor" id="2-3-DeepSeek-R1-Reinforcement-Learning-with-Cold-Start"></span>Reinforcement Learning with Cold Start</h2>
 <p>目标有两层。少量高质量示范有望减轻 RL 早期的不稳定，加快有效探索。完整训练还要让模型生成清晰、连贯的 CoT，保留通用能力并满足人类偏好。</p>
 <ol class="route"><li>Cold Start · SFT</li><li>Reasoning RL</li><li>Rejection Sampling + SFT</li><li>All-scenario RL</li></ol>
-<h2 data-outline="" id="2-1-Overview"><span class="group-anchor" id="2-3-1-Cold-Start"></span>1　Cold Start</h2>
+<h2 data-outline="" id="heading-9"><span class="group-anchor" id="2-3-1-Cold-Start"></span>1　Cold Start</h2>
 <p>收集数千条长 CoT，微调 DeepSeek-V3-Base，形成第一阶段 RL 的初始 Actor。示范来自带长 CoT 的 Few-shot Prompt、直接要求反思与验证的详细回答，以及 R1-Zero 中可读的输出，最后交由人工整理。</p>
 <p>过滤不易阅读的样本，在完整推理后给出结果摘要。原文用特殊 token 标记区间，格式记作 <code>|special_token|&lt;reasoning_process&gt;|special_token|&lt;summary&gt;</code>。这种初始化为后续迭代提供了可读的表达模式。</p>
-<h2 data-outline="" id="2-3-2-Reasoning-oriented-Reinforcement-Learning-面向推理的强化学习"><span class="group-anchor" id="Non-Reasoning-data"></span><span class="group-anchor" id="Reasoning-data"></span>2　Reasoning-oriented Reinforcement Learning</h2>
+<h2 data-outline="" id="2-3-2-Reasoning-oriented-Reinforcement-Learning-面向推理的强化学习">2　Reasoning-oriented Reinforcement Learning</h2>
 <p>对微调后的模型应用与 R1-Zero 类似的大规模 RL，训练至推理任务接近收敛。在<a href="https://arxiv.org/pdf/2501.12948v1#page=9">初版第 2.3.2 节</a> 的描述里，解决语言混合的做法是引入 Language Consistency Reward。</p>
 <div class="math equation">R_{\rm lang}=\frac{\text{CoT 中使用目标语言的词数}}{\text{CoT 中的总词数}}</div><div class="math equation">R=R_{\rm accuracy}+R_{\rm lang}</div><p>实验中这一约束使推理表现略有下降，同时提高了语言一致性与阅读体验，体现了可验证任务得分和用户偏好之间的权衡。</p>
-<h2 data-outline="" id="2-3-3-Rejection-Sampling-and-Supervised-Fine-Tuning"><span class="group-anchor" id="3-Experiment"></span>3　Rejection Sampling and Supervised Fine-Tuning</h2>
+<h2 data-outline="" id="2-3-3-Rejection-Sampling-and-Supervised-Fine-Tuning">3　Rejection Sampling and Supervised Fine-Tuning</h2>
 <p>从推理 RL 的检查点生成下一轮监督数据。这轮同时覆盖推理与非推理任务，拓展写作、角色扮演、事实问答等能力。</p>
 <div class="twin">
-<aside class="case"><h3>Reasoning Data · 约 60 万</h3>
+<aside class="case"><h3><span class="group-anchor" id="Reasoning-data"></span>Reasoning Data · 约 60 万</h3>
 <p>为每个提示生成多个候选，保留正确响应。可验证任务使用规则，部分扩展任务由 DeepSeek-V3 比较参考答案与预测结果。再排除语言混杂、段落过长或含大段代码块的混乱 CoT。</p>
 </aside>
-<aside class="note"><h3>Non-Reasoning Data · 约 20 万</h3>
+<aside class="note"><h3><span class="group-anchor" id="Non-Reasoning-data"></span>Non-Reasoning Data · 约 20 万</h3>
 <p>沿用 DeepSeek-V3 流程和部分 SFT 数据，涵盖写作、事实问答、自我认知与翻译。部分任务先由 DeepSeek-V3 生成潜在 CoT，简单问候类提示可以直接作答。</p>
 </aside>
 </div>
@@ -131,24 +131,69 @@
 </tr>
 </tbody>
 </table></div>
-<h2 data-outline="" id="Distillation-小模型也可以很强大"><span class="group-anchor" id="4-Discussion"></span><span class="group-anchor" id="3-2-Distilled-Model-Evaluation"></span><span class="group-anchor" id="2-4-Distillation-Empower-Small-Models-with-Reasoning-Capability"></span>Distillation</h2>
-<p>将 DeepSeek-R1 整理出的约 80 万条样本用于开源 Qwen 和 Llama 系列密集模型，覆盖 1.5B 到 70B。这里的蒸馏以教师产生的离散示范为监督，只做 SFT。后续还可在学生模型上加入 RL，单独考察蒸馏的实验没有加这一步。</p>
-<a class="continue" href="#evidence">实验与对照 →</a></section><section aria-label="实验与对照" class="chapter" id="evidence"><h2 class="part-label">实验与对照</h2><h2 data-outline="" id="Benchmarks"><span class="group-anchor" id="Evaluation-Setup"></span>Benchmarks 与 Evaluation Setup</h2>
+<h2 data-outline="" id="heading-13"><span class="group-anchor" id="3-蒸馏小型密集模型"></span><span class="group-anchor" id="2-4-Distillation-Empower-Small-Models-with-Reasoning-Capability"></span>Distillation</h2>
+<p>将 DeepSeek-R1 整理出的约 80 万条样本用于开源 Qwen 和 Llama 系列密集模型，共发布六种规模。Qwen 系列为 1.5B、7B、14B、32B，Llama 系列为 8B 和 70B。这里的蒸馏以教师产生的离散示范为监督，只做 SFT。后续还可在学生模型上加入 RL，单独考察蒸馏的实验没有加这一步。</p>
+<a class="continue" href="#evidence">实验与对照 →</a></section><section aria-label="实验与对照" class="chapter" id="evidence"><h2 class="part-label">实验与对照</h2><h2 data-outline="" id="Benchmarks"><span class="group-anchor" id="3-Experiment"></span><span class="group-anchor" id="Evaluation-Prompts"></span><span class="group-anchor" id="Baselines"></span><span class="group-anchor" id="Evaluation-Setup"></span>Benchmarks 与 Evaluation Setup</h2>
 <p>按任务使用相应的 Evaluation Prompts，与 DeepSeek-V3、OpenAI o1 系列等基线比较。长输出上 Greedy Decoding 容易重复，不同检查点之间的结果也容易波动。<a href="https://arxiv.org/pdf/2501.12948v1#page=11">初版实验设置</a> 允许生成至 32,768 tokens，采样温度为 <span class="math inline unit">0.6</span>，top-<span class="math inline unit">p=0.95</span>，视测试集大小通常采样 <span class="math inline unit">k=4\sim64</span> 次。</p>
 <p>若 <span class="math inline unit">p_i\in\{0,1\}</span> 表示第 <span class="math inline unit">i</span> 次独立生成是否正确，则单次成功率的样本估计为</p>
 <div class="math equation">\widehat{\mathrm{pass@1}}=\frac1k\sum_{i=1}^{k}p_i.</div>
 <figure class="plate source-eq" id="fig-5"><img alt="图 5 · 用多次随机生成估计单次通过率" data-index="5" decoding="async" height="160" loading="lazy" src="/media/076d80f2b21e6fd09013.webp" tabindex="0" width="1402"/><figcaption><em>05</em> 用多次随机生成估计单次通过率</figcaption></figure>
 <p>四次生成只对一次，得到的 pass@1 估计是 <span class="math inline unit">25\%</span>。“四次中至少成功一次”是另一事件。Majority Voting 还取决于错误答案是否集中在同一个值上。</p>
+<h3 class="subheading" id="extra-1">与 OpenAI o1-1217 的对照</h3>
+<p>原笔记把缩小推理差距列为核心目标。<a href="https://arxiv.org/pdf/2501.12948v1#page=1">初版图 1 与第 1.2 节</a> 按相同任务列出了模型间的对照。下表的差值按 R1 减去 o1-1217 计算，单位为百分点。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>任务与指标</th>
+<th>R1</th>
+<th>o1-1217</th>
+<th>差值</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>AIME 2024 · pass@1</td>
+<td data-col="R1">79.8%</td>
+<td data-col="o1-1217">79.2%</td>
+<td data-col="差值">+0.6</td>
+</tr>
+<tr>
+<td>MATH-500 · pass@1</td>
+<td data-col="R1">97.3%</td>
+<td data-col="o1-1217">96.4%</td>
+<td data-col="差值">+0.9</td>
+</tr>
+<tr>
+<td>GPQA Diamond · pass@1</td>
+<td data-col="R1">71.5%</td>
+<td data-col="o1-1217">75.7%</td>
+<td data-col="差值">−4.2</td>
+</tr>
+<tr>
+<td>MMLU · pass@1</td>
+<td data-col="R1">90.8%</td>
+<td data-col="o1-1217">91.8%</td>
+<td data-col="差值">−1.0</td>
+</tr>
+<tr>
+<td>SWE-bench Verified · Resolved</td>
+<td data-col="R1">49.2%</td>
+<td data-col="o1-1217">48.9%</td>
+<td data-col="差值">+0.3</td>
+</tr>
+</tbody>
+</table></div>
+<p>数学题上的成绩接近，GPQA Diamond 上仍有差距。Codeforces 报告的是人群排名百分位，R1 的 2,029 Elo 对应第 96.3 百分位。这个数值不能按题目通过率解释。跨模型差异也不能单独归因于 GRPO，基座、数据与推理计算预算均可能影响结果。</p>
 <div class="front">
 <div class="text">
-<h2 data-outline="" id="Performance-of-DeepSeek-R1-Zero"><span class="group-anchor" id="DeepSeek-R1"></span><span class="group-anchor" id="DeepSeek-R1-Zero"></span><span class="group-anchor" id="3-1-DeepSeek-R1-Evaluation"></span><span class="group-anchor" id="Baselines"></span><span class="group-anchor" id="Evaluation-Prompts"></span><span class="group-anchor" id="Drawback-of-DeepSeek-R1-Zero"></span>DeepSeek-R1 Evaluation</h2>
+<h2 data-outline="" id="heading-15"><span class="group-anchor" id="3-1-DeepSeek-R1-Evaluation"></span>DeepSeek-R1 Evaluation</h2>
 <p>在<a href="https://arxiv.org/pdf/2501.12948v2#page=9">修订版表 3</a> 中，R1 相对 R1-Zero 的 IF-Eval 提升 <strong>36.7 个百分点</strong>，AIME 2024 提升 1.9 个百分点，GPQA Diamond 则有所下降。</p>
 <p>前三个 Dev 是完整 R1 流程的中间检查点。R1-Zero 属于单独的训练路径。跨路径比较同时混合了数据与训练目标的变化。</p>
 </div>
 <div class="sketch" data-args="各开发版本的表现 · 表 3|AIME 2024 ↑,100,%,77.9,59.0,74.0,78.1,79.8|IF-Eval ↑,100,%,46.6,71.7,72.0,78.1,83.3|GPQA ↑,100,%,75.8,66.1,70.7,71.2,71.5|LiveCodeBench ↑,100,%,50.0,57.5,63.5,64.6,65.9" data-chart="R1-Zero,Dev1,Dev2,Dev3,R1"></div>
 </div>
 <p>IF-Eval 为 Prompt Strict，AIME、GPQA Diamond 与 LiveCodeBench 为 pass@1。阶段差异说明，对齐过程对不同能力的影响不一，单独报告数学准确率会遗漏重要信息。</p>
-<h2 data-outline="" id="4-1-Distillation-v-s-Reinforcement-Learning"><span class="group-anchor" id="论文关键点总结"></span>Distillation vs. Reinforcement Learning</h2>
+<h2 data-outline="" id="4-1-Distillation-v-s-Reinforcement-Learning"><span class="group-anchor" id="3-2-Distilled-Model-Evaluation"></span><span class="group-anchor" id="4-Discussion"></span>Distillation vs. Reinforcement Learning</h2>
 <div class="pair">
 <figure class="bars"><figcaption>AIME 2024 · 单次答对率，表 16</figcaption><div class="band"><span>Qwen2.5-32B-Zero</span><div><i class="" style="--w:47.0%"></i></div><b>47.0%</b></div><div class="band"><span>R1-Distill-Qwen-32B</span><div><i class="on" style="--w:72.6%"></i></div><b>72.6%</b></div></figure>
 <div class="text">
@@ -156,9 +201,9 @@
 </div>
 </div>
 <p>强教师已发现的轨迹可以降低小模型在低成功率区域的探索成本。这组实验支持在给定基座与训练预算下优先迁移有效策略。若要继续发现超出教师能力的新策略，仍可能需要更强的基座和更大规模的 RL。</p>
-<a class="continue" href="#limits">讨论与局限 →</a></section><section aria-label="讨论与局限" class="chapter" id="limits"><h2 class="part-label">讨论与局限</h2><h2 data-outline="" id="4-2-Unsuccessful-Attempts"><span class="group-anchor" id="主要模型"></span><span class="group-anchor" id="核心目标"></span>Unsuccessful Attempts</h2>
-<h3 data-outline="" id="Process-Reward-Model-PRM-过程奖励模型"><span class="group-anchor" id="重要创新理论"></span>Process Reward Model（PRM）</h3>
-<p>过程奖励可为中间步骤提供反馈，适合为 Top-<span class="math inline unit">N</span> 候选重排序或辅助搜索。论文在大规模 RL 中观察到的额外收益有限，主要有三项约束。</p>
+<a class="continue" href="#limits">讨论与局限 →</a></section><section aria-label="讨论与局限" class="chapter" id="limits"><h2 class="part-label">讨论与局限</h2><h2 data-outline="" id="4-2-Unsuccessful-Attempts">Unsuccessful Attempts</h2>
+<h3 data-outline="" id="Process-Reward-Model-PRM-过程奖励模型">Process Reward Model（PRM）</h3>
+<p><a href="https://arxiv.org/abs/2408.03314">Snell 等人的 Test-time Compute 研究</a> 讨论了如何分配推理阶段的搜索预算。过程奖励可为中间步骤提供反馈，适合为 Top-<span class="math inline unit">N</span> 候选重排序或辅助搜索。论文在大规模 RL 中观察到的额外收益有限，主要有三项约束。</p>
 <div class="table"><table>
 <thead>
 <tr>
@@ -181,8 +226,8 @@
 </tr>
 </tbody>
 </table></div>
-<h3 data-outline="" id="Monte-Carlo-Tree-Search-MCTS-蒙特卡洛树搜索"><span class="group-anchor" id="3-蒸馏小型密集模型"></span><span class="group-anchor" id="2-冷启动与多阶段训练"></span><span class="group-anchor" id="1-纯强化学习驱动推理"></span>Monte Carlo Tree Search（MCTS）</h3>
-<p>受 AlphaGo、AlphaZero 启发，用特定标签把答案分解为较小的推理步骤。对收集的提示，由预训练 Value Model 引导树搜索得到答案，再用问题与答案更新 Actor 及 Value Model，反复迭代。</p>
+<h3 data-outline="" id="Monte-Carlo-Tree-Search-MCTS-蒙特卡洛树搜索">Monte Carlo Tree Search（MCTS）</h3>
+<p>受 Silver 等人的 AlphaGo 与 AlphaZero 启发，用特定标签把答案分解为较小的推理步骤。对收集的提示，由预训练 Value Model 引导树搜索得到答案，再用问题与答案更新 Actor 及 Value Model，反复迭代。</p>
 <ol class="route"><li>生成候选步骤</li><li>Value 评估</li><li>扩展与搜索</li><li>更新 Actor 和 Value</li></ol>
 <p>token 序列的搜索空间随深度指数增长。限制每个节点的最大扩展数能控制开销，却可能提前舍弃有效分支、陷入局部最优。价值估计又会影响每一次扩展，训练细粒度 Value Model 本身很难。即使预训练价值模型能改善单次推理，通过自搜索稳定地迭代提升模型仍是挑战。</p>
 <h2 data-outline="" id="5-Conclusion-Limitations-and-Future-Work"><span class="group-anchor" id="未来方向"></span><span class="group-anchor" id="局限性"></span>Limitations and Future Work</h2>
@@ -212,7 +257,7 @@
 </tr>
 </tbody>
 </table></div>
-<aside class="result"><h3>论文关键点</h3>
+<aside class="result"><h3><span class="group-anchor" id="论文关键点总结"></span><span class="group-anchor" id="核心目标"></span><span class="group-anchor" id="主要模型"></span><span class="group-anchor" id="重要创新理论"></span>论文关键点</h3>
 <p>原笔记把主线归纳为三步。R1-Zero 用 GRPO 在预训练基座上探索推理策略，R1 通过两轮 SFT、两轮 RL 把长 CoT 的推理能力与可读性、通用偏好结合，再把成功轨迹蒸馏给更小的模型。关键区别在于各阶段提供的监督信号，分别是可判定的任务结果、经过筛选的示范与人类偏好。继续在蒸馏模型上做 RL 可以进一步检验迁移后还有多少探索空间。</p>
 </aside>
 <div class="related"><a href="/post/588ac659.html">多智能体基础 · 深度强化学习复习 ↗</a><a href="/post/6ecc9b34.html">大模型基础与对齐 · DeepSeek 与 LLaMA ↗</a></div></section></div></article><nav aria-label="前后篇" class="neighbours"><a href="/notes/?papers">论文目录</a><a href="/post/1dfc20ef.html">Visual Instruction Tuning →</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>

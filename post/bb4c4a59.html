@@ -3,7 +3,7 @@
 <html lang="zh-CN"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
 <title>多模态学习 期中考试复习 · w434</title>
 <meta content="#fbf7ef" name="theme-color"/><link href="/favicon.svg" rel="icon"/>
-<link href="/design.css?v=18fa3490e7" rel="stylesheet"/><script defer="" src="/site.js?v=57789d0f14"></script><link href="/read.css?v=48001b0671" rel="stylesheet"/><link href="/math/katex.min.css" rel="stylesheet"/><script defer="" src="/math/katex.min.js"></script><link href="/sketches.css?v=e00c1d3fc5" rel="stylesheet"/><script defer="" src="/illustrations.js?v=f54aba39a2"></script><script defer="" src="/notebook.js?v=78896fb0fb"></script><script defer="" src="/read.js?v=ca457b8b08"></script><link href="/lecture.css?v=2f2e0a0f9c" rel="stylesheet"/><link href="/volumes.css?v=e4a6028856" rel="stylesheet"/></head>
+<link href="/design.css?v=edf36bf54c" rel="stylesheet"/><script defer="" src="/site.js?v=56c10e4e0e"></script><link href="/read.css?v=854c7ca8b5" rel="stylesheet"/><link href="/math/katex.min.css" rel="stylesheet"/><script defer="" src="/math/katex.min.js"></script><link href="/sketches.css?v=e00c1d3fc5" rel="stylesheet"/><script defer="" src="/illustrations.js?v=265909b599"></script><script defer="" src="/notebook.js?v=78896fb0fb"></script><script defer="" src="/read.js?v=de74ad6daa"></script><link href="/lecture.css?v=2f2e0a0f9c" rel="stylesheet"/><link href="/volumes.css?v=e4a6028856" rel="stylesheet"/></head>
 <body class="article-page learn lectures"><nav aria-label="站点" id="top"><div><a class="brand" href="/"><svg aria-hidden="true" fill="none" height="35" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85" viewbox="0 0 48 42" width="40"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"></path><path d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0" fill="#bc744a" stroke="none"></path></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a aria-current="page" href="/notes/">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a aria-label="搜索笔记" class="find" href="/notes/?search"><svg aria-hidden="true" fill="none" height="21" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" viewbox="0 0 24 24" width="21"><circle cx="10.5" cy="10.5" r="6.9"></circle><path d="m16 16 5.2 5.2"></path></svg></a></div></div></nav><main id="reader"><article data-course="multimodal" data-slug="bb4c4a59"><header class="mast"><div><div class="crumb"><a href="/notes/#multimodal">← 多模态学习</a></div><h1>期中考试复习 <em>Multimodal Learning</em></h1></div><i aria-hidden="true" class="stamp" style="--x:0%;--y:25%"></i></header><nav aria-label="本篇目录" class="tabs"><div><div class="tablinks"><a href="#features">Neural Networks</a><a href="#architecture">CNN architectures</a><a href="#regions">Object Detection</a><a href="#sequence">Language Models</a><a href="#fusion">Multimodal Representation</a><a href="#attend">Image Captioning</a></div><button aria-pressed="false" class="spread" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section aria-label="Neural Networks" class="chapter" id="features"><h2 class="part-label">Neural Networks</h2><section class="topic" data-num="01" id="page-1"><h2 data-num="01" id="section-1"><span>Linear Regression、Activation Functions 与 Normalization</span></h2>
 <h3 class="subheading" id="section-2">Linear Regression · Least Squares</h3>
 <p>在适当的激活函数和网络宽度条件下，前馈神经网络能够在紧集上一致逼近任意连续函数。<strong>非线性激活</strong>在这个结论中至关重要。如果只堆叠带偏置的线性层，得到的仍然是一个 affine transformation。</p>
@@ -246,7 +246,7 @@ F(u,v)&amp;=(1-v)a+vb .
 </section>
 <section class="topic" data-num="05" id="page-5"><h2 data-num="05" id="section-28"><span>RPN、YOLO、Focal Loss 与 Semantic Segmentation</span></h2>
 <h3 class="subheading" id="section-29">Two-stage 与 One-stage</h3>
-<p>RPN 在 feature map 的每个位置放置 <span class="math inline unit">k</span> 个不同尺度或宽高比的 anchor boxes。每个 anchor 预测 objectness 和四个位置修正量。若 objectness 用二分类 logits 表示，每个位置对应 <span class="math inline unit">2k</span> 个分类输出与 <span class="math inline unit">4k</span> 个回归输出。R-CNN 系列的两阶段可以概括为 <strong>propose → predict</strong>。</p>
+<p>RPN 在特征图（feature map）的每个位置放置 <span class="math inline unit">k</span> 个不同尺度或宽高比的 anchor boxes。每个 anchor 预测 objectness 和四个位置修正量。若 objectness 用二分类 logits 表示，每个位置对应 <span class="math inline unit">2k</span> 个分类输出与 <span class="math inline unit">4k</span> 个回归输出。R-CNN 系列的两阶段可以概括为 <strong>propose → predict</strong>。</p>
 <p><strong>YOLO</strong> 将预测放到一次网络前传中完成。以 YOLOv1 为例，将输入划为 <span class="math inline unit">7\times7</span> 个网格，由目标中心所在的 cell 负责预测。每格输出 <span class="math inline unit">B</span> 组框参数及一组共享的 <span class="math inline unit">C</span> 维条件类别概率。</p>
 <div class="math equation">\begin{aligned}
 \text{output size}&amp;=7\times7\times(5B+C),\\
@@ -282,7 +282,7 @@ v&amp;=\frac4{\pi^2}\left(\arctan\frac{w^{gt}}{h^{gt}}-\arctan\frac wh\right)^2 
 </div>
 </div>
 <h3 class="subheading" id="section-32">Semantic Segmentation</h3>
-<p>为每个 pixel 指定类别标签。滑动窗口预测中心像素时，多个 patch 共享大量输入，重复计算严重。Fully Convolutional Network 对整图前传，若始终保持高空间分辨率，计算代价仍很大。先降采样提取语义，再上采样恢复分辨率。U-Net 还将编码端相应尺度的特征送到解码端，补充定位信息。</p>
+<p>为每个 pixel 指定类别标签。滑动窗口预测中心像素时，多个 patch 共享大量输入，重复计算严重。全卷积网络（Fully Convolutional Network，FCN）对整图前传，若始终保持高空间分辨率，计算代价仍很大。先降采样提取语义，再上采样恢复分辨率。U-Net 还将编码端相应尺度的特征送到解码端，补充定位信息。</p>
 <div class="twin">
 <aside class="case"><h3>Max Unpooling</h3>
 <p>保留 max pooling 选中位置的 indices，把值放回原位置，其他位置填零。手稿中的例子为</p>
@@ -309,7 +309,7 @@ ax&amp;ay&amp;az+bx&amp;by&amp;bz
 <p>设词表为 <span class="math inline unit">V</span>。One-hot encoding 为每个词分配一个唯一位置，向量长度为 <span class="math inline unit">|V|</span>，只有对应维为 <span class="math inline unit">1</span>，例如 <span class="math inline unit">[0,0,1,0,\ldots,0]^\top</span>。对句中的 one-hot 向量求和，得到记录词频的 <strong>Bag of Words</strong>，如 <span class="math inline unit">[2,1,0,1,0,\ldots]^\top</span>。</p>
 <p>词表增大时，向量维度很高且非常稀疏。Sparse representation 只存非零的 <span class="math inline unit">(\text{index},\text{value})</span>，分别表示词在词典中的序号和出现次数。统计短语也是可行的，但仍然不能完整描述语序。</p>
 <p><strong>Bag of Bigrams</strong> 改用两个相邻词组成的 token 作为统计单位，保留局部顺序。若句中出现重复词，同一组词对仍可能对应不同的序列。例如 <span class="math inline unit">a\,b\,a\,c\,a</span> 和 <span class="math inline unit">a\,c\,a\,b\,a</span> 都产生 <span class="math inline unit">ab,ba,ac,ca</span> 各一次。</p>
-<h3 id="section-35">Distributional Hypothesis</h3>
+<h3 id="section-35">Distributional Hypothesis 与 Geometric Interpretation</h3>
 <p>上下文相似的词往往语义相近。构造 co-occurrence matrix <span class="math inline unit">M</span>，<span class="math inline unit">M_{ij}</span> 统计词 <span class="math inline unit">i</span> 与上下文词 <span class="math inline unit">j</span> 同时出现的次数。将第 <span class="math inline unit">i</span> 行作为向量 <span class="math inline unit">v_i</span>，便可从几何角度比较词的上下文分布。</p>
 <p>直接用内积会受到词本身频率和向量模长的影响。用夹角的余弦可消除单独缩放的影响，但共现向量维度仍然很高。</p>
 <div class="math equation">\cos(v_i,v_j)=\frac{v_i^\top v_j}{\Vert v_i\Vert _2\,\Vert v_j\Vert _2}.</div><h3 class="subheading" id="section-36">Word2Vec</h3>
@@ -577,7 +577,7 @@ I(X;Y)&amp;=\E_{X,Y}\!\left[\log\frac{p(X,Y)}{p(X)p(Y)}\right]\\
 <p>目标是减少人工标注，同时获得有用的表示。可从数据本身构造 pretext tasks，如 image completion、rotation prediction、jigsaw puzzle 和 colorization。SimCLR 通过增强视图做对比学习，DINO 用自蒸馏对齐不同视图，MAE 通过重建被遮挡的图像块学习表示。</p>
 <h3 class="subheading" id="section-61">Alignment</h3>
 <p>对齐需要寻找不同模态之间最相关的信息。<strong>Discrete alignment</strong> 匹配两组离散单位，例如词与候选区域。<strong>Continuous alignment</strong> 可将连续信号片段对应到离散符号。<strong>Contextualized representation</strong> 则由上下文隐式建立两种模态的联系。</p>
-<p>对 seq2seq 建模，RNN 与 LSTM 有逐步递推的依赖，难以沿时间维并行。CNN 需要叠加多层才能扩大序列上的感受野。Transformer 用 attention 直接建立位置间的联系。下面以 Image Captioning 为例，考察文本如何利用图像区域。</p>
+<p>在 Sequence-to-Sequence（Seq2Seq）建模中，RNN 与 LSTM 有逐步递推的依赖，难以沿时间维并行。CNN 需要叠加多层才能扩大序列上的感受野。Transformer 用 attention 直接建立位置间的联系。下面以 Image Captioning 为例，考察文本如何利用图像区域。</p>
 </section><a class="continue" href="#attend">Image Captioning →</a></section><section aria-label="Image Captioning" class="chapter" id="attend"><h2 class="part-label">Image Captioning</h2><section class="topic" data-num="10" id="page-10"><h2 data-num="10" id="section-62"><span>Visual Attention、Positional Encoding 与 Transformer</span></h2>
 <h3 class="subheading" id="section-63">Image Captioning with RNN</h3>
 <p>用文本描述图像中的区域和关系。先由 CNN 得到 feature map，经汇聚与 MLP 产生含有图像信息的初始状态 <span class="math inline unit">h_0</span>。之后接收起始标志 <span class="math inline unit">y_0</span>，逐步更新状态并预测下一个词。</p>

@@ -3,7 +3,7 @@
 <html lang="zh-CN"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
 <title>AI中的编程 Parallel Communication · w434</title>
 <meta content="#fbf7ef" name="theme-color"/><link href="/favicon.svg" rel="icon"/>
-<link href="/design.css?v=18fa3490e7" rel="stylesheet"/><script defer="" src="/site.js?v=57789d0f14"></script><link href="/read.css?v=48001b0671" rel="stylesheet"/><link href="/math/katex.min.css" rel="stylesheet"/><script defer="" src="/math/katex.min.js"></script><link href="/sketches.css?v=e00c1d3fc5" rel="stylesheet"/><script defer="" src="/draw-aicode.js?v=c84edeb764"></script><script defer="" src="/notebook.js?v=78896fb0fb"></script><script defer="" src="/read.js?v=ca457b8b08"></script><link href="/lecture.css?v=2f2e0a0f9c" rel="stylesheet"/><link href="/volumes.css?v=e4a6028856" rel="stylesheet"/></head>
+<link href="/design.css?v=edf36bf54c" rel="stylesheet"/><script defer="" src="/site.js?v=56c10e4e0e"></script><link href="/read.css?v=854c7ca8b5" rel="stylesheet"/><link href="/math/katex.min.css" rel="stylesheet"/><script defer="" src="/math/katex.min.js"></script><link href="/sketches.css?v=e00c1d3fc5" rel="stylesheet"/><script defer="" src="/draw-aicode.js?v=c84edeb764"></script><script defer="" src="/notebook.js?v=78896fb0fb"></script><script defer="" src="/read.js?v=de74ad6daa"></script><link href="/lecture.css?v=2f2e0a0f9c" rel="stylesheet"/><link href="/volumes.css?v=e4a6028856" rel="stylesheet"/></head>
 <body class="article-page learn lectures"><nav aria-label="站点" id="top"><div><a class="brand" href="/"><svg aria-hidden="true" fill="none" height="35" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85" viewbox="0 0 48 42" width="40"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"></path><path d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0" fill="#bc744a" stroke="none"></path></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a aria-current="page" href="/notes/">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a aria-label="搜索笔记" class="find" href="/notes/?search"><svg aria-hidden="true" fill="none" height="21" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" viewbox="0 0 24 24" width="21"><circle cx="10.5" cy="10.5" r="6.9"></circle><path d="m16 16 5.2 5.2"></path></svg></a></div></div></nav><main id="reader"><article data-course="ai-code" data-slug="8c2d9c9a"><header class="mast"><div><div class="crumb"><a href="/notes/#ai-code">← AI中的编程</a></div><h1>并行通信</h1></div><i aria-hidden="true" class="stamp" style="--x:0%;--y:50%"></i></header><nav aria-label="本篇目录" class="tabs"><div><div class="tablinks"><a href="#hardware">GPU Hardware</a><a href="#simt">SIMT 与分歧</a><a href="#synchronization">同步与竞争</a><a href="#atomic">原子操作</a><a href="#timing">Measure Speed</a><a href="#patterns">Communication Patterns</a></div><button aria-pressed="false" class="spread" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section aria-label="GPU Hardware" class="chapter" id="hardware"><h2 class="part-label">GPU Hardware</h2><h2 data-outline="" id="GPU-Hardware"><span class="group-anchor" id="Thread-Blocks-And-GPU-Hardware"></span>Thread Blocks and GPU Hardware</h2>
 <p>程序员定义 grid、block 和 thread 的逻辑结构，GPU 负责将 block 分派到 Streaming Multiprocessor（SM）。一个 block 包含多个线程。在普通 CUDA 执行模型中，一个 block 在一个 SM 上执行，一个 SM 可以同时驻留多个 block。</p>
 <div class="front">
@@ -15,7 +15,7 @@
 <div class="sketch" data-args="" data-art-from="1" data-panel="smMapper" id="fig-1"></div>
 </div>
 <p>同一次 launch 中，普通 block 的执行先后次序、具体在哪个 SM 上运行均未指定。不同 block 可以先后执行，也可以重叠执行。算法必须容许这些调度差异。</p>
-<h2 data-outline="" id="A-Thread-Block-Programming-Example"><span class="group-anchor" id="Thread-Divergence"></span><span class="group-anchor" id="What-does-CUDA-guarantee"></span>A Thread-Block Programming Example</h2>
+<h2 data-outline="" id="A-Thread-Block-Programming-Example">A Thread-Block Programming Example</h2>
 <h3 id="section-4">16 个 block，每块一个线程</h3>
 <details class="fold"><summary>Hello world · 输出 blockIdx.x</summary><div>
 <pre><code class="language-cuda"><span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;cuda_runtime.h&gt;</span></span>
@@ -57,7 +57,7 @@
 </code></pre>
 </div></details>
 <p>这 5 个线程属于同一个 warp，执行相同的 kernel，使用不同的 <code>threadIdx.x</code>。即使连续运行的输出看似相同，代码也不应依赖 warp 内 <code>printf</code> 的排列。</p>
-<h2 data-outline="" id="section-6">CUDA 的执行保证</h2>
+<h2 data-outline="" id="section-6"><span class="group-anchor" id="What-does-CUDA-guarantee"></span>CUDA 的执行保证</h2>
 <div class="table"><table>
 <thead>
 <tr>
@@ -89,7 +89,7 @@
 <p>同一 warp 内的线程依据数据进入不同分支时，执行相应指令需要不同的活跃掩码（active mask）。互斥的路径会增加所需的指令工作量。不同 warp 可以独立执行，即使各自的控制流并不相同，也不会因此在彼此之间产生 warp divergence。</p>
 <div class="pair">
 <div class="text">
-<h3 id="section-8">条件分支</h3>
+<h3 id="section-8"><span class="group-anchor" id="Thread-Divergence"></span>条件分支</h3>
 <p><code>if (condition) … else …</code> 对每个线程求值。图中取 4 条通道，令前 <span class="math inline unit">k</span> 条走 if。<span class="math inline unit">k=2</span> 时两条路径的掩码分别为 <code>1100</code> 和 <code>0011</code>。<span class="math inline unit">k=0</span> 或 <span class="math inline unit">4</span> 时只需经过一条路径。</p>
 <p>图示为活跃通道的逻辑关系，实际编译可能采用谓词指令。独立线程调度也使依赖隐式步调一致的写法不可靠。</p>
 </div>
@@ -108,10 +108,10 @@
 <div class="sketch" data-args="loop" data-art-from="3" data-panel="warpMask" id="fig-3"></div>
 </div>
 <p>应尽量使同一 warp 的分支选择和循环次数接近。统一的循环边界本身不会引起这种分歧。实际优化还要同时考虑访存连续性。</p>
-<a class="continue" href="#synchronization">同步与竞争 →</a></section><section aria-label="同步与竞争" class="chapter" id="synchronization"><h2 class="part-label">同步与竞争</h2><h2 data-outline="" id="Synchronization-and-Parallel-Patterns"><span class="group-anchor" id="Communication-Patterns"></span><span class="group-anchor" id="Synchronization-and-Parallel-Patterns-1"></span>Synchronization and Parallel Patterns</h2>
+<a class="continue" href="#synchronization">同步与竞争 →</a></section><section aria-label="同步与竞争" class="chapter" id="synchronization"><h2 class="part-label">同步与竞争</h2><h2 data-outline="" id="Synchronization-and-Parallel-Patterns"><span class="group-anchor" id="Synchronization-and-Parallel-Patterns-1"></span>Synchronization and Parallel Patterns</h2>
 <p>线程通过 global memory 或 shared memory 交换中间结果。若一个线程尚未写完，另一个线程就读取该位置，或者多个线程无序地修改同一位置，就会产生 Data Race。多个线程只读同一位置则没有这种写冲突。</p>
 <p>Barrier 指定一个所有参与线程都要到达的等待点。块内 <code>__syncthreads()</code> 分隔前后两个阶段，并使先前的共享和全局存储器访问对块内线程可见。</p>
-<h2 data-outline="" id="section-11">Shift and Sum</h2>
+<h2 data-outline="" id="section-11"><span class="group-anchor" id="Use-Barriers-to-Avoid-Data-Races"></span>Shift and Sum</h2>
 <p>考虑一个 block，<span class="math inline unit">N=128</span> 个线程。目标是用同一份原数组 <span class="math inline unit">a</span> 计算</p>
 <div class="math equation">a'_i=\begin{cases}a_i+a_{i+1},&amp;0\le i&lt;N-1,\\a_i,&amp;i=N-1.\end{cases}</div>
 <details class="fold"><summary>反例 · 就地更新覆盖了相邻线程要读取的数据</summary><div>
@@ -130,7 +130,7 @@
 </code></pre>
 </div></details>
 <p>初始片段为 <span class="math inline unit">(1,2,4)</span>，若线程 1 先把 2 替换成 6，线程 0 随后可能读到 6，算出 7。目标值应为 <span class="math inline unit">1+2=3</span>。这种交错仅解释风险，存在数据竞争的程序没有可靠的计算结果。</p>
-<h3 id="Use-Barriers-to-Avoid-Data-Races">用 Barrier 分离读写阶段</h3>
+<h3 id="heading-12">用 Barrier 分离读写阶段</h3>
 <ol class="route"><li>全部线程读入</li><li>局部暂存 tmp</li><li>块内屏障</li><li>前 127 个线程写回</li></ol>
 <pre><code class="language-cuda"><span class="line" style="--hanging:3ch"><span class="comment">// 单块，blockDim.x == N == 128</span></span>
 <span class="line" style="--hanging:3ch"><span class="keyword">__global__</span> <span class="type">void</span> shift_sum(<wbr/><span class="type">float</span>* array) {</span>
@@ -170,7 +170,7 @@
 </div></details>
 <p>所有线程各读一个全局元素并写入自己的 shared 位置。第一次同步后，线程 <span class="math inline unit">i</span> 可安全读取 <code>shared[i+1]</code>。这样保证每个原值只需从 global 加载一次。</p>
 <p>后续若要复用 shared 数组，应先确保所有旧读操作结束。例中第二次同步后写入的 <code>3.14f</code> 只改变 shared 数据，函数退出前没有再将其复制回 global，主机端看不到这个值。上述方法依赖单块条件，多块边界不能靠块内屏障解决。</p>
-<a class="continue" href="#atomic">原子操作 →</a></section><section aria-label="原子操作" class="chapter" id="atomic"><h2 class="part-label">原子操作</h2><h2 data-outline="" id="section-14">多线程递增同一个位置</h2>
+<a class="continue" href="#atomic">原子操作 →</a></section><section aria-label="原子操作" class="chapter" id="atomic"><h2 class="part-label">原子操作</h2><h2 data-outline="" id="section-14"><span class="group-anchor" id="Another-Example-on-Thread-Collaboration"></span>多线程递增同一个位置</h2>
 <p>让 10,000 个线程轮流映射到 10 个数组位置，每个位置有 1,000 次递增。原程序扩大为 1,000,000 个线程、100 个位置，每块 1,000 个线程。线程全局编号 <span class="math inline unit">i</span> 被映射到 <span class="math inline unit">i\bmod100</span>，每个位置应累加 10,000 次。</p>
 <details class="fold"><summary>反例 · increment_naive</summary><div>
 <pre><code class="language-cuda"><span class="line" style="--hanging:3ch"><span class="keyword">const</span> <span class="type">int</span> kNumThreads = <span class="number">1000000</span>;</span>
@@ -220,13 +220,13 @@
 <span class="line" style="--hanging:3ch">}</span>
 </code></pre>
 </div></details>
-<h3 id="Another-Example-on-Thread-Collaboration"><span class="group-anchor" id="Measure-Speed-On-CPU"></span><span class="group-anchor" id="Measure-Speed"></span><span class="group-anchor" id="Atomic-Memory-Operations"></span>Atomic Memory Operations</h3>
+<h3 id="heading-16"><span class="group-anchor" id="Atomic-Memory-Operations"></span>Atomic Memory Operations</h3>
 <p><code>atomicAdd(&amp;g[i], 1)</code> 使针对该地址的读改写成为不可分割的操作。对同一地址的这些更新有某个串行次序。不同地址上的其他工作仍可并行。</p>
 <p><code>atomicCAS</code>（Compare and Swap）先比较旧值与期望值，相等时写入新值，返回实际观察到的旧值。若比较失败，就以新观察值重新计算候选值并重试，可以据此构造更一般的原子更新。</p>
 <aside class="note"><h3>可复现性与性能</h3>
 <p>本例中从 0 开始的整数加一没有溢出，所有原子更新完成后，每个位置的最终值都应是 10,000。对于浮点加法，因结合顺序会影响舍入结果，改变调度可能带来末位差异。</p>
 <p>大量线程竞争同一地址会降低吞吐量。常见改进是先做 warp 或 block 内归约，再由每组提交少量全局原子更新。</p>
-</aside><a class="continue" href="#timing">Measure Speed →</a></section><section aria-label="Measure Speed" class="chapter" id="timing"><h2 class="part-label">Measure Speed</h2><h2 data-outline="" id="section-17">CPU Time</h2>
+</aside><a class="continue" href="#timing">Measure Speed →</a></section><section aria-label="Measure Speed" class="chapter" id="timing"><h2 class="part-label">Measure Speed</h2><h2 data-outline="" id="section-17"><span class="group-anchor" id="Measure-Speed"></span><span class="group-anchor" id="Measure-Speed-On-CPU"></span>CPU Time</h2>
 <p><code>std::clock()</code> 统计进程消耗的 CPU 时间。将两次时钟读数之差先转成浮点数再除以 <code>CLOCKS_PER_SEC</code>，保留不到一秒的部分。若需要实际经过的时间，可用 <code>std::chrono::steady_clock</code>。</p>
 <pre><code class="language-cpp"><span class="line" style="--hanging:3ch"><span class="comment">// A naïve method for measure time on CPU</span></span>
 <span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;ctime&gt;</span></span>
@@ -238,7 +238,7 @@
 <span class="line" style="--hanging:3ch"><span class="type">double</span> time_elapsed = <span class="keyword">static_cast</span>&lt;<span class="type">double</span>&gt;(<wbr/>end - start) / CLOCKS_PER_SEC;</span>
 </code></pre>
 <p>Kernel 启动通常是异步的。只在 launch 前后读 host 时钟，可能主要量到提交工作的成本。若要计入计算和回传，应在明确的同步边界之间测量整个过程。</p>
-<h2 data-outline="" id="section-18">GPU Time · CUDA Events</h2>
+<h2 data-outline="" id="section-18"><span class="group-anchor" id="Measure-Speed-On-GPU"></span>GPU Time · CUDA Events</h2>
 <ol class="route"><li>记录 start</li><li>提交 kernel</li><li>记录 stop</li><li>等待 stop</li><li>计算毫秒差</li></ol>
 <p><code>cudaEvent_t</code> 是事件句柄，<code>cudaEventCreate</code> 通过指针写入句柄并返回错误码。把两次记录安排在同一 stream，等待结束事件完成，<code>cudaEventElapsedTime</code> 即可求出这段设备时间。</p>
 <details class="fold"><summary>CUDA Runtime API · 配合 increment_atomic 使用</summary><div>
@@ -280,7 +280,7 @@
 <span class="line" style="--hanging:3ch"><span class="keyword">else</span>:</span>
 <span class="line" style="--hanging:7ch">    <span class="built_in">print</span>(<wbr/><span class="string">"此计时示例需要 CUDA 设备"</span>)</span>
 </code></pre>
-</div></details><a class="continue" href="#patterns">Communication Patterns →</a></section><section aria-label="Communication Patterns" class="chapter" id="patterns"><h2 class="part-label">Communication Patterns</h2><h2 data-outline="" id="Measure-Speed-On-GPU"><span class="group-anchor" id="Map-One-to-One"></span>Map · One-to-One</h2>
+</div></details><a class="continue" href="#patterns">Communication Patterns →</a></section><section aria-label="Communication Patterns" class="chapter" id="patterns"><h2 class="part-label">Communication Patterns</h2><h2 data-outline="" id="heading-20"><span class="group-anchor" id="Communication-Patterns"></span><span class="group-anchor" id="Map-One-to-One"></span>Map · One-to-One</h2>
 <div class="pair">
 <div class="text">
 <p>给定输入 <span class="math inline unit">x</span>，每个线程独立计算</p>

@@ -3,10 +3,10 @@
 <html lang="zh-CN"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
 <title>计算机视觉 04 Feature Detection · w434</title>
 <meta content="#fbf7ef" name="theme-color"/><link href="/favicon.svg" rel="icon"/>
-<link href="/design.css?v=18fa3490e7" rel="stylesheet"/><script defer="" src="/site.js?v=57789d0f14"></script><link href="/read.css?v=48001b0671" rel="stylesheet"/><link href="/math/katex.min.css" rel="stylesheet"/><script defer="" src="/math/katex.min.js"></script><link href="/sketches.css?v=e00c1d3fc5" rel="stylesheet"/><script defer="" src="/illustrations.js?v=f54aba39a2"></script><script defer="" src="/notebook.js?v=78896fb0fb"></script><script defer="" src="/read.js?v=ca457b8b08"></script><link href="/lecture.css?v=2f2e0a0f9c" rel="stylesheet"/><link href="/volumes.css?v=e4a6028856" rel="stylesheet"/></head>
+<link href="/design.css?v=edf36bf54c" rel="stylesheet"/><script defer="" src="/site.js?v=56c10e4e0e"></script><link href="/read.css?v=854c7ca8b5" rel="stylesheet"/><link href="/math/katex.min.css" rel="stylesheet"/><script defer="" src="/math/katex.min.js"></script><link href="/sketches.css?v=e00c1d3fc5" rel="stylesheet"/><script defer="" src="/illustrations.js?v=265909b599"></script><script defer="" src="/notebook.js?v=78896fb0fb"></script><script defer="" src="/read.js?v=de74ad6daa"></script><link href="/lecture.css?v=2f2e0a0f9c" rel="stylesheet"/><link href="/volumes.css?v=e4a6028856" rel="stylesheet"/></head>
 <body class="article-page learn lectures"><nav aria-label="站点" id="top"><div><a class="brand" href="/"><svg aria-hidden="true" fill="none" height="35" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85" viewbox="0 0 48 42" width="40"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"></path><path d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0" fill="#bc744a" stroke="none"></path></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a aria-current="page" href="/notes/">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a aria-label="搜索笔记" class="find" href="/notes/?search"><svg aria-hidden="true" fill="none" height="21" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" viewbox="0 0 24 24" width="21"><circle cx="10.5" cy="10.5" r="6.9"></circle><path d="m16 16 5.2 5.2"></path></svg></a></div></div></nav><main id="reader"><article data-course="vision" data-slug="e6fed564"><header class="mast"><div><div class="crumb"><a href="/notes/#vision">← 计算机视觉 · 04</a></div><h1>特征检测与匹配 <em>Feature Detection</em></h1></div><i aria-hidden="true" class="stamp" style="--x:0%;--y:0%"></i></header><nav aria-label="本篇目录" class="tabs"><div><div class="tablinks"><a href="#derivatives">Edge Detection</a><a href="#canny">Canny</a><a href="#harris">Harris</a><a href="#blob">Blobs</a><a href="#descriptors">SIFT 与 HOG</a></div><button aria-pressed="false" class="spread" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section aria-label="Edge Detection" class="chapter" id="derivatives"><h2 class="part-label">Edge Detection</h2><div class="pair">
 <div class="text">
-<h2 data-outline="" id="Edge-Detection"><span class="group-anchor" id="二阶高斯梯度下的-Edge-Detection"></span><span class="group-anchor" id="高斯梯度下的-Edge-Detection"></span>Edge Detection</h2>
+<h2 data-outline="" id="Edge-Detection">Edge Detection</h2>
 <p>目标是识别图像中突然发生的变化（sudden changes / discontinuities）。沿图像的一条扫描线观察强度函数，强度迅速变化的位置往往对应一阶导数的局部极值，因此可以使用导数描述边缘。</p>
 </div>
 <figure class="plate" id="fig-1"><img alt="图 1 · 图像剖面与一阶差分" data-index="1" decoding="async" height="751" loading="lazy" src="/media/582da3fafd64a57af33a.webp" tabindex="0" width="2361"/><figcaption id="figures"><em>01</em> 图像剖面与一阶差分</figcaption></figure>
@@ -74,7 +74,7 @@ D_x^0f&amp;=\tfrac12[f(x+1,y)-f(x-1,y)].
 <div class="sketch" data-args="" data-demo="canny"></div>
 </div>
 <p>图中为突出阈值和连通追踪的区别，局部极大值只在水平方向比较。完整的 Canny 算法按每个位置的梯度方向比较。</p>
-<a class="continue" href="#harris">Harris →</a></section><section aria-label="Harris" class="chapter" id="harris"><h2 class="part-label">Harris</h2><h2 data-outline="" id="Harris-Corner-Detector">Corners · Harris Corner Detector</h2>
+<a class="continue" href="#harris">Harris →</a></section><section aria-label="Harris" class="chapter" id="harris"><h2 class="part-label">Harris</h2><h2 data-outline="" id="Harris-Corner-Detector"><span class="group-anchor" id="Corners-角点检测"></span>Corners · Harris Corner Detector</h2>
 <p>初步将角点定义为两条或多条边的交点。Harris 的关键思想是移动一个小窗口，测量窗口内像素强度的变化。平坦区域沿任何方向移动时变化都很小。边缘区域沿切线方向移动时变化小。角点向任意方向移动时都应产生明显变化。</p>
 <figure class="plate" id="fig-11"><img alt="图 11 · 移动平坦区、边与角点的窗口" data-index="11" decoding="async" height="652" loading="lazy" src="/media/d7990ba5b340cf83e334.webp" tabindex="0" width="2350"/><figcaption><em>11</em> 移动平坦区、边与角点的窗口</figcaption></figure>
 <h3 id="section-12">Sum of Squared Differences</h3>
@@ -124,7 +124,7 @@ M&amp;=\sum_W w\begin{bmatrix}I_x^2&amp;I_xI_y\\I_xI_y&amp;I_y^2\end{bmatrix}
 </div>
 <h3 id="section-16">Harris Corner Detection · 计算流程</h3>
 <p>将图像转成灰度并做高斯滤波。应用 Sobel 算子求 <span class="math inline unit">I_x,I_y</span>。对每个像素考虑其邻近的 <span class="math inline unit">3\times3</span> 窗口，形成 <span class="math inline unit">M</span> 并求 <span class="math inline unit">R</span>。最后对 <span class="math inline unit">R</span> 设置阈值并作 NMS，得到独立角点。</p>
-<h2 data-outline="" id="Corners-角点检测"><span class="group-anchor" id="Properties-of-Corners-角点的性质"></span>Properties of Corners</h2>
+<h2 data-outline="" id="heading-17"><span class="group-anchor" id="Properties-of-Corners-角点的性质"></span>Properties of Corners</h2>
 <div class="table"><table>
 <thead>
 <tr>
@@ -159,7 +159,7 @@ M&amp;=\sum_W w\begin{bmatrix}I_x^2&amp;I_xI_y\\I_xI_y&amp;I_y^2\end{bmatrix}
 </div>
 <figure class="plate" id="fig-19"><img alt="图 19 · 一维边缘与色块" data-index="19" decoding="async" height="987" loading="lazy" src="/media/ca79e94d8a021e6fdc15.webp" tabindex="0" width="2379"/><figcaption><em>19</em> 一维边缘与色块</figcaption></figure>
 </div>
-<h3 id="section-19">Gaussian derivatives 与一维 Edge Detection</h3>
+<h3 id="section-19"><span class="group-anchor" id="高斯梯度下的-Edge-Detection"></span>Gaussian derivatives 与一维 Edge Detection</h3>
 <p>卷积定义为 <span class="math inline">(f*h)(x)=\int f(\tau)h(x-\tau)\,d\tau</span>。使微分作用于高斯核或输入信号，可以得到相同的一阶导数。</p>
 <p>设阶跃函数 <span class="math inline unit">f(x)=u(x-x_0)</span>，<span class="math inline unit">h(x)=G_\sigma(x)</span>，用 <span class="math inline unit">\delta</span> 表示单位冲激。由于 <span class="math inline unit">f'(x)=\delta(x-x_0)</span>，</p>
 <div class="math equation">f*G_\sigma'=f'*G_\sigma=G_\sigma(x-x_0).</div>
@@ -168,7 +168,7 @@ M&amp;=\sum_W w\begin{bmatrix}I_x^2&amp;I_xI_y\\I_xI_y&amp;I_y^2\end{bmatrix}
 <figure class="plate" id="fig-21"><img alt="图 21 · 高斯在中心的高度" data-index="21" decoding="async" height="131" loading="lazy" src="/media/2b5ef393122c311f25ab.webp" tabindex="0" width="1136"/><figcaption><em>21</em> 高斯在中心的高度</figcaption></figure>
 </div>
 <p>一阶导数响应在边缘 <span class="math inline unit">x=x_0</span> 处达到极值，峰高为 <span class="math inline unit">1/(\sqrt{2\pi}\sigma)</span>。为使峰高不依赖尺度，可改用归一化高斯导数 <span class="math inline unit">\sigma G_\sigma'</span>。</p>
-<h3 id="section-20">二阶导数与 Zero-crossing</h3>
+<h3 id="section-20"><span class="group-anchor" id="二阶高斯梯度下的-Edge-Detection"></span>二阶导数与 Zero-crossing</h3>
 <p>一阶响应的极值在二阶响应中对应过零点。再次求导得</p>
 <div class="math equation" data-narrow="\begin{aligned}(f*G_\sigma'')(x)\\{}=G_\sigma'(x-x_0)
 \\{}=-\frac{x-x_0}{\sqrt{2\pi}\sigma^3}

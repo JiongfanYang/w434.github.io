@@ -3,9 +3,9 @@
 <html lang="zh-CN"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
 <title>VARGPT: Unified Understanding and Generation in a Visual Autoregressive Multimodal Large Language Model · w434</title>
 <meta content="#fbf7ef" name="theme-color"/><link href="/favicon.svg" rel="icon"/>
-<link href="/design.css?v=18fa3490e7" rel="stylesheet"/><script defer="" src="/site.js?v=57789d0f14"></script><link href="/read.css?v=48001b0671" rel="stylesheet"/><link href="/math/katex.min.css" rel="stylesheet"/><script defer="" src="/math/katex.min.js"></script><link href="/sketches.css?v=e00c1d3fc5" rel="stylesheet"/><script defer="" src="/illustrations.js?v=f54aba39a2"></script><script defer="" src="/charts.js?v=d97198591e"></script><script defer="" src="/notebook.js?v=78896fb0fb"></script><script defer="" src="/read.js?v=ca457b8b08"></script><link href="/lecture.css?v=2f2e0a0f9c" rel="stylesheet"/><link href="/volumes.css?v=e4a6028856" rel="stylesheet"/></head>
-<body class="article-page project lectures"><nav aria-label="站点" id="top"><div><a class="brand" href="/"><svg aria-hidden="true" fill="none" height="35" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85" viewbox="0 0 48 42" width="40"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"></path><path d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0" fill="#bc744a" stroke="none"></path></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a href="/notes/">课程笔记</a><a aria-current="page" href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a aria-label="搜索笔记" class="find" href="/notes/?search"><svg aria-hidden="true" fill="none" height="21" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" viewbox="0 0 24 24" width="21"><circle cx="10.5" cy="10.5" r="6.9"></circle><path d="m16 16 5.2 5.2"></path></svg></a></div></div></nav><main id="reader"><article data-course="papers" data-slug="2412426"><header class="mast"><div><div class="crumb"><a href="/notes/?papers">← 论文</a><a class="source" href="https://arxiv.org/abs/2501.12327">arXiv ↗</a><a class="source" href="https://arxiv.org/pdf/2501.12327">PDF ↗</a></div><h1 id="VARGPT-Unified-Understanding-and-Generation-in-a-Visual-Autoregressive-Multimodal-Large-Language-Model-视觉自回归多模态大语言模型中的统一理解与生成">VARGPT</h1><p class="paper-name" lang="en">VARGPT: Unified Understanding and Generation in a Visual Autoregressive Multimodal Large Language Model</p></div><i aria-hidden="true" class="stamp" style="--x:75%;--y:25%"></i></header><nav aria-label="本篇目录" class="tabs"><div><div class="tablinks"><a href="#introduction">统一建模</a><a href="#method">预测架构</a><a href="#scale">尺度与引导</a><a href="#fitting">训练与数据</a><a href="#results">主要结果</a><a href="#evidence">消融实验</a><a href="#limits">结论与局限</a></div><button aria-pressed="false" class="spread" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section aria-label="统一建模" class="chapter" id="introduction"><h2 class="part-label">统一建模</h2><div class="standfirst"><p>VARGPT 将两种自回归预测放在同一个多模态模型中。视觉理解按 Next-token Prediction 逐词生成回答，视觉生成按 Next-scale Prediction 从粗到细预测整张特征图。模型扩展 LLaVA-1.5，通过一次预训练和两次指令微调学习混合模态输入与输出。</p>
-</div><h2 data-outline="" id="Abstract"><span class="group-anchor" id="3-Methodology"></span><span class="group-anchor" id="1-Introduction"></span>Introduction</h2>
+<link href="/design.css?v=edf36bf54c" rel="stylesheet"/><script defer="" src="/site.js?v=56c10e4e0e"></script><link href="/read.css?v=854c7ca8b5" rel="stylesheet"/><link href="/math/katex.min.css" rel="stylesheet"/><script defer="" src="/math/katex.min.js"></script><link href="/sketches.css?v=e00c1d3fc5" rel="stylesheet"/><script defer="" src="/illustrations.js?v=265909b599"></script><script defer="" src="/charts.js?v=d97198591e"></script><script defer="" src="/notebook.js?v=78896fb0fb"></script><script defer="" src="/read.js?v=de74ad6daa"></script><link href="/lecture.css?v=2f2e0a0f9c" rel="stylesheet"/><link href="/volumes.css?v=e4a6028856" rel="stylesheet"/></head>
+<body class="article-page project lectures"><nav aria-label="站点" id="top"><div><a class="brand" href="/"><svg aria-hidden="true" fill="none" height="35" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85" viewbox="0 0 48 42" width="40"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"></path><path d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0" fill="#bc744a" stroke="none"></path></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a href="/notes/">课程笔记</a><a aria-current="page" href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a aria-label="搜索笔记" class="find" href="/notes/?search"><svg aria-hidden="true" fill="none" height="21" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" viewbox="0 0 24 24" width="21"><circle cx="10.5" cy="10.5" r="6.9"></circle><path d="m16 16 5.2 5.2"></path></svg></a></div></div></nav><main id="reader"><article data-course="papers" data-slug="2412426"><header class="mast"><div><div class="crumb"><a href="/notes/?papers">← 论文</a><a class="source" href="https://arxiv.org/abs/2501.12327">arXiv ↗</a><a class="source" href="https://arxiv.org/pdf/2501.12327">PDF ↗</a></div><h1 id="VARGPT-Unified-Understanding-and-Generation-in-a-Visual-Autoregressive-Multimodal-Large-Language-Model-视觉自回归多模态大语言模型中的统一理解与生成">VARGPT</h1><p class="paper-name" lang="en">VARGPT: Unified Understanding and Generation in a Visual Autoregressive Multimodal Large Language Model</p></div><i aria-hidden="true" class="stamp" style="--x:75%;--y:25%"></i></header><nav aria-label="本篇目录" class="tabs"><div><div class="tablinks"><a href="#introduction">统一建模</a><a href="#method">预测架构</a><a href="#scale">尺度与引导</a><a href="#fitting">训练与数据</a><a href="#results">主要结果</a><a href="#evidence">消融实验</a><a href="#limits">结论与局限</a></div><button aria-pressed="false" class="spread" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section aria-label="统一建模" class="chapter" id="introduction"><h2 class="part-label">统一建模</h2><div class="standfirst"><p><span class="group-anchor" id="Abstract"></span>VARGPT 将两种自回归预测放在同一个多模态大语言模型（MLLM）中。视觉理解按 Next-token Prediction 逐词生成回答，视觉生成按 Next-scale Prediction 从粗到细预测整张特征图。模型扩展 LLaVA-1.5，通过一次预训练和两次指令微调学习混合模态输入与输出。</p>
+</div><h2 data-outline="" id="heading-1"><span class="group-anchor" id="1-Introduction"></span>Introduction</h2>
 <p>视觉理解得益于预训练 LLM 的知识和泛化能力，Denoising Diffusion Probabilistic Models（DDPMs）则推动了文本条件的图像生成。受语言模型 Scaling Law 等性质启发，视觉生成也发展出逐 token 与逐尺度两类自回归方法。</p>
 <div class="pair">
 <figure class="plate" id="fig-1"><img alt="图 1 · 理解、视觉问答与生成等任务的相对表现" data-index="1" decoding="async" height="725" loading="lazy" src="/media/cc9368160a107bacf3ee.webp" tabindex="0" width="757"/><figcaption id="figures"><em>01</em> 理解、视觉问答与生成等任务的相对表现</figcaption></figure>
@@ -19,9 +19,9 @@
 <h2 data-outline="" id="section-2">Contributions</h2>
 <ol class="route"><li>特征对齐</li><li>理解与任务切换</li><li>指令到图像</li></ol>
 <p>论文将三阶段合计约 386 万条训练样本整理成统一的指令格式。核心设计是按输出任务选择自回归单位，用分阶段更新降低理解和生成的参数干扰，并在多个多模态理解与视觉中心任务上检验能力。</p>
-<h2 data-outline="" id="2-Related-Work"><span class="group-anchor" id="3-1-Model-Architecture"></span><span class="group-anchor" id="Multimodel-Large-Language-Model"></span>Related Work</h2>
-<p><strong>Visual Generation</strong>　扩散模型反演加噪过程，研究重点包括采样器和网络结构。Flow 类方法学习从先验到数据的连续变换。自回归路径中，VQGAN 类 Tokenizer 将图像离散化以便 GPT 式预测。VAR、HART 与 Infinity 将预测粒度扩展到尺度，并研究其扩展规律。</p>
-<p><strong>Multimodal LLM</strong>　通过连接器将预训练视觉编码器接入语言解码器。LLaVA 使用图像描述、视觉问答等指令数据，LLaVA-1.5 与 LLaVA-NeXT 通过数据改进增强泛化。Qwen-VL、mPLUG-Owl2、InternVL、InstructBLIP 等进一步探索架构和训练方法。</p>
+<h2 data-outline="" id="2-Related-Work">Related Work</h2>
+<p><span class="group-anchor" id="Visual-Generation"></span><strong>Visual Generation</strong>　扩散模型反演加噪过程，研究重点包括采样器和网络结构。Flow 类方法学习从先验到数据的连续变换。自回归路径中，VQGAN 类 Tokenizer 将图像离散化以便 GPT 式预测。VAR、HART 与 Infinity 将预测粒度扩展到尺度，并研究其扩展规律。</p>
+<p><span class="group-anchor" id="Multimodel-Large-Language-Model"></span><strong>Multimodal LLM</strong>　通过连接器将预训练视觉编码器接入语言解码器。LLaVA 使用图像描述、视觉问答等指令数据，LLaVA-1.5 与 LLaVA-NeXT 通过数据改进增强泛化。Qwen-VL、mPLUG-Owl2、InternVL、InstructBLIP 等进一步探索架构和训练方法。</p>
 <div class="table"><table>
 <thead>
 <tr>
@@ -31,7 +31,7 @@
 </thead>
 <tbody>
 <tr>
-<td>外接扩散模型</td>
+<td><span class="group-anchor" id="Unified-Models-For-Visual-Understanding-and-Generation"></span>外接扩散模型</td>
 <td data-col="">将语言模型输出作为条件，调用独立图像生成器</td>
 </tr>
 <tr>
@@ -56,13 +56,13 @@
 </tr>
 </tbody>
 </table></div>
-<a class="continue" href="#method">预测架构 →</a></section><section aria-label="预测架构" class="chapter" id="method"><h2 class="part-label">预测架构</h2><h2 data-outline="" id="Unified-Models-For-Visual-Understanding-and-Generation"><span class="group-anchor" id="Visual-understanding-via-next-token-prediction"></span>Visual Understanding via Next-token Prediction</h2>
+<a class="continue" href="#method">预测架构 →</a></section><section aria-label="预测架构" class="chapter" id="method"><h2 class="part-label">预测架构</h2><h2 data-outline="" id="heading-4"><span class="group-anchor" id="3-Methodology"></span><span class="group-anchor" id="3-1-Model-Architecture"></span><span class="group-anchor" id="Visual-understanding-via-next-token-prediction"></span>Visual Understanding via Next-token Prediction</h2>
 <figure class="plate" id="fig-3"><img alt="图 3 · 理解与生成分支、LLM 的因果掩码及视觉解码器的块因果掩码" data-index="3" decoding="async" height="793" loading="lazy" src="/media/35ff0edfd130e2b2a806.webp" tabindex="0" width="1510"/><figcaption><em>03</em> 理解与生成分支、LLM 的因果掩码及视觉解码器的块因果掩码</figcaption></figure>
 <p>以 Vicuna-7B-v1.5 为语言模型 <span class="math inline unit">\theta</span>，CLIP ViT-L/14 为视觉编码器。输入图像 <span class="math inline unit">X^{\rm img}</span> 得到的 <span class="math inline unit">H^{\rm img}</span> 经两层投影，与查询 <span class="math inline unit">X^{\rm query}</span> 的嵌入 <span class="math inline unit">H^{\rm txt}</span> 对齐。作为上下文送入 LLM 后，文本回答逐位置生成。</p>
 <div class="math equation">Y_t^{\rm txt}\sim p_\theta(Y_t^{\rm txt}\mid X^{\rm img},X^{\rm query},Y_{&lt;t}^{\rm txt})</div>
 <figure class="plate source-eq" id="fig-4"><img alt="图 4 · 论文式 1，Y &lt;t^rm txt 是当前位置之前的回答前缀" data-index="4" decoding="async" height="86" loading="lazy" src="/media/60c9d527ca68f6fdf184.png" tabindex="0" width="801"/><figcaption><em>04</em> 论文式 1，<span class="math inline unit">Y_{&lt;t}^{\rm txt}</span> 是当前位置之前的回答前缀</figcaption></figure>
 <p>语言主干对所有输入保持 Causal Attention，包括供图像生成使用的位置。令 <span class="math inline unit">C=(X^{\rm img},X^{\rm query})</span>，整段回答的概率为</p>
-<div class="math equation">p_\theta(Y\mid C)=\prod_{t=1}^T p_\theta(Y_t\mid C,Y_{&lt;t}).</div><h2 data-outline="" id="Visual-Generation"><span class="group-anchor" id="ImageNet-1K-VL-Enriched"></span><span class="group-anchor" id="Visual-generation-via-next-scale-prediction"></span>Visual Generation via Next-scale Prediction</h2>
+<div class="math equation">p_\theta(Y\mid C)=\prod_{t=1}^T p_\theta(Y_t\mid C,Y_{&lt;t}).</div><h2 data-outline="" id="heading-5"><span class="group-anchor" id="Visual-generation-via-next-scale-prediction"></span>Visual Generation via Next-scale Prediction</h2>
 <p>参考 VAR，用多尺度视觉 Tokenizer 编解码图像。两个投影器分别位于语言主干的输入与输出侧。额外的视觉解码器 <span class="math inline unit">\phi</span> 约有 2B 参数，由 30 层 Transformer 构成，承担图像生成建模，缓解生成知识与语言解码器的冲突。</p>
 <p>进入视觉解码器前加入绝对位置编码，保留视觉 token 的空间位置。设多尺度图为 <span class="math inline unit">(R_1,\ldots,R_K)</span>，给定指令 <span class="math inline unit">Q=X^{\rm query}</span>，下一尺度满足</p>
 <div class="math equation">R_t\sim p_{\theta,\phi}(R_t\mid Q,R_{&lt;t}).</div>
@@ -107,8 +107,8 @@
 </table></div>
 <h2 data-outline="" id="Classifier-free-guidance-CFG-无分类器引导">Classifier-Free Guidance</h2>
 <p>受 DALL-E 2、VAR 与 VAR-CLIP 启发，VARGPT 用高斯噪声特征 <span class="math inline unit">H_e</span> 模拟无条件输入。给定相同的粗尺度前缀，条件特征为 <span class="math inline unit">H_g=\mathrm{Projector}(H_i)</span>，其中 <span class="math inline unit">H_i</span> 来自 LLM。分别计算条件、无条件两路预测，按<a href="https://arxiv.org/pdf/2501.12327#page=14">附录式 3</a> 组合。</p>
-<div class="math equation">R_t^{\rm guided}=(1+\lambda)R_t^{c}-\lambda R_t^{u}</div><p>这里用上标区分两路预测量。代数上它也可写成 <span class="math inline unit">R_t^c+\lambda(R_t^c-R_t^u)</span>，沿有条件与无条件的差值继续外推。论文取 <span class="math inline unit">\lambda=1.5</span>。和 <a href="/post/e232842e.html#training">Janus</a> 的引导参数比较时要先统一系数定义。</p>
-<a class="continue" href="#fitting">训练与数据 →</a></section><section aria-label="训练与数据" class="chapter" id="fitting"><h2 class="part-label">训练与数据</h2><h2 data-outline="" id="3-2-Training"><span class="group-anchor" id="3-2-1-Stage-1-Pretraining"></span>Training</h2>
+<div class="math equation">R_t^{\rm guided}=(1+\lambda)R_t^{c}-\lambda R_t^{u}</div><p>上标 <span class="math inline unit">c,u</span> 分别指有条件和无条件的预测。在常用的 logits 实现里，每个位置先组合词表上的未归一化分数，再经 Softmax 得到采样分布。直接把两个概率向量按上式相减可能出现负分量，不能直接当作概率。代数上它也可写成 <span class="math inline unit">R_t^c+\lambda(R_t^c-R_t^u)</span>，沿有条件与无条件的差值继续外推。论文取 <span class="math inline unit">\lambda=1.5</span>。和 <a href="/post/e232842e.html#training">Janus</a> 的引导参数比较时要先统一系数定义。若两式作用在同一对 logits 上，Janus 的 <span class="math inline unit">s</span> 对应这里的 <span class="math inline unit">1+\lambda</span>，所以本例等效系数为 <span class="math inline unit">2.5</span>。</p>
+<a class="continue" href="#fitting">训练与数据 →</a></section><section aria-label="训练与数据" class="chapter" id="fitting"><h2 class="part-label">训练与数据</h2><h2 data-outline="" id="3-2-Training">Training</h2>
 <figure class="plate" id="fig-6"><img alt="图 6 · 一次预训练和两次监督微调，各阶段只更新图中指定模块" data-index="6" decoding="async" height="634" loading="lazy" src="/media/830e6476344bc83808eb.webp" tabindex="0" width="1519"/><figcaption><em>06</em> 一次预训练和两次监督微调，各阶段只更新图中指定模块</figcaption></figure>
 <div class="table"><table>
 <thead>
@@ -120,41 +120,41 @@
 </thead>
 <tbody>
 <tr>
-<td>Stage 1 · Pretraining</td>
+<td><span class="group-anchor" id="3-2-1-Stage-1-Pretraining"></span>Stage 1 · Pretraining</td>
 <td data-col="更新参数">两个随机初始化的生成投影器</td>
 <td data-col="数据与目标">ImageNet 约 1.28M 单轮样本，初步对齐图像生成与语言表示</td>
 </tr>
 <tr>
-<td>Stage 2 · SFT for Visual Understanding</td>
+<td><span class="group-anchor" id="3-2-2-Stage-2-SFT-for-Visual-Understanding"></span>Stage 2 · SFT for Visual Understanding</td>
 <td data-col="更新参数">LLM 和理解侧视觉投影器</td>
 <td data-col="数据与目标">多轮对话、视觉理解与约 5K 生成指令，学习问答和输出生成起始标记</td>
 </tr>
 <tr>
-<td>Stage 3 · SFT for Visual Generation</td>
+<td><span class="group-anchor" id="3-2-3-Stage-3-SFT-for-Visual-Generation"></span>Stage 3 · SFT for Visual Generation</td>
 <td data-col="更新参数">视觉解码器及两个生成投影器</td>
 <td data-col="数据与目标">ImageNet 构建的约 1.40M 指令对，优化指令到图像的生成能力</td>
 </tr>
 </tbody>
 </table></div>
 <p>第二阶段教模型判别用户指令属于理解还是生成，第三阶段专门改善真正生成的图像。模型能正确输出起始标记，只能说明完成了分支选择。</p>
-<h2 data-outline="" id="4-Unified-Instruction-following-Data"><span class="group-anchor" id="Constructing-ImageNet-Instruct-130K-through-Deepseek-LLM"></span><span class="group-anchor" id="4-1-Generation-Instruction-following-Dataset"></span>Unified Instruction-following Data</h2>
+<h2 data-outline="" id="4-Unified-Instruction-following-Data"><span class="group-anchor" id="4-1-Generation-Instruction-following-Dataset"></span>Unified Instruction-following Data</h2>
 <figure class="plate" id="fig-7"><img alt="图 7 · 三个阶段的大致数据占比与第二阶段的混合指令来源" data-index="7" decoding="async" height="530" loading="lazy" src="/media/e60cbf8a1e09062c5fbe.webp" tabindex="0" width="1519"/><figcaption><em>07</em> 三个阶段的大致数据占比与第二阶段的混合指令来源</figcaption></figure>
-<p>生成数据的起点是 ImageNet-1K-VL-Enriched，增强描述由 BLIP-2 产生。构造 <strong>ImageNet-Instruct-130K</strong> 时，让 DeepSeek-V3 Chat 先生成限制请求与回答格式的种子池，再随机抽取 <code>prompt_limit_seed</code>、<code>image_cap_limit_seed</code> 与 <code>answer_limit_seed</code> 组成调用模板。</p>
-<figure class="plate" id="fig-8"><img alt="图 8 · 左侧生成多样的种子短语，右侧以 4-shot 示例约束对话格式" data-index="8" decoding="async" height="732" loading="lazy" src="/media/6469343fa6eaec2d021f.png" tabindex="0" width="1523"/><figcaption><em>08</em> 左侧生成多样的种子短语，右侧以 4-shot 示例约束对话格式</figcaption></figure>
+<p><span class="group-anchor" id="ImageNet-1K-VL-Enriched"></span><span class="group-anchor" id="Constructing-ImageNet-Instruct-130K-through-Deepseek-LLM"></span>生成数据的起点是 ImageNet-1K-VL-Enriched，增强描述由 BLIP-2 产生。构造 <strong>ImageNet-Instruct-130K</strong> 时，让 DeepSeek-V3 Chat 先生成限制请求与回答格式的种子池，再随机抽取 <code>prompt_limit_seed</code>、<code>image_cap_limit_seed</code> 与 <code>answer_limit_seed</code> 组成 LLM 调用模板（Invocation Template）。</p>
+<figure class="plate" id="fig-8"><span class="group-anchor" id="LLM-invocation-template-LLM调用模板"></span><img alt="图 8 · 左侧生成多样的种子短语，右侧以 4-shot 示例约束对话格式" data-index="8" decoding="async" height="732" loading="lazy" src="/media/6469343fa6eaec2d021f.png" tabindex="0" width="1523"/><figcaption><em>08</em> 左侧生成多样的种子短语，右侧以 4-shot 示例约束对话格式</figcaption></figure>
 <p>从基础数据中随机选择四条图像描述和相应对话作 In-context 示例。要求生成的请求与回答符合描述，措辞有所变化，表达简短，包含抽取的种子并遵守 JSON 格式。再取约 130K 条描述生成对应的指令样本。</p>
 <h2 data-outline="" id="4-2-Data-Composition-in-Three-Training-Stages">Data Composition</h2>
 <div class="choice">
 <section class="choice-pane" data-name="Stage 1"><h3 id="Stage-1">Stage 1</h3>
 <p>ImageNet-Instruct-class 的约 128 万单轮样本强调类别和图像的对应。原笔记中的类别示例为“鱼”，输入是生成一张鱼的图像，响应先给出简短说明，再接入图像序列。</p>
 </section>
-<section class="choice-pane" data-name="Stage 2"><h3 id="3-2-2-Stage-2-SFT-for-Visual-Understanding"><span class="group-anchor" id="Stage-2"></span>Stage 2</h3>
+<section class="choice-pane" data-name="Stage 2"><h3 id="heading-13"><span class="group-anchor" id="Stage-2"></span>Stage 2</h3>
 <p>混合 LLaVA-1.5 的 665K、LLaVA-OneVision 的 502K 理解样本，以及 ImageNet-Instruct-130K 中约 5K 条生成指令。第二阶段汇总图按约 1.18M 标记，涵盖通用、文档图表、数学推理与 OCR 等任务。</p>
 </section>
-<section class="choice-pane" data-name="Stage 3"><h3 id="3-2-3-Stage-3-SFT-for-Visual-Generation"><span class="group-anchor" id="Stage-3"></span>Stage 3</h3>
+<section class="choice-pane" data-name="Stage 3"><h3 id="heading-14"><span class="group-anchor" id="Stage-3"></span>Stage 3</h3>
 <p>合并 130K 与 ImageNet-Instruct-1270K。后者使用多达 400 套请求与回答模板，直接和图像描述拼接，形成规模更大的生成监督。两者合计 1.40M。</p>
 </section>
 </div>
-<h2 data-outline="" id="LLM-invocation-template-LLM调用模板"><span class="group-anchor" id="Limitation"></span><span class="group-anchor" id="5-Experiments"></span>Implementation Details</h2>
+<h2 data-outline="" id="heading-15"><span class="group-anchor" id="5-Experiments"></span>Implementation Details</h2>
 <p>语言主干、理解侧编码器及投影器从 LLaVA-1.5-7B-hf 初始化，生成侧视觉解码器从 VAR-d30 初始化。理解输入沿用 LLaVA-1.5 的预处理，生成图像按 VAR 的流程统一为 <span class="math inline unit">256\times256</span>。采样使用 top-<span class="math inline unit">k=900</span>、top-<span class="math inline unit">p=0.95</span> 和 CFG 系数 1.5。</p>
 <div class="table"><table>
 <thead>
@@ -193,11 +193,11 @@
 </tbody>
 </table></div>
 <p>三个阶段均使用 AdamW 和 Cosine Schedule，Warmup 比例为 0.1。理解评估涵盖 11 个学术及指令基准。生成评估使用 5 万条平衡采样的图像请求，分别评价分布质量和图文一致性。</p>
-<a class="continue" href="#results">主要结果 →</a></section><section aria-label="主要结果" class="chapter" id="results"><h2 class="part-label">主要结果</h2><h2 data-outline="" id="5-1-MainResults"><span class="group-anchor" id="5-2-Method-Analysis"></span><span class="group-anchor" id="Evaluation-on-Multi-modal-Benchmarks"></span>Multi-modal Benchmarks</h2>
+<a class="continue" href="#results">主要结果 →</a></section><section aria-label="主要结果" class="chapter" id="results"><h2 class="part-label">主要结果</h2><h2 data-outline="" id="5-1-MainResults"><span class="group-anchor" id="Evaluation-on-Multi-modal-Benchmarks"></span>Multi-modal Benchmarks</h2>
 <figure class="plate" id="fig-9"><img alt="图 9 · 多模态零样本评测，Gen 表示是否支持图像生成" data-index="9" decoding="async" height="636" loading="lazy" src="/media/e80358ebcbd33db53418.webp" tabindex="0" width="1518"/><figcaption><em>09</em> 多模态零样本评测，Gen 表示是否支持图像生成</figcaption></figure>
 <p>与 MiniGPT-4、InstructBLIP、Qwen-VL 和 LLaVA-1.5 等比较时，论文还报告了不同负例构造方式下的 POPE，用于考察物体幻觉。以下控制语言主干规模，VARGPT 另含 2B 视觉解码器。</p>
 <div class="sketch" data-args="视觉理解 · 表 1|MMBench ↑,100,,62.7,67.6|SEED ↑,100,,65.4,67.9|MMMU ↑,100,,35.24,36.44|POPE 对抗 ↑,100,,83.60,84.40|POPE 流行 ↑,100,,85.77,85.90|POPE 随机 ↑,100,,86.97,87.37|MME ↑,1800,,1480.1,1488.8" data-chart="LLaVA-1.5-hf,VARGPT"></div>
-<p>POPE 84.40 对应 Adversarial 设置。Popular 和 Random 对应的结果分别为 85.90、87.37。理解指标说明增加生成分支后仍能维持并改善多项理解能力。图像生成质量还需单独检验。</p>
+<p>MMBench 从 LLaVA-1.5-hf 的 62.7 升至 67.6，相差 4.9 分。POPE 84.40 对应 Adversarial 设置。Popular 和 Random 对应的结果分别为 85.90、87.37。理解指标说明增加生成分支后仍能维持并改善多项理解能力。图像生成质量还需单独检验。</p>
 <h2 data-outline="" id="Evaluation-on-visual-question-answering-tasks">Visual Question Answering</h2>
 <figure class="plate" id="fig-10"><img alt="图 10 · 视觉问答任务，原表灰色单元格标记曾使用相应训练数据的模型" data-index="10" decoding="async" height="412" loading="lazy" src="/media/3f1b2d650e9219457ddc.webp" tabindex="0" width="1519"/><figcaption><em>10</em> 视觉问答任务，原表灰色单元格标记曾使用相应训练数据的模型</figcaption></figure>
 <div class="table"><table>
@@ -243,10 +243,10 @@
 </table></div>
 <p>SciQA-img 的变化为 <span class="math inline unit">80.1-67.9=12.2</span> 个百分点。相同语言主干的两组也改变了训练数据和更新策略，不能只根据该对照断定 Next-scale Prediction 单独导致了理解增益。</p>
 <h2 data-outline="" id="Evaluation-on-Instruction-to-image-Task">Instruction-to-Image</h2>
-<p>从 ImageNet-1K 每类取 50 条描述构建指令，<span class="math inline unit">1,000\times50=50,000</span>。FID 比较生成图像与 ImageNet-1K 的特征分布，CLIP Score 衡量每条指令与对应图像的语义匹配。完整流程得到 <strong>FID 12.6、CLIP 27.4</strong>。</p>
+<p>从 ImageNet-1K 每类取 50 条描述构建指令，<span class="math inline unit">1,000\times50=50,000</span>。Fréchet Inception Distance（FID）比较生成图像与 ImageNet-1K 的特征分布，CLIP Score 衡量每条指令与对应图像的语义匹配。完整流程得到 <strong>FID 12.6、CLIP 27.4</strong>。</p>
 <figure class="plate source-eq" id="fig-11"><img alt="图 11 · 原笔记所引表 4，最后一行是完整模型的指令生成成绩" data-index="11" decoding="async" height="441" loading="lazy" src="/media/85a98255aa3b514df598.webp" tabindex="0" width="778"/><figcaption><em>11</em> 原笔记所引表 4，最后一行是完整模型的指令生成成绩</figcaption></figure>
 <p>模型支持在同一会话中穿插说明与图像。与论文列举的 Show-1（36M）、VILA-U（15M）、Liquid（30M）相比，其主要生成图像来源只有约 1.28M 张 ImageNet 图片，数据质量和覆盖范围也有差异。三个阶段合计的训练样本数包含同源图像的不同组织方式。</p>
-<a class="continue" href="#evidence">消融实验 →</a></section><section aria-label="消融实验" class="chapter" id="evidence"><h2 class="part-label">消融实验</h2><h2 data-outline="" id="Effect-of-the-Training-Strategies-on-Generation"><span class="group-anchor" id="deepseek要点总结"></span>Training Strategies on Generation</h2>
+<a class="continue" href="#evidence">消融实验 →</a></section><section aria-label="消融实验" class="chapter" id="evidence"><h2 class="part-label">消融实验</h2><h2 data-outline="" id="Effect-of-the-Training-Strategies-on-Generation"><span class="group-anchor" id="5-2-Method-Analysis"></span>Training Strategies on Generation</h2>
 <figure class="plate" id="fig-12"><img alt="图 12 · 依次移去训练阶段或冻结第三阶段的关键组件" data-index="12" decoding="async" height="451" loading="lazy" src="/media/aaf8fb63ba007e8b0644.webp" tabindex="0" width="783"/><figcaption><em>12</em> 依次移去训练阶段或冻结第三阶段的关键组件</figcaption></figure>
 <div class="front">
 <div class="text">
@@ -255,7 +255,7 @@
 </div>
 <div class="sketch" data-args="生成消融 · 表 4|FID ↓,24,,15.4,20.1,14.6,16.2,17.8,12.6|CLIP ↑,30,,21.3,20.2,26.5,24.5,22.4,27.4" data-chart="只做第三阶段,去掉第三阶段,去掉第一阶段,冻结生成投影,冻结视觉解码器,完整流程"></div>
 </div>
-<h2 data-outline="" id="Effect-of-the-Training-Strategies-on-Understanding"><span class="group-anchor" id="Effect-of-the-Data-Efficiency-on-Understanding"></span>Training Strategies on Understanding</h2>
+<h2 data-outline="" id="Effect-of-the-Training-Strategies-on-Understanding">Training Strategies on Understanding</h2>
 <figure class="plate" id="fig-13"><img alt="图 13 · 理解分支的参数冻结和数据移除实验" data-index="13" decoding="async" height="458" loading="lazy" src="/media/cb8749ba6899910e2f90.webp" tabindex="0" width="775"/><figcaption><em>13</em> 理解分支的参数冻结和数据移除实验</figcaption></figure>
 <div class="table"><table>
 <thead>
@@ -298,17 +298,17 @@
 </tr>
 </tbody>
 </table></div>
-<p>冻结理解投影器和 LLM 都降低成绩，移除任一理解数据集也有影响。增加生成指令后两项理解分数变化较小，主要收益在于区分理解与生成指令，并正确输出图像段的起始、占位和结束标记。</p>
-<h2 data-outline="" id="Visualization-of-Training-Loss-Curve"><span class="group-anchor" id="Future-Work"></span>Training Loss Curve</h2>
+<p><span class="group-anchor" id="Effect-of-the-Data-Efficiency-on-Understanding"></span>冻结理解投影器和 LLM 都降低成绩，移除任一理解数据集也有影响。增加生成指令后两项理解分数变化较小，主要收益在于区分理解与生成指令，并正确输出图像段的起始、占位和结束标记。</p>
+<h2 data-outline="" id="Visualization-of-Training-Loss-Curve">Training Loss Curve</h2>
 <figure class="plate" id="fig-14"><img alt="图 14 · Stage 2 和 Stage 3 分别对应理解与生成的训练损失" data-index="14" decoding="async" height="342" loading="lazy" src="/media/d2f5dfa6f633ed1fcc28.png" tabindex="0" width="733"/><figcaption><em>14</em> Stage 2 和 Stage 3 分别对应理解与生成的训练损失</figcaption></figure>
 <p>两阶段的训练损失都呈下降趋势，第三阶段后期仍在下降。作者据此提出延长训练和扩大数据的方向。是否改善泛化，还需在留出集检查 FID、CLIP 及细粒度的指令符合度。</p>
-<a class="continue" href="#limits">结论与局限 →</a></section><section aria-label="结论与局限" class="chapter" id="limits"><h2 class="part-label">结论与局限</h2><h2 data-outline="" id="6-Conclusion-Limitation-and-Future-Work"><span class="group-anchor" id="Conclusion"></span>Conclusion</h2>
+<a class="continue" href="#limits">结论与局限 →</a></section><section aria-label="结论与局限" class="chapter" id="limits"><h2 class="part-label">结论与局限</h2><h2 data-outline="" id="6-Conclusion-Limitation-and-Future-Work"><span class="group-anchor" id="deepseek要点总结"></span><span class="group-anchor" id="Conclusion"></span>Conclusion</h2>
 <p>VARGPT 将语言的逐 token 预测和视觉的逐尺度预测纳入同一指令框架，通过分步训练实现特征对齐、任务切换与视觉合成。在多项理解任务上超过所用 LLaVA-1.5 基线，并支持图文混合输出。</p>
 <div class="twin">
-<aside class="case"><h3>Limitations</h3>
+<aside class="case"><h3><span class="group-anchor" id="Limitation"></span>Limitations</h3>
 <p>主要生成语料来自 ImageNet，图像固定为 <span class="math inline unit">256\times256</span>。与用大规模高质量数据训练的 SD v2.1、FLUX 等模型仍有质量差距。语义较复杂的提示可能遗漏细小属性，类目平衡的 ImageNet 评估也难覆盖开放域构图。</p>
 </aside>
-<aside class="note"><h3>Future Work</h3>
+<aside class="note"><h3><span class="group-anchor" id="Future-Work"></span>Future Work</h3>
 <p>可以改进 Next-scale 架构，扩充高质量图文数据，支持动态分辨率，并把统一自回归建模扩展到视频理解和生成。在教育、设计与交互应用中，还需检验模型能否让文字说明和图像局部细节保持一致。</p>
 </aside>
 </div>
