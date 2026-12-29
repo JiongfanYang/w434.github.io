@@ -3,7 +3,7 @@
 <html lang="zh-CN"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
 <title>计算机视觉 20 RNN and Transformers · w434</title>
 <meta content="#fbf7ef" name="theme-color"/><link href="/favicon.svg" rel="icon"/>
-<link href="/design.css?v=edf36bf54c" rel="stylesheet"/><script defer="" src="/site.js?v=56c10e4e0e"></script><link href="/read.css?v=854c7ca8b5" rel="stylesheet"/><link href="/math/katex.min.css" rel="stylesheet"/><script defer="" src="/math/katex.min.js"></script><link href="/sketches.css?v=e00c1d3fc5" rel="stylesheet"/><script defer="" src="/illustrations.js?v=265909b599"></script><script defer="" src="/notebook.js?v=78896fb0fb"></script><script defer="" src="/read.js?v=de74ad6daa"></script><link href="/lecture.css?v=2f2e0a0f9c" rel="stylesheet"/><link href="/volumes.css?v=e4a6028856" rel="stylesheet"/></head>
+<link href="/design.css?v=edf36bf54c" rel="stylesheet"/><script defer="" src="/site.js?v=c6d1565e2c"></script><link href="/read.css?v=854c7ca8b5" rel="stylesheet"/><link href="/math/katex.min.css" rel="stylesheet"/><script defer="" src="/math/katex.min.js"></script><link href="/sketches.css?v=e00c1d3fc5" rel="stylesheet"/><script defer="" src="/illustrations.js?v=9f2390ecc3"></script><script defer="" src="/draw-advanced.js?v=b33e4482d8"></script><script defer="" src="/notebook.js?v=78896fb0fb"></script><script defer="" src="/read.js?v=de74ad6daa"></script><link href="/lecture.css?v=2f2e0a0f9c" rel="stylesheet"/><link href="/volumes.css?v=e4a6028856" rel="stylesheet"/></head>
 <body class="article-page learn lectures"><nav aria-label="站点" id="top"><div><a class="brand" href="/"><svg aria-hidden="true" fill="none" height="35" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85" viewbox="0 0 48 42" width="40"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"></path><path d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0" fill="#bc744a" stroke="none"></path></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a aria-current="page" href="/notes/">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a aria-label="搜索笔记" class="find" href="/notes/?search"><svg aria-hidden="true" fill="none" height="21" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" viewbox="0 0 24 24" width="21"><circle cx="10.5" cy="10.5" r="6.9"></circle><path d="m16 16 5.2 5.2"></path></svg></a></div></div></nav><main id="reader"><article data-course="vision" data-slug="3b6aa2ce"><header class="mast"><div><div class="crumb"><a href="/notes/#vision">← 计算机视觉 · 20</a></div><h1>循环网络与 Transformer <em>RNN and Transformers</em></h1></div><i aria-hidden="true" class="stamp" style="--x:0%;--y:0%"></i></header><nav aria-label="本篇目录" class="tabs"><div><div class="tablinks"><a href="#chain">Recurrent Networks</a><a href="#memory">BPTT</a><a href="#gates">LSTM</a><a href="#attend">Attention</a><a href="#windows">ViT 与 Swin</a></div><button aria-pressed="false" class="spread" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section aria-label="Recurrent Networks" class="chapter" id="chain"><h2 class="part-label">Recurrent Networks</h2>
 <h2 data-outline="" id="Recurrent-Neural-Networks-Process-Sequences"><span class="group-anchor" id="RNN"></span>Recurrent Neural Networks · Process Sequences</h2>
 <p>普通的图像分类模型将一幅图映射到固定维数的类别分数。处理视频、文本或图像描述时，输入与输出可以有不同长度，还可能在不同时间出现。直接套用单幅图像的 CNN 分类头无法表示这些对应关系。</p>
@@ -274,6 +274,22 @@ c_t={}&amp;f_t\odot f_{t-1}\odot c_{t-2}\\
 <div class="sketch" data-args="" data-demo="forget"></div>
 </div>
 <p>与 Vanilla RNN 对比，这条直接路径不必反复经过 <span class="math inline unit">W_h</span> 和 <span class="math inline unit">\tanh'</span>。当遗忘门接近 <span class="math inline unit">1</span> 时，长期信息与梯度可以较稳定地传递。完整导数还含有经 <span class="math inline unit">h_{t-1}</span> 和各门的其他路径，因此 LSTM 缓解了长期依赖问题，不能保证所有梯度都稳定。</p>
+<details class="fold"><summary id="derive-cell-gradient">从直接路径到完整偏导 · 标量 LSTM</summary><div>
+<p>保留一维状态，让三个门固定为 <span class="math inline unit">f_t=f</span>、<span class="math inline unit">i_t=o_t=1/2</span>，仅允许候选特征通过权重 <span class="math inline unit">u</span> 依赖前一个 Hidden State。由上面的 <a href="https://docs.pytorch.org/docs/stable/generated/torch.nn.modules.rnn.LSTMCell.html">LSTMCell 更新式</a>，</p>
+<div class="math equation">\begin{aligned}
+g_t&amp;=\tanh(u h_{t-1}),\\
+c_t&amp;=f c_{t-1}+\tfrac12 g_t,\\
+h_t&amp;=\tfrac12\tanh(c_t).
+\end{aligned}</div><p>在 <span class="math inline unit">c_0=h_0=0</span> 处求 <span class="math inline unit">\partial c_n/\partial c_0</span>，保持初始 <span class="math inline unit">h_0</span> 独立且固定。所有状态的值都是零，局部导数 <span class="math inline unit">\tanh'(0)=1</span>。记 <span class="math inline unit">J_t=\partial c_t/\partial c_0</span>，则 <span class="math inline unit">J_1=f</span>。从第二步开始，<span class="math inline unit">h_{t-1}</span> 也受 <span class="math inline unit">c_0</span> 影响。按计算图的两条分支分别求导，</p>
+<div class="math equation">\begin{aligned}
+J_t&amp;=fJ_{t-1}+\tfrac u2\frac{\partial h_{t-1}}{\partial c_0}\\
+&amp;=fJ_{t-1}+\tfrac u4 J_{t-1},\\
+J_n&amp;=f\left(f+\tfrac u4\right)^{n-1}.
+\end{aligned}</div>
+<div class="sketch" data-args="" data-panel="lstmPaths" id="plot-cell-gradient"></div>
+<p>取 <span class="math inline unit">f=0.8,\ u=0.8</span>，从第二步开始单步因子等于 1。十步后，直接路径贡献 <span class="math inline unit">0.8^{10}\approx0.1074</span>，全部路径之和仍为 <span class="math inline unit">0.8</span>。令 <span class="math inline unit">u=0</span>，两条曲线重合。</p>
+<p>这是在零状态附近、三个门固定时的偏导。一般情形还要计算各个门随 <span class="math inline unit">h_{t-1}</span> 变化的导数，且 <span class="math inline unit">\tanh'</span> 随状态变化。</p>
+</div></details>
 <details class="fold"><summary>PyTorch · 从四组权重逐步计算，与 LSTMCell 对照</summary><div>
 <pre><code class="language-python"><span class="line" style="--hanging:3ch"><span class="keyword">import</span> <span class="built_in">torch</span></span>
 <span class="line" style="--hanging:3ch"><span class="keyword">from</span> <span class="built_in">torch</span> <span class="keyword">import</span> <span class="built_in">nn</span></span>

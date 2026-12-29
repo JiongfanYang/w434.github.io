@@ -3,7 +3,7 @@
 <html lang="zh-CN"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
 <title>可视计算与交互概论 notes整理第8-11章 · w434</title>
 <meta content="#fbf7ef" name="theme-color"/><link href="/favicon.svg" rel="icon"/>
-<link href="/design.css?v=edf36bf54c" rel="stylesheet"/><script defer="" src="/site.js?v=56c10e4e0e"></script><link href="/read.css?v=854c7ca8b5" rel="stylesheet"/><link href="/math/katex.min.css" rel="stylesheet"/><script defer="" src="/math/katex.min.js"></script><link href="/sketches.css?v=e00c1d3fc5" rel="stylesheet"/><script defer="" src="/draw-graphics.js?v=025e791758"></script><script defer="" src="/notebook.js?v=78896fb0fb"></script><script defer="" src="/read.js?v=de74ad6daa"></script><link href="/lecture.css?v=2f2e0a0f9c" rel="stylesheet"/><link href="/volumes.css?v=e4a6028856" rel="stylesheet"/></head>
+<link href="/design.css?v=edf36bf54c" rel="stylesheet"/><script defer="" src="/site.js?v=c6d1565e2c"></script><link href="/read.css?v=854c7ca8b5" rel="stylesheet"/><link href="/math/katex.min.css" rel="stylesheet"/><script defer="" src="/math/katex.min.js"></script><link href="/sketches.css?v=e00c1d3fc5" rel="stylesheet"/><script defer="" src="/draw-graphics.js?v=025e791758"></script><script defer="" src="/draw-advanced.js?v=b33e4482d8"></script><script defer="" src="/notebook.js?v=78896fb0fb"></script><script defer="" src="/read.js?v=de74ad6daa"></script><link href="/lecture.css?v=2f2e0a0f9c" rel="stylesheet"/><link href="/volumes.css?v=e4a6028856" rel="stylesheet"/></head>
 <body class="article-page learn lectures"><nav aria-label="站点" id="top"><div><a class="brand" href="/"><svg aria-hidden="true" fill="none" height="35" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85" viewbox="0 0 48 42" width="40"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"></path><path d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0" fill="#bc744a" stroke="none"></path></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a aria-current="page" href="/notes/">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a aria-label="搜索笔记" class="find" href="/notes/?search"><svg aria-hidden="true" fill="none" height="21" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" viewbox="0 0 24 24" width="21"><circle cx="10.5" cy="10.5" r="6.9"></circle><path d="m16 16 5.2 5.2"></path></svg></a></div></div></nav><main id="reader"><article data-course="graphics" data-slug="5f62da59"><header class="mast"><div><div class="crumb"><a href="/notes/#graphics">← 可视计算与交互概论</a></div><h1>第 8–11 章</h1></div><i aria-hidden="true" class="stamp" style="--x:100%;--y:50%"></i></header><nav aria-label="本篇目录" class="tabs"><div><div class="tablinks"><a href="#mesh">08 几何表示</a><a href="#subdivision">曲面细分</a><a href="#parameterization">网格参数化</a><a href="#discrete">09 离散微分几何</a><a href="#laplace">离散 Laplacian</a><a href="#processing">平滑、简化与编辑</a><a href="#transforms">10 二维几何变换</a><a href="#homogeneous">齐次坐标与复合变换</a><a href="#rotation">三维旋转</a><a href="#frames">坐标系与铰接模型</a><a href="#projection">投影变换</a><a href="#registration">11 点云配准</a><a href="#reconstruction">表面重建</a><a href="#fitting">模型拟合</a></div><button aria-pressed="false" class="spread" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section aria-label="08 几何表示" class="chapter" id="mesh"><h2 class="part-label">08 几何表示</h2><h2 data-outline="" id="第八章-几何表示"><span class="group-anchor" id="几何表示：描述三维物体的形状"></span>三维形状的描述</h2>
 <p>几何部分贯穿始终的问题是如何在计算机里表示空间中的几何体。描述表面可以从两条途径出发。</p>
 <div class="twin">
@@ -447,6 +447,23 @@ S=\operatorname{diag}(s_x,s_y,s_z,1).</div>
 0&amp;\cos(\phi-\psi)&amp;-\sin(\phi-\psi)\\
 -1&amp;0&amp;0
 \end{bmatrix}.</div><p>只剩 <span class="math inline unit">\phi-\psi</span>。两个角同时增加相同的量不会改变姿态。丢失的是这个局部参数化的一维独立性。</p>
+<details class="fold"><summary id="derive-gimbal">Gimbal Lock · 从旋转轴到角速度矩阵</summary><div>
+<p>在世界坐标系中，三个角速度分量沿各自的瞬时旋转轴相加。按上文的内禀 <span class="math inline unit">ZYX</span> 次序，把这三根单位轴作列向量，</p>
+<div class="math equation">\begin{aligned}
+a&amp;=e_z,\quad b=R_z(\psi)e_y,\\
+c&amp;=R_z(\psi)R_y(\theta)e_x,\\
+J&amp;=[c\quad b\quad a],\\
+\boldsymbol\omega&amp;=J(\dot\phi,\dot\theta,\dot\psi)^\top .
+\end{aligned}</div><p>中间轴 <span class="math inline unit">b</span> 分别垂直于 <span class="math inline unit">a,c</span>。首尾两轴的内积是 <span class="math inline unit">a^\top c=-\sin\theta</span>，故</p>
+<div class="math equation">J^\top J=
+\begin{bmatrix}
+1&amp;0&amp;-\sin\theta\\
+0&amp;1&amp;0\\
+-\sin\theta&amp;0&amp;1
+\end{bmatrix}.</div><p>其特征值为 <span class="math inline unit">1,1+\sin\theta,1-\sin\theta</span>。最小奇异值 <span class="math inline unit">\sqrt{1-|\sin\theta|}</span> 衡量单位角度变化率能产生的最小角速度模长。</p>
+<div class="sketch" data-args="" data-panel="eulerRank" id="plot-gimbal"></div>
+<p>图中固定 <span class="math inline unit">\psi=0</span>，把首尾两轴画在同一平面。<span class="math inline unit">\theta=90^\circ</span> 时 <span class="math inline unit">c=-a</span>，相等的滚转与偏航速率恰好抵消。<span class="math inline unit">\theta=-90^\circ</span> 时 <span class="math inline unit">c=a</span>，抵消所需的两个速率符号相反。接近奇点时，从角速度反求欧拉角速率已经很敏感。可对照 <a href="https://docs.scipy.org/doc/scipy/reference/generated/scipy.spatial.transform.Rotation.as_euler.html">SciPy · as_euler</a> 对奇点处非唯一性的处理。</p>
+</div></details>
 <h2 data-outline="" id="轴角表示法">轴角表示与 Rodrigues 公式</h2>
 <p>欧拉角依赖坐标轴选取，也存在万向锁。可改用单位旋转轴 <span class="math inline unit">\mathbf a</span> 和旋转角 <span class="math inline unit">\theta</span>，旋转向量为 <span class="math inline unit">\theta\mathbf a</span>。若轴未经过原点，先把轴上一点移到原点，旋转后移回。从轴正端向原点看，正角对应逆时针旋转。</p>
 <figure class="plate" id="fig-38"><img alt="图 38 · 图 10.4 · 旋转保持轴向分量，在垂直于轴的平面内进行二维旋转。" data-index="38" decoding="async" height="873" loading="lazy" src="/media/62a0de00750b8bf170bc.webp" tabindex="0" width="2299"/><figcaption><em>38</em> 图 10.4 · 旋转保持轴向分量，在垂直于轴的平面内进行二维旋转。</figcaption></figure>

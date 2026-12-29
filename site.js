@@ -33,7 +33,7 @@ if(input){
  });
  const summary=document.createElement('span');
  summary.setAttribute('role','status');summary.className='results-count';$('.search').after(summary);
- const sectionURL='/topics.json?v=6332cb237b';
+ const sectionURL='/topics.json?v=c387438a32';
  let pending,ready=false;
  function loadTopics(){
   if(ready||pending)return pending;
