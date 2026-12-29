@@ -1,304 +1,927 @@
-<!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!DOCTYPE html>
+
+<html lang="zh-CN"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
 <title>数据结构与算法A 第三章栈与队列 · w434</title>
-<meta name="theme-color" content="#fbf7ef"><link rel="icon" href="/favicon.svg">
-<link rel="stylesheet" href="/design.css?v=18fa3490e7"><script defer src="/site.js?v=57789d0f14"></script><link rel="stylesheet" href="/read.css?v=48001b0671"><script defer src="/read.js?v=ca457b8b08"></script></head>
-<body class="article-page bound"><nav id="top" aria-label="站点"><div><a class="brand" href="/"><svg viewBox="0 0 48 42" width="40" height="35" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"/><path fill="#bc744a" stroke="none" d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0"/></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a href="/notes/" aria-current="page">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a href="/notes/?search" aria-label="搜索笔记" class="find"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.9"/><path d="m16 16 5.2 5.2"/></svg></a></div></div></nav><main id="reader"><article class="study"><h1>数据结构与算法A 第三章栈与队列</h1><details class="toc"><summary>目录</summary><a class="main" href="#栈">栈</a><a class="sub" href="#栈的ADT">栈的ADT</a><a class="sub" href="#顺序栈">顺序栈</a><a class="sub" href="#链式栈">链式栈</a><a class="sub" href="#表达式求值">表达式求值</a><a class="sub" href="#栈与递归">栈与递归</a><a class="main" href="#队列">队列</a><a class="sub" href="#队列的ADT">队列的ADT</a><a class="sub" href="#顺序队列">顺序队列</a><a class="sub" href="#链式队列">链式队列</a><a class="main" href="#限制存取点的表">限制存取点的表</a><a class="main" href="#第三章-栈与队列-OJ作业">第三章 栈与队列 OJ作业</a><a class="sub" href="#1-滑动窗口">1:滑动窗口</a><a class="sub" href="#2-堆栈基本操作">2:堆栈基本操作</a><a class="sub" href="#3-中缀表达式的值">3:中缀表达式的值</a></details><ul>
-<li>栈和队列是典型的线性结构，常被称为“操作受限的线性表”或“限制存取点的线性表”</li>
-</ul>
-<h2 id="栈">栈</h2><ul>
-<li><p>栈是一种限定仅在限制在一端进行插入和删除的线性表，无论是插入元素还是删除读取栈中的元素，都只能固定在线性表的一断进行。这一端被称为栈顶(top)，另一端叫做栈底(bottom)</p>
-</li>
-<li><p>最后插入栈中的元素是最先被删除或读取的元素，而最先压入的元素则被放在栈的底部。栈的修改是按后进先出的原则进行(Last-In First-Out，LIFO)，也称“下推表”</p>
-</li>
-<li><p>push操作：往栈中插入元素，简称压栈或入栈；pop操作：删除栈顶元素，简称出栈或弹出</p>
-</li>
-</ul>
-<h3 id="栈的ADT">栈的ADT</h3><pre><span class="line"><span class="keyword">template</span> &lt;<span class="keyword">class</span> <span class="title class_">T</span>&gt; 		<span class="comment">// 栈的元素类型为 T</span></span><br/><span class="line"><span class="keyword">class</span> <span class="title class_">Stack</span> </span><br/><span class="line">{ </span><br/><span class="line">    <span class="keyword">public</span>: 	        			<span class="comment">// 栈的运算集</span></span><br/><span class="line">        <span class="function"><span class="type">void</span> <span class="title">clear</span><span class="params">()</span></span>;			<span class="comment">// 变为空栈</span></span><br/><span class="line">        <span class="function"><span class="type">bool</span> <span class="title">push</span><span class="params">(<span class="type">const</span> T item)</span></span>; 	<span class="comment">// item入栈,成功则返回真,否则返回假</span></span><br/><span class="line">        <span class="function"><span class="type">bool</span> <span class="title">pop</span><span class="params">(T &amp; item)</span></span>;	<span class="comment">// 返回栈顶内容并弹出,成功返回真,否则返回假</span></span><br/><span class="line">        <span class="function"><span class="type">bool</span> <span class="title">top</span><span class="params">(T&amp; item)</span></span>;	<span class="comment">// 返回栈顶内容但不弹出,成功返回真,否则返回假</span></span><br/><span class="line">        <span class="function"><span class="type">bool</span> <span class="title">isEmpty</span><span class="params">()</span></span>; 		<span class="comment">// 若栈已空返回真</span></span><br/><span class="line">        <span class="function"><span class="type">bool</span> <span class="title">isFull</span><span class="params">()</span></span>;  		<span class="comment">// 若栈已满返回真</span></span><br/><span class="line">};</span><br/></pre>
-<p><img alt="数据结构与算法A 第三章栈与队列 · 1" decoding="async" height="1080" loading="lazy" src="/media/c292527df380adc51dd5.jpeg" tabindex="0" width="1440"/><span class="scan" hidden="">自动识别，公式以原图为准
-北京大学信息科学技术学院
-数据结构与算法</span></p>
-<p><img alt="数据结构与算法A 第三章栈与队列 · 2" decoding="async" height="1080" loading="lazy" src="/media/ef791d308682f43a4a90.jpeg" tabindex="0" width="1440"/><span class="scan" hidden="">自动识别，公式以原图为准
-给定一个入栈序列，和一个出栈序列，请你写出一个程序，判定出栈
-序列是否合法？
-给定一个入栈序列，序列长度为N，请计算由多少种出栈序列？
-北京大学信息科学技术学院
-数据结构与算法</span></p>
-<h3 id="顺序栈">顺序栈</h3><ul>
-<li><p>顺序栈：采用顺序存储结构的栈，需要一块连续的区域来存储栈中的元素</p>
-</li>
-<li><p>顺序栈本质上简化的顺序表,对元素数目为n的栈，首先需要确定哪一端表示栈顶</p>
-<ol>
-<li>0位置作为栈顶：插入和删除都在第0个位置进行，push和pop都需要把当前栈的所有元素在数组中后移或前移一个，时间代价O(n)</li>
-<li>n-1位置作为栈顶，只需将新元素添加到表尾，出栈也只需删除表尾，时间代价O(1)</li>
-</ol>
-</li>
-<li><p>顺序栈实现时，整型变量top既可以只是当前的栈顶位置，也可以表示当前栈中的元素的个数</p>
-</li>
-</ul>
-<pre><span class="line"><span class="keyword">template</span> &lt;<span class="keyword">class</span> <span class="title class_">T</span>&gt;</span><br/><span class="line"><span class="keyword">class</span> <span class="title class_">arrStack</span> : <span class="keyword">public</span> Stack &lt;T&gt; </span><br/><span class="line">{</span><br/><span class="line">    <span class="keyword">private</span>: 	              	  <span class="comment">// 栈的顺序存储</span></span><br/><span class="line">        <span class="type">int</span> mSize;	    	  <span class="comment">// 栈中最多可存放的元素个数</span></span><br/><span class="line">        <span class="type">int</span> top;		  <span class="comment">// 栈顶位置，应小于mSize</span></span><br/><span class="line">        T *st;		  <span class="comment">// 存放栈元素的数组</span></span><br/><span class="line">    <span class="keyword">public</span>:   		    	  <span class="comment">// 栈的运算的顺序实现</span></span><br/><span class="line">        <span class="built_in">arrStack</span>(<span class="type">int</span> size) </span><br/><span class="line">        { 	<span class="comment">// 创建顺序栈实例		</span></span><br/><span class="line">            mSize = size;</span><br/><span class="line">            st = <span class="keyword">new</span> T[mSize]; </span><br/><span class="line">            top = <span class="number">-1</span>;</span><br/><span class="line">        }</span><br/><span class="line">    <span class="built_in">arrStack</span>() </span><br/><span class="line">    { 		<span class="comment">// 创建一个顺序栈的实例 </span></span><br/><span class="line">        top = <span class="number">-1</span>;</span><br/><span class="line">    }	</span><br/><span class="line">    ~<span class="built_in">arrStack</span>() </span><br/><span class="line">    {		<span class="comment">// 析构函数</span></span><br/><span class="line">        <span class="keyword">delete</span> [] st;</span><br/><span class="line">    }</span><br/><span class="line">    <span class="function"><span class="type">void</span> <span class="title">clear</span><span class="params">()</span> </span></span><br/><span class="line"><span class="function">    </span>{		<span class="comment">// 清空栈内容</span></span><br/><span class="line">        top = <span class="number">-1</span>;</span><br/><span class="line">    }</span><br/><span class="line">};</span><br/></pre>
-<ul>
-<li><p>top可以有两种定义方式</p>
-<ol>
-<li>设置为栈中第一个空闲位置，即空栈的top=0</li>
-<li>把top定义为栈中最上面的那个元素的位置，而非第一个空闲位置，top=-1或任何非自然数</li>
-</ol>
-</li>
-<li><p>push一个元素首先把top+1，然后把新元素插入到新的栈顶位置。同样pop先删除栈顶元素，再把top-1</p>
-</li>
-</ul>
-<p><img alt="数据结构与算法A 第三章栈与队列 · 3" decoding="async" height="1080" loading="lazy" src="/media/14108bfc93b868ce6567.webp" tabindex="0" width="1440"/><span class="scan" hidden="">自动识别，公式以原图为准
-北京大学信息科学技术学院
-数据结构与算法</span></p>
-<ul>
-<li><p>顺序栈的溢出：</p>
-<ol>
-<li>当栈中已有mSize个元素时，进栈操作会产生上溢出(overflow)</li>
-<li>在空栈上进行出栈操作则会造成下溢出(underflow)</li>
-</ol>
-</li>
-<li><p>入栈</p>
-</li>
-</ul>
-<pre><span class="line"><span class="type">bool</span> arrStack&lt;T&gt;::<span class="built_in">push</span>(<span class="type">const</span> T item) </span><br/><span class="line">{</span><br/><span class="line">    <span class="keyword">if</span> (top == mSize<span class="number">-1</span>) </span><br/><span class="line">    {  		<span class="comment">// 栈已满 </span></span><br/><span class="line">        cout &lt;&lt; <span class="string">"栈满溢出"</span> &lt;&lt; endl;</span><br/><span class="line">        <span class="keyword">return</span> <span class="literal">false</span>;</span><br/><span class="line">    }</span><br/><span class="line">    <span class="keyword">else</span> </span><br/><span class="line">    {		                         <span class="comment">// 新元素入栈并修改栈顶指针</span></span><br/><span class="line">        st[++top] = item;                <span class="comment">//“先执行++，而后执行进栈操作！”</span></span><br/><span class="line">        <span class="keyword">return</span> <span class="literal">true</span>;</span><br/><span class="line">    }</span><br/><span class="line">}</span><br/></pre>
-<ul>
-<li>出栈</li>
-</ul>
-<pre><span class="line"><span class="type">bool</span> arrStack&lt;T&gt;::<span class="built_in">pop</span>(T &amp; item) </span><br/><span class="line">{	<span class="comment">// 出栈的顺序实现</span></span><br/><span class="line">    <span class="keyword">if</span> (top == <span class="number">-1</span>) </span><br/><span class="line">    {		       <span class="comment">// 栈为空</span></span><br/><span class="line">        cout &lt;&lt; <span class="string">"栈为空，不能执行出栈操作"</span>&lt;&lt; endl; </span><br/><span class="line">        <span class="keyword">return</span> <span class="literal">false</span>;</span><br/><span class="line">    }</span><br/><span class="line">    <span class="keyword">else</span> </span><br/><span class="line">    {</span><br/><span class="line">        item = st[top--];	        <span class="comment">// 返回栈顶元素并修改栈顶指针 </span></span><br/><span class="line">        <span class="keyword">return</span> <span class="literal">true</span>;</span><br/><span class="line">    }</span><br/><span class="line">}</span><br/></pre>
-<ul>
-<li>读取栈顶</li>
-</ul>
-<pre><span class="line"><span class="type">bool</span> arrStack&lt;T&gt;:: <span class="built_in">top</span>(T &amp; item) </span><br/><span class="line">{	<span class="comment">// 返回栈顶内容，但不弹出</span></span><br/><span class="line">    <span class="keyword">if</span> (top == <span class="number">-1</span>) </span><br/><span class="line">    {			<span class="comment">// 栈空</span></span><br/><span class="line">        cout &lt;&lt; <span class="string">" 栈为空，不能读取栈顶元素"</span>&lt;&lt; endl; </span><br/><span class="line">        <span class="keyword">return</span> <span class="literal">false</span>;</span><br/><span class="line">    }</span><br/><span class="line">    <span class="keyword">else</span> </span><br/><span class="line">    { 						</span><br/><span class="line">        item = st[top];</span><br/><span class="line">        <span class="keyword">return</span> <span class="literal">true</span>;</span><br/><span class="line">    }</span><br/><span class="line">}	 </span><br/></pre>
-<ul>
-<li>清空栈</li>
-</ul>
-<pre><span class="line"><span class="type">void</span>  arrStack&lt;T&gt;::<span class="built_in">clear</span>() </span><br/><span class="line">{</span><br/><span class="line">    top = <span class="number">-1</span>;</span><br/><span class="line">}</span><br/></pre>
-<ul>
-<li>判断栈满</li>
-</ul>
-<pre><span class="line"><span class="type">bool</span> arrStack&lt;T&gt;:: <span class="built_in">isFull</span>() </span><br/><span class="line">{</span><br/><span class="line">    <span class="keyword">return</span>  (top == mSize<span class="number">-1</span>);</span><br/><span class="line">}</span><br/></pre>
-<ul>
-<li>双栈共享一个栈空间</li>
-</ul>
-<p><img alt="数据结构与算法A 第三章栈与队列 · 4" decoding="async" height="454" loading="lazy" src="/media/f3b9d07d113282fa1bd2.png" tabindex="0" width="1270"/><span class="scan" hidden="">自动识别，公式以原图为准
-maxSize-1</span></p>
-<h3 id="链式栈">链式栈</h3><ul>
-<li><p>链式栈本质上是简化的链表，为了方便读取，栈顶元素是链表头。指针方向：从栈顶到栈底</p>
-</li>
-<li><p>只能在链表头部进行操作，故链表没有必要像单链表那样附加头结点(head)，栈顶指针就是链表的头指针（top）</p>
-</li>
-<li><p>无栈满问题（但存在栈空约束）</p>
-</li>
-<li><p>push和pop操作的时间代价均为O(1)</p>
-</li>
-<li><p>栈的链式实现</p>
-</li>
-</ul>
-<pre><span class="line"><span class="keyword">template</span> &lt;<span class="keyword">class</span> <span class="title class_">T</span>&gt; </span><br/><span class="line"><span class="keyword">class</span> <span class="title class_">lnkStack</span> : <span class="keyword">public</span> Stack &lt;T&gt;  </span><br/><span class="line">{ </span><br/><span class="line">    <span class="keyword">private</span>: 				<span class="comment">// 栈的链式存储</span></span><br/><span class="line">        Link&lt;T&gt;* top;			<span class="comment">// 指向栈顶的指针</span></span><br/><span class="line">        <span class="type">int</span> size;			<span class="comment">// 存放有效元素的个数</span></span><br/><span class="line">    <span class="keyword">public</span>:                      	<span class="comment">// 栈运算的链式实现</span></span><br/><span class="line">        <span class="built_in">lnkStack</span>(<span class="type">int</span> defSize) </span><br/><span class="line">        {   <span class="comment">// 构造函数</span></span><br/><span class="line">            top = <span class="literal">NULL</span>;</span><br/><span class="line">            size = <span class="number">0</span>;</span><br/><span class="line">        }</span><br/><span class="line">    ~<span class="built_in">lnkStack</span>() </span><br/><span class="line">    {	<span class="comment">// 析构函数</span></span><br/><span class="line">        <span class="built_in">clear</span>();</span><br/><span class="line">    }</span><br/><span class="line">};</span><br/></pre>
-<ul>
-<li>压栈</li>
-</ul>
-<pre><span class="line"><span class="comment">// 入栈操作的链式实现	</span></span><br/><span class="line"><span class="type">bool</span> lnkStack&lt;T&gt;:: <span class="built_in">push</span>(<span class="type">const</span> T item) </span><br/><span class="line">{ 	    	</span><br/><span class="line">    <span class="comment">//创建一个新节点，并使其next域赋值top;</span></span><br/><span class="line">    Link&lt;T&gt;* tmp = <span class="keyword">new</span> <span class="built_in">Link</span>&lt;T&gt;(item, top);</span><br/><span class="line">    top = tmp;</span><br/><span class="line">    size++;</span><br/><span class="line">    <span class="keyword">return</span> <span class="literal">true</span>;</span><br/><span class="line">}</span><br/></pre>
-<ul>
-<li>出栈</li>
-</ul>
-<pre><span class="line"><span class="type">bool</span> lnkStack&lt;T&gt;:: <span class="built_in">pop</span>(T&amp; item) </span><br/><span class="line">{<span class="comment">// 出栈操作的链式实现</span></span><br/><span class="line">    Link &lt;T&gt; *tmp;</span><br/><span class="line">    <span class="keyword">if</span> (size == <span class="number">0</span>) </span><br/><span class="line">    {</span><br/><span class="line">        cout &lt;&lt; <span class="string">"栈为空，不能执行出栈操作"</span>&lt;&lt; endl; </span><br/><span class="line">        <span class="keyword">return</span> <span class="literal">false</span>;</span><br/><span class="line">    } </span><br/><span class="line">    item = top-&gt;data; </span><br/><span class="line">    tmp = top-&gt;next;</span><br/><span class="line">    <span class="keyword">delete</span> top;</span><br/><span class="line">    top = tmp;</span><br/><span class="line">    size--;</span><br/><span class="line">    <span class="keyword">return</span> <span class="literal">true</span>;</span><br/><span class="line">}</span><br/></pre>
-<ul>
-<li><p>顺序栈和链式栈的比较:</p>
-<ol>
-<li>时间效率：所有操作都只需常数时间，顺序栈和链式栈在时间效率上难分伯仲</li>
-<li>空间效率：顺序栈须说明一个固定的长度；链式栈的长度可变，但增加结构性开销</li>
-</ol>
-</li>
-<li><p>栈的应用：</p>
-<ol>
-<li>递归</li>
-<li>表达式求值</li>
-</ol>
-</li>
-</ul>
-<h3 id="表达式求值">表达式求值</h3><ul>
-<li><p>表达式是由常量、变量、运算符、函数调用按一定规则组合而成的</p>
-</li>
-<li><p>表达式的组成：</p>
-<ol>
-<li>基本符号集：由{0，1，…，9，+，-，*，/，（，）} 等16个基本符号组成</li>
-<li>语法成分集：由{  &lt;表达式&gt; , &lt;项&gt; , &lt;因子&gt; , &lt;常数&gt; , &lt;数字&gt;  } 5个语法成分组成</li>
-<li>语法公式集 ：“::=”是规则定义符</li>
-</ol>
-</li>
-</ul>
-<h4 id="中缀表达式">中缀表达式</h4><ul>
-<li><p>表达式的分类：</p>
-<ol>
-<li>中缀表示：&lt;操作数&gt; &lt;操作符&gt; &lt;操作数&gt;，如 A+B</li>
-<li>前缀表示：&lt;操作符&gt; &lt;操作数&gt; &lt;操作数&gt;，如 +AB</li>
-<li>后缀表示：&lt;操作数&gt; &lt;操作数&gt; &lt;操作符&gt;，如 AB+</li>
-</ol>
-</li>
-<li><p>中缀表达式的递归定义：</p>
-<ol>
-<li>&lt;表达式&gt;  ∷ = &lt;项&gt; + &lt;项&gt; |  &lt;项&gt; － &lt;项&gt;  |  &lt;项&gt;  </li>
-<li>&lt;项&gt;  ∷ =  &lt;因子&gt; * &lt;因子&gt; |&lt;因子&gt; / &lt;因子&gt; |&lt;因子&gt;</li>
-<li>&lt;因子&gt; ∷ =  &lt;常数&gt; | （ &lt;表达式&gt; ）</li>
-<li>&lt;常数&gt; ∷ = &lt;数字&gt; |&lt;数字&gt; &lt;常数&gt;  </li>
-<li>&lt;数字&gt; ∷ = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9</li>
-</ol>
-</li>
-<li><p>中缀表达式的计算次序</p>
-<ol>
-<li>先执行括号内的计算，后执行括号外的计算，在具有多层括号时，按层次反复地脱括号</li>
-<li>在无括号或同层括号时，先乘(*) 、除(／)，后作加(+)、减(-)</li>
-<li>在同一个层次，若有多个乘除（*、／）或加减 (+，-)的运算，那就按自左至右顺序执行</li>
-</ol>
-</li>
-</ul>
-<h4 id="后缀表达式">后缀表达式</h4><ul>
-<li>后缀表达式（逆波兰式）不含括号，所有求值计算皆按运算符出现的顺序，严格从左向右进行</li>
-</ul>
-<p><img alt="数据结构与算法A 第三章栈与队列 · 5" decoding="async" height="574" loading="lazy" src="/media/cc0a99b925b42b817f46.png" tabindex="0" width="1213"/></p>
-<h4 id="中缀表达式到后缀表达式的转换">中缀表达式到后缀表达式的转换</h4><ul>
-<li><p>关键在于如何恰当地去掉中缀表达式中的括号，此过程中用栈储存有关的元素</p>
-</li>
-<li><p>思路：用栈来存放表达式中的操作数、开括号以及在这个开括号后面的其他暂时不能确定计算次序的内容</p>
-<ol>
-<li>当输入是操作数，直接输出到后缀表达式序列</li>
-<li>当输入的是左括号时，也把它压栈</li>
-<li>当输入的是运算符时,While (以下循环)<br/>  If（栈非空 and 栈顶不是左括号 and 输入运算符的优先级 “≤”栈顶运算符的优先级）时<br/>  将当前栈顶元素弹栈，放到后缀表达式序列中（此步反复循环，直到上述if条件不成立）; 将输入的运算符压入栈中。<br/>  Else  把输入的运算符压栈（&gt;当前栈顶运算符才压栈！）</li>
-<li>当输入的是右括号时，先判断栈是否为空<br/>  若为空（括号不匹配），异常处理，清栈退出；<br/>  若非空，则把栈中的元素依次弹出<br/>  遇到第一个左括号为止，将弹出的元素输出到后缀表达式的序列中（弹出的开括号不放到序列中）<br/>  若没有遇到开括号，说明括号也不匹配，做异常处理，清栈退出</li>
-<li>最后，当中缀表达式的符号序列全部读入时，若栈内仍有元素，把它们全部依次弹出，都放到后缀表达式序列尾部</li>
-</ol>
-</li>
-</ul>
-<h4 id="后缀表达式求值">后缀表达式求值</h4><ul>
-<li>思路：利用栈来记录后缀表达式中的两个操作数<ol>
-<li>当遇到的是操作数，则压入栈顶</li>
-<li>当遇到的是运算符, 就从栈中两次取出栈顶，按照运算符对这两个操作数进行计算。然后将计算结果压入栈顶</li>
-<li>如此继续，直到遇到符号＝, 这时栈顶的值就是输入表达式的值</li>
-</ol>
-</li>
-</ul>
-<pre><span class="line"><span class="comment">// Class Declaration 类的说明</span></span><br/><span class="line"><span class="keyword">class</span> <span class="title class_">Calculator</span>  </span><br/><span class="line">{ </span><br/><span class="line">    <span class="keyword">private</span>:</span><br/><span class="line">        Stack&lt;<span class="type">double</span>&gt; s;	<span class="comment">// 这个栈用于压入保存操作数</span></span><br/><span class="line">        <span class="function"><span class="type">bool</span> <span class="title">GetTwoOperands</span><span class="params">(<span class="type">double</span>&amp; opd1,<span class="type">double</span>&amp; opd2)</span></span>; <span class="comment">// 从弹出两个操作数</span></span><br/><span class="line">        <span class="function"><span class="type">void</span> <span class="title">Compute</span><span class="params">(<span class="type">char</span> op)</span></span>; <span class="comment">// 取两个操作数，并按op对两个操作数进行计算</span></span><br/><span class="line">    <span class="keyword">public</span>:</span><br/><span class="line">        <span class="built_in">Calculator</span>(<span class="type">void</span>){} ;	<span class="comment">// 创建计算器实例，开辟一个空栈</span></span><br/><span class="line">        <span class="function"><span class="type">void</span> <span class="title">Run</span><span class="params">(<span class="type">void</span>)</span></span>;	<span class="comment">// 读入后缀表达式，遇到符号"="时，求值计算结束 </span></span><br/><span class="line">        <span class="function"><span class="type">void</span> <span class="title">Clear</span><span class="params">(<span class="type">void</span>)</span></span>;   	<span class="comment">// 计算器的清除，为随后的下一次计算做准备  </span></span><br/><span class="line">};</span><br/><span class="line"></span><br/><span class="line"><span class="function"><span class="type">bool</span> <span class="title">Calculator::GetTwoOperands</span><span class="params">(<span class="type">double</span>&amp; opd1, <span class="type">double</span>&amp; opd2)</span>  </span></span><br/><span class="line"><span class="function"></span>{ </span><br/><span class="line">    <span class="keyword">if</span> (s.<span class="built_in">isEmpty</span>()) </span><br/><span class="line">    {</span><br/><span class="line">        cerr &lt;&lt; <span class="string">"Missing operand!"</span> &lt;&lt;endl;</span><br/><span class="line">        <span class="keyword">return</span> <span class="literal">false</span>;</span><br/><span class="line">    }</span><br/><span class="line">    s.<span class="built_in">pop</span>(&amp;opd1); 				<span class="comment">// 右操作数</span></span><br/><span class="line">    <span class="keyword">if</span> (s.<span class="built_in">isEmpty</span>())  </span><br/><span class="line">    {</span><br/><span class="line">        cerr &lt;&lt; <span class="string">"Missing operand!"</span> &lt;&lt;endl;</span><br/><span class="line">        <span class="keyword">return</span> <span class="literal">false</span>;</span><br/><span class="line">    }</span><br/><span class="line">    s.<span class="built_in">pop</span>(&amp;opd2);			<span class="comment">// 左操作数</span></span><br/><span class="line">    <span class="keyword">return</span> <span class="literal">true</span>;</span><br/><span class="line">}</span><br/><span class="line"></span><br/><span class="line"><span class="type">void</span> Calculator::Compute（<span class="type">char</span> op）</span><br/><span class="line">{</span><br/><span class="line">    Boolean result;</span><br/><span class="line">    <span class="type">double</span> operand1, operand2;</span><br/><span class="line">    result = <span class="built_in">GetTwoOperands</span>(operand1,operand2);</span><br/><span class="line">    <span class="keyword">if</span>(result == True)</span><br/><span class="line">        <span class="keyword">switch</span>(op)</span><br/><span class="line">        {      </span><br/><span class="line">            <span class="keyword">case</span> <span class="string">'+'</span>: S.<span class="built_in">Push</span>(operand2 + operand1);</span><br/><span class="line">                <span class="keyword">break</span>; </span><br/><span class="line">            <span class="keyword">case</span> <span class="string">'-'</span>: S.<span class="built_in">Push</span>(operand2 - operand1);</span><br/><span class="line">                <span class="keyword">break</span>;</span><br/><span class="line">            <span class="keyword">case</span> <span class="string">'*'</span>: S.<span class="built_in">Push</span>(operand2 * operand1);</span><br/><span class="line">                <span class="keyword">break</span>;</span><br/><span class="line">            <span class="keyword">case</span> <span class="string">'/’: if(operand1 == 0.0)</span></span><br/><span class="line"><span class="string">                {</span></span><br/><span class="line"><span class="string">                    cerr&lt;&lt;"Divided by 0!"&lt;&lt;endl;</span></span><br/><span class="line"><span class="string">                    S.ClearStack();</span></span><br/><span class="line"><span class="string">                } </span></span><br/><span class="line"><span class="string">                else</span></span><br/><span class="line"><span class="string">                    S.Push(operand2 / operand1);</span></span><br/><span class="line"><span class="string">                break;</span></span><br/><span class="line"><span class="string">        }</span></span><br/><span class="line"><span class="string">    else</span></span><br/><span class="line"><span class="string">        S.ClearStack();  </span></span><br/><span class="line"><span class="string">}</span></span><br/><span class="line"><span class="string"></span></span><br/><span class="line"><span class="string">void Calculator::Run(void)</span></span><br/><span class="line"><span class="string">//读入表达式，遇到操作数则入栈，遇到操作符则从栈中连续弹出两个操作数计算，直至遇到“=”结束。</span></span><br/><span class="line"><span class="string">{</span></span><br/><span class="line"><span class="string">    char c;</span></span><br/><span class="line"><span class="string">    double newoperand;</span></span><br/><span class="line"><span class="string">    while(cin&gt;&gt;c, c != '</span>=<span class="string">')  </span></span><br/><span class="line"><span class="string">    {</span></span><br/><span class="line"><span class="string">        case '</span>+<span class="string">': </span></span><br/><span class="line"><span class="string">        case '</span>-<span class="string">': </span></span><br/><span class="line"><span class="string">        case '</span>*<span class="string">':</span></span><br/><span class="line"><span class="string">        case '</span>/<span class="string">': </span></span><br/><span class="line"><span class="string">            Compute(c);</span></span><br/><span class="line"><span class="string">            break;</span></span><br/><span class="line"><span class="string">        default:</span></span><br/><span class="line"><span class="string">            cin.pushback(c);</span></span><br/><span class="line"><span class="string">                           cin &gt;&gt; newoperand;</span></span><br/><span class="line"><span class="string">            S.push(newoperand);</span></span><br/><span class="line"><span class="string">            break;</span></span><br/><span class="line"><span class="string">    }</span></span><br/><span class="line"><span class="string">    if (!S.IsEmpty())</span></span><br/><span class="line"><span class="string">        cout &lt;&lt; S.top()  &lt;&lt; endl; //印出求值的最后结果</span></span><br/><span class="line"><span class="string">}  //end calculator::run(void)</span></span><br/><span class="line"><span class="string">    </span></span><br/><span class="line"><span class="string">void Calculator::Clear(void)</span></span><br/><span class="line"><span class="string">{</span></span><br/><span class="line"><span class="string">    S.ClearStack();</span></span><br/><span class="line"><span class="string">}</span></span><br/></pre>
-<h3 id="栈与递归">栈与递归</h3><ul>
-<li><p>递归：在调用一个函数的过程中又直接调用或间接调用了函数自身</p>
-</li>
-<li><p>递归的组成</p>
-<ol>
-<li>递归基础(递归出口)：保证递归结束的前提</li>
-<li>递归规则：确定了由简单情况构筑复杂情况需要遵循的规则</li>
-</ol>
-</li>
-<li><p>函数运行时的存储分配</p>
-<ol>
-<li>静态分配<br/> a. 在非递归情况下，数据区的分配可以在程序运行前进行，一直到整个程序运行结束才释放，这种分配称为静态分配<br/> b. 采用静态分配时，函数的调用和返回处理比较简单，不需要每次分配和释放被调函数的数据区</li>
-<li>动态分配<br/> a. 在递归（函数）调用的情况下，被调函数的局部变量不能静态地分配某些固定单元，而必须每调用一次就分配一份，以存放当前所使用的数据，当返回时随即释放。【大小不确定，值不确定】<br/> b. 动态分配在内存中开辟一个称为运行栈的足够大的动态区</li>
-</ol>
-</li>
-<li><p>动态存储分配：用作动态数据分配的存储区，分为堆（heap）和栈（stack）</p>
-<ol>
-<li>堆区域则用于不符合LIFO（诸如指针的分配）的动态分配</li>
-<li>栈用于分配发生在后进先出LIFO风格中的数据（诸如函数的调用）</li>
-</ol>
-</li>
-</ul>
-<p><img alt="数据结构与算法A 第三章栈与队列 · 6" decoding="async" height="564" loading="lazy" src="/media/5ab4e99024ac8a9ee026.png" tabindex="0" width="826"/><span class="scan" hidden="">自动识别，公式以原图为准
-代码区域
-自由空间
-存放全局变量和静态变量
-存放函数的形式参数/局部变量，由
-编译器分配并自动释放
-用malloc或者new申请的内存空间</span></p>
-<ul>
-<li><p>运行栈又称活动记录栈也称调用栈</p>
-<ol>
-<li>调用一个函数时，执行进栈操作，把被调函数所对应的活动记录分配在站的顶部</li>
-<li>从函数返回时，执行出栈操作，释放本次的活动记录，恢复到上次调用所分配的数据区中</li>
-</ol>
-</li>
-<li><p>一个函数在运行栈上可以有若干不同的活动记录，每个都代表了一个不同的调用</p>
-</li>
-</ul>
-<h2 id="队列">队列</h2><ul>
-<li><p>队列也是一种限制访问点的线性表。队列的元素只能从表的一端插入，另一端删除。把只允许删除的一端称为队列的头，简称队头，把删除操作称为出队。称表的另一端为队列的尾，简称队尾，这一端只能进行插入操作，称为入队</p>
-</li>
-<li><p>队列的特性：先进先出(FIFO, First In First Out)</p>
-</li>
-</ul>
-<h3 id="队列的ADT">队列的ADT</h3><pre><span class="line"><span class="keyword">template</span> &lt;<span class="keyword">class</span> <span class="title class_">T</span>&gt;  </span><br/><span class="line"><span class="keyword">class</span> <span class="title class_">Queue</span>  </span><br/><span class="line">{ </span><br/><span class="line"><span class="keyword">public</span>: 			        <span class="comment">// 队列的运算集</span></span><br/><span class="line">    <span class="function"><span class="type">void</span> <span class="title">clear</span><span class="params">()</span></span>;			<span class="comment">// 变为空队列</span></span><br/><span class="line">    <span class="function"><span class="type">bool</span> <span class="title">enQueue</span><span class="params">(<span class="type">const</span> T item)</span></span>; 	<span class="comment">// 将item插入队尾，成功则返回真，否则返回假</span></span><br/><span class="line">    <span class="function"><span class="type">bool</span> <span class="title">deQueue</span><span class="params">(T&amp; item)</span></span>;     	        <span class="comment">// 返回队头元素并将其从队列中删除，成功则返回真</span></span><br/><span class="line">    <span class="function"><span class="type">bool</span> <span class="title">getFront</span><span class="params">(T&amp; item)</span></span>;	        <span class="comment">// 返回队头元素，但不删除，成功则返回真</span></span><br/><span class="line">    <span class="function"><span class="type">bool</span> <span class="title">isEmpty</span><span class="params">()</span></span>; 		        <span class="comment">// 返回真，若队列已空</span></span><br/><span class="line">    <span class="function"><span class="type">bool</span> <span class="title">isFull</span><span class="params">()</span></span>;       		<span class="comment">// 返回真，若队列已满</span></span><br/><span class="line">};</span><br/></pre>
-<h3 id="顺序队列">顺序队列</h3><ul>
-<li><p>用顺序存储结构实现队列就形成了顺序队列，需要分配一块连续的区域来存储队列的元素，需要事先知道大小</p>
-</li>
-<li><p>顺序队列也存在溢出问题，队列满时入队会产生上溢，队列为空时出队则会产生下溢</p>
-</li>
-<li><p>用向量存储队列元素，用两个变量分别指向队列的前端(front)和尾端(rear)</p>
-<ol>
-<li>front：指向当前待出队的元素位置（地址）</li>
-<li>rear： 指向当前待入队的元素位置（地址）</li>
-</ol>
-</li>
-</ul>
-<p><img alt="数据结构与算法A 第三章栈与队列 · 7" decoding="async" height="613" loading="lazy" src="/media/6b129c1865d24c7c3696.png" tabindex="0" width="1123"/><span class="scan" hidden="">自动识别，公式以原图为准
-Q.front
-Q.rear
-队列空
-Q.front
-Q.rear
-Q.front
-Q.rear</span></p>
-<ul>
-<li><p>假溢出：当 rear = mSize-1 时，再作插入运算就会产生溢出，如果这时队列的前端还有许多空位置，这种现象称为假溢出</p>
-</li>
-<li><p>队列的类定义</p>
-</li>
-</ul>
-<pre><span class="line"><span class="keyword">class</span> <span class="title class_">arrQueue</span>: <span class="keyword">public</span> Queue&lt;T&gt; </span><br/><span class="line">{ </span><br/><span class="line">    <span class="keyword">private</span>: 	</span><br/><span class="line">        <span class="type">int</span> mSize; 			<span class="comment">// 存放队列的数组的大小</span></span><br/><span class="line">        <span class="type">int</span> front;			<span class="comment">// 表示队头所在位置的下标</span></span><br/><span class="line">        <span class="type">int</span> rear;			<span class="comment">// 表示待入队元素所在位置的下标</span></span><br/><span class="line">        T *qu;                          <span class="comment">// 存放类型为T的队列元素的数组</span></span><br/><span class="line">    <span class="keyword">public</span>: 				<span class="comment">// 队列的运算集</span></span><br/><span class="line">        <span class="built_in">arrQueue</span>(<span class="type">int</span> size)  </span><br/><span class="line">        {   <span class="comment">// 创建队列的实例		</span></span><br/><span class="line">            mSize = size <span class="number">+1</span>;              <span class="comment">// 浪费一个存储空间，以区别队列空和队列满</span></span><br/><span class="line">            qu = <span class="keyword">new</span> T [mSize];</span><br/><span class="line">            front = rear = <span class="number">0</span>;</span><br/><span class="line">        }</span><br/><span class="line">        ~<span class="built_in">arrQueue</span>()  </span><br/><span class="line">        {   <span class="comment">// 消除该实例，并释放其空间</span></span><br/><span class="line">            <span class="keyword">delete</span> [] qu;</span><br/><span class="line">        }</span><br/><span class="line">}</span><br/></pre>
-<ul>
-<li>入队列操作</li>
-</ul>
-<pre><span class="line"><span class="type">bool</span> arrQueue&lt;T&gt; :: <span class="built_in">enQueue</span>(<span class="type">const</span> T item)  </span><br/><span class="line">{   <span class="comment">//  item入队，插入队尾</span></span><br/><span class="line">    <span class="keyword">if</span> (((rear + <span class="number">1</span> ) % mSize) == front) </span><br/><span class="line">    {</span><br/><span class="line">        cout &lt;&lt; <span class="string">"队列已满，溢出"</span> &lt;&lt; endl;</span><br/><span class="line">        <span class="keyword">return</span> <span class="literal">false</span>;</span><br/><span class="line">    }</span><br/><span class="line">    qu[rear] = item;</span><br/><span class="line">    rear = (rear <span class="number">+1</span>) % mSize;  		<span class="comment">// 循环后继</span></span><br/><span class="line">    <span class="keyword">return</span> <span class="literal">true</span>;</span><br/><span class="line">}</span><br/></pre>
-<ul>
-<li>出队列操作</li>
-</ul>
-<pre><span class="line"><span class="type">bool</span> arrQueue&lt;T&gt; :: <span class="built_in">deQueue</span>(T&amp; item)  </span><br/><span class="line">{   <span class="comment">// 返回队头元素并从队列中删除</span></span><br/><span class="line">    <span class="keyword">if</span> (front == rear)  </span><br/><span class="line">    {</span><br/><span class="line">        cout &lt;&lt; <span class="string">"队列为空"</span> &lt;&lt; endl;</span><br/><span class="line">        <span class="keyword">return</span> <span class="literal">false</span>;</span><br/><span class="line">    }</span><br/><span class="line">    item = qu[front];</span><br/><span class="line">    front = (front + <span class="number">1</span>) % mSize;</span><br/><span class="line">    <span class="keyword">return</span> <span class="literal">true</span>;</span><br/><span class="line">}</span><br/></pre>
-<h3 id="链式队列">链式队列</h3><ul>
-<li><p>链式队列是队列的链式实现，是对链表的简化。链接的方向从队列的前端指向队列的尾端。成员front和rear是分别指向队首和队尾的指针，增加成员size来表示队列中当前元素的个数</p>
-</li>
-<li><p>链式队列在进队时无队满问题，但有队空问题。队空条件： front == rear==NULL</p>
-</li>
-<li><p>队列的类定义</p>
-</li>
-</ul>
-<pre><span class="line"><span class="keyword">template</span> &lt;<span class="keyword">class</span> <span class="title class_">T</span>&gt; </span><br/><span class="line"><span class="keyword">class</span> <span class="title class_">lnkQueue</span>: <span class="keyword">public</span> Queue &lt;T&gt; </span><br/><span class="line">{ </span><br/><span class="line">    <span class="keyword">private</span>: 	</span><br/><span class="line">        <span class="type">int</span> size; 	<span class="comment">// 队列中当前元素的个数</span></span><br/><span class="line">        Link&lt;T&gt;* front;	<span class="comment">// 表示队头的指针</span></span><br/><span class="line">        Link&lt;T&gt;* rear;	<span class="comment">// 表示队尾的指针</span></span><br/><span class="line">    <span class="keyword">public</span>: 				<span class="comment">// 队列的运算集</span></span><br/><span class="line">    <span class="built_in">lnkQueue</span>(<span class="type">int</span> size)  </span><br/><span class="line">    {   			<span class="comment">// 创建队列的实例</span></span><br/><span class="line">        size = <span class="number">0</span>;</span><br/><span class="line">        front = rear = <span class="literal">NULL</span>;</span><br/><span class="line">    }</span><br/><span class="line">    ~<span class="built_in">lnkQueue</span>()  </span><br/><span class="line">    {  		<span class="comment">// 消除该实例，并释放其空间</span></span><br/><span class="line">        <span class="built_in">clear</span>();</span><br/><span class="line">    }</span><br/><span class="line">};</span><br/></pre>
-<ul>
-<li>入队</li>
-</ul>
-<pre><span class="line"><span class="type">bool</span> lnkQueue &lt;T&gt; :: <span class="built_in">enQueue</span>(<span class="type">const</span> T item) </span><br/><span class="line">{ <span class="comment">//  入队插入队尾</span></span><br/><span class="line">    <span class="keyword">if</span> (rear == <span class="literal">NULL</span>) 	</span><br/><span class="line">    {	<span class="comment">// 空队列</span></span><br/><span class="line">        front = rear = <span class="keyword">new</span> <span class="built_in">Link</span>&lt;T&gt; (item, <span class="literal">NULL</span>);</span><br/><span class="line">    }</span><br/><span class="line">    <span class="keyword">else</span>  </span><br/><span class="line">    {   <span class="comment">// 添加新的元素</span></span><br/><span class="line">        rear-&gt; next = <span class="keyword">new</span> <span class="built_in">Link</span>&lt;T&gt; (item, <span class="literal">NULL</span>);  </span><br/><span class="line">        rear = rear -&gt;next;</span><br/><span class="line">    }</span><br/><span class="line">    size++;</span><br/><span class="line">    <span class="keyword">return</span> <span class="literal">true</span>;</span><br/><span class="line">}</span><br/></pre>
-<ul>
-<li>出队</li>
-</ul>
-<pre><span class="line"><span class="comment">// 返回队头元素并从队列中删除</span></span><br/><span class="line"><span class="type">bool</span> lnkQueue &lt;T&gt; :: <span class="built_in">deQueue</span>(T&amp; item)  </span><br/><span class="line">{          			</span><br/><span class="line">    Link&lt;T&gt; *tmp;</span><br/><span class="line">    <span class="keyword">if</span> (size == <span class="number">0</span>)  </span><br/><span class="line">    {    <span class="comment">// 队列为空，没有元素可出队</span></span><br/><span class="line">        cout &lt;&lt; <span class="string">"队列为空"</span> &lt;&lt; endl;</span><br/><span class="line">        <span class="keyword">return</span> <span class="literal">false</span>;</span><br/><span class="line">    }</span><br/><span class="line">    &amp;item = front-&gt;data; </span><br/><span class="line">    tmp = front;</span><br/><span class="line">    front = front -&gt; next;</span><br/><span class="line">    <span class="keyword">delete</span> tmp;</span><br/><span class="line">    <span class="keyword">if</span> (front == <span class="literal">NULL</span>)</span><br/><span class="line">        rear = <span class="literal">NULL</span>;</span><br/><span class="line">    size--;</span><br/><span class="line">    <span class="keyword">return</span> <span class="literal">true</span>;</span><br/><span class="line">}</span><br/></pre>
-<ul>
-<li>顺序队列和链式队列的比较<ol>
-<li>由于存储空间固定，顺序队列无法满足队列规模变化很大且最大规模无法预测的情况，而链式队列可以轻松应对这种类型的应用</li>
-<li>时间效率：顺序队列和链式队列中常用的入队和出队操作都需要常数时间，二者无优劣之分</li>
-<li>空间效率：顺序队列长度固定，不能再一个数组中存储两个队列</li>
-</ol>
-</li>
-</ul>
-<h2 id="限制存取点的表">限制存取点的表</h2><ul>
-<li>变种的栈或队列结构<ol>
-<li>双端队列：在队首和队尾都可以插入、删除的队列 </li>
-<li>双栈：两个底部相连的栈，共享一块数据空间</li>
-<li>超队列：是一种被限制的双端队列，删除操作只允许在一端进行，插入操作却可以在两端同时进行</li>
-<li>超栈：是一种插入受限的双端队列，即插入限制在一端而删除仍允许在两端进行</li>
-</ol>
-</li>
-</ul>
-<hr/>
-<h2 id="第三章-栈与队列-OJ作业">第三章 栈与队列 OJ作业</h2><h3 id="1-滑动窗口">1:滑动窗口</h3><pre><span class="line"><span class="comment">/*描述</span></span><br/><span class="line"><span class="comment">给定一个长度为n（n&lt;=10^6）的数组。有一个大小为k的滑动窗口从数组的最左端移动到最右端。你可以看到窗口中的k个数字。窗口每次向右滑动一个数字的距离。</span></span><br/><span class="line"><span class="comment">下面是一个例子：</span></span><br/><span class="line"><span class="comment">数组是 [1 3 -1 -3 5 3 6 7]， k = 3。</span></span><br/><span class="line"><span class="comment">窗口位置	最小值	最大值</span></span><br/><span class="line"><span class="comment">[1  3  -1] -3  5  3  6  7 	-1	3</span></span><br/><span class="line"><span class="comment"> 1 [3  -1  -3] 5  3  6  7 	-3	3</span></span><br/><span class="line"><span class="comment"> 1  3 [-1  -3  5] 3  6  7 	-3	5</span></span><br/><span class="line"><span class="comment"> 1  3  -1 [-3  5  3] 6  7 	-3	5</span></span><br/><span class="line"><span class="comment"> 1  3  -1  -3 [5  3  6] 7 	3	6</span></span><br/><span class="line"><span class="comment"> 1  3  -1  -3  5 [3  6  7]	3	7</span></span><br/><span class="line"><span class="comment">你的任务是得到滑动窗口在每个位置时的最大值和最小值。</span></span><br/><span class="line"><span class="comment">输入</span></span><br/><span class="line"><span class="comment">输入包括两行。</span></span><br/><span class="line"><span class="comment">第一行包括n和k，分别表示数组的长度和窗口的大小。</span></span><br/><span class="line"><span class="comment">第二行包括n个数字。</span></span><br/><span class="line"><span class="comment">输出</span></span><br/><span class="line"><span class="comment">输出包括两行。</span></span><br/><span class="line"><span class="comment">第一行包括窗口从左至右移动的每个位置的最小值。</span></span><br/><span class="line"><span class="comment">第二行包括窗口从左至右移动的每个位置的最大值。</span></span><br/><span class="line"><span class="comment">样例输入</span></span><br/><span class="line"><span class="comment">8 3</span></span><br/><span class="line"><span class="comment">1 3 -1 -3 5 3 6 7</span></span><br/><span class="line"><span class="comment">样例输出</span></span><br/><span class="line"><span class="comment">-1 -3 -3 -3 3 3</span></span><br/><span class="line"><span class="comment">3 3 5 5 6 7*/</span></span><br/><span class="line"><span class="meta">#<span class="keyword">include</span> <span class="string">&lt;iostream&gt;</span></span></span><br/><span class="line"><span class="meta">#<span class="keyword">include</span> <span class="string">&lt;vector&gt;</span></span></span><br/><span class="line"><span class="meta">#<span class="keyword">include</span> <span class="string">&lt;deque&gt;</span></span></span><br/><span class="line"><span class="keyword">using</span> <span class="keyword">namespace</span> std;</span><br/><span class="line"><span class="function"><span class="type">int</span> <span class="title">main</span><span class="params">()</span></span></span><br/><span class="line"><span class="function"></span>{</span><br/><span class="line">    <span class="type">int</span> n, k;</span><br/><span class="line">    cin &gt;&gt; n &gt;&gt; k;</span><br/><span class="line">    <span class="function">vector&lt;<span class="type">int</span>&gt; <span class="title">a</span><span class="params">(n)</span></span>;</span><br/><span class="line">    <span class="keyword">for</span> (<span class="type">int</span> i = <span class="number">0</span>; i &lt; n; i++)</span><br/><span class="line">    {</span><br/><span class="line">        cin &gt;&gt; a[i];</span><br/><span class="line">    }</span><br/><span class="line">    <span class="function">vector&lt;<span class="type">int</span>&gt; <span class="title">minValues</span><span class="params">(n - k + <span class="number">1</span>)</span></span>;</span><br/><span class="line">    <span class="function">vector&lt;<span class="type">int</span>&gt; <span class="title">maxValues</span><span class="params">(n - k + <span class="number">1</span>)</span></span>;</span><br/><span class="line">    deque&lt;<span class="type">int</span>&gt; minDeque, maxDeque;</span><br/><span class="line"></span><br/><span class="line">    <span class="keyword">for</span> (<span class="type">int</span> index = <span class="number">0</span>; index &lt; n; index++)</span><br/><span class="line">    {</span><br/><span class="line">        <span class="comment">// 清理出界的元素,如果队列不为空并且队首元素的索引已经不在当前窗口内，则移除队首元素</span></span><br/><span class="line">        <span class="keyword">if</span> (!minDeque.<span class="built_in">empty</span>() &amp;&amp; minDeque.<span class="built_in">front</span>() == index - k)</span><br/><span class="line">        {</span><br/><span class="line">            minDeque.<span class="built_in">pop_front</span>();</span><br/><span class="line">        }</span><br/><span class="line">        <span class="keyword">if</span> (!maxDeque.<span class="built_in">empty</span>() &amp;&amp; maxDeque.<span class="built_in">front</span>() == index - k)</span><br/><span class="line">        {</span><br/><span class="line">            maxDeque.<span class="built_in">pop_front</span>();</span><br/><span class="line">        }</span><br/><span class="line"></span><br/><span class="line">        <span class="comment">// 更新最小值队列</span></span><br/><span class="line">        <span class="keyword">while</span> (!minDeque.<span class="built_in">empty</span>() &amp;&amp; a[minDeque.<span class="built_in">back</span>()] &gt;= a[index])</span><br/><span class="line">        {</span><br/><span class="line">            minDeque.<span class="built_in">pop_back</span>();</span><br/><span class="line">        }</span><br/><span class="line">        minDeque.<span class="built_in">push_back</span>(index);</span><br/><span class="line"></span><br/><span class="line">        <span class="keyword">while</span> (!maxDeque.<span class="built_in">empty</span>() &amp;&amp; a[maxDeque.<span class="built_in">back</span>()] &lt;= a[index])</span><br/><span class="line">        {</span><br/><span class="line">            maxDeque.<span class="built_in">pop_back</span>();</span><br/><span class="line">        }</span><br/><span class="line">        maxDeque.<span class="built_in">push_back</span>(index);</span><br/><span class="line"></span><br/><span class="line">        <span class="keyword">if</span> (index &gt;= k - <span class="number">1</span>)</span><br/><span class="line">        {</span><br/><span class="line">            minValues[index - k + <span class="number">1</span>] = a[minDeque.<span class="built_in">front</span>()];</span><br/><span class="line">            maxValues[index - k + <span class="number">1</span>] = a[maxDeque.<span class="built_in">front</span>()];</span><br/><span class="line">        }</span><br/><span class="line">    }</span><br/><span class="line"></span><br/><span class="line">    <span class="keyword">for</span> (<span class="type">int</span> x : minValues)</span><br/><span class="line">    {</span><br/><span class="line">        cout &lt;&lt; x &lt;&lt; <span class="string">" "</span>;</span><br/><span class="line">    }</span><br/><span class="line">    cout &lt;&lt; endl;</span><br/><span class="line">    <span class="keyword">for</span> (<span class="type">int</span> x : maxValues)</span><br/><span class="line">    {</span><br/><span class="line">        cout &lt;&lt; x &lt;&lt; <span class="string">" "</span>;</span><br/><span class="line">    }</span><br/><span class="line">    cout &lt;&lt; endl;</span><br/><span class="line"></span><br/><span class="line">    <span class="keyword">return</span> <span class="number">0</span>;</span><br/><span class="line">}</span><br/></pre>
-<h3 id="2-堆栈基本操作">2:堆栈基本操作</h3><pre><span class="line"><span class="comment">/*描述</span></span><br/><span class="line"><span class="comment">依次读入序列元素1,2,...,n进栈，每进一个元素，机器可要求下一个元素进栈或弹栈，如此进行。给定一个输入序列，</span></span><br/><span class="line"><span class="comment">判断栈空时弹出的元素构成的序列是否可能等于给定的序列，如果是则输出栈的操作过程，否则输出“NO”。</span></span><br/><span class="line"><span class="comment">输入</span></span><br/><span class="line"><span class="comment">输入分两行</span></span><br/><span class="line"><span class="comment">第一行为n的值（即序列元素个数）</span></span><br/><span class="line"><span class="comment">第二行为给定的输入序列（序列元素均为整型）</span></span><br/><span class="line"><span class="comment">输出</span></span><br/><span class="line"><span class="comment">如果输入序列能够由题目规定的操作得到，则输出对栈的操作过程</span></span><br/><span class="line"><span class="comment">否则直接输出“NO”</span></span><br/><span class="line"><span class="comment">样例输入</span></span><br/><span class="line"><span class="comment">7</span></span><br/><span class="line"><span class="comment">4 5 3 6 2 7 1</span></span><br/><span class="line"><span class="comment">样例输出</span></span><br/><span class="line"><span class="comment">PUSH 1</span></span><br/><span class="line"><span class="comment">PUSH 2</span></span><br/><span class="line"><span class="comment">PUSH 3</span></span><br/><span class="line"><span class="comment">PUSH 4</span></span><br/><span class="line"><span class="comment">PUSH 5</span></span><br/><span class="line"><span class="comment">POP 5</span></span><br/><span class="line"><span class="comment">POP 3</span></span><br/><span class="line"><span class="comment">PUSH 6</span></span><br/><span class="line"><span class="comment">POP 6</span></span><br/><span class="line"><span class="comment">POP 2</span></span><br/><span class="line"><span class="comment">PUSH 7</span></span><br/><span class="line"><span class="comment">POP 7</span></span><br/><span class="line"><span class="comment">POP 1</span></span><br/><span class="line"><span class="comment">提示</span></span><br/><span class="line"><span class="comment">给定序列中有可能有不在1...n之间的数字*/</span></span><br/><span class="line"><span class="meta">#<span class="keyword">include</span> <span class="string">&lt;iostream&gt;</span></span></span><br/><span class="line"><span class="meta">#<span class="keyword">include</span> <span class="string">&lt;stack&gt;</span></span></span><br/><span class="line"><span class="meta">#<span class="keyword">include</span> <span class="string">&lt;vector&gt;</span></span></span><br/><span class="line"><span class="keyword">using</span> <span class="keyword">namespace</span> std;</span><br/><span class="line"><span class="function"><span class="type">int</span> <span class="title">main</span><span class="params">()</span></span></span><br/><span class="line"><span class="function"></span>{</span><br/><span class="line">    <span class="type">int</span> n;</span><br/><span class="line">    cin &gt;&gt; n;</span><br/><span class="line">    <span class="function">vector&lt;<span class="type">int</span>&gt; <span class="title">target</span><span class="params">(n)</span></span>;</span><br/><span class="line">    <span class="keyword">for</span> (<span class="type">int</span> i = <span class="number">0</span>; i &lt; n; i++)</span><br/><span class="line">    {</span><br/><span class="line">        cin &gt;&gt; target[i];</span><br/><span class="line">    }</span><br/><span class="line">    stack&lt;<span class="type">int</span>&gt; stk; <span class="comment">// 使用栈来模拟</span></span><br/><span class="line">    vector&lt;string&gt; operations;</span><br/><span class="line">    <span class="type">int</span> next = <span class="number">1</span>; <span class="comment">// 下一个要进栈的元素索引</span></span><br/><span class="line"></span><br/><span class="line">    <span class="keyword">for</span> (<span class="type">int</span> i = <span class="number">0</span>; i &lt; n; i++)</span><br/><span class="line">    {</span><br/><span class="line">        <span class="comment">// 先把要进栈的元素进栈，直到栈顶元素等于当前目标元素</span></span><br/><span class="line">        <span class="keyword">while</span> (next &lt;= n &amp;&amp; (stk.<span class="built_in">empty</span>() || stk.<span class="built_in">top</span>() != target[i]))</span><br/><span class="line">        {</span><br/><span class="line">            operations.<span class="built_in">push_back</span>(<span class="string">"PUSH "</span> + <span class="built_in">to_string</span>(next));</span><br/><span class="line">            stk.<span class="built_in">push</span>(next);</span><br/><span class="line">            next++;</span><br/><span class="line">        }</span><br/><span class="line">        <span class="comment">// 如果栈顶元素与当前目标元素相等，则弹出</span></span><br/><span class="line">        <span class="keyword">if</span> (!stk.<span class="built_in">empty</span>() &amp;&amp; stk.<span class="built_in">top</span>() == target[i])</span><br/><span class="line">        {</span><br/><span class="line">            operations.<span class="built_in">push_back</span>(<span class="string">"POP "</span> + <span class="built_in">to_string</span>(stk.<span class="built_in">top</span>()));</span><br/><span class="line">            stk.<span class="built_in">pop</span>();</span><br/><span class="line">        }</span><br/><span class="line">        <span class="keyword">else</span></span><br/><span class="line">        {</span><br/><span class="line">            cout &lt;&lt; <span class="string">"NO"</span> &lt;&lt; endl;</span><br/><span class="line">            <span class="keyword">return</span> <span class="number">0</span>;</span><br/><span class="line">        }</span><br/><span class="line">    }</span><br/><span class="line">    <span class="keyword">for</span> (<span class="type">const</span> string &amp;op : operations)</span><br/><span class="line">    {</span><br/><span class="line">        cout &lt;&lt; op &lt;&lt; endl;</span><br/><span class="line">    }</span><br/><span class="line">    <span class="keyword">return</span> <span class="number">0</span>;</span><br/><span class="line">}</span><br/></pre>
-<h3 id="3-中缀表达式的值">3:中缀表达式的值</h3><pre><span class="line"><span class="comment">/*描述</span></span><br/><span class="line"><span class="comment">人们熟悉的四则运算表达式称为中缀表达式，例如(23+34*45/(5+6+7))。在程序设计语言中，可以利用堆栈的方法把中缀表达式转换成保值的后缀表达式（又称逆波兰表示法），</span></span><br/><span class="line"><span class="comment">并最终变为计算机可以直接执行的指令，得到表达式的值。</span></span><br/><span class="line"><span class="comment">给定一个中缀表达式，编写程序，利用堆栈的方法，计算表达式的值。</span></span><br/><span class="line"><span class="comment">输入</span></span><br/><span class="line"><span class="comment">第一行为测试数据的组数N</span></span><br/><span class="line"><span class="comment">接下来的N行，每行是一个中缀表达式。表达式中只含数字、四则运算符和圆括号，操作数都是正整数，数和运算符、括号之间没有空格。中缀表达式的字符串长度不超过600。</span></span><br/><span class="line"><span class="comment">输出</span></span><br/><span class="line"><span class="comment">对每一组测试数据输出一行，为表达式的值</span></span><br/><span class="line"><span class="comment">样例输入</span></span><br/><span class="line"><span class="comment">3</span></span><br/><span class="line"><span class="comment">3+5*8</span></span><br/><span class="line"><span class="comment">(3+5)*8</span></span><br/><span class="line"><span class="comment">(23+34*45/(5+6+7))</span></span><br/><span class="line"><span class="comment">样例输出</span></span><br/><span class="line"><span class="comment">43</span></span><br/><span class="line"><span class="comment">64</span></span><br/><span class="line"><span class="comment">108</span></span><br/><span class="line"><span class="comment">提示</span></span><br/><span class="line"><span class="comment">注意：运算过程均为整数运算（除法运算'/'即按照C++定义的int除以int的结果，测试数据不会出现除数为0的情况），输出结果也为整数（可能为负）。</span></span><br/><span class="line"><span class="comment">中间计算结果可能为负。*/</span></span><br/><span class="line"><span class="meta">#<span class="keyword">include</span> <span class="string">&lt;iostream&gt;</span></span></span><br/><span class="line"><span class="meta">#<span class="keyword">include</span> <span class="string">&lt;stack&gt;</span></span></span><br/><span class="line"><span class="meta">#<span class="keyword">include</span> <span class="string">&lt;string&gt;</span></span></span><br/><span class="line"><span class="meta">#<span class="keyword">include</span> <span class="string">&lt;cctype&gt;</span></span></span><br/><span class="line"><span class="meta">#<span class="keyword">include</span> <span class="string">&lt;sstream&gt;</span></span></span><br/><span class="line"><span class="meta">#<span class="keyword">include</span> <span class="string">&lt;vector&gt;</span></span></span><br/><span class="line"><span class="meta">#<span class="keyword">include</span> <span class="string">&lt;map&gt;</span></span></span><br/><span class="line"></span><br/><span class="line"><span class="keyword">using</span> <span class="keyword">namespace</span> std;</span><br/><span class="line"></span><br/><span class="line"><span class="comment">// 运算符优先级</span></span><br/><span class="line">map&lt;<span class="type">char</span>, <span class="type">int</span>&gt; precedence = {</span><br/><span class="line">    {<span class="string">'+'</span>, <span class="number">1</span>},</span><br/><span class="line">    {<span class="string">'-'</span>, <span class="number">1</span>},</span><br/><span class="line">    {<span class="string">'*'</span>, <span class="number">2</span>},</span><br/><span class="line">    {<span class="string">'/'</span>, <span class="number">2</span>}};</span><br/><span class="line"></span><br/><span class="line"><span class="comment">// 判断是否是运算符</span></span><br/><span class="line"><span class="function"><span class="type">bool</span> <span class="title">isOperator</span><span class="params">(<span class="type">char</span> c)</span></span></span><br/><span class="line"><span class="function"></span>{</span><br/><span class="line">    <span class="keyword">return</span> precedence.<span class="built_in">count</span>(c) &gt; <span class="number">0</span>;</span><br/><span class="line">}</span><br/><span class="line"></span><br/><span class="line"><span class="comment">// 将中缀表达式转换为后缀表达式</span></span><br/><span class="line"><span class="function">vector&lt;string&gt; <span class="title">infixToPostfix</span><span class="params">(<span class="type">const</span> string &amp;infix)</span></span></span><br/><span class="line"><span class="function"></span>{</span><br/><span class="line">    stack&lt;<span class="type">char</span>&gt; operators;</span><br/><span class="line">    vector&lt;string&gt; output;</span><br/><span class="line">    <span class="keyword">for</span> (<span class="type">size_t</span> i = <span class="number">0</span>; i &lt; infix.<span class="built_in">length</span>(); ++i)</span><br/><span class="line">    {</span><br/><span class="line">        <span class="type">char</span> c = infix[i];</span><br/><span class="line">        <span class="keyword">if</span> (<span class="built_in">isdigit</span>(c))</span><br/><span class="line">        {</span><br/><span class="line">            string number;</span><br/><span class="line">            <span class="keyword">while</span> (i &lt; infix.<span class="built_in">length</span>() &amp;&amp; <span class="built_in">isdigit</span>(infix[i]))</span><br/><span class="line">            {</span><br/><span class="line">                number += infix[i++];</span><br/><span class="line">            }</span><br/><span class="line">            output.<span class="built_in">push_back</span>(number);</span><br/><span class="line">            --i; <span class="comment">// 退回一个字符，因为for循环会自增</span></span><br/><span class="line">        }</span><br/><span class="line">        <span class="keyword">else</span> <span class="keyword">if</span> (c == <span class="string">'('</span>)</span><br/><span class="line">        {</span><br/><span class="line">            operators.<span class="built_in">push</span>(c);</span><br/><span class="line">        }</span><br/><span class="line">        <span class="keyword">else</span> <span class="keyword">if</span> (c == <span class="string">')'</span>)</span><br/><span class="line">        {</span><br/><span class="line">            <span class="keyword">while</span> (!operators.<span class="built_in">empty</span>() &amp;&amp; operators.<span class="built_in">top</span>() != <span class="string">'('</span>)</span><br/><span class="line">            {</span><br/><span class="line">                output.<span class="built_in">push_back</span>(<span class="built_in">string</span>(<span class="number">1</span>, operators.<span class="built_in">top</span>()));</span><br/><span class="line">                operators.<span class="built_in">pop</span>();</span><br/><span class="line">            }</span><br/><span class="line">            operators.<span class="built_in">pop</span>(); <span class="comment">// 弹出 '('</span></span><br/><span class="line">        }</span><br/><span class="line">        <span class="keyword">else</span> <span class="keyword">if</span> (<span class="built_in">isOperator</span>(c))</span><br/><span class="line">        {</span><br/><span class="line">            <span class="keyword">while</span> (!operators.<span class="built_in">empty</span>() &amp;&amp; precedence[operators.<span class="built_in">top</span>()] &gt;= precedence[c])</span><br/><span class="line">            {</span><br/><span class="line">                output.<span class="built_in">push_back</span>(<span class="built_in">string</span>(<span class="number">1</span>, operators.<span class="built_in">top</span>()));</span><br/><span class="line">                operators.<span class="built_in">pop</span>();</span><br/><span class="line">            }</span><br/><span class="line">            operators.<span class="built_in">push</span>(c);</span><br/><span class="line">        }</span><br/><span class="line">    }</span><br/><span class="line"></span><br/><span class="line">    <span class="keyword">while</span> (!operators.<span class="built_in">empty</span>())</span><br/><span class="line">    {</span><br/><span class="line">        output.<span class="built_in">push_back</span>(<span class="built_in">string</span>(<span class="number">1</span>, operators.<span class="built_in">top</span>()));</span><br/><span class="line">        operators.<span class="built_in">pop</span>();</span><br/><span class="line">    }</span><br/><span class="line"></span><br/><span class="line">    <span class="keyword">return</span> output;</span><br/><span class="line">}</span><br/><span class="line"></span><br/><span class="line"><span class="comment">// 计算后缀表达式的值</span></span><br/><span class="line"><span class="function"><span class="type">int</span> <span class="title">Postfix</span><span class="params">(<span class="type">const</span> vector&lt;string&gt; &amp;postfix)</span></span></span><br/><span class="line"><span class="function"></span>{</span><br/><span class="line">    stack&lt;<span class="type">int</span>&gt; values;</span><br/><span class="line"></span><br/><span class="line">    <span class="keyword">for</span> (<span class="type">const</span> string &amp;token : postfix)</span><br/><span class="line">    {</span><br/><span class="line">        <span class="keyword">if</span> (<span class="built_in">isdigit</span>(token[<span class="number">0</span>]))</span><br/><span class="line">        {</span><br/><span class="line">            values.<span class="built_in">push</span>(<span class="built_in">stoi</span>(token));</span><br/><span class="line">        }</span><br/><span class="line">        <span class="keyword">else</span></span><br/><span class="line">        {</span><br/><span class="line">            <span class="type">int</span> b = values.<span class="built_in">top</span>();</span><br/><span class="line">            values.<span class="built_in">pop</span>();</span><br/><span class="line">            <span class="type">int</span> a = values.<span class="built_in">top</span>();</span><br/><span class="line">            values.<span class="built_in">pop</span>();</span><br/><span class="line">            <span class="keyword">switch</span> (token[<span class="number">0</span>])</span><br/><span class="line">            {</span><br/><span class="line">            <span class="keyword">case</span> <span class="string">'+'</span>:</span><br/><span class="line">                values.<span class="built_in">push</span>(a + b);</span><br/><span class="line">                <span class="keyword">break</span>;</span><br/><span class="line">            <span class="keyword">case</span> <span class="string">'-'</span>:</span><br/><span class="line">                values.<span class="built_in">push</span>(a - b);</span><br/><span class="line">                <span class="keyword">break</span>;</span><br/><span class="line">            <span class="keyword">case</span> <span class="string">'*'</span>:</span><br/><span class="line">                values.<span class="built_in">push</span>(a * b);</span><br/><span class="line">                <span class="keyword">break</span>;</span><br/><span class="line">            <span class="keyword">case</span> <span class="string">'/'</span>:</span><br/><span class="line">                values.<span class="built_in">push</span>(a / b);</span><br/><span class="line">                <span class="keyword">break</span>;</span><br/><span class="line">            }</span><br/><span class="line">        }</span><br/><span class="line">    }</span><br/><span class="line">    <span class="keyword">return</span> values.<span class="built_in">top</span>();</span><br/><span class="line">}</span><br/><span class="line"></span><br/><span class="line"><span class="function"><span class="type">int</span> <span class="title">main</span><span class="params">()</span></span></span><br/><span class="line"><span class="function"></span>{</span><br/><span class="line">    <span class="type">int</span> N;</span><br/><span class="line">    cin &gt;&gt; N;</span><br/><span class="line">    cin.<span class="built_in">ignore</span>(); <span class="comment">// 忽略换行符</span></span><br/><span class="line">    <span class="keyword">for</span> (<span class="type">int</span> i = <span class="number">0</span>; i &lt; N; ++i)</span><br/><span class="line">    {</span><br/><span class="line">        string infix;</span><br/><span class="line">        <span class="built_in">getline</span>(cin, infix);</span><br/><span class="line">        vector&lt;string&gt; postfix = <span class="built_in">infixToPostfix</span>(infix);</span><br/><span class="line">        <span class="type">int</span> result = <span class="built_in">Postfix</span>(postfix);</span><br/><span class="line">        cout &lt;&lt; result &lt;&lt; endl;</span><br/><span class="line">    }</span><br/><span class="line">    <span class="keyword">return</span> <span class="number">0</span>;</span><br/><span class="line">}</span><br/></pre>
-<hr/>
-</article><nav class="neighbours" aria-label="前后篇"><a href="/post/a9e6fa8c.html">← 第二章线性表</a><a href="/post/3571a0c4.html">第四章字符串 →</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
- <a class="up" href="#top" hidden aria-label="回到开头">↑</a>
- <dialog id="zoom" aria-label="查看插图"><div class="zoom-body"><img alt=""></div><div class="zoom-tools"><button data-move="-1" aria-label="上一张">←</button><span></span><button data-move="1" aria-label="下一张">→</button><button id="actual" aria-label="切换原尺寸">放大</button><button id="exit" aria-label="关闭插图">×</button></div></dialog></body></html>
+<meta content="#fbf7ef" name="theme-color"/><link href="/favicon.svg" rel="icon"/>
+<link href="/design.css?v=18fa3490e7" rel="stylesheet"/><script defer="" src="/site.js?v=57789d0f14"></script><link href="/read.css?v=48001b0671" rel="stylesheet"/><link href="/math/katex.min.css" rel="stylesheet"/><script defer="" src="/math/katex.min.js"></script><link href="/sketches.css?v=e00c1d3fc5" rel="stylesheet"/><script defer="" src="/draw-structures.js?v=f901183085"></script><script defer="" src="/notebook.js?v=78896fb0fb"></script><script defer="" src="/read.js?v=ca457b8b08"></script><link href="/lecture.css?v=2f2e0a0f9c" rel="stylesheet"/><link href="/volumes.css?v=e4a6028856" rel="stylesheet"/></head>
+<body class="article-page learn lectures"><nav aria-label="站点" id="top"><div><a class="brand" href="/"><svg aria-hidden="true" fill="none" height="35" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85" viewbox="0 0 48 42" width="40"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"></path><path d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0" fill="#bc744a" stroke="none"></path></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a aria-current="page" href="/notes/">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a aria-label="搜索笔记" class="find" href="/notes/?search"><svg aria-hidden="true" fill="none" height="21" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" viewbox="0 0 24 24" width="21"><circle cx="10.5" cy="10.5" r="6.9"></circle><path d="m16 16 5.2 5.2"></path></svg></a></div></div></nav><main id="reader"><article data-course="structures" data-slug="5990a231"><header class="mast"><div><div class="crumb"><a href="/notes/#structures">← 数据结构与算法 A</a></div><h1>第三章栈与队列</h1></div><i aria-hidden="true" class="stamp" style="--x:25%;--y:75%"></i></header><nav aria-label="本篇目录" class="tabs"><div><div class="tablinks"><a href="#stack">栈</a><a href="#stack-storage">顺序栈与链式栈</a><a href="#expressions">表达式求值</a><a href="#recursion">栈与递归</a><a href="#queue">队列</a><a href="#practice">第三章 · 栈与队列 OJ 作业</a></div><button aria-pressed="false" class="spread" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section aria-label="栈" class="chapter" id="stack"><h2 class="part-label">栈</h2><h2 data-outline="" id="栈"><span class="group-anchor" id="栈的ADT"></span>栈的 ADT</h2>
+<p>栈和队列都是线性结构，常称为<strong>操作受限的线性表</strong>或<strong>限制存取点的线性表</strong>。栈（Stack）只在同一端进行插入、删除和读取栈顶元素的操作。这一端叫栈顶（Top），另一端叫栈底（Bottom）。</p>
+<p>最早压入的元素在栈底，最后压入的元素最先被读取或删除，遵循后进先出（Last In, First Out，LIFO）原则，也称下推表。<code>push</code> 表示压栈，<code>pop</code> 取出并删除栈顶，<code>top</code> 只读取而不删除。空栈无法执行后两者。</p>
+<details class="fold"><summary>Stack&lt;T&gt; · 抽象接口</summary><div>
+<pre><code class="language-cpp"><span class="line" style="--hanging:3ch"><span class="keyword">template</span>&lt;<span class="keyword">class</span> <span class="type">T</span>&gt;</span>
+<span class="line" style="--hanging:3ch"><span class="keyword">class</span> <span class="type">Stack</span> {</span>
+<span class="line" style="--hanging:3ch"><span class="keyword">public</span>:</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">virtual</span> ~Stack(<wbr/>) = <span class="keyword">default</span>;</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">virtual</span> <span class="type">void</span> <span class="type">clear</span>(<wbr/>) = <span class="number">0</span>;</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">virtual</span> <span class="type">bool</span> <span class="type">push</span>(<wbr/>T item) = <span class="number">0</span>;</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">virtual</span> <span class="type">bool</span> <span class="type">pop</span>(<wbr/>T&amp; item) = <span class="number">0</span>;</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">virtual</span> <span class="type">bool</span> <span class="type">top</span>(<wbr/>T&amp; item) <span class="keyword">const</span> = <span class="number">0</span>;</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">virtual</span> <span class="type">bool</span> <span class="type">isEmpty</span>(<wbr/>) <span class="keyword">const</span> = <span class="number">0</span>;</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">virtual</span> <span class="type">bool</span> <span class="type">isFull</span>(<wbr/>) <span class="keyword">const</span> = <span class="number">0</span>;</span>
+<span class="line" style="--hanging:3ch">};</span>
+</code></pre>
+</div></details>
+<h3 id="section-2">出栈序列的合法性</h3>
+<p>入栈次序固定为 <span class="math inline unit">1,2,3,4</span>。用 <span class="math inline unit">\downarrow</span> 表示入栈，<span class="math inline unit">\uparrow</span> 表示出栈，连续数字表示依次执行同一种操作。要得到给定目标，若栈顶恰是下一项便弹出，否则继续压入尚未使用的输入。若目标已在栈中却被其他元素压住，就无法按要求输出。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>目标</th>
+<th>栈操作</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1234</td>
+<td data-col=""><span class="math inline">\downarrow1\uparrow1\downarrow2\uparrow2\downarrow3\uparrow3\downarrow4\uparrow4</span></td>
+</tr>
+<tr>
+<td>1243</td>
+<td data-col=""><span class="math inline">\downarrow1\uparrow1\downarrow2\uparrow2\downarrow34\uparrow43</span></td>
+</tr>
+<tr>
+<td>1324</td>
+<td data-col=""><span class="math inline">\downarrow1\uparrow1\downarrow23\uparrow32\downarrow4\uparrow4</span></td>
+</tr>
+<tr>
+<td>1342</td>
+<td data-col=""><span class="math inline">\downarrow1\uparrow1\downarrow23\uparrow3\downarrow4\uparrow42</span></td>
+</tr>
+<tr>
+<td>1423</td>
+<td data-col="">输出 1、4 后，3 在 2 上面，无法先取 2</td>
+</tr>
+<tr>
+<td>1432</td>
+<td data-col=""><span class="math inline">\downarrow1\uparrow1\downarrow234\uparrow432</span></td>
+</tr>
+<tr>
+<td>2134</td>
+<td data-col=""><span class="math inline">\downarrow12\uparrow21\downarrow3\uparrow3\downarrow4\uparrow4</span></td>
+</tr>
+<tr>
+<td>2143</td>
+<td data-col=""><span class="math inline">\downarrow12\uparrow21\downarrow34\uparrow43</span></td>
+</tr>
+</tbody>
+</table></div>
+<div class="sketch" data-args="" data-art-from="1" data-panel="stOrder" id="fig-1"></div>
+<div class="pair">
+<div class="text">
+<h3 id="section-3">出栈序列的数目与 Catalan 数</h3>
+<p>输入的 <span class="math inline unit">N</span> 个元素互异。若最后弹出的元素在入栈序列的下标为 <span class="math inline unit">i</span>，它入栈时，前面 <span class="math inline unit">i</span> 个元素必须全部出栈。否则前面仍有元素压在它的下方。后面的 <span class="math inline unit">N-1-i</span> 个元素可独立形成一段合法操作。</p>
+<p>设 <span class="math inline unit">f(0)=1</span> 表示空序列，按最后出栈者的位置分类，</p>
+<div class="math equation">\begin{aligned}
+f(N)&amp;=\sum_{i=0}^{N-1}f(i)f(N-1-i)\\
+&amp;=\frac1{N+1}\binom{2N}N\\
+&amp;=\binom{2N}N-\binom{2N}{N-1}.
+\end{aligned}</div>
+</div>
+<div class="sketch" data-args="" data-art-from="2" data-panel="stCatalan" id="fig-2"></div>
+</div>
+<p>当 <span class="math inline unit">N=1,2,3,4</span> 时，数量依次为 <span class="math inline unit">1,2,5,14</span>。手写旁注将 <span class="math inline unit">f(3)</span> 记为 4，按递推式应为 <span class="math inline unit">2+1+2=5</span>。同理，若要求 1423 中的 3 最后弹出，在它入栈前 2 就必须弹出，这与 4 先于 2 的要求冲突。</p>
+<a class="continue" href="#stack-storage">顺序栈与链式栈 →</a></section><section aria-label="顺序栈与链式栈" class="chapter" id="stack-storage"><h2 class="part-label">顺序栈与链式栈</h2><h2 data-outline="" id="顺序栈">顺序栈</h2>
+<p>顺序栈使用连续区域，是简化的顺序表。若将下标 0 作为栈顶，每次入栈和出栈都要移动其他元素，时间为 <span class="math inline unit">O(n)</span>。将下标 <span class="math inline unit">n-1</span> 作为栈顶，只需在数组尾部操作，时间为 <span class="math inline unit">O(1)</span>。</p>
+<details class="fold"><summary>arrStack&lt;T&gt; · 以 topIndex 记录栈顶下标</summary><div>
+<pre><code class="language-cpp"><span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;stdexcept&gt;</span></span>
+<span class="line" style="--hanging:3ch"><span class="keyword">template</span>&lt;<span class="keyword">class</span> <span class="type">T</span>&gt;</span>
+<span class="line" style="--hanging:3ch"><span class="keyword">class</span> <span class="type">arrStack</span> : <span class="keyword">public</span> Stack&lt;T&gt; {</span>
+<span class="line" style="--hanging:7ch">    <span class="type">int</span> mSize,<wbr/> topIndex = <span class="number">-1</span>;</span>
+<span class="line" style="--hanging:7ch">    T* st;</span>
+<span class="line" style="--hanging:3ch"><span class="keyword">public</span>:</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">explicit</span> arrStack(<wbr/><span class="type">int</span> size = <span class="number">100</span>) : mSize(<wbr/>size) {</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">if</span> (<wbr/>size &lt; <span class="number">0</span>) <span class="keyword">throw</span> std::invalid_argument(<wbr/><span class="string">"</span><span class="string">stack size</span><span class="string">"</span>);</span>
+<span class="line" style="--hanging:11ch">        st = <span class="keyword">new</span> T[size];</span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:7ch">    ~arrStack(<wbr/>) <span class="keyword">override</span> { <span class="keyword">delete</span>[] st; }</span>
+<span class="line" style="--hanging:7ch">    arrStack(<wbr/><span class="keyword">const</span> arrStack&amp;) = <span class="keyword">delete</span>;</span>
+<span class="line" style="--hanging:7ch">    arrStack&amp; <span class="keyword">operator</span>=(<wbr/><span class="keyword">const</span> arrStack&amp;) = <span class="keyword">delete</span>;</span>
+<span class="line" style="--hanging:7ch">    <span class="type">bool</span> <span class="type">isEmpty</span>(<wbr/>) <span class="keyword">const</span> <span class="keyword">override</span> { <span class="keyword">return</span> topIndex == <span class="number">-1</span>; }</span>
+<span class="line" style="--hanging:7ch">    <span class="type">bool</span> <span class="type">isFull</span>(<wbr/>) <span class="keyword">const</span> <span class="keyword">override</span>;</span>
+<span class="line" style="--hanging:7ch">    <span class="type">bool</span> <span class="type">push</span>(<wbr/>T item) <span class="keyword">override</span>;</span>
+<span class="line" style="--hanging:7ch">    <span class="type">bool</span> <span class="type">pop</span>(<wbr/>T&amp; item) <span class="keyword">override</span>;</span>
+<span class="line" style="--hanging:7ch">    <span class="type">bool</span> <span class="type">top</span>(<wbr/>T&amp; item) <span class="keyword">const</span> <span class="keyword">override</span>;</span>
+<span class="line" style="--hanging:7ch">    <span class="type">void</span> <span class="type">clear</span>(<wbr/>) <span class="keyword">override</span>;</span>
+<span class="line" style="--hanging:3ch">};</span>
+</code></pre>
+</div></details>
+<h3 id="section-5">两种栈顶约定</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>top 的含义</th>
+<th>空栈</th>
+<th>入栈</th>
+<th>出栈</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>首个空闲下标，也等于元素个数</td>
+<td data-col="空栈"><span class="math inline unit">0</span></td>
+<td data-col="入栈">先写，再自增</td>
+<td data-col="出栈">先自减，再读</td>
+</tr>
+<tr>
+<td>最上面元素的下标</td>
+<td data-col="空栈"><span class="math inline unit">-1</span></td>
+<td data-col="入栈">先自增，再写</td>
+<td data-col="出栈">先读，再自减</td>
+</tr>
+</tbody>
+</table></div>
+<p>原图采用第二种约定。代码把下标命名为 <code>topIndex</code>，以便与读取函数 <code>top</code> 区分。容量为 5 的栈从空栈出发，依次压入 a、b、c、d、e。此时再压入 f 会失败。随后弹出 e，栈顶回到 d。</p>
+<div class="sketch" data-args="" data-art-from="3" data-panel="stCapacity" id="fig-3"></div>
+<h3 id="section-6">顺序栈的溢出</h3>
+<p>已存满 <code>mSize</code> 个元素时再入栈产生上溢（Overflow）。空栈出栈产生下溢（Underflow），空栈读取也应返回失败。以下成员函数接在 <code>arrStack</code> 声明之后。检查边界后才能读写数组。</p>
+<details class="fold"><summary>push · 栈顶先加一，再放入元素</summary><div>
+<pre><code class="language-cpp"><span class="line" style="--hanging:3ch"><span class="keyword">template</span>&lt;<span class="keyword">class</span> <span class="type">T</span>&gt;</span>
+<span class="line" style="--hanging:3ch"><span class="type">bool</span> arrStack&lt;T&gt;::push(<wbr/>T item) {</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">if</span> (<wbr/>isFull(<wbr/>)) <span class="keyword">return</span> <span class="built_in">false</span>;</span>
+<span class="line" style="--hanging:7ch">    st[++topIndex] = item;</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">return</span> <span class="built_in">true</span>;</span>
+<span class="line" style="--hanging:3ch">}</span>
+</code></pre>
+</div></details>
+<details class="fold"><summary>pop · 先取出，再下移栈顶</summary><div>
+<pre><code class="language-cpp"><span class="line" style="--hanging:3ch"><span class="keyword">template</span>&lt;<span class="keyword">class</span> <span class="type">T</span>&gt;</span>
+<span class="line" style="--hanging:3ch"><span class="type">bool</span> arrStack&lt;T&gt;::pop(<wbr/>T&amp; item) {</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">if</span> (<wbr/>isEmpty(<wbr/>)) <span class="keyword">return</span> <span class="built_in">false</span>;</span>
+<span class="line" style="--hanging:7ch">    item = st[topIndex--];</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">return</span> <span class="built_in">true</span>;</span>
+<span class="line" style="--hanging:3ch">}</span>
+</code></pre>
+</div></details>
+<details class="fold"><summary>top · 读取而不弹出</summary><div>
+<pre><code class="language-cpp"><span class="line" style="--hanging:3ch"><span class="keyword">template</span>&lt;<span class="keyword">class</span> <span class="type">T</span>&gt;</span>
+<span class="line" style="--hanging:3ch"><span class="type">bool</span> arrStack&lt;T&gt;::top(<wbr/>T&amp; item) <span class="keyword">const</span> {</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">if</span> (<wbr/>isEmpty(<wbr/>)) <span class="keyword">return</span> <span class="built_in">false</span>;</span>
+<span class="line" style="--hanging:7ch">    item = st[topIndex];</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">return</span> <span class="built_in">true</span>;</span>
+<span class="line" style="--hanging:3ch">}</span>
+</code></pre>
+</div></details>
+<details class="fold"><summary>clear · 逻辑清空</summary><div>
+<pre><code class="language-cpp"><span class="line" style="--hanging:3ch"><span class="keyword">template</span>&lt;<span class="keyword">class</span> <span class="type">T</span>&gt;</span>
+<span class="line" style="--hanging:3ch"><span class="type">void</span> arrStack&lt;T&gt;::clear(<wbr/>) {</span>
+<span class="line" style="--hanging:7ch">    topIndex = <span class="number">-1</span>; <span class="comment">// 只重置逻辑栈顶</span></span>
+<span class="line" style="--hanging:3ch">}</span>
+</code></pre>
+</div></details>
+<details class="fold"><summary>isFull · 判断栈满</summary><div>
+<pre><code class="language-cpp"><span class="line" style="--hanging:3ch"><span class="keyword">template</span>&lt;<span class="keyword">class</span> <span class="type">T</span>&gt;</span>
+<span class="line" style="--hanging:3ch"><span class="type">bool</span> arrStack&lt;T&gt;::isFull(<wbr/>) <span class="keyword">const</span> {</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">return</span> topIndex == mSize - <span class="number">1</span>;</span>
+<span class="line" style="--hanging:3ch">}</span>
+</code></pre>
+</div></details>
+<h3 id="section-7">双栈共享一个数组</h3>
+<p>左栈从下标 0 向右增长，右栈从末尾向左增长。设数组长度为 <span class="math inline unit">M</span>，两个栈顶下标初始为 <span class="math inline unit">t_0=-1,\ t_1=M</span>，空闲区大小为 <span class="math inline unit">t_1-t_0-1</span>。当 <span class="math inline unit">t_0+1=t_1</span> 时，再向任一栈压入元素都会上溢。</p>
+<figure class="plate" id="fig-4"><img alt="图 4 · 两个栈底固定在数组两端。两栈按实际需求分享中间的空闲区域。" data-index="4" decoding="async" height="454" loading="lazy" src="/media/f3b9d07d113282fa1bd2.png" tabindex="0" width="1270"/><figcaption id="figures"><em>04</em> 两个栈底固定在数组两端。两栈按实际需求分享中间的空闲区域。</figcaption></figure>
+<h2 data-outline="" id="链式栈">链式栈</h2>
+<p>以单链表的表首为栈顶，指针从栈顶指向栈底。因插入和删除始终发生在表首，可直接让栈顶指针兼作表头指针，省去额外哨兵。空栈时头指针为空，元素个数为 0。</p>
+<p>链式栈没有预先设定的满栈容量，仍受内存分配的限制。入栈创建新结点并接在原表首之前。出栈先保存原表首的数据和后继，再释放旧结点。</p>
+<details class="fold"><summary>lnkStack&lt;T&gt; · 栈顶指针与结点数</summary><div>
+<pre><code class="language-cpp"><span class="line" style="--hanging:3ch"><span class="keyword">template</span>&lt;<span class="keyword">class</span> <span class="type">T</span>&gt;</span>
+<span class="line" style="--hanging:3ch"><span class="keyword">class</span> <span class="type">lnkStack</span> : <span class="keyword">public</span> Stack&lt;T&gt; {</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">struct</span> <span class="type">Link</span> { T data; Link* next; };</span>
+<span class="line" style="--hanging:7ch">    Link* head = <span class="built_in">nullptr</span>;</span>
+<span class="line" style="--hanging:7ch">    <span class="type">int</span> size = <span class="number">0</span>;</span>
+<span class="line" style="--hanging:3ch"><span class="keyword">public</span>:</span>
+<span class="line" style="--hanging:7ch">    lnkStack(<wbr/>) = <span class="keyword">default</span>;</span>
+<span class="line" style="--hanging:7ch">    ~lnkStack(<wbr/>) <span class="keyword">override</span> { clear(<wbr/>); }</span>
+<span class="line" style="--hanging:7ch">    lnkStack(<wbr/><span class="keyword">const</span> lnkStack&amp;) = <span class="keyword">delete</span>;</span>
+<span class="line" style="--hanging:7ch">    lnkStack&amp; <span class="keyword">operator</span>=(<wbr/><span class="keyword">const</span> lnkStack&amp;) = <span class="keyword">delete</span>;</span>
+<span class="line" style="--hanging:7ch">    <span class="type">bool</span> <span class="type">isEmpty</span>(<wbr/>) <span class="keyword">const</span> <span class="keyword">override</span> { <span class="keyword">return</span> size == <span class="number">0</span>; }</span>
+<span class="line" style="--hanging:7ch">    <span class="type">bool</span> <span class="type">isFull</span>(<wbr/>) <span class="keyword">const</span> <span class="keyword">override</span> { <span class="keyword">return</span> <span class="built_in">false</span>; }</span>
+<span class="line" style="--hanging:7ch">    <span class="type">bool</span> <span class="type">push</span>(<wbr/>T item) <span class="keyword">override</span>;</span>
+<span class="line" style="--hanging:7ch">    <span class="type">bool</span> <span class="type">pop</span>(<wbr/>T&amp; item) <span class="keyword">override</span>;</span>
+<span class="line" style="--hanging:7ch">    <span class="type">bool</span> <span class="type">top</span>(<wbr/>T&amp; item) <span class="keyword">const</span> <span class="keyword">override</span> {</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">if</span> (<wbr/>!head) <span class="keyword">return</span> <span class="built_in">false</span>;</span>
+<span class="line" style="--hanging:11ch">        item = head-&gt;data;</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">return</span> <span class="built_in">true</span>;</span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:7ch">    <span class="type">void</span> <span class="type">clear</span>(<wbr/>) <span class="keyword">override</span> {</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">while</span> (<wbr/>head) {</span>
+<span class="line" style="--hanging:14ch">            <span class="keyword">auto</span>* old = head;</span>
+<span class="line" style="--hanging:14ch">            head = head-&gt;next;</span>
+<span class="line" style="--hanging:14ch">            <span class="keyword">delete</span> old;</span>
+<span class="line" style="--hanging:11ch">        }</span>
+<span class="line" style="--hanging:11ch">        size = <span class="number">0</span>;</span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:3ch">};</span>
+</code></pre>
+</div></details>
+<details class="fold"><summary>链式入栈</summary><div>
+<pre><code class="language-cpp"><span class="line" style="--hanging:3ch"><span class="keyword">template</span>&lt;<span class="keyword">class</span> <span class="type">T</span>&gt;</span>
+<span class="line" style="--hanging:3ch"><span class="type">bool</span> lnkStack&lt;T&gt;::push(<wbr/>T item) {</span>
+<span class="line" style="--hanging:7ch">    head = <span class="keyword">new</span> Link{item,<wbr/> head};</span>
+<span class="line" style="--hanging:7ch">    ++size;</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">return</span> <span class="built_in">true</span>;</span>
+<span class="line" style="--hanging:3ch">}</span>
+</code></pre>
+</div></details>
+<details class="fold"><summary>链式出栈</summary><div>
+<pre><code class="language-cpp"><span class="line" style="--hanging:3ch"><span class="keyword">template</span>&lt;<span class="keyword">class</span> <span class="type">T</span>&gt;</span>
+<span class="line" style="--hanging:3ch"><span class="type">bool</span> lnkStack&lt;T&gt;::pop(<wbr/>T&amp; item) {</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">if</span> (<wbr/>isEmpty(<wbr/>)) <span class="keyword">return</span> <span class="built_in">false</span>;</span>
+<span class="line" style="--hanging:7ch">    item = head-&gt;data;</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">auto</span>* old = head;</span>
+<span class="line" style="--hanging:7ch">    head = head-&gt;next;</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">delete</span> old;</span>
+<span class="line" style="--hanging:7ch">    --size;</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">return</span> <span class="built_in">true</span>;</span>
+<span class="line" style="--hanging:3ch">}</span>
+</code></pre>
+</div></details>
+<p>顺序栈和链式栈的基本入栈、出栈、读栈顶都是 <span class="math inline unit">O(1)</span>。顺序栈预留固定容量，链式栈可变长，但每个结点有指针开销。清空时，顺序栈可以只重置逻辑栈顶，链式栈需逐个释放结点。栈的典型应用有表达式求值与递归调用。</p>
+<a class="continue" href="#expressions">表达式求值 →</a></section><section aria-label="表达式求值" class="chapter" id="expressions"><h2 class="part-label">表达式求值</h2><h2 data-outline="" id="表达式求值">语法成分与规则</h2>
+<p>表达式由常量、变量、运算符、函数调用等按规则组合而成。对基本四则运算，符号集包括十个数字、四个运算符和两个圆括号，共 16 个。语法成分包括表达式、项、因子、常数和数字。用 <code>::=</code> 定义语法规则。</p>
+<h3 id="中缀表达式">中缀表达式</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>表示法</th>
+<th>二元运算的顺序</th>
+<th>示例</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Infix 中缀</td>
+<td data-col="二元运算的顺序">操作数、运算符、操作数</td>
+<td data-col="示例"><code>A+B</code></td>
+</tr>
+<tr>
+<td>Prefix 前缀</td>
+<td data-col="二元运算的顺序">运算符、操作数、操作数</td>
+<td data-col="示例"><code>+AB</code></td>
+</tr>
+<tr>
+<td>Postfix 后缀</td>
+<td data-col="二元运算的顺序">操作数、操作数、运算符</td>
+<td data-col="示例"><code>AB+</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>将讲义的“项加减项、因子乘除因子”扩展为可连续运算的递归定义，便能表示 <code>5+6+7</code> 这样的同级运算。</p>
+<pre><code class="language-text">&lt;表达式&gt; ::= &lt;表达式&gt; + &lt;项&gt; | &lt;表达式&gt; - &lt;项&gt; | &lt;项&gt;
+&lt;项&gt;     ::= &lt;项&gt; * &lt;因子&gt; | &lt;项&gt; / &lt;因子&gt; | &lt;因子&gt;
+&lt;因子&gt;   ::= &lt;常数&gt; | ( &lt;表达式&gt; )
+&lt;常数&gt;   ::= &lt;数字&gt; | &lt;数字&gt; &lt;常数&gt;
+&lt;数字&gt;   ::= 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9
+</code></pre>
+<p>多层括号从内向外处理。同一层先乘除、后加减，优先级相同时按从左到右的顺序计算。</p>
+<h3 id="后缀表达式">后缀表达式</h3>
+<p>后缀表达式又称逆波兰式（Reverse Polish Notation）。操作符在相应的操作数之后出现，无需括号，严格按运算符的出现次序求值。</p>
+<figure class="plate" id="fig-5"><img alt="图 5 · 将 `(23+34*45/(5+6+7))` 写成后缀式 `23 34 45 * 5 6 + 7 + / +`。" data-index="5" decoding="async" height="574" loading="lazy" src="/media/cc0a99b925b42b817f46.png" tabindex="0" width="1213"/><figcaption><em>05</em> 将 <code>(23+34*45/(5+6+7))</code> 写成后缀式 <code>23 34 45 * 5 6 + 7 + / +</code>。</figcaption></figure>
+<h3 id="中缀表达式到后缀表达式的转换">中缀表达式到后缀表达式的转换</h3>
+<p>转换的关键是暂存尚未决定输出时机的运算符和左括号。此处操作数直接进入输出序列，下一阶段求值时才使用操作数栈。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>读到的符号</th>
+<th>操作</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>操作数</td>
+<td data-col="">连续数字作为一个完整常数输出</td>
+</tr>
+<tr>
+<td>左括号</td>
+<td data-col="">压入运算符栈，作为当前层的边界</td>
+</tr>
+<tr>
+<td>运算符</td>
+<td data-col="">栈非空、栈顶不是左括号且栈顶优先级大于或等于当前符号时，反复弹出并输出。最后压入新符号</td>
+</tr>
+<tr>
+<td>右括号</td>
+<td data-col="">连续弹出并输出，直到遇到左括号。丢弃这一对括号。未找到左括号就到达栈底，说明不匹配</td>
+</tr>
+<tr>
+<td>输入结束</td>
+<td data-col="">弹出剩余运算符。若栈中仍有左括号，也属于不匹配</td>
+</tr>
+</tbody>
+</table></div>
+<p>同级运算符要先弹出，是因为四则运算采用左结合。例如 <code>8-3-2</code> 应计算为 <span class="math inline unit">(8-3)-2</span>。遇到不匹配的括号，应清空本次状态并报告错误。</p>
+<div class="pair">
+<div class="text">
+<h3 id="后缀表达式求值">后缀表达式求值</h3>
+<p>从左向右扫描。操作数直接入栈，遇到二元运算符时依次弹出右操作数 <span class="math inline unit">b</span> 与左操作数 <span class="math inline unit">a</span>，计算 <span class="math inline unit">a\mathbin{\mathrm{op}}b</span> 后再入栈。减法和除法不能交换顺序。</p>
+<p>示例中 <span class="math inline unit">34\times45=1530</span>，括号内 <span class="math inline unit">5+6+7=18</span>。于是 <span class="math inline unit">1530/18=85</span>，最后 <span class="math inline unit">23+85=108</span>。读到结束符 <code>=</code> 时，栈中应恰好只有一个结果。</p>
+</div>
+<div class="sketch" data-args="" data-panel="stPostfix"></div>
+</div>
+<details class="fold"><summary>Calculator · 接在链式栈之后，输入空格分隔，以 = 结束</summary><div>
+<pre><code class="language-cpp"><span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;iostream&gt;</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;string&gt;</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;sstream&gt;</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;stdexcept&gt;</span></span>
+
+<span class="line" style="--hanging:3ch"><span class="keyword">class</span> <span class="type">Calculator</span> {</span>
+<span class="line" style="--hanging:7ch">    lnkStack&lt;<span class="type">double</span>&gt; s;</span>
+<span class="line" style="--hanging:7ch">    <span class="type">bool</span> <span class="type">GetTwoOperands</span>(<wbr/><span class="type">double</span>&amp; right,<wbr/> <span class="type">double</span>&amp; left) {</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">return</span> s.pop(<wbr/>right) &amp;&amp; s.pop(<wbr/>left);</span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:7ch">    <span class="type">void</span> <span class="type">Compute</span>(<wbr/><span class="type">char</span> op) {</span>
+<span class="line" style="--hanging:11ch">        <span class="type">double</span> right,<wbr/> left;</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">if</span> (<wbr/>!GetTwoOperands(<wbr/>right,<wbr/> left))</span>
+<span class="line" style="--hanging:14ch">            <span class="keyword">throw</span> std::invalid_argument(<wbr/><span class="string">"</span><span class="string">Missing operand</span><span class="string">"</span>);</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">switch</span> (<wbr/>op) {</span>
+<span class="line" style="--hanging:14ch">            <span class="keyword">case</span> <span class="string">'</span><span class="string">+</span><span class="string">'</span>: s.push(<wbr/>left + right); <span class="keyword">break</span>;</span>
+<span class="line" style="--hanging:14ch">            <span class="keyword">case</span> <span class="string">'</span><span class="string">-</span><span class="string">'</span>: s.push(<wbr/>left - right); <span class="keyword">break</span>;</span>
+<span class="line" style="--hanging:14ch">            <span class="keyword">case</span> <span class="string">'</span><span class="string">*</span><span class="string">'</span>: s.push(<wbr/>left * right); <span class="keyword">break</span>;</span>
+<span class="line" style="--hanging:14ch">            <span class="keyword">case</span> <span class="string">'</span><span class="string">/</span><span class="string">'</span>:</span>
+<span class="line" style="--hanging:14ch">                <span class="keyword">if</span> (<wbr/>right == <span class="number">0</span>)</span>
+<span class="line" style="--hanging:14ch">                    <span class="keyword">throw</span> std::domain_error(<wbr/><span class="string">"</span><span class="string">Divided by 0</span><span class="string">"</span>);</span>
+<span class="line" style="--hanging:14ch">                s.push(<wbr/>left / right);</span>
+<span class="line" style="--hanging:14ch">                <span class="keyword">break</span>;</span>
+<span class="line" style="--hanging:14ch">            <span class="keyword">default</span>: <span class="keyword">throw</span> std::invalid_argument(<wbr/><span class="string">"</span><span class="string">Unknown operator</span><span class="string">"</span>);</span>
+<span class="line" style="--hanging:11ch">        }</span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:3ch"><span class="keyword">public</span>:</span>
+<span class="line" style="--hanging:7ch">    <span class="type">void</span> Clear(<wbr/>) { s.clear(<wbr/>); }</span>
+<span class="line" style="--hanging:7ch">    <span class="type">double</span> Run(<wbr/>std::istream&amp; input = std::cin) {</span>
+<span class="line" style="--hanging:11ch">        Clear(<wbr/>);</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">try</span> {</span>
+<span class="line" style="--hanging:14ch">            std::string word;</span>
+<span class="line" style="--hanging:14ch">            <span class="keyword">while</span> (<wbr/>input &gt;&gt; word) {</span>
+<span class="line" style="--hanging:14ch">                <span class="keyword">if</span> (<wbr/>word == <span class="string">"</span><span class="string">=</span><span class="string">"</span>) {</span>
+<span class="line" style="--hanging:14ch">                    <span class="type">double</span> result;</span>
+<span class="line" style="--hanging:14ch">                    <span class="keyword">if</span> (<wbr/>!s.pop(<wbr/>result) || !s.isEmpty(<wbr/>))</span>
+<span class="line" style="--hanging:14ch">                        <span class="keyword">throw</span> std::invalid_argument(<wbr/><span class="string">"</span><span class="string">Invalid expression</span><span class="string">"</span>);</span>
+<span class="line" style="--hanging:14ch">                    <span class="keyword">return</span> result;</span>
+<span class="line" style="--hanging:14ch">                }</span>
+<span class="line" style="--hanging:14ch">                <span class="keyword">if</span> (<wbr/>word.size(<wbr/>) == <span class="number">1</span> &amp;&amp;</span>
+<span class="line" style="--hanging:14ch">                    std::string(<wbr/><span class="string">"</span><span class="string">+-*/</span><span class="string">"</span>).find(<wbr/>word[<span class="number">0</span>]) != std::string::npos) {</span>
+<span class="line" style="--hanging:14ch">                    Compute(<wbr/>word[<span class="number">0</span>]);</span>
+<span class="line" style="--hanging:14ch">                } <span class="keyword">else</span> {</span>
+<span class="line" style="--hanging:14ch">                    std::istringstream <span class="type">number</span>(<wbr/>word);</span>
+<span class="line" style="--hanging:14ch">                    <span class="type">double</span> value;</span>
+<span class="line" style="--hanging:14ch">                    <span class="keyword">if</span> (<wbr/>!(<wbr/>number &gt;&gt; value) || !number.eof(<wbr/>))</span>
+<span class="line" style="--hanging:14ch">                        <span class="keyword">throw</span> std::invalid_argument(<wbr/><span class="string">"</span><span class="string">Invalid number</span><span class="string">"</span>);</span>
+<span class="line" style="--hanging:14ch">                    s.push(<wbr/>value);</span>
+<span class="line" style="--hanging:14ch">                }</span>
+<span class="line" style="--hanging:14ch">            }</span>
+<span class="line" style="--hanging:14ch">            <span class="keyword">throw</span> std::invalid_argument(<wbr/><span class="string">"</span><span class="string">Missing =</span><span class="string">"</span>);</span>
+<span class="line" style="--hanging:11ch">        } <span class="keyword">catch</span> (<wbr/>...) {</span>
+<span class="line" style="--hanging:14ch">            Clear(<wbr/>);</span>
+<span class="line" style="--hanging:14ch">            <span class="keyword">throw</span>;</span>
+<span class="line" style="--hanging:11ch">        }</span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:3ch">};</span>
+</code></pre>
+</div></details>
+<p>该计算器使用 <code>double</code>，会检查操作数不足、除零和多余操作数。下方第三道上机题则明确规定整数除法。</p>
+<a class="continue" href="#recursion">栈与递归 →</a></section><section aria-label="栈与递归" class="chapter" id="recursion"><h2 class="part-label">栈与递归</h2><h2 data-outline="" id="栈与递归">递归基础与递归规则</h2>
+<p>函数在执行中直接或间接调用自身，称为递归。递归基础给出无须再调用自身的出口，递归规则说明如何从更简单的情况构筑当前结果。要保证递归能结束，还需证明调用不断接近出口。</p>
+<h2 data-outline="" id="section-15">函数运行时的存储分配</h2>
+<p><strong>静态分配</strong> 在程序运行前即可确定存储单元，直到程序结束才释放。若某函数不会有多份同时活跃的调用，可以用固定区域保存相应数据，减少每次分配和回收的工作。全局变量与静态变量具有静态存储期。</p>
+<p><strong>动态分配</strong> 在运行中按需取得空间。递归时，同一函数的多次调用同时存在，各自需要独立的形参、局部变量和返回位置。调用深度与局部值可能事先未知。</p>
+<figure class="plate" id="fig-6"><img alt="图 6 · 典型内存布局示意。代码区、全局或静态区、栈、自由空间与堆的具体布局取决于运行环境。" data-index="6" decoding="async" height="564" loading="lazy" src="/media/5ab4e99024ac8a9ee026.png" tabindex="0" width="826"/><figcaption><em>06</em> 典型内存布局示意。代码区、全局或静态区、栈、自由空间与堆的具体布局取决于运行环境。</figcaption></figure>
+<div class="table"><table>
+<thead>
+<tr>
+<th>区域</th>
+<th>适用的生存期</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Stack</td>
+<td data-col="">按后进先出分配和回收，如函数调用的活动记录</td>
+</tr>
+<tr>
+<td>Heap</td>
+<td data-col="">释放次序不必与分配次序相反，如 <code>new</code> 或 <code>malloc</code> 取得的对象存储，可由明确的资源所有者管理</td>
+</tr>
+</tbody>
+</table></div>
+<h2 data-outline="" id="section-16">运行栈与活动记录</h2>
+<p>运行栈又称活动记录栈或调用栈。进入函数时，为本次调用建立活动记录。返回时，释放这一份记录并恢复上一层环境。一个函数可以同时拥有多份不同的活动记录。</p>
+<p>以 <span class="math inline unit">F(n)=nF(n-1),\ F(0)=1</span> 为例。计算 <span class="math inline unit">F(3)</span> 时，<span class="math inline unit">F(3),F(2),F(1),F(0)</span> 依次处于活动状态。到达出口后，返回值按 <span class="math inline unit">1,1,2,6</span> 的顺序逐层交还。若不作尾调用等优化，额外栈空间随最大递归深度增长。</p>
+<a class="continue" href="#queue">队列 →</a></section><section aria-label="队列" class="chapter" id="queue"><h2 class="part-label">队列</h2><h2 data-outline="" id="队列"><span class="group-anchor" id="队列的ADT"></span>队列的 ADT</h2>
+<p>队列（Queue）在一端插入，另一端删除。只允许删除的一端是队头，操作称为出队（Dequeue）。只允许插入的一端是队尾，操作称为入队（Enqueue）。最早进入且未被删除的元素最先离开，遵循先进先出（First In, First Out，FIFO）。</p>
+<details class="fold"><summary>Queue&lt;T&gt; · 基本操作</summary><div>
+<pre><code class="language-cpp"><span class="line" style="--hanging:3ch"><span class="keyword">template</span>&lt;<span class="keyword">class</span> <span class="type">T</span>&gt;</span>
+<span class="line" style="--hanging:3ch"><span class="keyword">class</span> <span class="type">Queue</span> {</span>
+<span class="line" style="--hanging:3ch"><span class="keyword">public</span>:</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">virtual</span> ~Queue(<wbr/>) = <span class="keyword">default</span>;</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">virtual</span> <span class="type">void</span> <span class="type">clear</span>(<wbr/>) = <span class="number">0</span>;</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">virtual</span> <span class="type">bool</span> <span class="type">enQueue</span>(<wbr/>T item) = <span class="number">0</span>;</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">virtual</span> <span class="type">bool</span> <span class="type">deQueue</span>(<wbr/>T&amp; item) = <span class="number">0</span>;</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">virtual</span> <span class="type">bool</span> <span class="type">getFront</span>(<wbr/>T&amp; item) <span class="keyword">const</span> = <span class="number">0</span>;</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">virtual</span> <span class="type">bool</span> <span class="type">isEmpty</span>(<wbr/>) <span class="keyword">const</span> = <span class="number">0</span>;</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">virtual</span> <span class="type">bool</span> <span class="type">isFull</span>(<wbr/>) <span class="keyword">const</span> = <span class="number">0</span>;</span>
+<span class="line" style="--hanging:3ch">};</span>
+</code></pre>
+</div></details>
+<h2 data-outline="" id="顺序队列">顺序队列</h2>
+<p>顺序队列在连续数组中存放元素，需要预先指定大小。<code>front</code> 指向当前待出队的元素，<code>rear</code> 指向下一次入队时的写入位置。满队入队造成上溢，空队出队造成下溢。</p>
+<figure class="plate" id="fig-7"><img alt="图 7 · 空队列时两指针重合。入队推动 rear，出队推动 front。出队后的前部空间可以再次使用。" data-index="7" decoding="async" height="613" loading="lazy" src="/media/6b129c1865d24c7c3696.png" tabindex="0" width="1123"/><figcaption><em>07</em> 空队列时两指针重合。入队推动 rear，出队推动 front。出队后的前部空间可以再次使用。</figcaption></figure>
+<p>普通顺序队列只向右移动指针。若 <code>rear</code> 指最后一个元素，到达 <span class="math inline unit">M-1</span> 即到边界。若像本章一样指下一个空位，写完下标 <span class="math inline unit">M-1</span> 后它到达 <span class="math inline unit">M</span>。前方仍有空位却不能追加的现象称为<strong>假溢出</strong>。</p>
+<div class="pair">
+<div class="text">
+<h3 id="section-19">循环队列</h3>
+<p>实际数组长 <span class="math inline unit">M=\mathrm{size}+1</span>，空出一个槽位以区分空队和满队。用 <span class="math inline unit">f,r</span> 记两个指针，</p>
+<div class="math equation">\begin{aligned}
+\text{空}&amp;\iff f=r,\\
+\text{满}&amp;\iff (r+1)\bmod M=f,\\
+n&amp;=(r-f+M)\bmod M.
+\end{aligned}</div><p>写完队尾，或取完队头，再让对应下标加一取模。图中保留 6 个物理格，最多放 5 个元素。观察 rear 回到 0 以后再次写入表首的过程。</p>
+</div>
+<div class="sketch" data-args="" data-panel="stRing"></div>
+</div>
+<details class="fold"><summary>arrQueue&lt;T&gt; · 多分配一个槽位</summary><div>
+<pre><code class="language-cpp"><span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;stdexcept&gt;</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;limits&gt;</span></span>
+<span class="line" style="--hanging:3ch"><span class="keyword">template</span>&lt;<span class="keyword">class</span> <span class="type">T</span>&gt;</span>
+<span class="line" style="--hanging:3ch"><span class="keyword">class</span> <span class="type">arrQueue</span> : <span class="keyword">public</span> Queue&lt;T&gt; {</span>
+<span class="line" style="--hanging:7ch">    <span class="type">int</span> mSize,<wbr/> front = <span class="number">0</span>,<wbr/> rear = <span class="number">0</span>;</span>
+<span class="line" style="--hanging:7ch">    T* qu;</span>
+<span class="line" style="--hanging:3ch"><span class="keyword">public</span>:</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">explicit</span> arrQueue(<wbr/><span class="type">int</span> size) {</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">if</span> (<wbr/>size &lt; <span class="number">0</span> || size == std::numeric_limits&lt;<span class="type">int</span>&gt;::max(<wbr/>))</span>
+<span class="line" style="--hanging:14ch">            <span class="keyword">throw</span> std::invalid_argument(<wbr/><span class="string">"</span><span class="string">queue capacity</span><span class="string">"</span>);</span>
+<span class="line" style="--hanging:11ch">        mSize = size + <span class="number">1</span>;  <span class="comment">// 预留一格</span></span>
+<span class="line" style="--hanging:11ch">        qu = <span class="keyword">new</span> T[mSize];</span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:7ch">    ~arrQueue(<wbr/>) <span class="keyword">override</span> { <span class="keyword">delete</span>[] qu; }</span>
+<span class="line" style="--hanging:7ch">    arrQueue(<wbr/><span class="keyword">const</span> arrQueue&amp;) = <span class="keyword">delete</span>;</span>
+<span class="line" style="--hanging:7ch">    arrQueue&amp; <span class="keyword">operator</span>=(<wbr/><span class="keyword">const</span> arrQueue&amp;) = <span class="keyword">delete</span>;</span>
+<span class="line" style="--hanging:7ch">    <span class="type">void</span> <span class="type">clear</span>(<wbr/>) <span class="keyword">override</span> { front = rear = <span class="number">0</span>; }</span>
+<span class="line" style="--hanging:7ch">    <span class="type">bool</span> <span class="type">isEmpty</span>(<wbr/>) <span class="keyword">const</span> <span class="keyword">override</span> { <span class="keyword">return</span> front == rear; }</span>
+<span class="line" style="--hanging:7ch">    <span class="type">bool</span> <span class="type">isFull</span>(<wbr/>) <span class="keyword">const</span> <span class="keyword">override</span> { <span class="keyword">return</span> (<wbr/>rear + <span class="number">1</span>) % mSize == front; }</span>
+<span class="line" style="--hanging:7ch">    <span class="type">bool</span> <span class="type">getFront</span>(<wbr/>T&amp; item) <span class="keyword">const</span> <span class="keyword">override</span> {</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">if</span> (<wbr/>isEmpty(<wbr/>)) <span class="keyword">return</span> <span class="built_in">false</span>;</span>
+<span class="line" style="--hanging:11ch">        item = qu[front];</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">return</span> <span class="built_in">true</span>;</span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:7ch">    <span class="type">bool</span> <span class="type">enQueue</span>(<wbr/>T item) <span class="keyword">override</span>;</span>
+<span class="line" style="--hanging:7ch">    <span class="type">bool</span> <span class="type">deQueue</span>(<wbr/>T&amp; item) <span class="keyword">override</span>;</span>
+<span class="line" style="--hanging:3ch">};</span>
+</code></pre>
+</div></details>
+<details class="fold"><summary>顺序入队</summary><div>
+<pre><code class="language-cpp"><span class="line" style="--hanging:3ch"><span class="keyword">template</span>&lt;<span class="keyword">class</span> <span class="type">T</span>&gt;</span>
+<span class="line" style="--hanging:3ch"><span class="type">bool</span> arrQueue&lt;T&gt;::enQueue(<wbr/>T item) {</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">if</span> (<wbr/>isFull(<wbr/>)) <span class="keyword">return</span> <span class="built_in">false</span>;</span>
+<span class="line" style="--hanging:7ch">    qu[rear] = item;</span>
+<span class="line" style="--hanging:7ch">    rear = (<wbr/>rear + <span class="number">1</span>) % mSize;</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">return</span> <span class="built_in">true</span>;</span>
+<span class="line" style="--hanging:3ch">}</span>
+</code></pre>
+</div></details>
+<details class="fold"><summary>顺序出队</summary><div>
+<pre><code class="language-cpp"><span class="line" style="--hanging:3ch"><span class="keyword">template</span>&lt;<span class="keyword">class</span> <span class="type">T</span>&gt;</span>
+<span class="line" style="--hanging:3ch"><span class="type">bool</span> arrQueue&lt;T&gt;::deQueue(<wbr/>T&amp; item) {</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">if</span> (<wbr/>isEmpty(<wbr/>)) <span class="keyword">return</span> <span class="built_in">false</span>;</span>
+<span class="line" style="--hanging:7ch">    item = qu[front];</span>
+<span class="line" style="--hanging:7ch">    front = (<wbr/>front + <span class="number">1</span>) % mSize;</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">return</span> <span class="built_in">true</span>;</span>
+<span class="line" style="--hanging:3ch">}</span>
+</code></pre>
+</div></details>
+<h2 data-outline="" id="链式队列">链式队列</h2>
+<p>链接方向从队头到队尾。<code>front</code> 和 <code>rear</code> 分别指向首、尾数据结点，<code>size</code> 表示当前个数。空队列时两个指针都为 <code>nullptr</code>。没有固定满队条件，仍须保证分配成功。</p>
+<p>首次入队时，头尾都指向新结点。以后只需将新结点接到旧尾之后。出队取走头结点，若它恰好是最后一个元素，必须同时清空尾指针。</p>
+<details class="fold"><summary>lnkQueue&lt;T&gt; · 头尾指针与计数</summary><div>
+<pre><code class="language-cpp"><span class="line" style="--hanging:3ch"><span class="keyword">template</span>&lt;<span class="keyword">class</span> <span class="type">T</span>&gt;</span>
+<span class="line" style="--hanging:3ch"><span class="keyword">class</span> <span class="type">lnkQueue</span> : <span class="keyword">public</span> Queue&lt;T&gt; {</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">struct</span> <span class="type">Link</span> { T data; Link* next; };</span>
+<span class="line" style="--hanging:7ch">    <span class="type">int</span> size = <span class="number">0</span>;</span>
+<span class="line" style="--hanging:7ch">    Link *front = <span class="built_in">nullptr</span>,<wbr/> *rear = <span class="built_in">nullptr</span>;</span>
+<span class="line" style="--hanging:3ch"><span class="keyword">public</span>:</span>
+<span class="line" style="--hanging:7ch">    lnkQueue(<wbr/>) = <span class="keyword">default</span>;</span>
+<span class="line" style="--hanging:7ch">    ~lnkQueue(<wbr/>) <span class="keyword">override</span> { clear(<wbr/>); }</span>
+<span class="line" style="--hanging:7ch">    lnkQueue(<wbr/><span class="keyword">const</span> lnkQueue&amp;) = <span class="keyword">delete</span>;</span>
+<span class="line" style="--hanging:7ch">    lnkQueue&amp; <span class="keyword">operator</span>=(<wbr/><span class="keyword">const</span> lnkQueue&amp;) = <span class="keyword">delete</span>;</span>
+<span class="line" style="--hanging:7ch">    <span class="type">void</span> <span class="type">clear</span>(<wbr/>) <span class="keyword">override</span> {</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">while</span> (<wbr/>front) {</span>
+<span class="line" style="--hanging:14ch">            <span class="keyword">auto</span>* old = front;</span>
+<span class="line" style="--hanging:14ch">            front = front-&gt;next;</span>
+<span class="line" style="--hanging:14ch">            <span class="keyword">delete</span> old;</span>
+<span class="line" style="--hanging:11ch">        }</span>
+<span class="line" style="--hanging:11ch">        rear = <span class="built_in">nullptr</span>;</span>
+<span class="line" style="--hanging:11ch">        size = <span class="number">0</span>;</span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:7ch">    <span class="type">bool</span> <span class="type">isEmpty</span>(<wbr/>) <span class="keyword">const</span> <span class="keyword">override</span> { <span class="keyword">return</span> size == <span class="number">0</span>; }</span>
+<span class="line" style="--hanging:7ch">    <span class="type">bool</span> <span class="type">isFull</span>(<wbr/>) <span class="keyword">const</span> <span class="keyword">override</span> { <span class="keyword">return</span> <span class="built_in">false</span>; }</span>
+<span class="line" style="--hanging:7ch">    <span class="type">bool</span> <span class="type">getFront</span>(<wbr/>T&amp; item) <span class="keyword">const</span> <span class="keyword">override</span> {</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">if</span> (<wbr/>!front) <span class="keyword">return</span> <span class="built_in">false</span>;</span>
+<span class="line" style="--hanging:11ch">        item = front-&gt;data;</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">return</span> <span class="built_in">true</span>;</span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:7ch">    <span class="type">bool</span> <span class="type">enQueue</span>(<wbr/>T item) <span class="keyword">override</span>;</span>
+<span class="line" style="--hanging:7ch">    <span class="type">bool</span> <span class="type">deQueue</span>(<wbr/>T&amp; item) <span class="keyword">override</span>;</span>
+<span class="line" style="--hanging:3ch">};</span>
+</code></pre>
+</div></details>
+<details class="fold"><summary>链式入队</summary><div>
+<pre><code class="language-cpp"><span class="line" style="--hanging:3ch"><span class="keyword">template</span>&lt;<span class="keyword">class</span> <span class="type">T</span>&gt;</span>
+<span class="line" style="--hanging:3ch"><span class="type">bool</span> lnkQueue&lt;T&gt;::enQueue(<wbr/>T item) {</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">auto</span>* p = <span class="keyword">new</span> Link{item,<wbr/> <span class="built_in">nullptr</span>};</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">if</span> (<wbr/>!rear) front = p;</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">else</span> rear-&gt;next = p;</span>
+<span class="line" style="--hanging:7ch">    rear = p;</span>
+<span class="line" style="--hanging:7ch">    ++size;</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">return</span> <span class="built_in">true</span>;</span>
+<span class="line" style="--hanging:3ch">}</span>
+</code></pre>
+</div></details>
+<details class="fold"><summary>链式出队</summary><div>
+<pre><code class="language-cpp"><span class="line" style="--hanging:3ch"><span class="keyword">template</span>&lt;<span class="keyword">class</span> <span class="type">T</span>&gt;</span>
+<span class="line" style="--hanging:3ch"><span class="type">bool</span> lnkQueue&lt;T&gt;::deQueue(<wbr/>T&amp; item) {</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">if</span> (<wbr/>isEmpty(<wbr/>)) <span class="keyword">return</span> <span class="built_in">false</span>;</span>
+<span class="line" style="--hanging:7ch">    item = front-&gt;data;</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">auto</span>* old = front;</span>
+<span class="line" style="--hanging:7ch">    front = front-&gt;next;</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">delete</span> old;</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">if</span> (<wbr/>!front) rear = <span class="built_in">nullptr</span>;</span>
+<span class="line" style="--hanging:7ch">    --size;</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">return</span> <span class="built_in">true</span>;</span>
+<span class="line" style="--hanging:3ch">}</span>
+</code></pre>
+</div></details>
+<h3 id="section-21">顺序队列和链式队列的比较</h3>
+<p>两种队列的日常入队与出队都是 <span class="math inline unit">O(1)</span>。顺序队列的容量固定，两个独立增长的队列无法直接照搬双栈相向生长的方法来共享全部数组空间，可另行划分区间或管理空闲表。若队列规模变化很大且最大值难以预测，链式队列更易适应。</p>
+<h2 data-outline="" id="限制存取点的表">限制存取点的表</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>结构</th>
+<th>允许插入的位置</th>
+<th>允许删除的位置</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>双端队列 Deque</td>
+<td data-col="允许插入的位置">两端</td>
+<td data-col="允许删除的位置">两端</td>
+</tr>
+<tr>
+<td>双栈</td>
+<td data-col="允许插入的位置">各自的栈顶，共享一块存储区</td>
+<td data-col="允许删除的位置">各自的栈顶</td>
+</tr>
+<tr>
+<td>超队列，输出受限</td>
+<td data-col="允许插入的位置">两端</td>
+<td data-col="允许删除的位置">固定一端</td>
+</tr>
+<tr>
+<td>超栈，输入受限</td>
+<td data-col="允许插入的位置">固定一端</td>
+<td data-col="允许删除的位置">两端</td>
+</tr>
+</tbody>
+</table></div>
+<a class="continue" href="#practice">第三章 · 栈与队列 OJ 作业 →</a></section><section aria-label="第三章 · 栈与队列 OJ 作业" class="chapter" id="practice"><h2 class="part-label">第三章 · 栈与队列 OJ 作业</h2><h2 data-outline="" id="第三章-栈与队列-OJ作业"><span class="group-anchor" id="1-滑动窗口"></span>1 · 滑动窗口</h2>
+<p>给定长度 <span class="math inline unit">n\le10^6</span> 的数组，求每个长度为 <span class="math inline unit">k</span> 的窗口的最小值与最大值。分别维护递增和递减的双端队列，存放下标，以便判断过期。</p>
+<div class="pair">
+<div class="text">
+<p>对最小值队列，先从队首移去落在窗口之外的下标。若队尾元素不小于当前元素，它出现得更早、值又不小，未来不会比当前元素更优，可以从队尾删去。反复处理后加入当前下标。最大值队列对称处理。</p>
+<p>每个下标在每个队列中只入队一次，最多出队一次，时间为 <span class="math inline unit">O(n)</span>，维护候选需要 <span class="math inline unit">O(k)</span> 空间。示例程序另存原数组和输出数组。</p>
+</div>
+<div class="sketch" data-args="" data-panel="stWindow"></div>
+</div>
+<details class="fold"><summary>滑动窗口 · 原题、六个窗口与双单调队列</summary><div>
+<pre><code class="language-cpp"><span class="line" style="--hanging:3ch"><span class="comment">/*描述</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">给定一个长度为n（n&lt;=10^6）的数组。有一个大小为k的滑动窗口从数组的最左端移动到最右端。你可以看到窗口中的k个数字。窗口每次向右滑动一个数字的距离。</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">下面是一个例子：</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">数组是 [1 3 -1 -3 5 3 6 7]， k = 3。</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">窗口位置	最小值	最大值</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">[1  3  -1] -3  5  3  6  7 	-1	3</span></span>
+<span class="line" style="--hanging:4ch"><span class="comment"> 1 [3  -1  -3] 5  3  6  7 	-3	3</span></span>
+<span class="line" style="--hanging:4ch"><span class="comment"> 1  3 [-1  -3  5] 3  6  7 	-3	5</span></span>
+<span class="line" style="--hanging:4ch"><span class="comment"> 1  3  -1 [-3  5  3] 6  7 	-3	5</span></span>
+<span class="line" style="--hanging:4ch"><span class="comment"> 1  3  -1  -3 [5  3  6] 7 	3	6</span></span>
+<span class="line" style="--hanging:4ch"><span class="comment"> 1  3  -1  -3  5 [3  6  7]	3	7</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">你的任务是得到滑动窗口在每个位置时的最大值和最小值。</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">输入</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">输入包括两行。</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">第一行包括n和k，分别表示数组的长度和窗口的大小。</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">第二行包括n个数字。</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">输出</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">输出包括两行。</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">第一行包括窗口从左至右移动的每个位置的最小值。</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">第二行包括窗口从左至右移动的每个位置的最大值。</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">样例输入</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">8 3</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">1 3 -1 -3 5 3 6 7</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">样例输出</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">-1 -3 -3 -3 3 3</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">3 3 5 5 6 7*/</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;iostream&gt;</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;vector&gt;</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;deque&gt;</span></span>
+<span class="line" style="--hanging:3ch"><span class="keyword">using</span> <span class="keyword">namespace</span> std;</span>
+<span class="line" style="--hanging:3ch"><span class="type">int</span> <span class="type">main</span>(<wbr/>)</span>
+<span class="line" style="--hanging:3ch">{</span>
+<span class="line" style="--hanging:7ch">    <span class="type">int</span> n,<wbr/> k;</span>
+<span class="line" style="--hanging:7ch">    cin &gt;&gt; n &gt;&gt; k;</span>
+<span class="line" style="--hanging:7ch">    vector&lt;<span class="type">int</span>&gt; a(<wbr/>n);</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">for</span> (<wbr/><span class="type">int</span> i = <span class="number">0</span>; i &lt; n; i++)</span>
+<span class="line" style="--hanging:7ch">    {</span>
+<span class="line" style="--hanging:11ch">        cin &gt;&gt; a[i];</span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:7ch">    vector&lt;<span class="type">int</span>&gt; minValues(<wbr/>n - k + <span class="number">1</span>);</span>
+<span class="line" style="--hanging:7ch">    vector&lt;<span class="type">int</span>&gt; maxValues(<wbr/>n - k + <span class="number">1</span>);</span>
+<span class="line" style="--hanging:7ch">    deque&lt;<span class="type">int</span>&gt; minDeque,<wbr/> maxDeque;</span>
+
+<span class="line" style="--hanging:7ch">    <span class="keyword">for</span> (<wbr/><span class="type">int</span> index = <span class="number">0</span>; index &lt; n; index++)</span>
+<span class="line" style="--hanging:7ch">    {</span>
+<span class="line" style="--hanging:11ch">        <span class="comment">// 清理出界的元素,如果队列不为空并且队首元素的索引已经不在当前窗口内，则移除队首元素</span></span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">if</span> (<wbr/>!minDeque.empty(<wbr/>) &amp;&amp; minDeque.front(<wbr/>) == index - k)</span>
+<span class="line" style="--hanging:11ch">        {</span>
+<span class="line" style="--hanging:14ch">            minDeque.pop_front(<wbr/>);</span>
+<span class="line" style="--hanging:11ch">        }</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">if</span> (<wbr/>!maxDeque.empty(<wbr/>) &amp;&amp; maxDeque.front(<wbr/>) == index - k)</span>
+<span class="line" style="--hanging:11ch">        {</span>
+<span class="line" style="--hanging:14ch">            maxDeque.pop_front(<wbr/>);</span>
+<span class="line" style="--hanging:11ch">        }</span>
+
+<span class="line" style="--hanging:11ch">        <span class="comment">// 更新最小值队列</span></span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">while</span> (<wbr/>!minDeque.empty(<wbr/>) &amp;&amp; a[minDeque.back(<wbr/>)] &gt;= a[index])</span>
+<span class="line" style="--hanging:11ch">        {</span>
+<span class="line" style="--hanging:14ch">            minDeque.pop_back(<wbr/>);</span>
+<span class="line" style="--hanging:11ch">        }</span>
+<span class="line" style="--hanging:11ch">        minDeque.push_back(<wbr/>index);</span>
+
+<span class="line" style="--hanging:11ch">        <span class="keyword">while</span> (<wbr/>!maxDeque.empty(<wbr/>) &amp;&amp; a[maxDeque.back(<wbr/>)] &lt;= a[index])</span>
+<span class="line" style="--hanging:11ch">        {</span>
+<span class="line" style="--hanging:14ch">            maxDeque.pop_back(<wbr/>);</span>
+<span class="line" style="--hanging:11ch">        }</span>
+<span class="line" style="--hanging:11ch">        maxDeque.push_back(<wbr/>index);</span>
+
+<span class="line" style="--hanging:11ch">        <span class="keyword">if</span> (<wbr/>index &gt;= k - <span class="number">1</span>)</span>
+<span class="line" style="--hanging:11ch">        {</span>
+<span class="line" style="--hanging:14ch">            minValues[index - k + <span class="number">1</span>] = a[minDeque.front(<wbr/>)];</span>
+<span class="line" style="--hanging:14ch">            maxValues[index - k + <span class="number">1</span>] = a[maxDeque.front(<wbr/>)];</span>
+<span class="line" style="--hanging:11ch">        }</span>
+<span class="line" style="--hanging:7ch">    }</span>
+
+<span class="line" style="--hanging:7ch">    <span class="keyword">for</span> (<wbr/><span class="type">int</span> x : minValues)</span>
+<span class="line" style="--hanging:7ch">    {</span>
+<span class="line" style="--hanging:11ch">        cout &lt;&lt; x &lt;&lt; <span class="string">"</span><span class="string"> </span><span class="string">"</span>;</span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:7ch">    cout &lt;&lt; endl;</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">for</span> (<wbr/><span class="type">int</span> x : maxValues)</span>
+<span class="line" style="--hanging:7ch">    {</span>
+<span class="line" style="--hanging:11ch">        cout &lt;&lt; x &lt;&lt; <span class="string">"</span><span class="string"> </span><span class="string">"</span>;</span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:7ch">    cout &lt;&lt; endl;</span>
+
+<span class="line" style="--hanging:7ch">    <span class="keyword">return</span> <span class="number">0</span>;</span>
+<span class="line" style="--hanging:3ch">}</span>
+</code></pre>
+</div></details>
+<h2 data-outline="" id="2-堆栈基本操作">2 · 堆栈基本操作</h2>
+<p>按 <span class="math inline unit">1,\ldots,n</span> 依次入栈，模拟给定的弹出顺序。栈顶不等于目标时继续入栈，匹配时执行一次 POP。输入用尽仍无法匹配则输出 NO。先把操作存在容器中，全部成功后再输出，可避免非法序列留下半段操作。</p>
+<p>原样例要求 <span class="math inline unit">4,5,3,6,2,7,1</span>。压入 4 后必须立即输出 <code>POP 4</code>，原记录漏掉了这一步。每个元素恰好进出各一次，合法过程共 <span class="math inline unit">2n</span> 行。</p>
+<details class="fold"><summary>模拟入栈与出栈 · 补齐样例缺失的 POP 4</summary><div>
+<pre><code class="language-cpp"><span class="line" style="--hanging:3ch"><span class="comment">/*描述</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">依次读入序列元素1,2,...,n进栈，每进一个元素，机器可要求下一个元素进栈或弹栈，如此进行。给定一个输入序列，</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">判断栈空时弹出的元素构成的序列是否可能等于给定的序列，如果是则输出栈的操作过程，否则输出“NO”。</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">输入</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">输入分两行</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">第一行为n的值（即序列元素个数）</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">第二行为给定的输入序列（序列元素均为整型）</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">输出</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">如果输入序列能够由题目规定的操作得到，则输出对栈的操作过程</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">否则直接输出“NO”</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">样例输入</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">7</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">4 5 3 6 2 7 1</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">样例输出</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">PUSH 1</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">PUSH 2</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">PUSH 3</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">PUSH 4</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">POP 4</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">PUSH 5</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">POP 5</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">POP 3</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">PUSH 6</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">POP 6</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">POP 2</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">PUSH 7</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">POP 7</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">POP 1</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">提示</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">给定序列中有可能有不在1...n之间的数字*/</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;iostream&gt;</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;stack&gt;</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;string&gt;</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;vector&gt;</span></span>
+<span class="line" style="--hanging:3ch"><span class="keyword">using</span> <span class="keyword">namespace</span> std;</span>
+<span class="line" style="--hanging:3ch"><span class="type">int</span> <span class="type">main</span>(<wbr/>)</span>
+<span class="line" style="--hanging:3ch">{</span>
+<span class="line" style="--hanging:7ch">    <span class="type">int</span> n;</span>
+<span class="line" style="--hanging:7ch">    cin &gt;&gt; n;</span>
+<span class="line" style="--hanging:7ch">    vector&lt;<span class="type">int</span>&gt; target(<wbr/>n);</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">for</span> (<wbr/><span class="type">int</span> i = <span class="number">0</span>; i &lt; n; i++)</span>
+<span class="line" style="--hanging:7ch">    {</span>
+<span class="line" style="--hanging:11ch">        cin &gt;&gt; target[i];</span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:7ch">    stack&lt;<span class="type">int</span>&gt; stk; <span class="comment">// 使用栈来模拟</span></span>
+<span class="line" style="--hanging:7ch">    vector&lt;string&gt; operations;</span>
+<span class="line" style="--hanging:7ch">    <span class="type">int</span> next = <span class="number">1</span>; <span class="comment">// 下一个要进栈的元素索引</span></span>
+
+<span class="line" style="--hanging:7ch">    <span class="keyword">for</span> (<wbr/><span class="type">int</span> i = <span class="number">0</span>; i &lt; n; i++)</span>
+<span class="line" style="--hanging:7ch">    {</span>
+<span class="line" style="--hanging:11ch">        <span class="comment">// 先把要进栈的元素进栈，直到栈顶元素等于当前目标元素</span></span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">while</span> (<wbr/>next &lt;= n &amp;&amp; (<wbr/>stk.empty(<wbr/>) || stk.top(<wbr/>) != target[i]))</span>
+<span class="line" style="--hanging:11ch">        {</span>
+<span class="line" style="--hanging:14ch">            operations.push_back(<wbr/><span class="string">"</span><span class="string">PUSH </span><span class="string">"</span> + to_string(<wbr/>next));</span>
+<span class="line" style="--hanging:14ch">            stk.push(<wbr/>next);</span>
+<span class="line" style="--hanging:14ch">            next++;</span>
+<span class="line" style="--hanging:11ch">        }</span>
+<span class="line" style="--hanging:11ch">        <span class="comment">// 如果栈顶元素与当前目标元素相等，则弹出</span></span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">if</span> (<wbr/>!stk.empty(<wbr/>) &amp;&amp; stk.top(<wbr/>) == target[i])</span>
+<span class="line" style="--hanging:11ch">        {</span>
+<span class="line" style="--hanging:14ch">            operations.push_back(<wbr/><span class="string">"</span><span class="string">POP </span><span class="string">"</span> + to_string(<wbr/>stk.top(<wbr/>)));</span>
+<span class="line" style="--hanging:14ch">            stk.pop(<wbr/>);</span>
+<span class="line" style="--hanging:11ch">        }</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">else</span></span>
+<span class="line" style="--hanging:11ch">        {</span>
+<span class="line" style="--hanging:14ch">            cout &lt;&lt; <span class="string">"</span><span class="string">NO</span><span class="string">"</span> &lt;&lt; endl;</span>
+<span class="line" style="--hanging:14ch">            <span class="keyword">return</span> <span class="number">0</span>;</span>
+<span class="line" style="--hanging:11ch">        }</span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">for</span> (<wbr/><span class="keyword">const</span> string &amp;op : operations)</span>
+<span class="line" style="--hanging:7ch">    {</span>
+<span class="line" style="--hanging:11ch">        cout &lt;&lt; op &lt;&lt; endl;</span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">return</span> <span class="number">0</span>;</span>
+<span class="line" style="--hanging:3ch">}</span>
+</code></pre>
+</div></details>
+<h2 data-outline="" id="3-中缀表达式的值">3 · 中缀表达式的值</h2>
+<p>按前面的规则先转后缀式，再用整数栈计算。操作数为正整数，但中间值可以为负数。C++ 整数除法向 0 截断，例如 <span class="math inline unit">(2-7)/3=-1</span>。连续数字必须整体读入。长度为 <span class="math inline unit">n</span> 的合法表达式，每个符号至多入栈、出栈各一次，时间和辅助空间均为 <span class="math inline unit">O(n)</span>。</p>
+<details class="fold"><summary>三组样例、优先级表、中缀转换与整数运算</summary><div>
+<pre><code class="language-cpp"><span class="line" style="--hanging:3ch"><span class="comment">/*描述</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">人们熟悉的四则运算表达式称为中缀表达式，例如(23+34*45/(5+6+7))。在程序设计语言中，可以利用堆栈的方法把中缀表达式转换成保值的后缀表达式（又称逆波兰表示法），</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">并最终变为计算机可以直接执行的指令，得到表达式的值。</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">给定一个中缀表达式，编写程序，利用堆栈的方法，计算表达式的值。</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">输入</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">第一行为测试数据的组数N</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">接下来的N行，每行是一个中缀表达式。表达式中只含数字、四则运算符和圆括号，操作数都是正整数，数和运算符、括号之间没有空格。中缀表达式的字符串长度不超过600。</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">输出</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">对每一组测试数据输出一行，为表达式的值</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">样例输入</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">3</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">3+5*8</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">(3+5)*8</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">(23+34*45/(5+6+7))</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">样例输出</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">43</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">64</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">108</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">提示</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">注意：运算过程均为整数运算（除法运算'/'即按照C++定义的int除以int的结果，测试数据不会出现除数为0的情况），输出结果也为整数（可能为负）。</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">中间计算结果可能为负。*/</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;iostream&gt;</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;stack&gt;</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;string&gt;</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;cctype&gt;</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;sstream&gt;</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;vector&gt;</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;map&gt;</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;stdexcept&gt;</span></span>
+
+<span class="line" style="--hanging:3ch"><span class="keyword">using</span> <span class="keyword">namespace</span> std;</span>
+
+<span class="line" style="--hanging:3ch"><span class="comment">// 运算符优先级</span></span>
+<span class="line" style="--hanging:3ch">map&lt;<span class="type">char</span>,<wbr/> <span class="type">int</span>&gt; precedence = {</span>
+<span class="line" style="--hanging:7ch">    {<span class="string">'</span><span class="string">+</span><span class="string">'</span>,<wbr/> <span class="number">1</span>},<wbr/></span>
+<span class="line" style="--hanging:7ch">    {<span class="string">'</span><span class="string">-</span><span class="string">'</span>,<wbr/> <span class="number">1</span>},<wbr/></span>
+<span class="line" style="--hanging:7ch">    {<span class="string">'</span><span class="string">*</span><span class="string">'</span>,<wbr/> <span class="number">2</span>},<wbr/></span>
+<span class="line" style="--hanging:7ch">    {<span class="string">'</span><span class="string">/</span><span class="string">'</span>,<wbr/> <span class="number">2</span>}};</span>
+
+<span class="line" style="--hanging:3ch"><span class="comment">// 判断是否是运算符</span></span>
+<span class="line" style="--hanging:3ch"><span class="type">bool</span> <span class="type">isOperator</span>(<wbr/><span class="type">char</span> c)</span>
+<span class="line" style="--hanging:3ch">{</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">return</span> precedence.count(<wbr/>c) &gt; <span class="number">0</span>;</span>
+<span class="line" style="--hanging:3ch">}</span>
+
+<span class="line" style="--hanging:3ch"><span class="comment">// 将中缀表达式转换为后缀表达式</span></span>
+<span class="line" style="--hanging:3ch">vector&lt;string&gt; infixToPostfix(<wbr/><span class="keyword">const</span> string &amp;infix)</span>
+<span class="line" style="--hanging:3ch">{</span>
+<span class="line" style="--hanging:7ch">    stack&lt;<span class="type">char</span>&gt; operators;</span>
+<span class="line" style="--hanging:7ch">    vector&lt;string&gt; output;</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">for</span> (<wbr/><span class="type">size_t</span> i = <span class="number">0</span>; i &lt; infix.length(<wbr/>); ++i)</span>
+<span class="line" style="--hanging:7ch">    {</span>
+<span class="line" style="--hanging:11ch">        <span class="type">char</span> c = infix[i];</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">if</span> (<wbr/>isdigit(<wbr/>c))</span>
+<span class="line" style="--hanging:11ch">        {</span>
+<span class="line" style="--hanging:14ch">            string number;</span>
+<span class="line" style="--hanging:14ch">            <span class="keyword">while</span> (<wbr/>i &lt; infix.length(<wbr/>) &amp;&amp; isdigit(<wbr/>infix[i]))</span>
+<span class="line" style="--hanging:14ch">            {</span>
+<span class="line" style="--hanging:14ch">                number += infix[i++];</span>
+<span class="line" style="--hanging:14ch">            }</span>
+<span class="line" style="--hanging:14ch">            output.push_back(<wbr/>number);</span>
+<span class="line" style="--hanging:14ch">            --i; <span class="comment">// 退回一个字符，因为for循环会自增</span></span>
+<span class="line" style="--hanging:11ch">        }</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">else</span> <span class="keyword">if</span> (<wbr/>c == <span class="string">'</span><span class="string">(</span><wbr/><span class="string">'</span>)</span>
+<span class="line" style="--hanging:11ch">        {</span>
+<span class="line" style="--hanging:14ch">            operators.push(<wbr/>c);</span>
+<span class="line" style="--hanging:11ch">        }</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">else</span> <span class="keyword">if</span> (<wbr/>c == <span class="string">'</span><span class="string">)</span><span class="string">'</span>)</span>
+<span class="line" style="--hanging:11ch">        {</span>
+<span class="line" style="--hanging:14ch">            <span class="keyword">while</span> (<wbr/>!operators.empty(<wbr/>) &amp;&amp; operators.top(<wbr/>) != <span class="string">'</span><span class="string">(</span><wbr/><span class="string">'</span>)</span>
+<span class="line" style="--hanging:14ch">            {</span>
+<span class="line" style="--hanging:14ch">                output.push_back(<wbr/>string(<wbr/><span class="number">1</span>,<wbr/> operators.top(<wbr/>)));</span>
+<span class="line" style="--hanging:14ch">                operators.pop(<wbr/>);</span>
+<span class="line" style="--hanging:14ch">            }</span>
+<span class="line" style="--hanging:14ch">            <span class="keyword">if</span> (<wbr/>operators.empty(<wbr/>)) <span class="keyword">throw</span> invalid_argument(<wbr/><span class="string">"</span><span class="string">missing (</span><wbr/><span class="string">"</span>);</span>
+<span class="line" style="--hanging:14ch">            operators.pop(<wbr/>); <span class="comment">// 弹出 '('</span></span>
+<span class="line" style="--hanging:11ch">        }</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">else</span> <span class="keyword">if</span> (<wbr/>isOperator(<wbr/>c))</span>
+<span class="line" style="--hanging:11ch">        {</span>
+<span class="line" style="--hanging:14ch">            <span class="keyword">while</span> (<wbr/>!operators.empty(<wbr/>) &amp;&amp; operators.top(<wbr/>) != <span class="string">'</span><span class="string">(</span><wbr/><span class="string">'</span> &amp;&amp;</span>
+<span class="line" style="--hanging:14ch">                   precedence.at(<wbr/>operators.top(<wbr/>)) &gt;= precedence.at(<wbr/>c))</span>
+<span class="line" style="--hanging:14ch">            {</span>
+<span class="line" style="--hanging:14ch">                output.push_back(<wbr/>string(<wbr/><span class="number">1</span>,<wbr/> operators.top(<wbr/>)));</span>
+<span class="line" style="--hanging:14ch">                operators.pop(<wbr/>);</span>
+<span class="line" style="--hanging:14ch">            }</span>
+<span class="line" style="--hanging:14ch">            operators.push(<wbr/>c);</span>
+<span class="line" style="--hanging:11ch">        }</span>
+<span class="line" style="--hanging:7ch">    }</span>
+
+<span class="line" style="--hanging:7ch">    <span class="keyword">while</span> (<wbr/>!operators.empty(<wbr/>))</span>
+<span class="line" style="--hanging:7ch">    {</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">if</span> (<wbr/>operators.top(<wbr/>) == <span class="string">'</span><span class="string">(</span><wbr/><span class="string">'</span>) <span class="keyword">throw</span> invalid_argument(<wbr/><span class="string">"</span><span class="string">missing )</span><span class="string">"</span>);</span>
+<span class="line" style="--hanging:11ch">        output.push_back(<wbr/>string(<wbr/><span class="number">1</span>,<wbr/> operators.top(<wbr/>)));</span>
+<span class="line" style="--hanging:11ch">        operators.pop(<wbr/>);</span>
+<span class="line" style="--hanging:7ch">    }</span>
+
+<span class="line" style="--hanging:7ch">    <span class="keyword">return</span> output;</span>
+<span class="line" style="--hanging:3ch">}</span>
+
+<span class="line" style="--hanging:3ch"><span class="comment">// 计算后缀表达式的值</span></span>
+<span class="line" style="--hanging:3ch"><span class="type">int</span> Postfix(<wbr/><span class="keyword">const</span> vector&lt;string&gt; &amp;postfix)</span>
+<span class="line" style="--hanging:3ch">{</span>
+<span class="line" style="--hanging:7ch">    stack&lt;<span class="type">int</span>&gt; values;</span>
+
+<span class="line" style="--hanging:7ch">    <span class="keyword">for</span> (<wbr/><span class="keyword">const</span> string &amp;token : postfix)</span>
+<span class="line" style="--hanging:7ch">    {</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">if</span> (<wbr/>isdigit(<wbr/>token[<span class="number">0</span>]))</span>
+<span class="line" style="--hanging:11ch">        {</span>
+<span class="line" style="--hanging:14ch">            values.push(<wbr/>stoi(<wbr/>token));</span>
+<span class="line" style="--hanging:11ch">        }</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">else</span></span>
+<span class="line" style="--hanging:11ch">        {</span>
+<span class="line" style="--hanging:14ch">            <span class="keyword">if</span> (<wbr/>values.size(<wbr/>) &lt; <span class="number">2</span>) <span class="keyword">throw</span> invalid_argument(<wbr/><span class="string">"</span><span class="string">missing operand</span><span class="string">"</span>);</span>
+<span class="line" style="--hanging:14ch">            <span class="type">int</span> b = values.top(<wbr/>);</span>
+<span class="line" style="--hanging:14ch">            values.pop(<wbr/>);</span>
+<span class="line" style="--hanging:14ch">            <span class="type">int</span> a = values.top(<wbr/>);</span>
+<span class="line" style="--hanging:14ch">            values.pop(<wbr/>);</span>
+<span class="line" style="--hanging:14ch">            <span class="keyword">switch</span> (<wbr/>token[<span class="number">0</span>])</span>
+<span class="line" style="--hanging:14ch">            {</span>
+<span class="line" style="--hanging:14ch">            <span class="keyword">case</span> <span class="string">'</span><span class="string">+</span><span class="string">'</span>:</span>
+<span class="line" style="--hanging:14ch">                values.push(<wbr/>a + b);</span>
+<span class="line" style="--hanging:14ch">                <span class="keyword">break</span>;</span>
+<span class="line" style="--hanging:14ch">            <span class="keyword">case</span> <span class="string">'</span><span class="string">-</span><span class="string">'</span>:</span>
+<span class="line" style="--hanging:14ch">                values.push(<wbr/>a - b);</span>
+<span class="line" style="--hanging:14ch">                <span class="keyword">break</span>;</span>
+<span class="line" style="--hanging:14ch">            <span class="keyword">case</span> <span class="string">'</span><span class="string">*</span><span class="string">'</span>:</span>
+<span class="line" style="--hanging:14ch">                values.push(<wbr/>a * b);</span>
+<span class="line" style="--hanging:14ch">                <span class="keyword">break</span>;</span>
+<span class="line" style="--hanging:14ch">            <span class="keyword">case</span> <span class="string">'</span><span class="string">/</span><span class="string">'</span>:</span>
+<span class="line" style="--hanging:14ch">                <span class="keyword">if</span> (<wbr/>b == <span class="number">0</span>) <span class="keyword">throw</span> domain_error(<wbr/><span class="string">"</span><span class="string">division by zero</span><span class="string">"</span>);</span>
+<span class="line" style="--hanging:14ch">                values.push(<wbr/>a / b);</span>
+<span class="line" style="--hanging:14ch">                <span class="keyword">break</span>;</span>
+<span class="line" style="--hanging:14ch">            }</span>
+<span class="line" style="--hanging:11ch">        }</span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">if</span> (<wbr/>values.size(<wbr/>) != <span class="number">1</span>) <span class="keyword">throw</span> invalid_argument(<wbr/><span class="string">"</span><span class="string">invalid expression</span><span class="string">"</span>);</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">return</span> values.top(<wbr/>);</span>
+<span class="line" style="--hanging:3ch">}</span>
+
+<span class="line" style="--hanging:3ch"><span class="type">int</span> main(<wbr/>)</span>
+<span class="line" style="--hanging:3ch">{</span>
+<span class="line" style="--hanging:7ch">    <span class="type">int</span> N;</span>
+<span class="line" style="--hanging:7ch">    cin &gt;&gt; N;</span>
+<span class="line" style="--hanging:7ch">    cin.ignore(<wbr/>); <span class="comment">// 忽略换行符</span></span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">for</span> (<wbr/><span class="type">int</span> i = <span class="number">0</span>; i &lt; N; ++i)</span>
+<span class="line" style="--hanging:7ch">    {</span>
+<span class="line" style="--hanging:11ch">        string infix;</span>
+<span class="line" style="--hanging:11ch">        getline(<wbr/>cin,<wbr/> infix);</span>
+<span class="line" style="--hanging:11ch">        vector&lt;string&gt; postfix = infixToPostfix(<wbr/>infix);</span>
+<span class="line" style="--hanging:11ch">        <span class="type">int</span> result = Postfix(<wbr/>postfix);</span>
+<span class="line" style="--hanging:11ch">        cout &lt;&lt; result &lt;&lt; endl;</span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">return</span> <span class="number">0</span>;</span>
+<span class="line" style="--hanging:3ch">}</span>
+</code></pre>
+</div></details>
+<div class="related"><a href="/post/a9e6fa8c.html">数据结构与算法 A · 第二章线性表 ↗</a><a href="/post/3571a0c4.html">数据结构与算法 A · 第四章字符串 ↗</a></div>
+</section></div></article><nav aria-label="前后篇" class="neighbours"><a href="/post/a9e6fa8c.html">← 第二章线性表</a><a href="/post/3571a0c4.html">第四章字符串 →</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
+<a aria-label="回到开头" class="up" hidden="" href="#top">↑</a>
+<dialog aria-label="查看插图" id="zoom"><div class="zoom-body"><img alt=""/></div><div class="zoom-tools"><button aria-label="上一张" data-move="-1">←</button><span></span><button aria-label="下一张" data-move="1">→</button><button aria-label="切换原尺寸" id="actual">放大</button><button aria-label="关闭插图" id="exit">×</button></div></dialog></body></html>
