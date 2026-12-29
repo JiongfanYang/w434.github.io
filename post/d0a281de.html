@@ -1,139 +1,137 @@
-<!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!DOCTYPE html>
+
+<html lang="zh-CN"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
 <title>计算机视觉 15 Neural Networks · w434</title>
-<meta name="theme-color" content="#fbf7ef"><link rel="icon" href="/favicon.svg">
-<link rel="stylesheet" href="/design.css?v=18fa3490e7"><script defer src="/site.js?v=57789d0f14"></script><link rel="stylesheet" href="/read.css?v=48001b0671"><link rel="stylesheet" href="/math/katex.min.css"><script defer src="/math/katex.min.js"></script><link rel="stylesheet" href="/sketches.css?v=e00c1d3fc5"><script defer src="/sketches.js?v=c9d94ef7d1"></script><script defer src="/read.js?v=ca457b8b08"></script></head>
-<body class="article-page learn"><nav id="top" aria-label="站点"><div><a class="brand" href="/"><svg viewBox="0 0 48 42" width="40" height="35" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"/><path fill="#bc744a" stroke="none" d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0"/></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a href="/notes/" aria-current="page">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a href="/notes/?search" aria-label="搜索笔记" class="find"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.9"/><path d="m16 16 5.2 5.2"/></svg></a></div></div></nav><main id="reader"><article><header class="mast"><div><div class="crumb"><a href="/notes/#vision">← 计算机视觉 · 15</a></div><h1>神经网络 <em>Neural Networks</em></h1><p class="question">两个开关中恰好有一个打开，灯才亮。一个神经元为什么学不会？</p></div><i class="stamp" aria-hidden="true" style="--x:0%;--y:0%"></i></header><nav class="tabs" aria-label="本篇目录"><div><div class="tablinks"><a href="#xor">两个神经元的异或</a><a href="#features">先改变表示</a><a href="#activation">激活与梯度</a><a href="#approximation">函数怎样拼起来</a><a href="#figures">图集</a></div><button class="spread" aria-pressed="false" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section class="chapter" id="xor" aria-label="两个神经元的异或"><h2 class="part-label">两个神经元的异或</h2><div class="front">
-<div class="text"><div class="standfirst"><p>四种输入正好占据正方形的四个顶点。两盏“亮”在一条对角线上，两盏“灭”在另一条对角线上。任何一条直线，只要把一组完整地留在一侧，就不可能把另一组完整地赶到对面。</p>
-</div>
-<h2>让两个单元分别负责一种差异</h2>
-<p>第一个单元只看 <span class="math inline">x_1</span> 比 <span class="math inline">x_2</span> 多多少。第二个只看反过来的差值。把它们相加，得到</p>
-<div class="math equation">[x_1-x_2]_++[x_2-x_1]_+=|x_1-x_2|.</div><p>超过 0.5 就亮灯。点击四个角试试，再选择“去掉激活”。这两个分支会怎样抵消？</p>
-
-</div>
-<div class="sketch" data-demo="xor" data-args=""></div>
-</div>
+<meta content="#fbf7ef" name="theme-color"/><link href="/favicon.svg" rel="icon"/>
+<link href="/design.css?v=18fa3490e7" rel="stylesheet"/><script defer="" src="/site.js?v=57789d0f14"></script><link href="/read.css?v=48001b0671" rel="stylesheet"/><link href="/math/katex.min.css" rel="stylesheet"/><script defer="" src="/math/katex.min.js"></script><link href="/sketches.css?v=e00c1d3fc5" rel="stylesheet"/><script defer="" src="/illustrations.js?v=f54aba39a2"></script><script defer="" src="/notebook.js?v=78896fb0fb"></script><script defer="" src="/read.js?v=ca457b8b08"></script><link href="/lecture.css?v=2f2e0a0f9c" rel="stylesheet"/><link href="/volumes.css?v=e4a6028856" rel="stylesheet"/></head>
+<body class="article-page learn lectures"><nav aria-label="站点" id="top"><div><a class="brand" href="/"><svg aria-hidden="true" fill="none" height="35" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85" viewbox="0 0 48 42" width="40"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"></path><path d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0" fill="#bc744a" stroke="none"></path></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a aria-current="page" href="/notes/">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a aria-label="搜索笔记" class="find" href="/notes/?search"><svg aria-hidden="true" fill="none" height="21" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" viewbox="0 0 24 24" width="21"><circle cx="10.5" cy="10.5" r="6.9"></circle><path d="m16 16 5.2 5.2"></path></svg></a></div></div></nav><main id="reader"><article data-course="vision" data-slug="d0a281de"><header class="mast"><div><div class="crumb"><a href="/notes/#vision">← 计算机视觉 · 15</a></div><h1>神经网络 <em>Neural Networks</em></h1></div><i aria-hidden="true" class="stamp" style="--x:0%;--y:0%"></i></header><nav aria-label="本篇目录" class="tabs"><div><div class="tablinks"><a href="#features">Linear Classifiers</a><a href="#xor">Perceptron 与 MLP</a><a href="#activation">Activation Functions</a><a href="#approximation">网络的表示能力</a></div><button aria-pressed="false" class="spread" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section aria-label="Linear Classifiers" class="chapter" id="features"><h2 class="part-label">Linear Classifiers</h2><h2 data-outline="" id="section-1">线性分类器的局限性</h2>
+<p>直接在原始输入上训练 Linear Classifier，决策面受到线性形式的限制。异或、同心环和多个不相连区域中的同类样本，都可能无法由一个超平面分开。</p>
+<figure class="plate" id="fig-1"><img alt="图 1 · 线性不可分的几何分布" data-index="1" decoding="async" height="625" loading="lazy" src="/media/8107ca2f903478886416.webp" tabindex="0" width="1908"/><figcaption id="figures"><em>01</em> 线性不可分的几何分布</figcaption></figure>
+<h3 data-outline="" id="Linear-Classifiers的局限性">Nonlinear Feature Transform</h3>
+<p>先将低维输入非线性地变换到更容易分离的特征空间，再使用线性分类器。特征维数可以提高，也可以只改变坐标。以同心环为例，</p>
+<div class="math equation" data-narrow="\begin{gathered}(x,y)\longmapsto (r,\theta),\\r=\sqrt{x^2+y^2},\\\theta=\operatorname{atan2}(y,x).\end{gathered}">(x,y)\longmapsto (r,\theta),\qquad
+r=\sqrt{x^2+y^2},\quad\theta=\operatorname{atan2}(y,x).</div><p>在新空间中用 <span class="math inline unit">r=r_0</span> 作直线分割，对应原平面上的圆 <span class="math inline unit">x^2+y^2=r_0^2</span>。分类器对特征线性，对原始输入非线性。</p>
+<figure class="plate" id="fig-2"><img alt="图 2 · 极坐标下的分类" data-index="2" decoding="async" height="750" loading="lazy" src="/media/d2ffc3aabe2782a4cf4d.webp" tabindex="0" width="1906"/><figcaption><em>02</em> 极坐标下的分类</figcaption></figure>
+<h3 data-outline="" id="section-3">Histogram of Oriented Gradients</h3>
+<p>把图像分为 <span class="math inline unit">8\times8</span> 像素的局部 cells。计算像素梯度，将方向分到不同区间，由幅值加权形成直方图。按空间位置排列局部直方图，进行邻域归一化后输入 SVM。</p>
+<figure class="plate" id="fig-3"><img alt="图 3 · 局部梯度直方图" data-index="3" decoding="async" height="458" loading="lazy" src="/media/b2574e46ab3516575a1e.webp" tabindex="0" width="1908"/><figcaption><em>03</em> 局部梯度直方图</figcaption></figure>
+<p>弱边缘、强斜边和具有多个方向的纹理会产生不同的 HoG 响应。保留方向与粗略空间位置，舍去局部精确的像素排列，使其对小尺度图像变化具有一定鲁棒性。</p>
+<h3 data-outline="" id="section-4">高维特征与压缩</h3>
+<p>连接不同的图像特征可以提高表达能力，同时增加存储和优化开销。可对局部描述子用 PCA 压缩，再以 Fisher Vector 对描述子相对概率模型的偏差进行编码，形成固定维度的图像表示。使用 SGD 训练 one-vs-rest SVM，每类学习一个分类器。</p>
+<figure class="plate" id="fig-4"><img alt="图 4 · 汇总局部描述子" data-index="4" decoding="async" height="519" loading="lazy" src="/media/7a3447882f3599a4df75.webp" tabindex="0" width="1763"/><figcaption><em>04</em> 汇总局部描述子</figcaption></figure>
+<p>PCA 直接降低输入维度，Fisher Vector 聚合数量可变的局部特征。最终编码本身仍可能很长，高维表示的效果需要通过验证集比较。</p>
+<a class="continue" href="#xor">Perceptron 与 MLP →</a></section><section aria-label="Perceptron 与 MLP" class="chapter" id="xor"><h2 class="part-label">Perceptron 与 MLP</h2><h2 data-outline="" id="Single-Layer-Perceptron">Single-Layer Perceptron</h2>
+<p>单层感知机先对输入做加权求和，再通过阈值激活完成分类。</p>
+<div class="math equation">y=\mathbf1\{w^\top x+b&gt;0\}.</div>
+<figure class="plate" id="fig-5"><img alt="图 5 · 感知机与阈值" data-index="5" decoding="async" height="339" loading="lazy" src="/media/91f0e2138dce12438b29.webp" tabindex="0" width="1167"/><figcaption><em>05</em> 感知机与阈值</figcaption></figure>
+<p>输出虽然是离散的，边界仍然是一条直线或一个超平面。对于 XOR，希望 <span class="math inline unit">(1,0),(0,1)</span> 为正类，<span class="math inline unit">(0,0),(1,1)</span> 为负类。两个正类给出 <span class="math inline unit">w_1+w_2+2b&gt;0</span>，两个负类给出 <span class="math inline unit">w_1+w_2+2b\le0</span>，相互矛盾。早期对感知机表达能力局限的讨论，也是讲义提到 AI winter 的历史背景之一。</p>
+<h2 data-outline="" id="Multiple-Layer-Neural-Networks">Multi-Layer Perceptron</h2>
+<p>MLP 是神经网络的一种，至少含一个隐藏层。以两层可学习权重为例，省略偏置得到</p>
+<div class="math equation" data-narrow="\begin{gathered}s=W_2\sigma(W_1x),\\W_1\in\mathbb R^{H\times D},\\W_2\in\mathbb R^{C\times H}.\end{gathered}">s=W_2\sigma(W_1x),\qquad
+W_1\in\mathbb R^{H\times D},\quad W_2\in\mathbb R^{C\times H}.</div><p><span class="math inline unit">D</span> 为输入维数，<span class="math inline unit">H</span> 为隐藏神经元数，<span class="math inline unit">C</span> 为类别数。加入偏置后，参数量为 <span class="math inline unit">H(D+1)+C(H+1)</span>。</p>
+<figure class="plate" id="fig-6"><img alt="图 6 · 多层网络的连接方式" data-index="6" decoding="async" height="424" loading="lazy" src="/media/aba125770195c0236278.webp" tabindex="0" width="1005"/><figcaption><em>06</em> 多层网络的连接方式</figcaption></figure>
 <div class="pair">
 <div class="text">
-<h2>一条直线为什么必然失败？</h2>
-<p>若线性打分 <span class="math inline">s(x)=w^\top x+b</span>，就有</p>
-<div class="math equation">s(0,0)+s(1,1)=s(1,0)+s(0,1).</div><p>要把两个亮点都放在阈值上方、两个灭点都放在阈值下方，两侧之和必须一大一小，这与等式矛盾。</p>
-<p>换用异或例子中的两个隐藏特征后，输出层只需把它们的和与阈值比较。</p>
-
+<h3 data-outline="" id="section-7">用两个 ReLU 单元表示 XOR</h3>
+<p>设 <span class="math inline unit">[a]_+=\max(0,a)</span>，第一层分别计算两个方向的差。</p>
+<div class="math equation">\begin{aligned}
+h_1&amp;=[x_1-x_2]_+,\\
+h_2&amp;=[x_2-x_1]_+,\\
+s&amp;=h_1+h_2=|x_1-x_2|.
+\end{aligned}</div><p>在二值输入上，以 <span class="math inline unit">s&gt;0.5</span> 判正类即实现 XOR。移除非线性后，两项直接相消。</p>
 </div>
-<figure class="plate" id="fig-1"><img alt="图 1 · 异或、同心圆和多簇类别都无法用单个线性分界面处理" data-index="1" decoding="async" height="625" loading="lazy" src="/media/8107ca2f903478886416.webp" tabindex="0" width="1908"/><figcaption><em>01</em> 异或、同心圆和多簇类别都无法用单个线性分界面处理</figcaption></figure>
+<div class="sketch" data-args="" data-demo="xor"></div>
 </div>
-<details class="fold"><summary>直接把异或写成一个网络</summary><div>
-<div class="math equation">W_1=\begin{bmatrix}1&amp;-1\\-1&amp;1\end{bmatrix},\quad
-W_2=\begin{bmatrix}1&amp;1\end{bmatrix},\quad
-s=W_2\operatorname{ReLU}(W_1x)-0.5.</div><p>两个对角亮点分别激活不同单元。两个灭点都映成零向量。这个构造把原来无法分开的样本变成了可以用直线分开的隐藏特征。</p>
-
-</div></details><a class="continue" href="#features">先改变表示 →</a></section><section class="chapter" id="features" aria-label="先改变表示"><h2 class="part-label">先改变表示</h2><div class="choice">
-<section class="choice-pane" data-name="人工选坐标"><h3>人工选坐标</h3>
-<div class="pair">
-<figure class="plate" id="fig-2"><img alt="图 2 · 相对于原点的半径能将内圈、外圈分开" data-index="2" decoding="async" height="750" loading="lazy" src="/media/d2ffc3aabe2782a4cf4d.webp" tabindex="0" width="1906"/><figcaption><em>02</em> 相对于原点的半径能将内圈、外圈分开</figcaption></figure>
-<div class="text">
-<p>同心圆问题在 <span class="math inline">x,y</span> 平面里需要弯曲边界。加入 <span class="math inline">r^2=x^2+y^2</span> 后，半径方向上的单个阈值就够了。这个构造之所以有效，是因为我们已经猜到了数据的对称性。</p>
-
-</div>
-</div>
-</section>
-<section class="choice-pane" data-name="人工提取图像特征"><h3>人工提取图像特征</h3>
-<div class="pair">
-<figure class="plate" id="fig-3"><img alt="图 3 · 用局部梯度方向统计描述轮廓，再训练线性分类器" data-index="3" decoding="async" height="458" loading="lazy" src="/media/b2574e46ab3516575a1e.webp" tabindex="0" width="1908"/><figcaption><em>03</em> 用局部梯度方向统计描述轮廓，再训练线性分类器</figcaption></figure>
-<div class="text">
-<p>HOG 将相近位置的轮廓统计在一起，降低微小移动的影响。另一类传统流程会提取多种局部描述子，用 PCA 降维，借 Fisher 向量汇总相对统计模型的偏离，再训练一对多 SVM。增加维度也会带来样本和计算压力。</p>
-
-</div>
-</div>
-</section>
-<section class="choice-pane" data-name="从任务学出表示"><h3>从任务学出表示</h3>
-<div class="pair">
-<figure class="plate" id="fig-13"><img alt="图 13 · 固定特征接分类器，与各层由同一个损失联合训练的差别" data-index="13" decoding="async" height="720" loading="lazy" src="/media/616b2e36e29bc8380914.webp" tabindex="0" width="1899"/><figcaption><em>13</em> 固定特征接分类器，与各层由同一个损失联合训练的差别</figcaption></figure>
-<div class="text">
-<p>多层感知机把选取坐标的任务交给隐藏层。误差沿计算图传回，调整哪些局部模式值得放大、哪些适合组合。原本分开的特征工程和分类器训练产生了联动。</p>
-
-</div>
-</div>
-</section>
-</div>
-<h2>两层网络的尺寸检查</h2>
-<p>令输入为 <span class="math inline">D</span> 维，隐藏宽度为 <span class="math inline">H</span>，类别数为 <span class="math inline">C</span>。按列向量约定</p>
-<div class="math equation">h=\sigma(W_1x+b_1),\quad s=W_2h+b_2.</div><div class="table"><table>
+<h2 data-outline="" id="section-8">函数逼近</h2>
+<p>若激活是恒等映射，则两层合并为 <span class="math inline unit">(W_2W_1)x+(W_2b_1+b_2)</span>，仍是仿射函数。要增加表示能力，需要非线性。基于反向传播的训练还要求能够计算局部导数，少数不可微点可以采用约定的梯度。</p>
+<p>在紧集上，具有适当激活函数且隐藏层足够宽的 MLP 可以任意精度逼近连续函数。一维情况下，用两个带不同偏置的 Sigmoid 相减，</p>
+<div class="math equation" data-narrow="\begin{gathered}b_{a,b}(x)=\sigma(k(x-a))-\sigma(k(x-b)),\\a&lt;b ,\end{gathered}">b_{a,b}(x)=\sigma(k(x-a))-\sigma(k(x-b)),\quad a&lt;b ,</div><p>当 <span class="math inline unit">k</span> 很大时，在 <span class="math inline unit">(a,b)</span> 内接近 1，区间外接近 0。把目标分成多个局部区间，调节这些基函数的宽度与系数再求和，就能逐渐逼近目标。</p>
+<figure class="plate" id="fig-7"><img alt="图 7 · 平滑阶跃的组合" data-index="7" decoding="async" height="498" loading="lazy" src="/media/4e802e7af31a2fd37164.webp" tabindex="0" width="1904"/><figcaption><em>07</em> 平滑阶跃的组合</figcaption></figure><a class="continue" href="#activation">Activation Functions →</a></section><section aria-label="Activation Functions" class="chapter" id="activation"><h2 class="part-label">Activation Functions</h2><h2 data-outline="" id="激活函数">常用激活函数</h2>
+<figure class="plate" id="fig-8"><img alt="图 8 · 常见非线性函数" data-index="8" decoding="async" height="642" loading="lazy" src="/media/1e44221b4f358f292bb7.webp" tabindex="0" width="1899"/><figcaption><em>08</em> 常见非线性函数</figcaption></figure>
+<div class="table"><table>
 <thead>
 <tr>
-<th>量</th>
-<th>尺寸</th>
-<th>视觉解释</th>
+<th>名称</th>
+<th>函数</th>
+<th>局部性质</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><span class="math inline">W_1</span></td>
-<td><span class="math inline">H\times D</span></td>
-<td>每行像一张模板，检测某种模式</td>
+<td>Sigmoid</td>
+<td data-col="函数"><span class="math inline unit">\sigma(x)=1/(1+e^{-x})</span></td>
+<td data-col="局部性质">导数为 <span class="math inline unit">\sigma(x)(1-\sigma(x))</span></td>
 </tr>
 <tr>
-<td><span class="math inline">h</span></td>
-<td><span class="math inline">H\times1</span></td>
-<td>经过激活的模板响应</td>
+<td>tanh</td>
+<td data-col="函数"><span class="math inline unit">2\sigma(2x)-1</span></td>
+<td data-col="局部性质">输出以零为中心</td>
 </tr>
 <tr>
-<td><span class="math inline">W_2</span></td>
-<td><span class="math inline">C\times H</span></td>
-<td>每类按不同权重组合这些响应</td>
+<td>ReLU</td>
+<td data-col="函数"><span class="math inline unit">\max(0,x)</span></td>
+<td data-col="局部性质">正半轴导数为 1</td>
+</tr>
+<tr>
+<td>Leaky ReLU</td>
+<td data-col="函数"><span class="math inline unit">\max(0.1x,x)</span></td>
+<td data-col="局部性质">本例负半轴斜率为 0.1</td>
+</tr>
+<tr>
+<td>GELU</td>
+<td data-col="函数"><span class="math inline unit">x\Phi(x)\approx x\sigma(1.702x)</span></td>
+<td data-col="局部性质">用标准正态累积分布平滑调节输入</td>
+</tr>
+<tr>
+<td>ELU</td>
+<td data-col="函数"><span class="math inline unit">x\ge0</span> 时为 <span class="math inline unit">x</span>，否则为 <span class="math inline unit">\alpha(e^x-1)</span></td>
+<td data-col="局部性质">负半轴趋于 <span class="math inline unit">-\alpha</span></td>
 </tr>
 </tbody>
 </table></div>
-<p>总参数量为 <span class="math inline">H(D+1)+C(H+1)</span>。若 <span class="math inline">\sigma</span> 是恒等函数，上式合并为 <span class="math inline">(W_2W_1)x+(W_2b_1+b_2)</span>。堆叠再多这样的层，仍是一次仿射映射。</p>
-
-<figure class="plate" id="fig-10"><img alt="图 10 · 第一层提供多张不同模板，一个类别可以借用其中的多种模式" data-index="10" decoding="async" height="745" loading="lazy" src="/media/12301b5c9a8b0836ecf1.webp" tabindex="0" width="1899"/><figcaption><em>10</em> 第一层提供多张不同模板，一个类别可以借用其中的多种模式</figcaption></figure><a class="continue" href="#activation">激活与梯度 →</a></section><section class="chapter" id="activation" aria-label="激活与梯度"><h2 class="part-label">激活与梯度</h2><div class="tour">
-<div class="sketch" data-demo="activations" data-args=""></div>
+<div class="tour">
+<div class="sketch" data-args="" data-demo="activations"></div>
 <div class="stops">
-<details class="stop" data-act="ReLU" data-values="1.5"><summary><span>正半轴的直通路径</span></summary><div>
-<p><span class="math inline">\operatorname{ReLU}(x)=\max(0,x)</span>。正侧导数为 1，负侧为 0。零点有折角，实践中使用约定的反传值。训练不要求激活函数在每一点都可微。</p>
-
+<details class="stop" data-act="ReLU" data-values="1.5"><summary><span>ReLU 的正半轴</span></summary><div>
+<p>正输入直接通过，零点用约定值反传。多个正区间上的 ReLU 相连时，非线性部分的局部导数均为 1。</p>
 </div></details>
-<details class="stop" data-act="Sigmoid" data-values="4"><summary><span>挤入有限范围</span></summary><div>
-<p><span class="math inline">\sigma(x)=1/(1+e^{-x})</span>，导数为 <span class="math inline">\sigma(x)(1-\sigma(x))</span>。输出适合表示门的开合程度。两端趋近饱和时，反向信号很弱。</p>
-
+<details class="stop" data-act="Sigmoid" data-values="4"><summary><span>Sigmoid 的饱和区</span></summary><div>
+<p>当输入为 4 时，输出接近 1，局部导数很小。多次乘上这样的导数会削弱反向信号。</p>
 </div></details>
-<details class="stop" data-act="Leaky ReLU" data-values="-2"><summary><span>让负输入保留一点斜率</span></summary><div>
-<p>负半轴保留小斜率，例子取 0.1。单元即使暂时落在负侧，也还能接收梯度。ELU 则把负侧替换为平滑趋向下界的指数段。</p>
-
+<details class="stop" data-act="Leaky ReLU" data-values="-2"><summary><span>Leaky ReLU 的负半轴</span></summary><div>
+<p>负输入依旧有非零斜率。与 ELU 的指数区间相比，这里负半轴的导数保持常数。</p>
 </div></details>
-<details class="stop" data-act="GELU" data-values="-.9"><summary><span>平滑的门控</span></summary><div>
-<p>GELU 用标准正态的累计分布作门，<span class="math inline">f(x)=x\Phi(x)</span>。SiLU 取 <span class="math inline">x\sigma(x)</span>。二者在部分负输入区间都有负导数。拖到原点附近，看它们如何连续过渡。</p>
-
+<details class="stop" data-act="GELU" data-values="-.9"><summary><span>GELU 与 SiLU</span></summary><div>
+<p>GELU 取 <span class="math inline unit">x\Phi(x)</span>，SiLU 取 <span class="math inline unit">x\sigma(x)</span>。二者在零附近平滑，部分负输入区间的导数小于零。</p>
 </div></details>
 </div>
 </div>
-<p>判断激活是否合适还要看输入分布、归一化与网络深度。连续多个局部导数都小于 1 时，反传可能迅速衰减。单看函数输出范围很难预测训练的稳定性。</p>
-<a class="continue" href="#approximation">函数怎样拼起来 →</a></section><section class="chapter" id="approximation" aria-label="函数怎样拼起来"><h2 class="part-label">函数怎样拼起来</h2><div class="front">
-<div class="text">
-<h2>一次只改变斜率</h2>
-<p>把一条曲线按区间切开，用直线连接相邻采样点。每过一个折点，斜率就要改变一次。ReLU 在某一点从斜率 0 切换成斜率 1，恰好能把这次改变加进去。</p>
-<p>拖动区间数，比较绿线与虚线之间的误差。演示直接按目标曲线设置权重，没有运行梯度下降。</p>
-
-</div>
-<div class="sketch" data-demo="tent" data-args=""></div>
-</div>
-<p>若相邻各段的斜率为 <span class="math inline">m_0,\ldots,m_{K-1}</span>，折点为 <span class="math inline">t_1,\ldots,t_{K-1}</span>，第一段为 <span class="math inline">b+m_0x</span>，则整条连续折线可以写成</p>
-<div class="math equation">f(x)=b+m_0x+\sum_{i=1}^{K-1}(m_i-m_{i-1})[x-t_i]_+.</div><p>在区间 <span class="math inline">[t_j,t_{j+1})</span> 求导，前 <span class="math inline">j</span> 个折点的贡献相加，恰好剩下 <span class="math inline">m_j</span>。Sigmoid 也能用两个错开的平滑阶跃之差构成近似窗口。</p>
-
+<h3 data-outline="" id="section-10">用 ReLU 构造局部基函数</h3>
+<p>取 <span class="math inline unit">s_1&lt;s_2&lt;s_3&lt;s_4</span>。原图中四个 ReLU 项相加得到</p>
+<div class="math equation">\begin{aligned}
+y={}&amp;m_1[x-s_1]_+-m_1[x-s_2]_+\\
+&amp;-m_2[x-s_3]_++m_2[x-s_4]_+ .
+\end{aligned}</div><p>前两项使斜率先变为 <span class="math inline unit">m_1</span> 再回到 0，后两项使斜率变为 <span class="math inline unit">-m_2</span> 再回到 0。若 <span class="math inline unit">m_1(s_2-s_1)=m_2(s_4-s_3)</span>，末端高度回到零。</p>
+<figure class="plate" id="fig-9"><img alt="图 9 · 利用 ReLU 组合局部响应" data-index="9" decoding="async" height="509" loading="lazy" src="/media/1da3d5dbb7c36feaf17f.webp" tabindex="0" width="1899"/><figcaption><em>09</em> 利用 ReLU 组合局部响应</figcaption></figure>
 <div class="pair">
-<figure class="plate" id="fig-7"><img alt="图 7 · 两个错开的 sigmoid 形成一块局部响应，叠加后逼近目标" data-index="7" decoding="async" height="498" loading="lazy" src="/media/4e802e7af31a2fd37164.webp" tabindex="0" width="1904"/><figcaption><em>07</em> 两个错开的 sigmoid 形成一块局部响应，叠加后逼近目标</figcaption></figure>
 <div class="text">
-<h2>宽度与深度各自解决什么？</h2>
-<p>适当的非线性、足够宽的隐藏层，可以在紧集上以任意精度逼近连续函数。这个存在性结论没有承诺参数很少，也没有保证训练能找到它们。</p>
-<p>深层网络可以先复用局部表示，再组合成更复杂的结构。相同任务下，深度和宽度怎样分配，仍需比较参数量、计算成本和验证表现。</p>
-
+<h3 data-outline="" id="section-11">Piecewise Linear Approximation</h3>
+<p>将相邻区间斜率记为 <span class="math inline unit">m_0,\ldots,m_{K-1}</span>，折点为 <span class="math inline unit">t_i</span>。在每个折点加入一次斜率的变化，</p>
+<div class="math equation" data-narrow="\begin{aligned}f(x)=b+m_0x\\{}+\sum_{i=1}^{K-1}(m_i-m_{i-1})[x-t_i]_+ .\end{aligned}">f(x)=b+m_0x+\sum_{i=1}^{K-1}(m_i-m_{i-1})[x-t_i]_+ .</div><p>在区间 <span class="math inline unit">[t_j,t_{j+1})</span> 求导，前 <span class="math inline unit">j</span> 个变化量相加后恰好得到 <span class="math inline unit">m_j</span>。图中直接根据采样点构造权重，可调整区间数观察误差。</p>
 </div>
-</div>
-<fieldset class="quiz"><legend>在两层仿射映射之间只加一个固定的逐通道缩放，能解决异或吗？</legend><div><button data-answer="0">缩放足够大就能</button><button data-answer="1">不能</button></div><p aria-live="polite" hidden>固定缩放可写成对角矩阵，能并入前后任一线性层。还需要输入相关的非线性。</p></fieldset>
-<p>延伸阅读见 <a href="https://cs231n.github.io/neural-networks-1/">CS231n 的神经网络与表示能力</a>。</p>
-
-<div class="related"><a href="/post/7a71bde5.html">计算机视觉 · 图像识别 ↗</a><a href="/post/af974a43.html">计算机视觉 · 反向传播 ↗</a><a href="/post/6eed0156.html">计算机视觉 · 卷积网络 · 局部特征 ↗</a></div>
-<a class="continue" href="#figures">图集 →</a></section><section class="chapter" id="figures" aria-label="图集"><h2 class="part-label">图集</h2><div class="mosaic"><figure class="plate" id="fig-4"><img alt="图 4 · 汇总局部描述子" data-index="4" decoding="async" height="519" loading="lazy" src="/media/7a3447882f3599a4df75.webp" tabindex="0" width="1763"/><figcaption><em>04</em> 汇总局部描述子</figcaption></figure><figure class="plate" id="fig-5"><img alt="图 5 · 感知机与阈值" data-index="5" decoding="async" height="339" loading="lazy" src="/media/91f0e2138dce12438b29.webp" tabindex="0" width="1167"/><figcaption><em>05</em> 感知机与阈值</figcaption></figure><figure class="plate" id="fig-6"><img alt="图 6 · 多层网络的连接方式" data-index="6" decoding="async" height="424" loading="lazy" src="/media/aba125770195c0236278.webp" tabindex="0" width="1005"/><figcaption><em>06</em> 多层网络的连接方式</figcaption></figure><figure class="plate" id="fig-8"><img alt="图 8 · 常见非线性函数" data-index="8" decoding="async" height="642" loading="lazy" src="/media/1e44221b4f358f292bb7.webp" tabindex="0" width="1899"/><figcaption><em>08</em> 常见非线性函数</figcaption></figure><figure class="plate" id="fig-9"><img alt="图 9 · 利用 ReLU 组合局部响应" data-index="9" decoding="async" height="509" loading="lazy" src="/media/1da3d5dbb7c36feaf17f.webp" tabindex="0" width="1899"/><figcaption><em>09</em> 利用 ReLU 组合局部响应</figcaption></figure><figure class="plate" id="fig-11"><img alt="图 11 · 隐藏宽度和决策面" data-index="11" decoding="async" height="578" loading="lazy" src="/media/621c13d0000ac3756f8d.webp" tabindex="0" width="1904"/><figcaption><em>11</em> 隐藏宽度和决策面</figcaption></figure><figure class="plate" id="fig-12"><img alt="图 12 · 网络深度与宽度" data-index="12" decoding="async" height="544" loading="lazy" src="/media/dc495a2a30a3fc33f757.webp" tabindex="0" width="1906"/><figcaption><em>12</em> 网络深度与宽度</figcaption></figure></div></section></div></article><nav class="neighbours" aria-label="前后篇"><a href="/post/afe31b5e.html">← 优化方法</a><a href="/post/af974a43.html">反向传播 →</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
- <a class="up" href="#top" hidden aria-label="回到开头">↑</a>
- <dialog id="zoom" aria-label="查看插图"><div class="zoom-body"><img alt=""></div><div class="zoom-tools"><button data-move="-1" aria-label="上一张">←</button><span></span><button data-move="1" aria-label="下一张">→</button><button id="actual" aria-label="切换原尺寸">放大</button><button id="exit" aria-label="关闭插图">×</button></div></dialog></body></html>
+<div class="sketch" data-args="" data-demo="tent"></div>
+</div><a class="continue" href="#approximation">网络的表示能力 →</a></section><section aria-label="网络的表示能力" class="chapter" id="approximation"><h2 class="part-label">网络的表示能力</h2><h2 data-outline="" id="Neural-Networks-Visual-Viewpoint">Visual Viewpoint</h2>
+<p>线性分类器为每类学习一个模板。MLP 的 <span class="math inline unit">W_1</span> 提供多个可共享的特征模板，<span class="math inline unit">W_2</span> 每一行对隐藏层响应作线性组合。图中的网络把 3072 维像素映射到 100 个隐藏单元，再输出 10 个类别分数。</p>
+<figure class="plate" id="fig-10"><img alt="图 10 · 隐藏层中的特征模板" data-index="10" decoding="async" height="745" loading="lazy" src="/media/12301b5c9a8b0836ecf1.webp" tabindex="0" width="1899"/><figcaption><em>10</em> 隐藏层中的特征模板</figcaption></figure>
+<h2 data-outline="" id="Neural-Networks-Geometric-Viewpoint">Geometric Viewpoint</h2>
+<p>非线性激活将输入空间划分为多个响应区域。随着隐藏单元从 3 个增加到 6 个、20 个，网络能够组合出更复杂的决策面。</p>
+<figure class="plate" id="fig-11"><img alt="图 11 · 隐藏宽度和决策面" data-index="11" decoding="async" height="578" loading="lazy" src="/media/621c13d0000ac3756f8d.webp" tabindex="0" width="1904"/><figcaption><em>11</em> 隐藏宽度和决策面</figcaption></figure>
+<h2 data-outline="" id="Neural-Networks"><span class="group-anchor" id="Deep-Neural-Networks"></span>Deep Neural Networks</h2>
+<p>Width 指每层的单元数，depth 指网络层数。通用逼近定理并未保证浅层模型只需少量隐藏单元，复杂函数可能需要很大的宽度。增加深度允许逐层复用已有特征，但也会增加优化与计算的复杂性。</p>
+<figure class="plate" id="fig-12"><img alt="图 12 · 网络深度与宽度" data-index="12" decoding="async" height="544" loading="lazy" src="/media/dc495a2a30a3fc33f757.webp" tabindex="0" width="1906"/><figcaption><em>12</em> 网络深度与宽度</figcaption></figure>
+<h2 data-outline="" id="Neural-Networks-vs-Image-Features">Neural Networks vs. Image Features</h2>
+<p>传统流程先手工指定 feature extraction，例如 HoG，再在固定表示上训练线性分类器。深度网络可以从输入到类别分数端到端训练，使特征提取与分类参数由同一任务损失共同优化。</p>
+<figure class="plate" id="fig-13"><img alt="图 13 · 固定特征和端到端训练" data-index="13" decoding="async" height="720" loading="lazy" src="/media/616b2e36e29bc8380914.webp" tabindex="0" width="1899"/><figcaption><em>13</em> 固定特征和端到端训练</figcaption></figure>
+<div class="related"><a href="/post/7a71bde5.html">计算机视觉 · 图像识别 ↗</a><a href="/post/af974a43.html">计算机视觉 · 反向传播 ↗</a><a href="/post/6eed0156.html">计算机视觉 · 卷积网络 · 局部特征 ↗</a></div></section></div></article><nav aria-label="前后篇" class="neighbours"><a href="/post/afe31b5e.html">← 优化方法</a><a href="/post/af974a43.html">反向传播 →</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
+<a aria-label="回到开头" class="up" hidden="" href="#top">↑</a>
+<dialog aria-label="查看插图" id="zoom"><div class="zoom-body"><img alt=""/></div><div class="zoom-tools"><button aria-label="上一张" data-move="-1">←</button><span></span><button aria-label="下一张" data-move="1">→</button><button aria-label="切换原尺寸" id="actual">放大</button><button aria-label="关闭插图" id="exit">×</button></div></dialog></body></html>

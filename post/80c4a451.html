@@ -1,142 +1,196 @@
-<!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!DOCTYPE html>
+
+<html lang="zh-CN"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
 <title>计算机视觉 02 Image Formation · w434</title>
-<meta name="theme-color" content="#fbf7ef"><link rel="icon" href="/favicon.svg">
-<link rel="stylesheet" href="/design.css?v=18fa3490e7"><script defer src="/site.js?v=57789d0f14"></script><link rel="stylesheet" href="/read.css?v=48001b0671"><link rel="stylesheet" href="/math/katex.min.css"><script defer src="/math/katex.min.js"></script><link rel="stylesheet" href="/sketches.css?v=e00c1d3fc5"><script defer src="/sketches.js?v=c9d94ef7d1"></script><script defer src="/read.js?v=ca457b8b08"></script></head>
-<body class="article-page learn"><nav id="top" aria-label="站点"><div><a class="brand" href="/"><svg viewBox="0 0 48 42" width="40" height="35" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"/><path fill="#bc744a" stroke="none" d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0"/></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a href="/notes/" aria-current="page">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a href="/notes/?search" aria-label="搜索笔记" class="find"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.9"/><path d="m16 16 5.2 5.2"/></svg></a></div></div></nav><main id="reader"><article><header class="mast"><div><div class="crumb"><a href="/notes/#vision">← 计算机视觉 · 02</a></div><h1>成像与透视投影 <em>Image Formation</em></h1><p class="question">往后退一倍，再把焦距加倍，还能拍到同一张照片吗？</p></div><i class="stamp" aria-hidden="true" style="--x:0%;--y:0%"></i></header><nav class="tabs" aria-label="本篇目录"><div><div class="tablinks"><a href="#pinhole">针孔实验</a><a href="#coordinates">四个坐标系</a><a href="#perspective">透视与消失点</a><a href="#optics">对焦与镜头</a><a href="#distortion">畸变与颜色</a><a href="#figures">图集</a></div><button class="spread" aria-pressed="false" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section class="chapter" id="pinhole" aria-label="针孔实验"><h2 class="part-label">针孔实验</h2><div class="front">
-<div class="text"><div class="standfirst"><p>树可以一样高，树背后的房子却会变大。一张照片里的大小取决于焦距和距离的比值。往后退时，前景和远景的距离并没有按同一比例增长。</p>
+<meta content="#fbf7ef" name="theme-color"/><link href="/favicon.svg" rel="icon"/>
+<link href="/design.css?v=18fa3490e7" rel="stylesheet"/><script defer="" src="/site.js?v=57789d0f14"></script><link href="/read.css?v=48001b0671" rel="stylesheet"/><link href="/math/katex.min.css" rel="stylesheet"/><script defer="" src="/math/katex.min.js"></script><link href="/sketches.css?v=e00c1d3fc5" rel="stylesheet"/><script defer="" src="/illustrations.js?v=f54aba39a2"></script><script defer="" src="/notebook.js?v=78896fb0fb"></script><script defer="" src="/read.js?v=ca457b8b08"></script><link href="/lecture.css?v=2f2e0a0f9c" rel="stylesheet"/><link href="/volumes.css?v=e4a6028856" rel="stylesheet"/></head>
+<body class="article-page learn lectures"><nav aria-label="站点" id="top"><div><a class="brand" href="/"><svg aria-hidden="true" fill="none" height="35" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85" viewbox="0 0 48 42" width="40"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"></path><path d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0" fill="#bc744a" stroke="none"></path></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a aria-current="page" href="/notes/">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a aria-label="搜索笔记" class="find" href="/notes/?search"><svg aria-hidden="true" fill="none" height="21" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" viewbox="0 0 24 24" width="21"><circle cx="10.5" cy="10.5" r="6.9"></circle><path d="m16 16 5.2 5.2"></path></svg></a></div></div></nav><main id="reader"><article data-course="vision" data-slug="80c4a451"><header class="mast"><div><div class="crumb"><a href="/notes/#vision">← 计算机视觉 · 02</a></div><h1>成像与透视投影 <em>Image Formation</em></h1></div><i aria-hidden="true" class="stamp" style="--x:0%;--y:0%"></i></header><nav aria-label="本篇目录" class="tabs"><div><div class="tablinks"><a href="#pinhole">Camera</a><a href="#coordinates">Coordinate Frames</a><a href="#perspective">Projection</a><a href="#optics">Lens</a><a href="#distortion">Aberrations 与 Color</a></div><button aria-pressed="false" class="spread" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section aria-label="Camera" class="chapter" id="pinhole"><h2 class="part-label">Camera</h2><div class="pair">
+<div class="text">
+<h2 data-outline="" id="Biuld-a-camera-with-a-sensor">Build a camera with a sensor</h2>
+<p>物体会向传感器的各个位置传光，导致传感器各个位置接收到物体各个位置传来的光，最后的成像模糊不清。</p>
 </div>
-<h2>让树站回原来的高度</h2>
-<p>依次选“近处”“退后一倍”“拉近镜头”。最后一幅的树高和第一幅相同。若背后另有一棵同样高、比它远 9 米的树，原来像高 <span class="math inline">300\times3/12=75</span> 像素，最后却是 <span class="math inline">600\times3/15=120</span> 像素。</p>
-<p>图中画的是通过光轴的截面。树的位置也可以直接拖动。</p>
-
-</div>
-<div class="sketch" data-demo="pinhole" data-args=""></div>
+<figure class="plate" id="fig-1"><img alt="图 1 · 感光板上的光束叠加" data-index="1" decoding="async" height="686" loading="lazy" src="/media/c0c5e862b012c0cf4bc3.webp" tabindex="0" width="1899"/><figcaption id="figures"><em>01</em> 感光板上的光束叠加</figcaption></figure>
 </div>
 <div class="pair">
-<figure class="plate" id="fig-1"><img alt="图 1 · 没有孔时，传感器不同位置都能收到来自树冠与树干的光" data-index="1" decoding="async" height="686" loading="lazy" src="/media/c0c5e862b012c0cf4bc3.webp" tabindex="0" width="1899"/><figcaption><em>01</em> 没有孔时，传感器不同位置都能收到来自树冠与树干的光</figcaption></figure>
-<figure class="plate" id="fig-2"><img alt="图 2 · 加一块开孔的挡板，同一方向的光落到一个小区域" data-index="2" decoding="async" height="776" loading="lazy" src="/media/ef261a884811a7cf6f03.webp" tabindex="0" width="1888"/><figcaption><em>02</em> 加一块开孔的挡板，同一方向的光落到一个小区域</figcaption></figure>
-</div>
-<p>一面没有遮挡的感光板只能把来自许多方向的光加起来。缩小孔径使位置能够区分方向。真实传感器在孔后，树顶的光线穿过孔后落在下方，像是倒立的。为了省掉一次翻转，可以在孔前放一个<strong>虚拟像平面</strong>。</p>
-
-<div class="exhibit">
-<figure class="plate" id="fig-4"><img alt="图 4 · 光心两侧的两个像平面，实际投影与作图约定相差一次翻转" data-index="4" decoding="async" height="784" loading="lazy" src="/media/96b0dba893c2a3fe774d.webp" tabindex="0" width="1906"/><figcaption><em>04</em> 光心两侧的两个像平面，实际投影与作图约定相差一次翻转</figcaption></figure>
 <div class="text">
-<p>令光心为原点，光轴指向 <span class="math inline">Z</span> 正向。来自 <span class="math inline">(X,Y,Z)</span> 的射线穿过 <span class="math inline">z=f</span>。相似三角形给出</p>
-<div class="math equation">\frac{x}{f}=\frac XZ,\quad\frac{y}{f}=\frac YZ.</div><p>同一条射线上的点都给出相同的 <span class="math inline">x,y</span>。单张照片丢掉了沿射线的深度。</p>
-
+<h2 data-outline="" id="Camera"><span class="group-anchor" id="Pinhole-Camera-小孔成像"></span>Pinhole Camera · 小孔成像</h2>
+<p>加入一块带小孔的挡板，大部分的光被阻隔。理想情况下，每个物点沿通过小孔的直线投影到传感器上的一个位置，传感器记录的是倒立的像。</p>
 </div>
+<figure class="plate" id="fig-2"><img alt="图 2 · 针孔限制入射方向" data-index="2" decoding="async" height="776" loading="lazy" src="/media/ef261a884811a7cf6f03.webp" tabindex="0" width="1888"/><figcaption><em>02</em> 针孔限制入射方向</figcaption></figure>
 </div>
-<fieldset class="quiz"><legend>相机不动，只把焦距减半，前后两棵树的像高之比会怎样？</legend><div><button data-answer="0">更接近 1</button><button data-answer="1">保持不变</button><button data-answer="0">放大两倍</button></div><p aria-live="polite" hidden>两个像高都乘了同一个数。透视关系随视点变化，单纯变焦只改变取景范围和投影尺度。</p></fieldset><a class="continue" href="#coordinates">四个坐标系 →</a></section><section class="chapter" id="coordinates" aria-label="四个坐标系"><h2 class="part-label">四个坐标系</h2><ol class="route"><li>世界点 <span class="math inline">X_w</span></li><li>相机点 <span class="math inline">X_c</span></li><li>像平面 <span class="math inline">(x,y)</span></li><li>像素 <span class="math inline">(u,v)</span></li></ol>
+<h3 id="section-3">Pinhole camera model</h3>
+<p>为了方便计算，将所成的像关于小孔中心对称，使虚拟像平面与物体在同一侧，从而可以根据相似关系求解。</p>
+<div class="pair">
+<figure class="plate" id="fig-3"><img alt="图 3 · 真实像面和虚拟像面" data-index="3" decoding="async" height="683" loading="lazy" src="/media/116d650bc372c37a50fe.webp" tabindex="0" width="1878"/><figcaption><em>03</em> 真实像面和虚拟像面</figcaption></figure>
+<figure class="plate" id="fig-4"><img alt="图 4 · 相似三角形" data-index="4" decoding="async" height="784" loading="lazy" src="/media/96b0dba893c2a3fe774d.webp" tabindex="0" width="1906"/><figcaption><em>04</em> 相似三角形</figcaption></figure>
+</div>
 <div class="pair">
 <div class="text">
-<h2>外参确定相机在哪里</h2>
-<p>世界坐标里相机中心为 <span class="math inline">C</span>，用 <span class="math inline">R</span> 将世界轴的表示旋转到相机轴。先减中心，再旋转。</p>
-<div class="math equation">X_c=R(X_w-C)=RX_w+t.</div><p>于是 <span class="math inline">t=-RC</span>，代入 <span class="math inline">X_w=C</span> 能检查符号。相机的位置在世界系下为 <span class="math inline">-R^\top t</span>。三维刚体变换含三个旋转和三个平移自由度。</p>
-
+<h3 id="section-4">Similar triangles</h3>
+<p>令光心为原点，光轴指向 <span class="math inline unit">Z_c</span> 正方向。来自 <span class="math inline unit">(X_c,Y_c,Z_c)</span> 的射线在 <span class="math inline unit">z=f</span> 处与虚拟像平面相交，由相似三角形得到</p>
+<div class="math equation" data-narrow="\begin{gathered}\frac{x_s}f=\frac{X_c}{Z_c},\\\frac{y_s}f=\frac{Y_c}{Z_c}.\end{gathered}">\frac{x_s}f=\frac{X_c}{Z_c},\quad\frac{y_s}f=\frac{Y_c}{Z_c}.</div><p>对高度为 <span class="math inline unit">H</span> 的物体，像高为 <span class="math inline unit">fH/Z_c</span>。调节焦距与距离，观察这两个量对像高的影响。同一条射线上的点投影相同，单张图像因而无法直接恢复深度。</p>
 </div>
-<figure class="plate" id="fig-5"><img alt="图 5 · 同一棵树在世界系、相机系和图像中的表示" data-index="5" decoding="async" height="807" loading="lazy" src="/media/e1375d5c776a8d95bf4a.webp" tabindex="0" width="1899"/><figcaption><em>05</em> 同一棵树在世界系、相机系和图像中的表示</figcaption></figure>
+<div class="sketch" data-args="" data-demo="pinhole"></div>
+</div><a class="continue" href="#coordinates">Coordinate Frames →</a></section><section aria-label="Coordinate Frames" class="chapter" id="coordinates"><h2 class="part-label">Coordinate Frames</h2><h2 data-outline="" id="Coordinate-Frames-重点">Coordinate Frames</h2>
+<ol class="route"><li>世界坐标 <span class="math inline unit">X_w</span></li><li>相机坐标 <span class="math inline unit">X_c</span></li><li>图像坐标 <span class="math inline unit">(x_s,y_s)</span></li><li>像素坐标 <span class="math inline unit">(u,v)</span></li></ol>
+<div class="pair">
+<figure class="plate" id="fig-5"><img alt="图 5 · 坐标转换" data-index="5" decoding="async" height="807" loading="lazy" src="/media/e1375d5c776a8d95bf4a.webp" tabindex="0" width="1899"/><figcaption><em>05</em> 坐标转换</figcaption></figure>
+<div class="text">
+<p><strong>Camera matrix</strong> 建立从三维空间坐标到二维图像坐标的投影关系。若用 <span class="math inline unit">[X_w,Y_w,Z_w]^\top</span> 表示空间点，用 <span class="math inline unit">[x,y]^\top</span> 表示成像平面上的图像点，此时尚未换成像素单位。记它们之间的投影矩阵为 <span class="math inline unit">P</span>。</p>
 </div>
-<h2>从毫米切换到像素</h2>
-<p>设像元宽高为 <span class="math inline">d_x,d_y</span> 毫米，光轴与像平面相交于主点 <span class="math inline">(c_x,c_y)</span>。采用向右为 <span class="math inline">u</span>、向下为 <span class="math inline">v</span> 的约定。轴正交时 <span class="math inline">u=x/d_x+c_x</span>，<span class="math inline">v=y/d_y+c_y</span>。数组行列顺序对应 <code>image[v, u]</code>。主点可以偏离图像中心。</p>
-
+</div>
+<div class="pair">
+<figure class="plate" id="fig-6"><img alt="图 6 · 相机矩阵的三个行向量" data-index="6" decoding="async" height="520" loading="lazy" src="/media/fad4e8240aa55f79777c.png" tabindex="0" width="1627"/><figcaption><em>06</em> 相机矩阵的三个行向量</figcaption></figure>
+<div class="text">
+<h3 id="section-6">Homogeneous coordinates</h3>
+<p>补入齐次分量后，三维点有四个分量，二维像点有三个分量。<span class="math inline unit">P</span> 的大小为 <span class="math inline unit">3\times4</span>。</p>
+<div class="math equation">\lambda [x,y,1]^\top =P[X_w,Y_w,Z_w,1]^\top.</div><p>求出右侧向量后，前两个分量分别除以第三个分量才能还原图像坐标。</p>
+</div>
+</div>
+<h2 data-outline="" id="Camera-Parameters">Camera Parameters</h2>
+<p><strong>像素坐标系</strong>以图像左上角为原点，以像素为单位。横坐标 <span class="math inline unit">u</span> 和纵坐标 <span class="math inline unit">v</span> 分别是像素在图像数组中的列数与行数，对应 <code>image[v, u]</code>。</p>
+<p><strong>Principal point（主点）</strong> 是相机光轴与图像平面的交点，一般位于图像中心附近。为描述图像上的实际位置，还要建立以毫米等物理长度为单位、以主点为原点的图像坐标系 <span class="math inline unit">x</span>–<span class="math inline unit">y</span>。因此成像过程最后需要从图像坐标转换到像素坐标。</p>
+<h3 id="Extrinsic-Camera-parameters">Extrinsic Camera parameters</h3>
+<p><strong>Extrinsic matrix</strong> 由旋转与平移组成，记为 <span class="math inline unit">M</span>。它将世界坐标转换到相机坐标。引入世界坐标系可以描述相机在场景中的位置。</p>
+<p>相机坐标系以光心 <span class="math inline unit">O</span> 为原点。<span class="math inline unit">X_c</span> 轴、<span class="math inline unit">Y_c</span> 轴分别平行于成像平面的 <span class="math inline unit">x</span> 轴、<span class="math inline unit">y</span> 轴，<span class="math inline unit">Z_c</span> 轴是与成像平面垂直的光轴。光轴与图像平面交于主点 <span class="math inline unit">O_1</span>，<span class="math inline unit">OO_1=f</span> 为针孔模型的焦距。</p>
+<div class="pair">
+<figure class="plate" id="fig-7"><img alt="图 7 · 旋转和平移的自由度" data-index="7" decoding="async" height="665" loading="lazy" src="/media/2650f65402bf3fb1120f.webp" tabindex="0" width="1775"/><figcaption><em>07</em> 旋转和平移的自由度</figcaption></figure>
+<figure class="plate" id="fig-8"><img alt="图 8 · 四维齐次刚体变换" data-index="8" decoding="async" height="261" loading="lazy" src="/media/87fdf8e80cd055b1196f.png" tabindex="0" width="1566"/><figcaption><em>08</em> 四维齐次刚体变换</figcaption></figure>
+</div>
+<p>设相机中心在世界坐标中为 <span class="math inline unit">C</span>，<span class="math inline unit">R</span> 为世界坐标向相机坐标的旋转矩阵。先减去相机中心再旋转，得到</p>
+<div class="math equation" data-narrow="\begin{gathered}X_c=R(X_w-C)=RX_w+t,\\t=-RC.\end{gathered}">X_c=R(X_w-C)=RX_w+t,\quad t=-RC.</div><p>用齐次矩阵表示为</p>
+<div class="math equation">\begin{bmatrix}X_c\\1\end{bmatrix}
+=\underbrace{\begin{bmatrix}R&amp;t\\0^\top&amp;1\end{bmatrix}}_{M}
+\begin{bmatrix}X_w\\1\end{bmatrix}.</div><p>有限点归一化后的末分量为 <span class="math inline unit">1</span>，实际仍是三维。矩阵 <span class="math inline unit">R</span> 和向量 <span class="math inline unit">t</span> 分别给出三个旋转和三个平移自由度。</p>
+<h3 id="Intrinsic-Camera-Parameters">Intrinsic Camera Parameters</h3>
+<div class="pair">
+<div class="text">
+<p>内参将相机坐标中的投影方向变为像素位置。焦距 <span class="math inline unit">f</span> 控制缩放，<span class="math inline unit">c_x,c_y</span> 是主点的位置，单位为像素，对应二维平移。</p>
+</div>
+<figure class="plate" id="fig-9"><img alt="图 9 · 从相机点到像素" data-index="9" decoding="async" height="967" loading="lazy" src="/media/933e2c04ed07d46e0f25.webp" tabindex="0" width="2224"/><figcaption><em>09</em> 从相机点到像素</figcaption></figure>
+</div>
+<p>由 <span class="math inline unit">x_s/f=X_c/Z_c</span> 得到图像平面位置。设主点 <span class="math inline unit">O_1</span> 的像素坐标为 <span class="math inline unit">(u_0,v_0)</span>，<span class="math inline unit">x,y</span> 轴分别与 <span class="math inline unit">u,v</span> 平行，像元横向与纵向尺寸为 <span class="math inline unit">d_x,d_y</span>，其单位是长度/像素，则</p>
+<div class="math equation" data-narrow="\begin{gathered}u=\frac{x_s}{d_x}+u_0,\\v=\frac{y_s}{d_y}+v_0.\end{gathered}">u=\frac{x_s}{d_x}+u_0,\qquad v=\frac{y_s}{d_y}+v_0.</div><p>先写成齐次坐标下的矩阵形式，再将像元缩放、主点平移和焦距合并为内参矩阵。</p>
+<div class="pair">
+<figure class="plate" id="fig-10"><img alt="图 10 · 像元尺寸与主点" data-index="10" decoding="async" height="407" loading="lazy" src="/media/8f5f59bf3726aa61026a.webp" tabindex="0" width="1383"/><figcaption><em>10</em> 像元尺寸与主点</figcaption></figure>
+<figure class="plate" id="fig-11"><img alt="图 11 · 内参矩阵的组成" data-index="11" decoding="async" height="517" loading="lazy" src="/media/d2eab9e7addca7b8a99c.webp" tabindex="0" width="1258"/><figcaption><em>11</em> 内参矩阵的组成</figcaption></figure>
+</div>
+<div class="math equation" data-narrow="\begin{gathered}K=\begin{bmatrix}
+f_x&amp;s&amp;c_x\\
+0&amp;f_y&amp;c_y\\
+0&amp;0&amp;1
+\end{bmatrix},\\f_x=\frac{f}{d_x},\\f_y=\frac{f}{d_y}.\end{gathered}">K=\begin{bmatrix}
+f_x&amp;s&amp;c_x\\
+0&amp;f_y&amp;c_y\\
+0&amp;0&amp;1
+\end{bmatrix},\quad
+f_x=\frac{f}{d_x},\quad f_y=\frac{f}{d_y}.</div>
+<div class="pair">
+<div class="text">
+<h3 id="section-10">Orthographic 与 Perspective projection</h3>
+<p>正交投影中，齐次投影矩阵末行为 <span class="math inline unit">(0,0,0,1)</span>，比例与深度无关。透视投影的末行为 <span class="math inline unit">(0,0,1,0)</span>，归一化时除以 <span class="math inline unit">Z_c</span>，距离越远，等长线段成像越短。</p>
+</div>
+<figure class="plate" id="fig-12"><img alt="图 12 · 两类投影" data-index="12" decoding="async" height="563" loading="lazy" src="/media/a5439ae3a4b967c7d668.webp" tabindex="0" width="2208"/><figcaption><em>12</em> 两类投影</figcaption></figure>
+</div>
+<h3 id="section-11">Camera projection matrix</h3>
+<div class="math equation" data-narrow="\begin{aligned}Z_c\begin{bmatrix}u\\v\\1\end{bmatrix}
+\\{}=K[I\mid0]M\begin{bmatrix}X_w\\Y_w\\Z_w\\1\end{bmatrix}
+\\{}=K[R\mid t]\begin{bmatrix}X_w\\Y_w\\Z_w\\1\end{bmatrix}.\end{aligned}">Z_c\begin{bmatrix}u\\v\\1\end{bmatrix}
+=K[I\mid0]M\begin{bmatrix}X_w\\Y_w\\Z_w\\1\end{bmatrix}
+=K[R\mid t]\begin{bmatrix}X_w\\Y_w\\Z_w\\1\end{bmatrix}.</div>
+<figure class="plate" id="fig-13"><img alt="图 13 · 完整相机矩阵" data-index="13" decoding="async" height="628" loading="lazy" src="/media/3b32ac6bc74903918138.webp" tabindex="0" width="1963"/><figcaption><em>13</em> 完整相机矩阵</figcaption></figure>
+<p>这里 <span class="math inline unit">s</span> 表示 skew（错切），一般为 <span class="math inline unit">0</span>。设 <span class="math inline unit">f_y=\alpha f_x</span>，则 <span class="math inline unit">\alpha</span> 控制两个方向的缩放比例，正方形像元对应 <span class="math inline unit">\alpha=1</span>。这里的完整矩阵 <span class="math inline unit">P=K[R\mid t]</span> 已包含像素尺度转换。</p>
+<a class="continue" href="#perspective">Projection →</a></section><section aria-label="Projection" class="chapter" id="perspective"><h2 class="part-label">Projection</h2><h2 data-outline="" id="Properties-of-Projection-投影的性质">Properties of Projection</h2>
+<p>齐次矩阵乘法是线性的，最后除以深度使普通坐标中的透视投影成为非线性变换。一般情形下点投影为点，直线仍投影为直线，但角度通常会变化。经过光心的直线是一个退化情形，它投影到同一个点。</p>
+<p>同方向的一组平行线在像平面上可以相交于同一个 <strong>Vanishing point</strong>。一个平面中不同方向的消失点共同确定一条 <strong>Vanishing line</strong>。</p>
+<figure class="plate" id="fig-14"><img alt="图 14 · 消失线与消失点" data-index="14" decoding="async" height="472" loading="lazy" src="/media/7eff64694f7455f041df.webp" tabindex="0" width="2045"/><figcaption><em>14</em> 消失线与消失点</figcaption></figure>
+<h2 data-outline="" id="Vanishing-Points">Vanishing Points</h2>
+<div class="pair">
+<div class="text">
+<p>齐次坐标可以描述无穷远点。设直线 <span class="math inline unit">X(\lambda)=X_0+\lambda D</span>，当 <span class="math inline unit">\lambda\to\infty</span> 时，齐次表示除以 <span class="math inline unit">\lambda</span> 后趋于 <span class="math inline unit">[D^\top,0]^\top</span>。</p>
+<div class="math equation">v_\infty\sim K[R\mid t]\begin{bmatrix}D\\0\end{bmatrix}=KRD.</div><p>平移项消失，因此平行线有相同消失点。如果 <span class="math inline unit">RD</span> 的第三个分量为零，消失点位于无穷远处。</p>
+</div>
+<figure class="plate" id="fig-15"><img alt="图 15 · 沿直线走向无穷远" data-index="15" decoding="async" height="858" loading="lazy" src="/media/8269a2ce10bb4c059c8e.webp" tabindex="0" width="1959"/><figcaption><em>15</em> 沿直线走向无穷远</figcaption></figure>
+</div>
+<div class="pair">
+<figure class="plate" id="fig-16"><img alt="图 16 · 用屋檐估计消失点" data-index="16" decoding="async" height="1016" loading="lazy" src="/media/af964d351492076d77ff.webp" tabindex="0" width="2115"/><figcaption><em>16</em> 用屋檐估计消失点</figcaption></figure>
+<div class="text">
+<h3 id="section-14">Two-point perspective</h3>
+<p>取同一平面内两组方向不同的平行线。分别延长图像中的直线，求得两个消失点 <span class="math inline unit">v_1,v_2</span>。两点确定一条直线，消失线为 <span class="math inline unit">\ell=v_1\times v_2</span>。求两个消失点时，同样可以使用齐次直线的叉积。</p>
+</div>
+</div><a class="continue" href="#optics">Lens →</a></section><section aria-label="Lens" class="chapter" id="optics"><h2 class="part-label">Lens</h2><h2 data-outline="" id="Lens-镜头">Lens · 镜头</h2>
+<h3 id="Pinhole-Camera">Pinhole Camera</h3>
+<p>孔太小，图像偏暗，需要较长曝光，且可能发生衍射。孔太大，同一物点的光落在更大的区域，图像变得模糊。</p>
+<div class="pair">
+<figure class="plate" id="fig-17"><img alt="图 17 · 小孔曝光" data-index="17" decoding="async" height="787" loading="lazy" src="/media/c7a6020d31f8221e70a6.webp" tabindex="0" width="1821"/><figcaption><em>17</em> 小孔曝光</figcaption></figure>
+<figure class="plate" id="fig-18"><img alt="图 18 · 大孔模糊" data-index="18" decoding="async" height="741" loading="lazy" src="/media/1482efb7d96d0d99178d.webp" tabindex="0" width="1769"/><figcaption><em>18</em> 大孔模糊</figcaption></figure>
+</div>
+<div class="pair">
+<div class="text">
+<h2 data-outline="" id="Camera-with-Lens">Camera with Lens</h2>
+<p>镜头可以得到大光圈和清晰的图像。</p>
+<p>镜头的作用是捕捉更多的光线，同时尽可能地保留理想针孔相机的抽象性。同时，镜头可以改变光的路径。</p>
+</div>
+<figure class="plate" id="fig-19"><img alt="图 19 · 透镜汇聚" data-index="19" decoding="async" height="847" loading="lazy" src="/media/670eaed448c9cad78293.webp" tabindex="0" width="2195"/><figcaption><em>19</em> 透镜汇聚</figcaption></figure>
+</div>
+<div class="pair">
+<figure class="plate" id="fig-20"><img alt="图 20 · 薄透镜推导" data-index="20" decoding="async" height="900" loading="lazy" src="/media/1fb69a2f154254c7195c.webp" tabindex="0" width="2193"/><figcaption><em>20</em> 薄透镜推导</figcaption></figure>
+<div class="text">
+<h3 id="section-18">Thin lens equation</h3>
+<p>令正的物距、实像距为 <span class="math inline unit">a,b</span>，物高、倒像高度的绝对值为 <span class="math inline unit">h,h'</span>。穿过光心的光线给出 <span class="math inline unit">h'/h=b/a</span>。平行于光轴入射、折射后穿过焦点的光线给出 <span class="math inline unit">h'/h=(b-f)/f</span>。由相似关系</p>
+<div class="math equation">\frac{b}{a}=\frac{b-f}{f}\Rightarrow \frac1a+\frac1b=\frac1f.</div><p>图中采用带符号的坐标 <span class="math inline unit">z=-a,\ z'=b</span>，即 <span class="math inline unit">1/z'-1/z=1/f</span>。</p>
+</div>
+</div>
+<div class="pair">
+<div class="text">
+<h2 data-outline="" id="Depth-of-Field-视野、景深DoF">Depth of Field (DoF)</h2>
+<p>焦距和像平面位置固定时，准确聚焦的物距是特定的。其他物点投影为弥散圆（circle of confusion）。传感器固定在 <span class="math inline unit">b_0</span>，另一物点理应在 <span class="math inline unit">b</span> 成像，孔径为 <span class="math inline unit">D</span>，则弥散圆直径约为 <span class="math inline unit">D|1-b_0/b|</span>。</p>
+<p>场景中成像清晰程度可以接受的最近物距和最远物距之间的范围称为景深。其大小受到以下因素影响。</p>
+</div>
+<figure class="plate" id="fig-21"><img alt="图 21 · 不同物距的弥散圆" data-index="21" decoding="async" height="815" loading="lazy" src="/media/0cc66de52b1612d89282.webp" tabindex="0" width="2042"/><figcaption><em>21</em> 不同物距的弥散圆</figcaption></figure>
+</div>
+<div class="pair">
+<div class="text">
+<h3 id="section-20">Aperture</h3>
+<p>光圈越小，容许的物距范围越大，景深越大。进光量同时下降。若要维持亮度，需要延长曝光时间或提高增益，后者可能使噪声更明显。</p>
+</div>
+<figure class="plate" id="fig-22"><img alt="图 22 · 光圈与景深" data-index="22" decoding="async" height="644" loading="lazy" src="/media/8334f2ed8ca0803e5a93.webp" tabindex="0" width="1168"/><figcaption><em>22</em> 光圈与景深</figcaption></figure>
+</div>
+<div class="pair">
+<div class="text">
+<h3 id="section-21">Focal length 与拍摄距离</h3>
+<p>在给定拍摄距离、光圈值和弥散圆阈值的常见条件下，焦距越长，景深越小。其余条件不变时，拍摄距离越远，景深通常越大。</p>
+<p>Field of view 指相机能观察到的角度范围。远距离对焦时，宽为 <span class="math inline unit">W</span> 的传感器对应水平视场角 <span class="math inline unit">2\arctan(W/(2f))</span>。</p>
+</div>
+<figure class="plate" id="fig-23"><img alt="图 23 · 视场角的几何关系" data-index="23" decoding="async" height="827" loading="lazy" src="/media/ce48cf8b613640ad24a4.webp" tabindex="0" width="2157"/><figcaption><em>23</em> 视场角的几何关系</figcaption></figure>
+</div><a class="continue" href="#distortion">Aberrations 与 Color →</a></section><section aria-label="Aberrations 与 Color" class="chapter" id="distortion"><h2 class="part-label">Aberrations 与 Color</h2><h2 data-outline="" id="Lens-Aberrations-镜头像差-畸变">Lens Aberrations · 镜头像差</h2>
+<h3 id="Radial-Distortion">Radial Distortion</h3>
+<p>短焦、广角镜头需要将较大的视场投影到有限的传感器上，更容易观察到径向畸变。真实镜头的放大率随像高变化，偏离理想透视模型，边缘尤为明显。</p>
+<figure class="plate" id="fig-24"><img alt="图 24 · 径向畸变" data-index="24" decoding="async" height="454" loading="lazy" src="/media/c58cf3841a1603d6a71b.webp" tabindex="0" width="1213"/><figcaption><em>24</em> 径向畸变</figcaption></figure>
+<div class="pair">
+<div class="text">
+<p>在归一化像平面，设 <span class="math inline unit">r^2=x^2+y^2</span>，径向畸变可写为</p>
+<div class="math equation">(x_d,y_d)=(x,y)(1+k_1r^2+k_2r^4+\cdots).</div><p>图中只改变 <span class="math inline unit">k_1</span>。在这一正向映射下，负值使边角向中心收缩，正值使其向外扩张。参见 <a href="https://docs.opencv.org/4.x/d9/d0c/group__calib3d.html">OpenCV Camera Model</a>。</p>
+</div>
+<div class="sketch" data-args="" data-demo="radial"></div>
+</div>
 <div class="twin">
-<aside class="note"><h3>内参把方向换成地址</h3>
-<div class="math equation">K=\begin{bmatrix}
- f_x&amp;s&amp;c_x\\
- 0&amp; f_y&amp;c_y\\
- 0&amp;0&amp;1
-\end{bmatrix}</div><p><span class="math inline">f_x=f/d_x,\ f_y=f/d_y</span> 都以像素为单位。<span class="math inline">s</span> 描述两坐标轴间的错切，常近似为零。像元为正方形时 <span class="math inline">f_x=f_y</span>。</p>
-
-</aside>
-<aside class="case"><h3>代一次真实单位</h3>
-<p>焦距 6 mm，像元边长 0.003 mm，则 <span class="math inline">f_x=f_y=2000</span> px。一个点位于相机前 4 m，向右 0.2 m，向上 0.1 m。若主点为 <span class="math inline">(960,540)</span>，投影横向加 100，纵向减 50，得到 <span class="math inline">(1060,490)</span>。</p>
-
-</aside>
-</div>
-<h2>用齐次坐标合并变换</h2>
-<div class="math equation">\underbrace{Z_c\begin{bmatrix}u\\v\\1\end{bmatrix}}_{\text{齐次像点}}
-=\underbrace{K[R\mid t]}_{P\text{ 为 }3\times4}
-\begin{bmatrix}X_w\\Y_w\\Z_w\\1\end{bmatrix}.</div><p>右边的矩阵乘法是线性的。恢复普通坐标时要把前两项分别除以第三项，透视投影的非线性就在这里。若 <span class="math inline">Z_c=0</span>，通常得不到有限像素。实际成像还要剔除相机后方和视场外的点。</p>
-
-<figure class="plate" id="fig-13"><img alt="图 13 · 把平移、旋转、投影和像素尺度写成同一串矩阵" data-index="13" decoding="async" height="628" loading="lazy" src="/media/3b32ac6bc74903918138.webp" tabindex="0" width="1963"/><figcaption><em>13</em> 把平移、旋转、投影和像素尺度写成同一串矩阵</figcaption></figure><a class="continue" href="#perspective">透视与消失点 →</a></section><section class="chapter" id="perspective" aria-label="透视与消失点"><h2 class="part-label">透视与消失点</h2><div class="choice">
-<section class="choice-pane" data-name="透视投影"><h3>透视投影</h3>
-<div class="pair">
-<figure class="plate" id="fig-14"><img alt="图 14 · 一组平行线对应一个消失点，同一平面内的不同方向给出消失线" data-index="14" decoding="async" height="472" loading="lazy" src="/media/7eff64694f7455f041df.webp" tabindex="0" width="2045"/><figcaption><em>14</em> 一组平行线对应一个消失点，同一平面内的不同方向给出消失线</figcaption></figure>
 <div class="text">
-<h2>线段为何越远越短？</h2>
-<p>给定方向 <span class="math inline">D</span>，沿直线 <span class="math inline">X(\lambda)=X_0+\lambda D</span> 走得足够远，把齐次向量全部除以 <span class="math inline">\lambda</span>，得到极限 <span class="math inline">[D^\top,0]^\top</span>。平移项随之消失。</p>
-<div class="math equation">v_\infty\sim KR D.</div><p>若 <span class="math inline">RD</span> 的第三分量为零，消失点就在无穷远，图中直线仍平行。其余方向通常可在图上找到有限交点。</p>
-
+<h2 data-outline="" id="Chromatic-Aberration-色差">Chromatic Aberration (色差)</h2>
+<p>玻璃的折射率随波长略有变化。</p>
+<p>简单镜头会受到色差的影响，即不同颜色的光倾向于聚焦在略有不同的距离（模糊、色偏）</p>
+<p>为了减少色差和其他类型的像差，大多数摄影镜头是由不同的玻璃元件（具有不同的涂层）制成的复合镜头。</p>
 </div>
-</div>
-</section>
-<section class="choice-pane" data-name="正交与弱透视"><h3>正交与弱透视</h3>
-<div class="pair">
-<figure class="plate" id="fig-12"><img alt="图 12 · 正交模型保持平行，透视模型让较远的等长边缩短" data-index="12" decoding="async" height="563" loading="lazy" src="/media/a5439ae3a4b967c7d668.webp" tabindex="0" width="2208"/><figcaption><em>12</em> 正交模型保持平行，透视模型让较远的等长边缩短</figcaption></figure>
 <div class="text">
-<p>正交模型直接保留相机系下的前两个分量，可再乘一个与深度无关的尺度。当物体自身的深度变化远小于平均距离 <span class="math inline">Z_0</span>，可以用常量 <span class="math inline">f/Z_0</span> 代替每点的 <span class="math inline">f/Z</span>，得到弱透视模型。</p>
-<p>投影后通常不能直接量出空间角度。经过光心的直线甚至投成一个点。</p>
-
+<h2 data-outline="" id="Vignetting-暗角">Vignetting(暗角)</h2>
+<p>暗角是亮度向图像边缘下降的趋势。</p>
+<p>Mechanical vignetting 发生在镜筒或其他部件挡住部分光束时，被遮挡的光线无法到达像面。</p>
 </div>
 </div>
-</section>
-</div>
-<div class="exhibit">
-<figure class="plate" id="fig-16"><img alt="图 16 · 沿屋檐的两组平行线找交点，连接两点得到这个平面的消失线" data-index="16" decoding="async" height="1016" loading="lazy" src="/media/af964d351492076d77ff.webp" tabindex="0" width="2115"/><figcaption><em>16</em> 沿屋檐的两组平行线找交点，连接两点得到这个平面的消失线</figcaption></figure>
-<div class="text">
-<h2>用两条线找地平线</h2>
-<p>齐次点 <span class="math inline">p,q</span> 的连线是 <span class="math inline">p\times q</span>。两条线的交点同样可用叉积求。分别延长地面两组不同方向的平行边，得到 <span class="math inline">v_1,v_2</span>，再求 <span class="math inline">\ell=v_1\times v_2</span>。只有一个消失点时，还不能唯一确定地平线。</p>
-
-</div>
-</div><a class="continue" href="#optics">对焦与镜头 →</a></section><section class="chapter" id="optics" aria-label="对焦与镜头"><h2 class="part-label">对焦与镜头</h2><div class="pair">
-<figure class="plate" id="fig-17"><img alt="图 17 · 孔越小，感光板收到的光越少" data-index="17" decoding="async" height="787" loading="lazy" src="/media/c7a6020d31f8221e70a6.webp" tabindex="0" width="1821"/><figcaption><em>17</em> 孔越小，感光板收到的光越少</figcaption></figure>
-<figure class="plate" id="fig-18"><img alt="图 18 · 孔变大后，每个物点都在传感器上摊开" data-index="18" decoding="async" height="741" loading="lazy" src="/media/1482efb7d96d0d99178d.webp" tabindex="0" width="1769"/><figcaption><em>18</em> 孔变大后，每个物点都在传感器上摊开</figcaption></figure>
-</div>
-<p>小孔过大，投影斑变大。过小又损失光量，衍射也会限制清晰度。透镜折弯光线，让通过不同位置的光再次相交。薄透镜模型中，令 <span class="math inline">a,b</span> 分别为正的物距和实像距，<span class="math inline">f</span> 为焦距。</p>
-<div class="math equation">\frac1a+\frac1b=\frac1f,\qquad b=\frac{af}{a-f}.</div>
-<details class="fold"><summary>两个三角形怎样给出薄透镜方程？</summary><div>
-<p>一条光线穿过光心，另一条平行光轴入射后穿过像方焦点。取物高和倒像高度的绝对值 <span class="math inline">h,h&#x27;</span>。前一条光线给 <span class="math inline">h&#x27;/h=b/a</span>，后一条给 <span class="math inline">h&#x27;/h=(b-f)/f</span>。两式相等，再同除以 <span class="math inline">b</span> 即得结论。图中使用了带符号的坐标，物方与像方分居原点两侧。</p>
-
-<figure class="plate" id="fig-20"><img alt="图 20 · 平行入射光和通过光心的光在像面相交" data-index="20" decoding="async" height="900" loading="lazy" src="/media/1fb69a2f154254c7195c.webp" tabindex="0" width="2193"/><figcaption><em>20</em> 平行入射光和通过光心的光在像面相交</figcaption></figure>
-</div></details>
-<div class="pair">
-<div class="text">
-<h2>一点变成一个圆</h2>
-<p>传感器固定在 <span class="math inline">b_0</span>，另一个物点本应在 <span class="math inline">b</span> 成像。直径为 <span class="math inline">D</span> 的光束在传感器留下直径约 <span class="math inline">D|1-b_0/b|</span> 的弥散圆。小于容许阈值的物距区间就是景深。</p>
-<p>收小光圈通常增大景深，但需要更长曝光或更高增益。在物距、光圈值与允许弥散圆相同的常见近摄条件下，长焦的景深较浅。</p>
-
-</div>
-<figure class="plate" id="fig-22"><img alt="图 22 · 缩小入射光束，失焦点在同一传感器上的圆斑变小" data-index="22" decoding="async" height="644" loading="lazy" src="/media/8334f2ed8ca0803e5a93.webp" tabindex="0" width="1168"/><figcaption><em>22</em> 缩小入射光束，失焦点在同一传感器上的圆斑变小</figcaption></figure>
-</div>
-<p>视场角描述能拍进多大范围。对焦于远处时，宽为 <span class="math inline">W</span> 的传感器对应水平视场角 <span class="math inline">2\arctan(W/(2f))</span>。景深描述这个范围内哪些距离看起来足够清晰。</p>
-<a class="continue" href="#distortion">畸变与颜色 →</a></section><section class="chapter" id="distortion" aria-label="畸变与颜色"><h2 class="part-label">畸变与颜色</h2><div class="front">
-<div class="text">
-<h2>为什么棋盘外圈弯得更厉害？</h2>
-<p>以主点为中心，在归一化相机平面令 <span class="math inline">r^2=x^2+y^2</span>。把所有点的坐标按离中心的距离缩放。</p>
-<div class="math equation">(x_d,y_d)=(x,y)(1+k_1r^2+k_2r^4+\cdots).</div><p>图中只调 <span class="math inline">k_1</span>。负值使边角向中心缩，正值把它们向外推。校正时要先看参数定义的是正向畸变还是逆映射。</p>
-
-</div>
-<div class="sketch" data-demo="radial" data-args=""></div>
-</div>
-<figure class="plate" id="fig-24"><img alt="图 24 · 规则棋盘经过桶形和枕形畸变后的样子" data-index="24" decoding="async" height="454" loading="lazy" src="/media/c58cf3841a1603d6a71b.webp" tabindex="0" width="1213"/><figcaption><em>24</em> 规则棋盘经过桶形和枕形畸变后的样子</figcaption></figure>
-<div class="triptych">
-<aside class="case"><h3>色差</h3>
-<p>不同波长的光在玻璃里的折射率略有差异，可能在高对比边界出现彩边。用不同材料的镜片组合可以减轻这种误差。</p>
-
-</aside>
-<aside class="note"><h3>暗角</h3>
-<p>越靠近边缘亮度越低。既可能是斜入射导致的自然衰减，也可能是镜筒或其他部件挡住了部分光束。</p>
-
-</aside>
-<aside class="hint"><h3>颜色采样</h3>
-<p>人眼的三类视锥对不同波段敏感，视杆更擅长暗处感光。常见相机则用滤色阵列分采各色，再根据邻域补全缺失通道。</p>
-
-</aside>
-</div>
-<p><a href="https://docs.opencv.org/4.x/d9/d0c/group__calib3d.html">OpenCV 的相机模型与畸变公式</a> 还给出了切向畸变以及用多幅图像估计参数的方法。</p>
-
-<div class="related"><a href="/post/80ee00fd.html">计算机视觉 · 三维视觉与相机标定 ↗</a><a href="/post/df1a2548.html">计算机视觉 · 对极几何 ↗</a><a href="/post/eb294d4.html">计算机视觉 · 双目立体视觉 ↗</a></div>
-<a class="continue" href="#figures">图集 →</a></section><section class="chapter" id="figures" aria-label="图集"><h2 class="part-label">图集</h2><div class="mosaic"><figure class="plate" id="fig-3"><img alt="图 3 · 真实像面和虚拟像面" data-index="3" decoding="async" height="683" loading="lazy" src="/media/116d650bc372c37a50fe.webp" tabindex="0" width="1878"/><figcaption><em>03</em> 真实像面和虚拟像面</figcaption></figure><figure class="plate" id="fig-6"><img alt="图 6 · 相机矩阵的三个行向量" data-index="6" decoding="async" height="520" loading="lazy" src="/media/fad4e8240aa55f79777c.png" tabindex="0" width="1627"/><figcaption><em>06</em> 相机矩阵的三个行向量</figcaption></figure><figure class="plate" id="fig-7"><img alt="图 7 · 旋转和平移的自由度" data-index="7" decoding="async" height="665" loading="lazy" src="/media/2650f65402bf3fb1120f.webp" tabindex="0" width="1775"/><figcaption><em>07</em> 旋转和平移的自由度</figcaption></figure><figure class="plate" id="fig-8"><img alt="图 8 · 四维齐次刚体变换" data-index="8" decoding="async" height="261" loading="lazy" src="/media/87fdf8e80cd055b1196f.png" tabindex="0" width="1566"/><figcaption><em>08</em> 四维齐次刚体变换</figcaption></figure><figure class="plate" id="fig-9"><img alt="图 9 · 从相机点到像素" data-index="9" decoding="async" height="967" loading="lazy" src="/media/933e2c04ed07d46e0f25.webp" tabindex="0" width="2224"/><figcaption><em>09</em> 从相机点到像素</figcaption></figure><figure class="plate" id="fig-10"><img alt="图 10 · 像元尺寸与主点" data-index="10" decoding="async" height="407" loading="lazy" src="/media/8f5f59bf3726aa61026a.webp" tabindex="0" width="1383"/><figcaption><em>10</em> 像元尺寸与主点</figcaption></figure><figure class="plate" id="fig-11"><img alt="图 11 · 内参矩阵的组成" data-index="11" decoding="async" height="517" loading="lazy" src="/media/d2eab9e7addca7b8a99c.webp" tabindex="0" width="1258"/><figcaption><em>11</em> 内参矩阵的组成</figcaption></figure><figure class="plate" id="fig-15"><img alt="图 15 · 沿直线走向无穷远" data-index="15" decoding="async" height="858" loading="lazy" src="/media/8269a2ce10bb4c059c8e.webp" tabindex="0" width="1959"/><figcaption><em>15</em> 沿直线走向无穷远</figcaption></figure><figure class="plate" id="fig-19"><img alt="图 19 · 透镜汇聚" data-index="19" decoding="async" height="847" loading="lazy" src="/media/670eaed448c9cad78293.webp" tabindex="0" width="2195"/><figcaption><em>19</em> 透镜汇聚</figcaption></figure><figure class="plate" id="fig-21"><img alt="图 21 · 不同物距的弥散圆" data-index="21" decoding="async" height="815" loading="lazy" src="/media/0cc66de52b1612d89282.webp" tabindex="0" width="2042"/><figcaption><em>21</em> 不同物距的弥散圆</figcaption></figure><figure class="plate" id="fig-23"><img alt="图 23 · 视场角的几何关系" data-index="23" decoding="async" height="827" loading="lazy" src="/media/ce48cf8b613640ad24a4.webp" tabindex="0" width="2157"/><figcaption><em>23</em> 视场角的几何关系</figcaption></figure></div></section></div></article><nav class="neighbours" aria-label="前后篇"><a href="/notes/#vision">计算机视觉目录</a><a href="/post/204c5630.html">图像处理与滤波 →</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
- <a class="up" href="#top" hidden aria-label="回到开头">↑</a>
- <dialog id="zoom" aria-label="查看插图"><div class="zoom-body"><img alt=""></div><div class="zoom-tools"><button data-move="-1" aria-label="上一张">←</button><span></span><button data-move="1" aria-label="下一张">→</button><button id="actual" aria-label="切换原尺寸">放大</button><button id="exit" aria-label="关闭插图">×</button></div></dialog></body></html>
+<h2 data-outline="" id="Color">Color</h2>
+<p>人眼有两类感光细胞（light-sensitive receptors）。视锥细胞有三种，对不同波段的光敏感，参与颜色感知。视杆细胞对明暗敏感，在暗处发挥重要作用，对颜色不敏感。</p>
+<h2 data-outline="" id="Image-Sensing">Image Sensing</h2>
+<p>常见彩色传感器以滤色阵列对不同颜色分量采样，再利用邻域进行 demosaicing，得到各像素的完整颜色表示。</p>
+<div class="related"><a href="/post/80ee00fd.html">计算机视觉 · 三维视觉与相机标定 ↗</a><a href="/post/df1a2548.html">计算机视觉 · 对极几何 ↗</a><a href="/post/eb294d4.html">计算机视觉 · 双目立体视觉 ↗</a></div></section></div></article><nav aria-label="前后篇" class="neighbours"><a href="/notes/#vision">计算机视觉目录</a><a href="/post/204c5630.html">图像处理与滤波 →</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
+<a aria-label="回到开头" class="up" hidden="" href="#top">↑</a>
+<dialog aria-label="查看插图" id="zoom"><div class="zoom-body"><img alt=""/></div><div class="zoom-tools"><button aria-label="上一张" data-move="-1">←</button><span></span><button aria-label="下一张" data-move="1">→</button><button aria-label="切换原尺寸" id="actual">放大</button><button aria-label="关闭插图" id="exit">×</button></div></dialog></body></html>

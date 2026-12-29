@@ -1,165 +1,222 @@
-<!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!DOCTYPE html>
+
+<html lang="zh-CN"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
 <title>计算机视觉 14 Optimization · w434</title>
-<meta name="theme-color" content="#fbf7ef"><link rel="icon" href="/favicon.svg">
-<link rel="stylesheet" href="/design.css?v=18fa3490e7"><script defer src="/site.js?v=57789d0f14"></script><link rel="stylesheet" href="/read.css?v=48001b0671"><link rel="stylesheet" href="/math/katex.min.css"><script defer src="/math/katex.min.js"></script><link rel="stylesheet" href="/sketches.css?v=e00c1d3fc5"><script defer src="/sketches.js?v=c9d94ef7d1"></script><script defer src="/read.js?v=ca457b8b08"></script></head>
-<body class="article-page learn"><nav id="top" aria-label="站点"><div><a class="brand" href="/"><svg viewBox="0 0 48 42" width="40" height="35" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"/><path fill="#bc744a" stroke="none" d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0"/></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a href="/notes/" aria-current="page">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a href="/notes/?search" aria-label="搜索笔记" class="find"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.9"/><path d="m16 16 5.2 5.2"/></svg></a></div></div></nav><main id="reader"><article><header class="mast"><div><div class="crumb"><a href="/notes/#vision">← 计算机视觉 · 14</a></div><h1>优化方法 <em>Optimization</em></h1><p class="question">梯度明明指着下坡，为什么训练一步之后损失反而增大了？</p></div><i class="stamp" aria-hidden="true" style="--x:0%;--y:0%"></i></header><nav class="tabs" aria-label="本篇目录"><div><div class="tablinks"><a href="#paths">四条轨迹</a><a href="#derivative">梯度从哪来</a><a href="#sgd">批量和噪声</a><a href="#adam">自适应更新</a><a href="#schedule">学习率日程</a><a href="#figures">图集</a></div><button class="spread" aria-pressed="false" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section class="chapter" id="paths" aria-label="四条轨迹"><h2 class="part-label">四条轨迹</h2><div class="standfirst"><p>负梯度只说明当前位置附近，哪一个单位方向下降最快。一次更新跨出去多远，取决于学习率和梯度大小。山谷两侧的坡度很陡时，沿着下坡方向也能一脚跨到对面更高的地方。</p>
-</div><div class="tour">
-<div class="sketch" data-demo="optim" data-args=""></div>
-<div class="stops">
-<details class="stop" data-act="梯度下降" data-values="14,.15"><summary><span>同一步长，两个方向</span></summary><div>
-<p>目标函数是 <span class="math inline">L=(x^2+12y^2)/2</span>。取学习率 0.15，一步之后</p>
-<div class="math equation">x&#x27;=0.85x,\qquad y&#x27;=-0.8y.</div><p>纵向在零的两侧来回摆动。把学习率改成 0.18，乘子变成 <span class="math inline">-1.16</span>，抖动会越来越大。</p>
-
-</div></details>
-<details class="stop" data-act="动量法" data-values="14,.09"><summary><span>让方向积累起来</span></summary><div>
-<p>保持一项速度 <span class="math inline">v_t=0.8v_{t-1}-\eta g_t</span>，再令 <span class="math inline">w_t=w_{t-1}+v_t</span>。在长期保持一致的方向，步子逐渐积累起来。频繁反向的部分会相互抵消。</p>
-<p>动量可能越过谷底。试试暂停后只向前推进一步。</p>
-
-</div></details>
-<details class="stop" data-act="Nesterov" data-values="14,.09"><summary><span>在前方计算梯度</span></summary><div>
-<p>先看惯性将把我们带到哪里，在 <span class="math inline">w_{t-1}+0.8v_{t-1}</span> 计算 <span class="math inline">g_t</span>，然后更新速度。提前看到坡度变向，能更早纠偏。学习率过大时仍可能发散。</p>
-
-</div></details>
-<details class="stop" data-act="Adam" data-values="30,.15"><summary><span>让各个参数各走各的</span></summary><div>
-<p>根据梯度的一阶矩和二阶原点矩调整更新。第一步的两个梯度大小相差很大，归一化后却能产生接近相同绝对值的步长。</p>
-<p>这张图使用精确梯度，比较的是更新规则。噪声、模型结构以及各自最合适的学习率都会改变真实训练中的表现。</p>
-
-</div></details>
-</div>
-</div>
-<details class="fold"><summary>怎样直接算出二次函数的稳定步长？</summary><div>
-<p>对 <span class="math inline">L(w)=\frac12 w^\top Hw</span>，正定对称的 <span class="math inline">H</span> 可以正交对角化。第 <span class="math inline">i</span> 个特征方向上的坐标更新为 <span class="math inline">z_{i,t+1}=(1-\eta\lambda_i)z_{i,t}</span>。各方向都要收缩，就需要</p>
-<div class="math equation">|1-\eta\lambda_i|&lt;1\quad\Rightarrow\quad
-0&lt;\eta&lt;\frac{2}{\lambda_{\max}}.</div><p>图中 <span class="math inline">\lambda_{\max}=12</span>，上限为 <span class="math inline">1/6</span>。受最陡方向限制，平缓方向可能移动得很慢。最大、最小特征值之比描述这里的条件数。</p>
-
-</div></details>
-<figure class="plate" id="fig-7"><img alt="图 7 · 细长的等高线使梯度反复横穿谷底，沿谷底的进度却很慢" data-index="7" decoding="async" height="287" loading="lazy" src="/media/e0f515b7fdf732a91688.webp" tabindex="0" width="1486"/><figcaption><em>07</em> 细长的等高线使梯度反复横穿谷底，沿谷底的进度却很慢</figcaption></figure><a class="continue" href="#derivative">梯度从哪来 →</a></section><section class="chapter" id="derivative" aria-label="梯度从哪来"><h2 class="part-label">梯度从哪来</h2><div class="choice">
-<section class="choice-pane" data-name="只会评估函数"><h3>只会评估函数</h3>
+<meta content="#fbf7ef" name="theme-color"/><link href="/favicon.svg" rel="icon"/>
+<link href="/design.css?v=18fa3490e7" rel="stylesheet"/><script defer="" src="/site.js?v=57789d0f14"></script><link href="/read.css?v=48001b0671" rel="stylesheet"/><link href="/math/katex.min.css" rel="stylesheet"/><script defer="" src="/math/katex.min.js"></script><link href="/sketches.css?v=e00c1d3fc5" rel="stylesheet"/><script defer="" src="/illustrations.js?v=f54aba39a2"></script><script defer="" src="/notebook.js?v=78896fb0fb"></script><script defer="" src="/read.js?v=ca457b8b08"></script><link href="/lecture.css?v=2f2e0a0f9c" rel="stylesheet"/><link href="/volumes.css?v=e4a6028856" rel="stylesheet"/></head>
+<body class="article-page learn lectures"><nav aria-label="站点" id="top"><div><a class="brand" href="/"><svg aria-hidden="true" fill="none" height="35" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85" viewbox="0 0 48 42" width="40"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"></path><path d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0" fill="#bc744a" stroke="none"></path></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a aria-current="page" href="/notes/">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a aria-label="搜索笔记" class="find" href="/notes/?search"><svg aria-hidden="true" fill="none" height="21" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" viewbox="0 0 24 24" width="21"><circle cx="10.5" cy="10.5" r="6.9"></circle><path d="m16 16 5.2 5.2"></path></svg></a></div></div></nav><main id="reader"><article data-course="vision" data-slug="afe31b5e"><header class="mast"><div><div class="crumb"><a href="/notes/#vision">← 计算机视觉 · 14</a></div><h1>优化方法 <em>Optimization</em></h1></div><i aria-hidden="true" class="stamp" style="--x:0%;--y:0%"></i></header><nav aria-label="本篇目录" class="tabs"><div><div class="tablinks"><a href="#direct">Grid &amp; Random Search</a><a href="#derivative">Gradient Descent</a><a href="#sgd">Stochastic Gradient Descent</a><a href="#momentum">Momentum</a><a href="#schedule">Learning Rate</a><a href="#adam">Adaptive Methods</a></div><button aria-pressed="false" class="spread" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section aria-label="Grid &amp; Random Search" class="chapter" id="direct"><h2 class="part-label">Grid &amp; Random Search</h2><h2 data-outline="" id="Optimization"><span class="group-anchor" id="Optimization-with-Gradient-Decent"></span><span class="group-anchor" id="Optimization-with-Grid-Search"></span>Optimization</h2>
+<p>给定损失函数 <span class="math inline unit">L(w)</span>，目标是找到使它取值尽可能小的参数 <span class="math inline unit">w</span>。最直接的策略只需能计算候选点的函数值。下面两段保留原来的采样与更新步骤，令 <code>L</code> 是待最小化的函数。</p>
 <div class="twin">
-<aside class="case"><h3>网格搜索</h3>
-<p>若每个维度取 <span class="math inline">k</span> 个候选，<span class="math inline">d</span> 维需要 <span class="math inline">k^d</span> 次评估。适合低维、范围清楚、希望系统覆盖的配置，例如比较几个窗口大小和阈值。</p>
-
-</aside>
-<aside class="note"><h3>随机搜索</h3>
-<p>固定预算后，采样次数可以自己指定。若好区域占采样分布的概率为 <span class="math inline">p</span>，独立抽 <span class="math inline">n</span> 次至少命中一次的概率为 <span class="math inline">1-(1-p)^n</span>。维度高时好区域的概率仍可能很小。</p>
-
-</aside>
-</div>
-<pre><code class="language-python">from itertools import product
-from random import Random
-
-loss = lambda xy: (xy[0] - 1.4)**2 + 12 * (xy[1] + 0.2)**2
-values = [i / 2 for i in range(-4, 5)]
-grid = min(product(values, repeat=2), key=loss)
-rng = Random(43)
-draws = [(rng.uniform(-2, 2), rng.uniform(-2, 2)) for _ in range(81)]
-random_best = min(draws, key=loss)
-</code></pre>
-
-</section>
-<section class="choice-pane" data-name="数值梯度"><h3>数值梯度</h3>
-<p>保持其他参数不变，向第 <span class="math inline">j</span> 个方向各走一小步，</p>
-<div class="math equation">g_j^{\rm num}=\frac{L(w+h e_j)-L(w-h e_j)}{2h}.</div><p>完整梯度需 <span class="math inline">2d</span> 次前向计算。光滑处截断误差为 <span class="math inline">O(h^2)</span>，但 <span class="math inline">h</span> 太小会受浮点消减影响。数值检查时应冻结随机性，用双精度，并避开 ReLU 的折点。</p>
-
-<figure class="plate" id="fig-2"><img alt="图 2 · 中心差分利用两侧函数值抵消一阶截断误差" data-index="2" decoding="async" height="140" loading="lazy" src="/media/47310ea45a54578ca44e.webp" tabindex="0" width="1166"/><figcaption><em>02</em> 中心差分利用两侧函数值抵消一阶截断误差</figcaption></figure>
-</section>
-<section class="choice-pane" data-name="解析与自动微分"><h3>解析与自动微分</h3>
-<p>例子取</p>
-<div class="math equation">L=\frac1N\Vert Xw-y\Vert ^2+\frac\lambda2\Vert w\Vert ^2.</div><p>用链式法则从平方误差传到线性映射，得到</p>
-<div class="math equation">\nabla_w L=\frac2N X^\top(Xw-y)+\lambda w.</div><p>复杂网络由自动微分组合各算子的局部导数，代价通常只相当于少数几次前向运算。可抽取几个参数与数值梯度交叉核对。</p>
-
-<figure class="plate" id="fig-4"><img alt="图 4 · 课程例子把正则项写成没有二分之一的形式，因此梯度中多出因子 2" data-index="4" decoding="async" height="228" loading="lazy" src="/media/fc69a08c4aa7625752a6.webp" tabindex="0" width="1538"/><figcaption><em>04</em> 课程例子把正则项写成没有二分之一的形式，因此梯度中多出因子 2</figcaption></figure>
-</section>
-</div><a class="continue" href="#sgd">批量和噪声 →</a></section><section class="chapter" id="sgd" aria-label="批量和噪声"><h2 class="part-label">批量和噪声</h2><h2>每次只看一小部分样本</h2>
-<p>若 <span class="math inline">L(w)=N^{-1}\sum_i \ell_i(w)+\lambda R(w)</span>，均匀抽取大小为 <span class="math inline">B</span> 的批次 <span class="math inline">\mathcal B</span>，可以用</p>
-<div class="math equation">\hat g=\frac1B\sum_{i\in\mathcal B}\nabla\ell_i(w)+\lambda\nabla R(w).</div><p>在固定参数、均匀抽样下，<span class="math inline">\mathbb E[\hat g]=\nabla L</span>。独立有放回抽样时，单样本梯度协方差若为 <span class="math inline">\Sigma</span>，批均值协方差就是 <span class="math inline">\Sigma/B</span>。批量扩大四倍，典型波动约缩小到一半，每次更新成本也会增加。</p>
-
-<div class="pair">
-<figure class="plate" id="fig-9"><img alt="图 9 · 小批量目标与全数据目标的局部方向存在差异" data-index="9" decoding="async" height="375" loading="lazy" src="/media/e9f9248515b549c1ed4c.webp" tabindex="0" width="1544"/><figcaption><em>09</em> 小批量目标与全数据目标的局部方向存在差异</figcaption></figure>
 <div class="text">
-<h2>三种停滞，三种检查方法</h2>
-<p>等高线狭长时，观察是否每步都在换边。遇到鞍点或饱和区域时，检查梯度大小与各层激活。若曲线嘈杂，比较固定批次的损失和多批次平均值，分辨采样噪声与真正的发散。</p>
-<p>梯度为零只是驻点的条件。非凸目标的驻点也可能是局部极大值或鞍点。</p>
-
-</div>
-</div>
-<details class="fold"><summary>一步小批量更新</summary><div>
-<pre><code class="language-python">import numpy as np
-
-def step(X, y, w, rng, batch_size=32, lr=0.01, lam=0.001):
-    ids = rng.integers(len(X), size=batch_size)
-    xb, yb = X[ids], y[ids]
-    grad = (2 / batch_size) * xb.T @ (xb @ w - yb) + lam * w
-    return w - lr * grad
+<h3 id="section-2">Grid Search</h3>
+<p>在每个维度均匀取点，遍历所有组合，若损失更小就记录相应参数。</p>
+<pre><code class="language-python"><span class="line" style="--hanging:3ch"><span class="keyword">def</span> <span class="type">grid_search</span>(<wbr/><span class="type">L</span>,<wbr/> range1,<wbr/> range2):</span>
+<span class="line" style="--hanging:7ch">    best,<wbr/> bestScore = <span class="keyword">None</span>,<wbr/> <span class="built_in">float</span>(<wbr/><span class="string">"inf"</span>)</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">for</span> d1 <span class="keyword">in</span> range1:</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">for</span> d2 <span class="keyword">in</span> range2:</span>
+<span class="line" style="--hanging:14ch">            w = [d1,<wbr/> d2]</span>
+<span class="line" style="--hanging:14ch">            score = <span class="type">L</span>(<wbr/>w)</span>
+<span class="line" style="--hanging:14ch">            <span class="keyword">if</span> score &lt; bestScore:</span>
+<span class="line" style="--hanging:14ch">                best,<wbr/> bestScore = w,<wbr/> score</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">return</span> best,<wbr/> bestScore</span>
 </code></pre>
-<p>把正则项放在批均值外，避免由于批量变化而意外改变它的相对权重。</p>
+<p>不要求目标可导，能系统地比较预设组合。若每维取 <span class="math inline unit">k</span> 个值，<span class="math inline unit">D</span> 维空间需要 <span class="math inline unit">k^D</span> 次评估。</p>
+</div>
+<div class="text">
+<h3 id="Optimization-with-Random-Search">Random Search</h3>
+<p>给定采样预算，在参数域中反复随机生成候选。下例使用 <span class="math inline unit">D</span> 维单位立方体。</p>
+<pre><code class="language-python"><span class="line" style="--hanging:3ch"><span class="keyword">import</span> numpy <span class="keyword">as</span> np</span>
 
-</div></details><a class="continue" href="#adam">自适应更新 →</a></section><section class="chapter" id="adam" aria-label="自适应更新"><h2 class="part-label">自适应更新</h2><div class="choice">
-<section class="choice-pane" data-name="AdaGrad"><h3>AdaGrad</h3>
-<div class="math equation">v_t=v_{t-1}+g_t^2,\qquad
-w_{t+1}=w_t-\eta\frac{g_t}{\sqrt{v_t}+\epsilon}.</div><p>平方、根号和除法都逐元素计算。经常收到大梯度的参数会逐渐减小有效步长，稀疏特征保留较大的步长。累计量单调不减，训练很久后可能几乎走不动。</p>
+<span class="line" style="--hanging:3ch"><span class="keyword">def</span> <span class="type">random_search</span>(<wbr/><span class="type">L</span>,<wbr/> <span class="type">D</span>,<wbr/> numIters):</span>
+<span class="line" style="--hanging:7ch">    rng = np.<wbr/>random.<wbr/>default_rng(<wbr/><span class="number">42</span>)</span>
+<span class="line" style="--hanging:7ch">    best,<wbr/> bestScore = <span class="keyword">None</span>,<wbr/> <span class="built_in">float</span>(<wbr/><span class="string">"inf"</span>)</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">for</span> _ <span class="keyword">in</span> <span class="built_in">range</span>(<wbr/>numIters):</span>
+<span class="line" style="--hanging:11ch">        w = rng.<wbr/>random(<wbr/><span class="type">D</span>)</span>
+<span class="line" style="--hanging:11ch">        score = <span class="type">L</span>(<wbr/>w)</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">if</span> score &lt; bestScore:</span>
+<span class="line" style="--hanging:14ch">            best,<wbr/> bestScore = w,<wbr/> score</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">return</span> best,<wbr/> bestScore</span>
+</code></pre>
+<p>评估次数可独立于维度指定。高维空间中固定数目的样本仍然稀疏，可能错过最优区域。</p>
+</div>
+</div>
+<h3 id="When-to-Use-Grid-Random-Search">When to Use Grid / Random Search</h3>
+<p>维度低、定义域有限，或目标函数难以解析求导时，可以采用这两种方法。Grid search 便于完整复现实验组合。Random search 常与其他策略结合，先定位候选区域，再作局部优化。</p>
+<a class="continue" href="#derivative">Gradient Descent →</a></section><section aria-label="Gradient Descent" class="chapter" id="derivative"><h2 class="part-label">Gradient Descent</h2><h2 data-outline="" id="section-5">梯度与下降方向</h2>
+<p>在欧氏范数下，梯度 <span class="math inline unit">\nabla L(w)</span> 给出函数局部增长最快的方向，模长是最大方向导数。对任意单位方向 <span class="math inline unit">d</span>，一阶近似为</p>
+<div class="math equation">L(w+\alpha d)\approx L(w)+\alpha\nabla L(w)^\top d .</div><p>当 <span class="math inline unit">d=-\nabla L/\Vert \nabla L\Vert</span> 时内积最小。Gradient Descent 按 <span class="math inline unit">w_{t+1}=w_t-\alpha\nabla L(w_t)</span> 迭代。起点可随机选择。对于非凸函数，收敛到梯度为零的驻点也不能保证是局部或全局极小值，鞍点同样满足这个条件。</p>
+<figure class="plate" id="fig-1"><img alt="图 1 · 不同起点和步幅的下降路线" data-index="1" decoding="async" height="917" loading="lazy" src="/media/71ea582ec462fccd8c60.webp" tabindex="0" width="2369"/><figcaption id="figures"><em>01</em> 不同起点和步幅的下降路线</figcaption></figure>
+<h2 data-outline="" id="Compute-Gradients-Numerical-Method-数值方法">Numerical Gradient</h2>
+<p>沿第 <span class="math inline unit">i</span> 个单位方向 <span class="math inline unit">e_i</span> 扰动参数，其余分量不变。对足够光滑的函数，前向差分截断误差为 <span class="math inline unit">O(\epsilon)</span>，中心差分为 <span class="math inline unit">O(\epsilon^2)</span>。</p>
+<div class="math equation">\begin{aligned}
+\partial_iL&amp;\approx\frac{L(w+\epsilon e_i)-L(w)}{\epsilon},\\
+\partial_iL&amp;\approx\frac{L(w+\epsilon e_i)-L(w-\epsilon e_i)}{2\epsilon}.
+\end{aligned}</div>
+<div class="pair">
+<figure class="plate source-eq" id="fig-2"><img alt="图 2 · 中心差分" data-index="2" decoding="async" height="140" loading="lazy" src="/media/47310ea45a54578ca44e.webp" tabindex="0" width="1166"/><figcaption><em>02</em> 中心差分</figcaption></figure>
+<figure class="plate source-eq" id="fig-3"><img alt="图 3 · 逐分量求数值梯度" data-index="3" decoding="async" height="337" loading="lazy" src="/media/3568a309380c5714ffdd.webp" tabindex="0" width="1647"/><figcaption><em>03</em> 逐分量求数值梯度</figcaption></figure>
+</div>
+<p>计算 <span class="math inline unit">D</span> 维中心差分梯度需要评估 <span class="math inline unit">2D</span> 次函数。实现简单但速度慢，且步长过小会放大浮点相消误差。常用于抽查解析梯度。</p>
+<h2 data-outline="" id="Computing-Gradients-Analytic-Method-解析法"><span class="group-anchor" id="Stochastic-Gradient-Descent-SGD"></span>Analytic Gradient</h2>
+<p>以带平方惩罚的线性回归为例。残差 <span class="math inline unit">y_i-w^\top x_i</span> 对 <span class="math inline unit">w</span> 的导数是 <span class="math inline unit">-x_i</span>。应用链式法则，</p>
+<div class="math equation">\begin{aligned}
+L(w)&amp;=\lambda\Vert w\Vert ^2+\sum_i(y_i-w^\top x_i)^2,\\
+\nabla_wL&amp;=2\lambda w-2\sum_i(y_i-w^\top x_i)x_i.
+\end{aligned}</div>
+<figure class="plate source-eq" id="fig-4"><img alt="图 4 · 平方损失的解析导数" data-index="4" decoding="async" height="228" loading="lazy" src="/media/fc69a08c4aa7625752a6.webp" tabindex="0" width="1538"/><figcaption><em>04</em> 平方损失的解析导数</figcaption></figure>
+<p>解析法得到准确的导数表达式，计算效率高，手推和实现却容易出错。训练中常由自动微分按链式法则计算，并以数值差分检查。</p>
+<a class="continue" href="#sgd">Stochastic Gradient Descent →</a></section><section aria-label="Stochastic Gradient Descent" class="chapter" id="sgd"><h2 class="part-label">Stochastic Gradient Descent</h2><h2 data-outline="" id="section-8">Full Batch 与 Mini-batch</h2>
+<p>全量目标为 <span class="math inline">L(W)=\frac1N\sum_{i=1}^NL_i(W)+\lambda R(W)</span>。求一次完整梯度需要遍历全部 <span class="math inline unit">N</span> 个样本。用 Monte Carlo 估计，从中均匀抽取大小为 <span class="math inline unit">B</span> 的 mini-batch <span class="math inline unit">\mathcal B_t</span>。</p>
+<div class="math equation">g_t=\frac1B\sum_{i\in\mathcal B_t}\nabla L_i(W_t)+\lambda\nabla R(W_t).</div>
+<div class="pair">
+<figure class="plate source-eq" id="fig-5"><img alt="图 5 · 全量梯度" data-index="5" decoding="async" height="188" loading="lazy" src="/media/422a763cad83dfbdc3eb.webp" tabindex="0" width="1428"/><figcaption><em>05</em> 全量梯度</figcaption></figure>
+<figure class="plate source-eq" id="fig-6"><img alt="图 6 · 小批量梯度" data-index="6" decoding="async" height="88" loading="lazy" src="/media/ab5b56cdb26ae2c2364e.png" tabindex="0" width="1041"/><figcaption><em>06</em> 小批量梯度</figcaption></figure>
+</div>
+<p>在均匀采样条件下，<span class="math inline unit">\E[g_t\mid W_t]=\nabla L(W_t)</span>。一个样本对应经典 SGD，实际训练常使用 mini-batch。迭代步数、batch size、权重初始化方式和 learning rate 都需要预先设定。</p>
+<details class="fold"><summary>SGD · 更新循环</summary><div>
+<pre><code class="language-python"><span class="line" style="--hanging:3ch"><span class="keyword">def</span> <span class="type">train</span>(<wbr/>w,<wbr/> data,<wbr/> batch_size,<wbr/> num_steps,<wbr/> lr,<wbr/> sample_data,<wbr/> compute_gradient):</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">for</span> _ <span class="keyword">in</span> <span class="built_in">range</span>(<wbr/>num_steps):</span>
+<span class="line" style="--hanging:11ch">        minibatch = sample_data(<wbr/>data,<wbr/> batch_size)</span>
+<span class="line" style="--hanging:11ch">        dw = compute_gradient(<wbr/>minibatch,<wbr/> w)</span>
+<span class="line" style="--hanging:11ch">        w = w - lr * dw</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">return</span> w</span>
+</code></pre>
+<p>其中 <code>w</code> 是初始化后的权重，损失由 <code>compute_gradient</code> 指定。</p>
+</div></details>
+<h2 data-outline="" id="Problems-of-SGD-1"><span class="group-anchor" id="Problems-of-SGD-3"></span><span class="group-anchor" id="Problems-of-SGD-2"></span>Problems of SGD</h2>
+<h3 id="section-10">Poor Conditioning</h3>
+<p>在一个方向曲率很大、另一个方向曲率很小的区域，沿陡峭方向反复越过谷底，沿平缓方向却进展很慢。减小 step size 能降低振荡，也会进一步降低更新速度。</p>
+<figure class="plate" id="fig-7"><img alt="图 7 · 高条件数的谷底震荡" data-index="7" decoding="async" height="287" loading="lazy" src="/media/e0f515b7fdf732a91688.webp" tabindex="0" width="1486"/><figcaption><span class="group-anchor" id="paths"></span><em>07</em> 高条件数的谷底震荡</figcaption></figure>
+<h3 id="section-11">Local Minima 与 Saddle Points</h3>
+<p>局部极小点和鞍点附近梯度都很小。局部极小点附近各方向的损失都不下降，鞍点附近仍有下降方向。若只依赖当前梯度，更新可能停滞。</p>
+<figure class="plate" id="fig-8"><img alt="图 8 · 局部极小值与鞍点" data-index="8" decoding="async" height="443" loading="lazy" src="/media/55c45433611ed338b90d.webp" tabindex="0" width="1515"/><figcaption><em>08</em> 局部极小值与鞍点</figcaption></figure>
+<h3 id="section-12">Gradient Noise</h3>
+<p>当 <span class="math inline unit">B\ll N</span> 时，不同小批量的梯度有明显波动。小批量减少了每一步的代价，但增加了对总体梯度的估计噪声。</p>
+<figure class="plate" id="fig-9"><img alt="图 9 · 采样梯度的噪声" data-index="9" decoding="async" height="375" loading="lazy" src="/media/e9f9248515b549c1ed4c.webp" tabindex="0" width="1544"/><figcaption><em>09</em> 采样梯度的噪声</figcaption></figure><a class="continue" href="#momentum">Momentum →</a></section><section aria-label="Momentum" class="chapter" id="momentum"><h2 class="part-label">Momentum</h2><h2 data-outline="" id="SGD-with-Momentum">SGD with Momentum</h2>
+<p>每次更新保留历史梯度的影响。记 <span class="math inline unit">h_t=\nabla L(w_t)</span>，从 <span class="math inline unit">v_0=0</span> 出发，令</p>
+<div class="math equation">\begin{aligned}
+v_{t+1}&amp;=\rho v_t+h_t,\\
+w_{t+1}&amp;=w_t-\alpha v_{t+1},\\
+v_{t+1}&amp;=h_t+\rho h_{t-1}+\cdots+\rho^th_0.
+\end{aligned}</div>
+<figure class="plate" id="fig-10"><img alt="图 10 · 带速度的递推" data-index="10" decoding="async" height="556" loading="lazy" src="/media/eb3cd7fdd78a478d6edf.webp" tabindex="0" width="1786"/><figcaption><em>10</em> 带速度的递推</figcaption></figure>
+<p><span class="math inline unit">\rho</span> 常取 <span class="math inline unit">0.9</span>。这是指数衰减的梯度和。方向长期一致的分量累积，频繁反向的分量相互抵消。在局部梯度接近零时，旧速度仍可推动参数移动。</p>
+<div class="pair">
+<figure class="plate" id="fig-11"><img alt="图 11 · 惯性与局部地形" data-index="11" decoding="async" height="519" loading="lazy" src="/media/6e35b730cac90f458239.webp" tabindex="0" width="1769"/><figcaption><em>11</em> 惯性与局部地形</figcaption></figure>
+<figure class="plate" id="fig-12"><img alt="图 12 · 动量对振荡的影响" data-index="12" decoding="async" height="632" loading="lazy" src="/media/929081de440da2cc2955.webp" tabindex="0" width="1774"/><figcaption><em>12</em> 动量对振荡的影响</figcaption></figure>
+</div>
+<p>因此动量常能减轻谷底振荡与批量噪声，加快沿一致方向的推进。它也可能越过极小点，无法保证摆脱所有局部极小值。</p>
+<h2 data-outline="" id="Nesterov-Momentum"><span class="group-anchor" id="Adam-RMSProp-Momentum"></span>Nesterov Momentum</h2>
+<p>换一种等价记号，将负号和固定步长并入速度。普通 momentum 取 <span class="math inline">v_{t+1}=\rho v_t-\alpha\nabla L(w_t)</span>，随后 <span class="math inline unit">w_{t+1}=w_t+v_{t+1}</span>。Nesterov 先用已有速度预估位置 <span class="math inline unit">A=w_t+\rho v_t</span>，再在 <span class="math inline unit">A</span> 处计算梯度。</p>
+<div class="math equation" data-narrow="\begin{gathered}v_{t+1}=\rho v_t-\alpha\nabla L(w_t+\rho v_t),\\w_{t+1}=w_t+v_{t+1}.\end{gathered}">v_{t+1}=\rho v_t-\alpha\nabla L(w_t+\rho v_t),
+\quad w_{t+1}=w_t+v_{t+1}.</div>
+<div class="pair">
+<figure class="plate" id="fig-13"><img alt="图 13 · 两种取梯度位置" data-index="13" decoding="async" height="597" loading="lazy" src="/media/42c7326177849884738e.webp" tabindex="0" width="1766"/><figcaption><em>13</em> 两种取梯度位置</figcaption></figure>
+<figure class="plate" id="fig-14"><img alt="图 14 · Nesterov 等价写法" data-index="14" decoding="async" height="724" loading="lazy" src="/media/e1a19f70f7bd95fde91b.webp" tabindex="0" width="1784"/><figcaption><em>14</em> Nesterov 等价写法</figcaption></figure>
+</div>
+<p>若希望总在当前保存的参数上调用求导函数，定义 <span class="math inline unit">\tilde w_t=w_t+\rho v_t</span>。将 <span class="math inline unit">w_t=\tilde w_t-\rho v_t</span> 代回，</p>
+<div class="math equation">\begin{aligned}
+v_{t+1}&amp;=\rho v_t-\alpha\nabla L(\tilde w_t),\\
+\tilde w_{t+1}&amp;=\tilde w_t-\rho v_t+(1+\rho)v_{t+1}.
+\end{aligned}</div><p>Nesterov 能更早利用前方的梯度变化。学习率过大时仍然会 overshoot。</p>
+<a class="continue" href="#schedule">Learning Rate →</a></section><section aria-label="Learning Rate" class="chapter" id="schedule"><h2 class="part-label">Learning Rate</h2><h2 data-outline="" id="section-15">步长与稳定性</h2>
+<p>学习率过小，迭代在给定预算内进展有限。过大时可能越过最小值甚至发散。对于 <span class="math inline unit">L(w)=\tfrac12 w^\top Hw</span>，若 <span class="math inline unit">H</span> 对称正定，在特征方向 <span class="math inline unit">i</span> 有</p>
+<div class="math equation">z_{i,t+1}=(1-\alpha\lambda_i)z_{i,t}.</div><p>所有方向同时收缩要求 <span class="math inline unit">0&lt;\alpha&lt;2/\lambda_{\max}</span>。图中微小的步长变化就能使迭代从缓慢收敛转向发散。</p>
+<figure class="plate" id="fig-15"><img alt="图 15 · 步长改变稳定性" data-index="15" decoding="async" height="587" loading="lazy" src="/media/87b54c2b6aa8ba18bf05.webp" tabindex="0" width="1773"/><figcaption><em>15</em> 步长改变稳定性</figcaption></figure>
+<h3 id="Stepwise-Decay">Stepwise Decay</h3>
+<p>从较高学习率开始，在预定迭代步数或 epoch 后乘以固定衰减因子 <span class="math inline unit">\gamma\in(0,1)</span>。若每 <span class="math inline unit">K</span> 步衰减一次，则 <span class="math inline">\alpha_t=\alpha_0\gamma^{\lfloor t/K\rfloor}</span>。</p>
+<figure class="plate" id="fig-16"><img alt="图 16 · 分段衰减" data-index="16" decoding="async" height="464" loading="lazy" src="/media/e2608036d0371584600e.webp" tabindex="0" width="1773"/><figcaption><em>16</em> 分段衰减</figcaption></figure>
+<h3 id="Cosine-Decay">Cosine Decay</h3>
+<p>在 <span class="math inline unit">0\le t\le T</span> 内从 <span class="math inline unit">\alpha_0</span> 平滑衰减到 0。若需要 warmup，可先逐步升到峰值，再将余弦阶段的起点重新计为 0。</p>
+<div class="math equation">\alpha_t=\frac{\alpha_0}{2}\left(1+\cos\frac{\pi t}{T}\right).</div>
+<div class="pair">
+<figure class="plate source-eq" id="fig-17"><img alt="图 17 · 余弦公式" data-index="17" decoding="async" height="84" loading="lazy" src="/media/1238fa4b287510b60583.webp" tabindex="0" width="630"/><figcaption><em>17</em> 余弦公式</figcaption></figure>
+<figure class="plate" id="fig-18"><img alt="图 18 · 预热与余弦曲线" data-index="18" decoding="async" height="467" loading="lazy" src="/media/69642e39daa6d08d3d73.webp" tabindex="0" width="1780"/><figcaption><em>18</em> 预热与余弦曲线</figcaption></figure>
+</div>
+<div class="sketch" data-args="" data-demo="lr"></div><a class="continue" href="#adam">Adaptive Methods →</a></section><section aria-label="Adaptive Methods" class="chapter" id="adam"><h2 class="part-label">Adaptive Methods</h2><h2 data-outline="" id="Learning-Rate"><span class="group-anchor" id="AdaGrad"></span>AdaGrad</h2>
+<p>高维参数常有稀疏梯度。不同类别样本出现频率不同，某些参数很少被激活，另一些经常得到更新。手动逐参数调节学习率代价很高。AdaGrad 为每个参数累计历史梯度平方。</p>
+<div class="math equation" data-narrow="\begin{gathered}G_t=G_{t-1}+g_t^2,\\w_{t+1}=w_t-\frac{\alpha g_t}{\sqrt{G_t}+\epsilon}.\end{gathered}">G_t=G_{t-1}+g_t^2,\qquad
+w_{t+1}=w_t-\frac{\alpha g_t}{\sqrt{G_t}+\epsilon}.</div><p>乘除、平方和开方均按元素计算。累计量小的维度有效学习率较大，适合稀疏特征。<span class="math inline unit">G_t</span> 单调不减，若长期有非零梯度，分母可能持续增大，使后期更新过小。</p>
+<h3 id="RMSProp-“Leaky-Adagrad”">RMSProp · Leaky AdaGrad</h3>
+<p>使用近期平方梯度的指数加权平均，允许较早的信息逐渐衰减。</p>
+<div class="math equation">G_t=\gamma G_{t-1}+(1-\gamma)g_t^2 .</div>
+<figure class="plate" id="fig-19"><img alt="图 19 · AdaGrad 与 RMSProp" data-index="19" decoding="async" height="714" loading="lazy" src="/media/b06c8b9ae9ef8e8b3475.webp" tabindex="0" width="1782"/><figcaption><em>19</em> AdaGrad 与 RMSProp</figcaption></figure>
+<details class="fold"><summary>AdaGrad 与 RMSProp · 同一更新式的两种累积方式</summary><div>
+<pre><code class="language-python"><span class="line" style="--hanging:3ch"><span class="keyword">import</span> numpy <span class="keyword">as</span> np</span>
 
-</section>
-<section class="choice-pane" data-name="RMSProp"><h3>RMSProp</h3>
-<p>把累加改成指数移动平均</p>
-<div class="math equation">v_t=\beta v_{t-1}+(1-\beta)g_t^2.</div><p>这样早期的巨大梯度会逐步淡出。分母根据近期的梯度规模调节，不会永远记住过去所有的平方和。</p>
-
-<figure class="plate" id="fig-19"><img alt="图 19 · 两者只改动了平方梯度的历史更新方式" data-index="19" decoding="async" height="714" loading="lazy" src="/media/b06c8b9ae9ef8e8b3475.webp" tabindex="0" width="1782"/><figcaption><em>19</em> 两者只改动了平方梯度的历史更新方式</figcaption></figure>
-</section>
-<section class="choice-pane" data-name="Adam"><h3>Adam</h3>
-<p>用 <span class="math inline">m_t</span> 记录一阶矩，<span class="math inline">v_t</span> 记录二阶原点矩。两者都从零开始。</p>
+<span class="line" style="--hanging:3ch"><span class="keyword">def</span> <span class="type">adaptive</span>(<wbr/>w,<wbr/> compute_gradient,<wbr/> steps,<wbr/> lr,<wbr/> decay=<span class="keyword">None</span>):</span>
+<span class="line" style="--hanging:7ch">    grad_squared = np.<wbr/>zeros_like(<wbr/>w,<wbr/> dtype=<span class="built_in">float</span>)</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">for</span> _ <span class="keyword">in</span> <span class="built_in">range</span>(<wbr/>steps):</span>
+<span class="line" style="--hanging:11ch">        dw = compute_gradient(<wbr/>w)</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">if</span> decay <span class="keyword">is</span> <span class="keyword">None</span>:</span>
+<span class="line" style="--hanging:14ch">            grad_squared += dw * dw</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">else</span>:</span>
+<span class="line" style="--hanging:14ch">            grad_squared = decay * grad_squared + (<wbr/><span class="number">1</span>-decay) * dw * dw</span>
+<span class="line" style="--hanging:11ch">        w = w - lr * dw / (<wbr/>np.<wbr/>sqrt(<wbr/>grad_squared) + <span class="number">1e-7</span>)</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">return</span> w</span>
+</code></pre>
+</div></details>
+<h2 data-outline="" id="Adaptive-Learning-Rate-Methods">Adam · Adaptive Moment Estimation</h2>
+<p>结合 Momentum 对梯度方向的累计与 RMSProp 对平方梯度的缩放。<span class="math inline unit">m_t</span> 和 <span class="math inline unit">v_t</span> 分别估计一阶矩与二阶原点矩。</p>
 <div class="math equation">\begin{aligned}
 m_t&amp;=\beta_1m_{t-1}+(1-\beta_1)g_t,\\
-v_t&amp;=\beta_2v_{t-1}+(1-\beta_2)g_t^2,\\
-\hat m_t&amp;=m_t/(1-\beta_1^t),\quad \hat v_t=v_t/(1-\beta_2^t),\\
-w_{t+1}&amp;=w_t-\eta\hat m_t/(\sqrt{\hat v_t}+\epsilon).
-\end{aligned}</div><p>为什么要除以 <span class="math inline">1-\beta^t</span>？设每次梯度期望都为 <span class="math inline">\mu</span>，展开递推，权重和为 <span class="math inline">(1-\beta)\sum_{j=0}^{t-1}\beta^j=1-\beta^t</span>。第一步 <span class="math inline">g_1=2,\beta_1=0.9</span> 时，原值 0.2，校正后为 2。二阶矩用自己的 <span class="math inline">\beta_2</span>。</p>
+v_t&amp;=\beta_2v_{t-1}+(1-\beta_2)g_t^2.
+\end{aligned}</div><h3 id="section-21">Bias Correction</h3>
+<p>初始值为零时，早期的权重和小于 1。以 <span class="math inline unit">v_t</span> 为例，展开递推。若短时间内二阶矩保持为 <span class="math inline unit">\nu</span>，</p>
+<div class="math equation">\begin{aligned}
+v_t&amp;=(1-\beta_2)\sum_{i=1}^t\beta_2^{t-i}g_i^2,\\
+\E[v_t]&amp;=(1-\beta_2)\nu\sum_{i=1}^t\beta_2^{t-i}
+=(1-\beta_2^t)\nu .
+\end{aligned}</div>
+<figure class="plate source-eq" id="fig-20"><img alt="图 20 · 一二阶矩的校正" data-index="20" decoding="async" height="446" loading="lazy" src="/media/8da16c86754bc50fd003.webp" tabindex="0" width="1763"/><figcaption><em>20</em> 一二阶矩的校正</figcaption></figure>
+<p>若各步的二阶矩不同，还会有反映非平稳性的余项。为了消除零初始化带来的缩小因子，分别作校正并更新。</p>
+<div class="math equation">\begin{aligned}
+\hat m_t&amp;=m_t/(1-\beta_1^t),\\
+\hat v_t&amp;=v_t/(1-\beta_2^t),\\
+w_{t+1}&amp;=w_t-\alpha\hat m_t/(\sqrt{\hat v_t}+\epsilon).
+\end{aligned}</div>
+<details class="fold"><summary>Adam · 从第 1 步开始校正</summary><div>
+<pre><code class="language-python"><span class="line" style="--hanging:3ch"><span class="keyword">import</span> numpy <span class="keyword">as</span> np</span>
 
-<figure class="plate" id="fig-20"><img alt="图 20 · 带偏差校正的矩估计" data-index="20" decoding="async" height="446" loading="lazy" src="/media/8da16c86754bc50fd003.webp" tabindex="0" width="1763"/><figcaption><em>20</em> 带偏差校正的矩估计</figcaption></figure>
-</section>
-</div>
-<h2>AdamW 把衰减放在哪里？</h2>
-<p>普通梯度下降中，把 <span class="math inline">\lambda w</span> 加进梯度，等价于先让参数乘 <span class="math inline">1-\eta\lambda</span>。在 Adam 中，若把正则梯度也算入 <span class="math inline">m_t,v_t</span>，不同坐标上的缩放就会改变它的实际影响。</p>
-
-<aside class="note"><h3>解耦的更新</h3>
-<p>只让数据梯度更新两个矩，再显式缩小权重。</p>
-<div class="math equation">w_{t+1}=(1-\eta\lambda)w_t-
-\eta\frac{\hat m_t}{\sqrt{\hat v_t}+\epsilon}.</div><p>这也解释了为什么切换优化器时，即使沿用相同的正则系数，训练轨迹仍可能发生变化。</p>
-
-</aside>
-<details class="fold"><summary>NumPy 版 AdamW 单步</summary><div>
-<pre><code class="language-python">import numpy as np
-
-def adamw(w, g, m, v, t, lr=1e-3, decay=0.01,
-          b1=0.9, b2=0.999, eps=1e-8):
-    # t 从 1 开始。g 只含数据损失的梯度。
-    m = b1*m + (1-b1)*g
-    v = b2*v + (1-b2)*g*g
-    m_hat = m / (1-b1**t)
-    v_hat = v / (1-b2**t)
-    updated = (1-lr*decay)*w - lr*m_hat/(np.sqrt(v_hat)+eps)
-    return updated, m, v
+<span class="line" style="--hanging:3ch"><span class="keyword">def</span> <span class="type">adam</span>(<wbr/>w,<wbr/> compute_gradient,<wbr/> num_steps,<wbr/> lr,<wbr/> beta1=<span class="number">.9</span>,<wbr/> beta2=<span class="number">.999</span>):</span>
+<span class="line" style="--hanging:7ch">    moment1,<wbr/> moment2 = <span class="number">0.</span>,<wbr/> <span class="number">0.</span></span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">for</span> t <span class="keyword">in</span> <span class="built_in">range</span>(<wbr/><span class="number">1</span>,<wbr/> num_steps + <span class="number">1</span>):</span>
+<span class="line" style="--hanging:11ch">        dw = compute_gradient(<wbr/>w)</span>
+<span class="line" style="--hanging:11ch">        moment1 = beta1 * moment1 + (<wbr/><span class="number">1</span>-beta1) * dw</span>
+<span class="line" style="--hanging:11ch">        moment2 = beta2 * moment2 + (<wbr/><span class="number">1</span>-beta2) * dw * dw</span>
+<span class="line" style="--hanging:11ch">        moment1_unbias = moment1 / (<wbr/><span class="number">1</span>-beta1**t)</span>
+<span class="line" style="--hanging:11ch">        moment2_unbias = moment2 / (<wbr/><span class="number">1</span>-beta2**t)</span>
+<span class="line" style="--hanging:11ch">        w = w - lr * moment1_unbias / (<wbr/>np.<wbr/>sqrt(<wbr/>moment2_unbias) + <span class="number">1e-7</span>)</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">return</span> w</span>
 </code></pre>
-
 </div></details>
-
-<p>参见 <a href="https://arxiv.org/abs/1412.6980">Adam</a> 与 <a href="https://arxiv.org/abs/1711.05101">Decoupled Weight Decay Regularization</a> 对矩估计和解耦衰减的说明。</p>
-<a class="continue" href="#schedule">学习率日程 →</a></section><section class="chapter" id="schedule" aria-label="学习率日程"><h2 class="part-label">学习率日程</h2><div class="front">
-<div class="text">
-<h2>每一步用多大的尺子？</h2>
-<p>图中纵轴为峰值学习率的倍数。分段法在训练进度的 45% 和 80% 各乘 0.3。余弦曲线先线性预热，随后平滑下降。</p>
-<p>预热结束后，设剩余进度为 <span class="math inline">\tau\in[0,1]</span>，最低学习率为零，则</p>
-<div class="math equation">\eta=\frac{\eta_{\max}}2(1+\cos(\pi\tau)).</div>
-</div>
-<div class="sketch" data-demo="lr" data-args=""></div>
-</div>
+<h2 data-outline="" id="section-22">L2 Regularization 与 Weight Decay</h2>
+<p>设 <span class="math inline">L=L_{\rm data}+\lambda\Vert w\Vert ^2</span>。标准 SGD 的更新可写成</p>
+<div class="math equation">w_{t+1}=(1-2\alpha\lambda)w_t-\alpha\nabla L_{\rm data}(w_t).</div><p>在 Adam 中，若先把 <span class="math inline unit">2\lambda w</span> 加入梯度，它会一起进入一、二阶矩的归一化。归一化可能抵消部分幅度变化，各参数的衰减因而不再一致。AdamW 显式地将衰减与自适应更新解耦。</p>
+<div class="math equation">w_{t+1}=(1-\alpha\lambda_{\rm wd})w_t-
+\frac{\alpha\hat m_t}{\sqrt{\hat v_t}+\epsilon}.</div>
 <div class="pair">
-<figure class="plate" id="fig-16"><img alt="图 16 · 分段降低学习率后，训练损失可能在阶梯边界再次下降" data-index="16" decoding="async" height="464" loading="lazy" src="/media/e2608036d0371584600e.webp" tabindex="0" width="1773"/><figcaption><em>16</em> 分段降低学习率后，训练损失可能在阶梯边界再次下降</figcaption></figure>
-<figure class="plate" id="fig-18"><img alt="图 18 · 短暂预热与余弦衰减对应的学习率和训练损失" data-index="18" decoding="async" height="467" loading="lazy" src="/media/69642e39daa6d08d3d73.webp" tabindex="0" width="1780"/><figcaption><em>18</em> 短暂预热与余弦衰减对应的学习率和训练损失</figcaption></figure>
+<figure class="plate source-eq" id="fig-21"><img alt="图 21 · 正则项和权重缩减" data-index="21" decoding="async" height="347" loading="lazy" src="/media/a4f671c2cf14ffb01956.webp" tabindex="0" width="1777"/><figcaption><em>21</em> 正则项和权重缩减</figcaption></figure>
+<figure class="plate" id="fig-22"><img alt="图 22 · 解耦衰减的算法对照" data-index="22" decoding="async" height="758" loading="lazy" src="/media/e1a551770926e9d5b931.webp" tabindex="0" width="1778"/><figcaption><em>22</em> 解耦衰减的算法对照</figcaption></figure>
 </div>
-<fieldset class="quiz"><legend>对 <span class="math inline">L(w)=6w^2</span>，从非零点开始用学习率 <span class="math inline">1/6</span> 做梯度下降，第一步后怎样？</legend><div><button data-answer="0">到达零点</button><button data-answer="1">变成相反数，损失不变</button><button data-answer="0">离原点更远</button></div><p aria-live="polite" hidden>梯度为 <span class="math inline">12w</span>，新值 <span class="math inline">w-12w/6=-w</span>。这是稳定区间的边界。</p></fieldset>
-<div class="related"><a href="/post/af974a43.html">计算机视觉 · 反向传播 ↗</a><a href="/post/18cfc8b1.html">生成模型基础 · 模型调试 ↗</a><a href="/post/90f0b8d4.html">计算机视觉 · 考试复习 ↗</a></div>
-<a class="continue" href="#figures">图集 →</a></section><section class="chapter" id="figures" aria-label="图集"><h2 class="part-label">图集</h2><div class="mosaic"><figure class="plate" id="fig-1"><img alt="图 1 · 不同起点和步幅的下降路线" data-index="1" decoding="async" height="917" loading="lazy" src="/media/71ea582ec462fccd8c60.webp" tabindex="0" width="2369"/><figcaption><em>01</em> 不同起点和步幅的下降路线</figcaption></figure><figure class="plate" id="fig-3"><img alt="图 3 · 逐分量求数值梯度" data-index="3" decoding="async" height="337" loading="lazy" src="/media/3568a309380c5714ffdd.webp" tabindex="0" width="1647"/><figcaption><em>03</em> 逐分量求数值梯度</figcaption></figure><figure class="plate" id="fig-5"><img alt="图 5 · 全量梯度" data-index="5" decoding="async" height="188" loading="lazy" src="/media/422a763cad83dfbdc3eb.webp" tabindex="0" width="1428"/><figcaption><em>05</em> 全量梯度</figcaption></figure><figure class="plate" id="fig-6"><img alt="图 6 · 小批量梯度" data-index="6" decoding="async" height="88" loading="lazy" src="/media/ab5b56cdb26ae2c2364e.png" tabindex="0" width="1041"/><figcaption><em>06</em> 小批量梯度</figcaption></figure><figure class="plate" id="fig-8"><img alt="图 8 · 局部极小值与鞍点" data-index="8" decoding="async" height="443" loading="lazy" src="/media/55c45433611ed338b90d.webp" tabindex="0" width="1515"/><figcaption><em>08</em> 局部极小值与鞍点</figcaption></figure><figure class="plate" id="fig-10"><img alt="图 10 · 带速度的递推" data-index="10" decoding="async" height="556" loading="lazy" src="/media/eb3cd7fdd78a478d6edf.webp" tabindex="0" width="1786"/><figcaption><em>10</em> 带速度的递推</figcaption></figure><figure class="plate" id="fig-11"><img alt="图 11 · 惯性与局部地形" data-index="11" decoding="async" height="519" loading="lazy" src="/media/6e35b730cac90f458239.webp" tabindex="0" width="1769"/><figcaption><em>11</em> 惯性与局部地形</figcaption></figure><figure class="plate" id="fig-12"><img alt="图 12 · 动量对振荡的影响" data-index="12" decoding="async" height="632" loading="lazy" src="/media/929081de440da2cc2955.webp" tabindex="0" width="1774"/><figcaption><em>12</em> 动量对振荡的影响</figcaption></figure><figure class="plate" id="fig-13"><img alt="图 13 · 两种取梯度位置" data-index="13" decoding="async" height="597" loading="lazy" src="/media/42c7326177849884738e.webp" tabindex="0" width="1766"/><figcaption><em>13</em> 两种取梯度位置</figcaption></figure><figure class="plate" id="fig-14"><img alt="图 14 · Nesterov 等价写法" data-index="14" decoding="async" height="724" loading="lazy" src="/media/e1a19f70f7bd95fde91b.webp" tabindex="0" width="1784"/><figcaption><em>14</em> Nesterov 等价写法</figcaption></figure><figure class="plate" id="fig-15"><img alt="图 15 · 步长改变稳定性" data-index="15" decoding="async" height="587" loading="lazy" src="/media/87b54c2b6aa8ba18bf05.webp" tabindex="0" width="1773"/><figcaption><em>15</em> 步长改变稳定性</figcaption></figure><figure class="plate" id="fig-17"><img alt="图 17 · 余弦公式" data-index="17" decoding="async" height="84" loading="lazy" src="/media/1238fa4b287510b60583.webp" tabindex="0" width="630"/><figcaption><em>17</em> 余弦公式</figcaption></figure><figure class="plate" id="fig-21"><img alt="图 21 · 正则项和权重缩减" data-index="21" decoding="async" height="347" loading="lazy" src="/media/a4f671c2cf14ffb01956.webp" tabindex="0" width="1777"/><figcaption><em>21</em> 正则项和权重缩减</figcaption></figure><figure class="plate" id="fig-22"><img alt="图 22 · 解耦衰减的算法对照" data-index="22" decoding="async" height="758" loading="lazy" src="/media/e1a551770926e9d5b931.webp" tabindex="0" width="1778"/><figcaption><em>22</em> 解耦衰减的算法对照</figcaption></figure></div></section></div></article><nav class="neighbours" aria-label="前后篇"><a href="/post/7a71bde5.html">← 图像识别</a><a href="/post/d0a281de.html">神经网络 →</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
- <a class="up" href="#top" hidden aria-label="回到开头">↑</a>
- <dialog id="zoom" aria-label="查看插图"><div class="zoom-body"><img alt=""></div><div class="zoom-tools"><button data-move="-1" aria-label="上一张">←</button><span></span><button data-move="1" aria-label="下一张">→</button><button id="actual" aria-label="切换原尺寸">放大</button><button id="exit" aria-label="关闭插图">×</button></div></dialog></body></html>
+<h2 data-outline="" id="section-23">更新轨迹比较</h2>
+<div class="tour">
+<div class="sketch" data-args="" data-demo="optim"></div>
+<div class="stops">
+<details class="stop" data-act="梯度下降" data-values="14,.15"><summary><span>梯度下降的稳定区间</span></summary><div>
+<p>对 <span class="math inline unit">L=(x^2+12y^2)/2</span>，取 <span class="math inline unit">\alpha=0.15</span>，一步后 <span class="math inline unit">x'=0.85x</span>、<span class="math inline unit">y'=-0.8y</span>。取 <span class="math inline unit">0.18</span> 后，纵向乘子为 <span class="math inline unit">-1.16</span>，振荡逐步放大。</p>
+</div></details>
+<details class="stop" data-act="动量法" data-values="14,.09"><summary><span>累计历史方向</span></summary><div>
+<p>示例使用 <span class="math inline unit">\rho=0.8</span>，保持速度并逐步更新。连续多步比较同方向与反复变向的分量。</p>
+</div></details>
+<details class="stop" data-act="Nesterov" data-values="14,.09"><summary><span>预估点处的梯度</span></summary><div>
+<p>保持同一动量系数与步长，梯度改在 <span class="math inline unit">w_t+0.8v_t</span> 计算。可逐步观察曲率较大方向上的更新差异。</p>
+</div></details>
+<details class="stop" data-act="Adam" data-values="30,.15"><summary><span>逐分量缩放</span></summary><div>
+<p>初始两坐标的梯度相差较大，经过一、二阶矩校正后，第一步的绝对更新量却接近。这里使用精确梯度，未引入小批量采样噪声。</p>
+</div></details>
+</div>
+</div>
+<div class="related"><a href="/post/af974a43.html">计算机视觉 · 反向传播 ↗</a><a href="/post/18cfc8b1.html">生成模型基础 · 模型调试 ↗</a><a href="/post/90f0b8d4.html">计算机视觉 · 考试复习 ↗</a></div></section></div></article><nav aria-label="前后篇" class="neighbours"><a href="/post/7a71bde5.html">← 图像识别</a><a href="/post/d0a281de.html">神经网络 →</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
+<a aria-label="回到开头" class="up" hidden="" href="#top">↑</a>
+<dialog aria-label="查看插图" id="zoom"><div class="zoom-body"><img alt=""/></div><div class="zoom-tools"><button aria-label="上一张" data-move="-1">←</button><span></span><button aria-label="下一张" data-move="1">→</button><button aria-label="切换原尺寸" id="actual">放大</button><button aria-label="关闭插图" id="exit">×</button></div></dialog></body></html>

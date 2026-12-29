@@ -1,259 +1,352 @@
-<!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!DOCTYPE html>
+
+<html lang="zh-CN"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
 <title>计算机视觉 03 Image Processing · w434</title>
-<meta name="theme-color" content="#fbf7ef"><link rel="icon" href="/favicon.svg">
-<link rel="stylesheet" href="/design.css?v=18fa3490e7"><script defer src="/site.js?v=57789d0f14"></script><link rel="stylesheet" href="/read.css?v=48001b0671"><link rel="stylesheet" href="/math/katex.min.css"><script defer src="/math/katex.min.js"></script><link rel="stylesheet" href="/labs.css?v=798d70f26b"><script defer src="/labs.js?v=1c53ee5ba0"></script><link rel="stylesheet" href="/sketches.css?v=e00c1d3fc5"><script defer src="/sketches.js?v=c9d94ef7d1"></script><script defer src="/read.js?v=ca457b8b08"></script></head>
-<body class="article-page learn"><nav id="top" aria-label="站点"><div><a class="brand" href="/"><svg viewBox="0 0 48 42" width="40" height="35" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"/><path fill="#bc744a" stroke="none" d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0"/></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a href="/notes/" aria-current="page">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a href="/notes/?search" aria-label="搜索笔记" class="find"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.9"/><path d="m16 16 5.2 5.2"/></svg></a></div></div></nav><main id="reader"><article><header class="mast"><div><div class="crumb"><a href="/notes/#vision">← 计算机视觉 · 03</a></div><h1>图像处理与滤波 <em>Image Processing</em></h1><p class="question">一片偏暗的天空，该调亮，还是该拉开灰度？</p></div><i class="stamp" aria-hidden="true" style="--x:0%;--y:0%"></i></header><nav class="tabs" aria-label="本篇目录"><div><div class="tablinks"><a href="#tone">灰度与直方图</a><a href="#kernels">核与邻域</a><a href="#denoise">降噪与保边</a><a href="#resample">重新采样</a><a href="#pyramid">金字塔与融合</a><a href="#warp">图像变形</a><a href="#figures">图集</a></div><button class="spread" aria-pressed="false" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section class="chapter" id="tone" aria-label="灰度与直方图"><h2 class="part-label">灰度与直方图</h2><div class="front">
-<div class="text"><div class="standfirst"><p>给每个像素加 40，天空和远山同时变亮。想把雾里的山脊分出来，要让相邻灰度之间的间距变大。先看直方图，再决定要改的是一个值、一块邻域，还是采样的位置。</p>
-</div>
-<h2>看一眼太阳里还有多少层灰</h2>
-<p>把亮度推到最右端。直方图右侧堆起一根柱子，因为大批不同的输入都变成了 255。调回参数能看到细节，是因为演示每次都从原数据重新计算。</p>
-<p>尝试“均衡”。它把输入中像素最密集的灰度区间拉宽。两张直方图使用相同的纵轴，每根柱统计四个相邻灰度级。</p>
-
-</div>
-<div class="sketch" data-demo="tone" data-args=""></div>
-</div>
-<p>灰度图可以写成 <span class="math inline">I(x,y)</span>，彩色图多一个通道索引 <span class="math inline">I(x,y,c)</span>。8 位灰度值在 <span class="math inline">0</span> 到 <span class="math inline">255</span> 之间。点运算 <span class="math inline">g=a(I-m)+m+b</span> 中，<span class="math inline">b</span> 改亮度，<span class="math inline">a</span> 控制围绕 <span class="math inline">m</span> 的对比度。上图取 <span class="math inline">m=128</span>。应先用更宽的数据类型计算，再截断到合法范围。</p>
-
-<div class="choice">
-<section class="choice-pane" data-name="加减、缩放与反相"><h3>加减、缩放与反相</h3>
+<meta content="#fbf7ef" name="theme-color"/><link href="/favicon.svg" rel="icon"/>
+<link href="/design.css?v=18fa3490e7" rel="stylesheet"/><script defer="" src="/site.js?v=57789d0f14"></script><link href="/read.css?v=48001b0671" rel="stylesheet"/><link href="/math/katex.min.css" rel="stylesheet"/><script defer="" src="/math/katex.min.js"></script><link href="/labs.css?v=798d70f26b" rel="stylesheet"/><script defer="" src="/labs.js?v=1c53ee5ba0"></script><link href="/sketches.css?v=e00c1d3fc5" rel="stylesheet"/><script defer="" src="/illustrations.js?v=f54aba39a2"></script><script defer="" src="/notebook.js?v=78896fb0fb"></script><script defer="" src="/read.js?v=ca457b8b08"></script><link href="/lecture.css?v=2f2e0a0f9c" rel="stylesheet"/><link href="/volumes.css?v=e4a6028856" rel="stylesheet"/></head>
+<body class="article-page learn lectures"><nav aria-label="站点" id="top"><div><a class="brand" href="/"><svg aria-hidden="true" fill="none" height="35" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85" viewbox="0 0 48 42" width="40"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"></path><path d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0" fill="#bc744a" stroke="none"></path></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a aria-current="page" href="/notes/">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a aria-label="搜索笔记" class="find" href="/notes/?search"><svg aria-hidden="true" fill="none" height="21" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" viewbox="0 0 24 24" width="21"><circle cx="10.5" cy="10.5" r="6.9"></circle><path d="m16 16 5.2 5.2"></path></svg></a></div></div></nav><main id="reader"><article data-course="vision" data-slug="204c5630"><header class="mast"><div><div class="crumb"><a href="/notes/#vision">← 计算机视觉 · 03</a></div><h1>图像处理与滤波 <em>Image Processing</em></h1></div><i aria-hidden="true" class="stamp" style="--x:0%;--y:0%"></i></header><nav aria-label="本篇目录" class="tabs"><div><div class="tablinks"><a href="#tone">Image Processing</a><a href="#kernels">Image Filtering</a><a href="#denoise">Non-linear Filtering</a><a href="#filters">Applications</a><a href="#resample">Sampling</a><a href="#pyramid">Laplacian Pyramid</a><a href="#warp">Image Transformation</a></div><button aria-pressed="false" class="spread" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section aria-label="Image Processing" class="chapter" id="tone"><h2 class="part-label">Image Processing</h2><h2 data-outline="" id="section-1">An Image as a 2D Function</h2>
+<p>将图像看成二维空间上的函数。灰度图记为 <span class="math inline unit">I(x,y)</span>，数字图像的坐标是离散的。按从 1 开始的下标，8 位灰度图的定义域和取值范围为</p>
+<div class="math equation" data-narrow="\begin{gathered}(x,y)\in\{1,\ldots,W\}\times\{1,\ldots,H\},\\I(x,y)\in\{0,\ldots,255\}.\end{gathered}">(x,y)\in\{1,\ldots,W\}\times\{1,\ldots,H\},\quad
+I(x,y)\in\{0,\ldots,255\}.</div><p>Color image 多一个通道下标，写作 <span class="math inline unit">I(x,y,c)</span>，也可以将每个位置的颜色看成向量。</p>
+<h2 data-outline="" id="Image-Processing"><span class="group-anchor" id="Pixel-Point-Processing"></span>Pixel (Point) Processing</h2>
 <div class="pair">
-<figure class="plate" id="fig-1"><img alt="图 1 · 同一个兔子像素在几种点运算下的变化" data-index="1" decoding="async" height="956" loading="lazy" src="/media/109417e54373a6c6474b.webp" tabindex="0" width="2219"/><figcaption><em>01</em> 同一个兔子像素在几种点运算下的变化</figcaption></figure>
+<figure class="plate" id="fig-1"><img alt="图 1 · 点运算对照" data-index="1" decoding="async" height="956" loading="lazy" src="/media/109417e54373a6c6474b.webp" tabindex="0" width="2219"/><figcaption id="figures"><em>01</em> 点运算对照</figcaption></figure>
 <div class="text">
-<p>当原值是 180，减去 128 得 52，乘以 0.5 得 90，反相 <span class="math inline">255-I</span> 得 75。三通道转灰度常采用带权和，例如 <span class="math inline">0.299R+0.587G+0.114B</span>。系数取决于颜色表示与标准。</p>
-
+<h3 id="section-3">Darkening vs. Contrast</h3>
+<p>明暗调节对像素做加减，未发生截断时像素间的差值保持不变。对比度调节通过乘除改变像素间的差异。图中原像素为 <span class="math inline unit">180</span>，减去 <span class="math inline unit">128</span> 得 <span class="math inline unit">52</span>，乘 <span class="math inline unit">0.5</span> 得 <span class="math inline unit">90</span>，反相 <span class="math inline unit">255-I</span> 得 <span class="math inline unit">75</span>。</p>
 </div>
 </div>
-</section>
-<section class="choice-pane" data-name="均衡化的四步算例"><h3>均衡化的四步算例</h3>
-<p>把 8 个像素放在 4 个灰度级中。频数依次为 <span class="math inline">1,1,4,2</span>。先除以 8 得概率，再从暗到亮累加成 <span class="math inline">F</span>。使用 <span class="math inline">s=\operatorname{round}((L-1)F(r))</span>，取 <span class="math inline">L=4</span>。</p>
+<div class="pair">
+<div class="text">
+<p>点运算可以表示为 <span class="math inline">g(\mathbf x)=a(\mathbf x)f(\mathbf x)+b(\mathbf x)</span>。<span class="math inline unit">a</span> 控制 Contrast，<span class="math inline unit">b</span> 控制 Brightness。若要绕固定中点 <span class="math inline unit">m</span> 调整对比度，可取 <span class="math inline unit">g=a(I-m)+m+b</span>。显示前再将数值截到合法范围。</p>
+</div>
+<figure class="plate" id="fig-2"><img alt="图 2 · 对比度和亮度的仿射参数" data-index="2" decoding="async" height="288" loading="lazy" src="/media/522efc7b4d7949adba6b.webp" tabindex="0" width="1523"/><figcaption><em>02</em> 对比度和亮度的仿射参数</figcaption></figure>
+</div>
+<h2 data-outline="" id="Histogram-Equalization-直方图均衡化">Histogram Equalization(直方图均衡化)</h2>
+<p>直方图均衡化的目标是使灰度分布更接近均匀，从而增强部分区域的对比度。先将每一灰度级的频数除以像素总数，得到概率分布。再从低到高累加，得到取值在 <span class="math inline unit">[0,1]</span> 的 CDF。最后把累计概率映射到输出灰度范围。</p>
+<div class="math equation" data-narrow="\begin{gathered}p(r_k)=\frac{n_k}{N},\\F(r_k)=\sum_{j=0}^{k}p(r_j),\\s_k=\operatorname{round}((L-1)F(r_k)).\end{gathered}">p(r_k)=\frac{n_k}{N},\quad F(r_k)=\sum_{j=0}^{k}p(r_j),\quad
+s_k=\operatorname{round}((L-1)F(r_k)).</div><p>8 位图像的 <span class="math inline unit">L=256</span>，故最大灰度为 <span class="math inline unit">255</span>。连续分布可通过概率积分变换得到均匀分布，反向用 inverse CDF 采样。数字图像中相同灰度的像素会被映射到同一个值，因此未必完全均匀。</p>
+<div class="pair">
+<figure class="plate" id="fig-3"><img alt="图 3 · 均衡前后的直方图" data-index="3" decoding="async" height="987" loading="lazy" src="/media/f818f09d40f09e24800a.webp" tabindex="0" width="2226"/><figcaption><em>03</em> 均衡前后的直方图</figcaption></figure>
+<figure class="plate" id="fig-4"><img alt="图 4 · 逆分布采样" data-index="4" decoding="async" height="1115" loading="lazy" src="/media/f4071db3f18536f778f2.webp" tabindex="0" width="2232"/><figcaption><em>04</em> 逆分布采样</figcaption></figure>
+</div>
+<div class="pair">
+<div class="sketch" data-args="" data-demo="tone"></div>
+<div class="text">
+<h3 id="section-5">Brightness、Contrast 与 Equalization</h3>
+<p>图中 <span class="math inline unit">m=128</span>，每根柱统计四个灰度级。增大亮度时，多个输入值可能被截为 <span class="math inline unit">255</span>，相应的细节无法从截断结果中恢复。选择均衡化可观察原先密集的灰度区间如何扩展。</p>
+</div>
+</div><a class="continue" href="#kernels">Image Filtering →</a></section><section aria-label="Image Filtering" class="chapter" id="kernels"><h2 class="part-label">Image Filtering</h2><h2 data-outline="" id="Image-Filtering"><span class="group-anchor" id="Non-Linear-Filtering"></span><span class="group-anchor" id="Linear-Filters"></span>Linear Filters</h2>
+<p>Image Filtering 用于图像邻域处理。设输入 <span class="math inline unit">I(i,j)</span> 的大小为 <span class="math inline unit">w\times h</span>，滤波器 <span class="math inline unit">h(u,v)</span> 的大小为 <span class="math inline unit">m\times n</span>，也称 filter 或 kernel。输出的每个像素都是对应位置和相邻像素的线性组合。</p>
+<div class="pair">
+<div class="text">
+<p>以 <span class="math inline unit">(i,j)</span> 为中心取出一块邻域，将各位置的值与核系数相乘再求和。以不翻转核的 correlation 约定为例，</p>
+<div class="math equation">g(i,j)=\sum_{u,v} I(i+u,j+v)h(u,v).</div>
+</div>
+<figure class="plate" id="fig-5"><img alt="图 5 · 对邻域做加权和" data-index="5" decoding="async" height="229" loading="lazy" src="/media/88b5d056ec862e0e35ad.webp" tabindex="0" width="1154"/><figcaption><em>05</em> 对邻域做加权和</figcaption></figure>
+</div>
+<h3 id="section-7">Boundary Effects</h3>
 <div class="table"><table>
 <thead>
 <tr>
-<th>输入 <span class="math inline">r</span></th>
-<th style="text-align:right">频率</th>
-<th style="text-align:right">累计频率</th>
-<th style="text-align:right">输出 <span class="math inline">s</span></th>
+<th>边界处理</th>
+<th>边界外的值</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>0</td>
-<td style="text-align:right">1/8</td>
-<td style="text-align:right">1/8</td>
-<td style="text-align:right">0</td>
+<td>Valid</td>
+<td data-col="">只计算核完全落在图像内的位置，输出尺寸变小</td>
 </tr>
 <tr>
-<td>1</td>
-<td style="text-align:right">1/8</td>
-<td style="text-align:right">2/8</td>
-<td style="text-align:right">1</td>
+<td>Zero padding</td>
+<td data-col="">图像外需要取值时补 0</td>
 </tr>
 <tr>
-<td>2</td>
-<td style="text-align:right">4/8</td>
-<td style="text-align:right">6/8</td>
-<td style="text-align:right">2</td>
+<td>Circular</td>
+<td data-col="">顶行与底行相接，左列与右列相接</td>
 </tr>
 <tr>
-<td>3</td>
-<td style="text-align:right">2/8</td>
-<td style="text-align:right">1</td>
-<td style="text-align:right">3</td>
+<td>Reflect / Replicate</td>
+<td data-col="">反射边界内的图像，或重复最外缘像素</td>
 </tr>
 </tbody>
 </table></div>
-<p>这个小例子映射后恰好原样不动。连续变量的概率积分变换可以得到均匀分布，离散灰度上的同值像素却不会被一次确定映射拆散。部分实现还会减去首个非零累计值再归一化。</p>
-
-<figure class="plate" id="fig-3"><img alt="图 3 · 原图与增强图对应的直方图和累计曲线" data-index="3" decoding="async" height="987" loading="lazy" src="/media/f818f09d40f09e24800a.webp" tabindex="0" width="2226"/><figcaption><em>03</em> 原图与增强图对应的直方图和累计曲线</figcaption></figure>
-</section>
-</div><a class="continue" href="#kernels">核与邻域 →</a></section><section class="chapter" id="kernels" aria-label="核与邻域"><h2 class="part-label">核与邻域</h2><div class="pair">
+<p>PyTorch 中 <code>torch.nn.functional.pad(image, pad, mode='constant', value=None)</code> 可设置 <code>constant</code>、<code>reflect</code>、<code>replicate</code>、<code>circular</code>。</p>
+<h3 id="section-8">常见 Linear Filters</h3>
+<div class="twin">
 <div class="text">
-<h2>决定中心值时让谁发言？</h2>
-<p>用奇数宽的核，让原点落在正中心。把核盖在图像上，对齐的项相乘再相加，得到输出图上这一格的值。</p>
-<div class="math equation">g(i,j)=\sum_{k,l}I(i+k,j+l)h(k,l).</div><p>这是互相关。卷积把取样位置改成 <span class="math inline">(i-k,j-l)</span>，等于把核转半圈后再互相关。中心对称的核给出相同结果。</p>
-
+<h4 id="section-9">Shift left by 1 pixel</h4>
+<p>按互相关约定，将唯一的 <span class="math inline unit">1</span> 放在右侧中间，使输出中心取右邻像素，整幅图向左平移一格。</p>
+<figure class="plate" id="fig-6"><img alt="图 6 · 平移核" data-index="6" decoding="async" height="796" loading="lazy" src="/media/bb5b83baee5d060e6853.webp" tabindex="0" width="2222"/><figcaption><em>06</em> 平移核</figcaption></figure>
 </div>
-<figure class="plate" id="fig-10"><img alt="图 10 · 非对称核最能显出互相关与卷积的方向差异" data-index="10" decoding="async" height="816" loading="lazy" src="/media/1b14a6a8d7c9ea26d33f.webp" tabindex="0" width="2241"/><figcaption><em>10</em> 非对称核最能显出互相关与卷积的方向差异</figcaption></figure>
+<div class="text">
+<h4 id="section-10">Box Filter</h4>
+<p>对邻域像素作等权平均，产生模糊效果。<span class="math inline unit">3\times3</span> 时，核的每个系数为 <span class="math inline unit">1/9</span>。</p>
+<figure class="plate" id="fig-7"><img alt="图 7 · 等权平均" data-index="7" decoding="async" height="816" loading="lazy" src="/media/8befeb33d9a1c767d9d8.webp" tabindex="0" width="2246"/><figcaption><em>07</em> 等权平均</figcaption></figure>
 </div>
-<section class="lab"><h4>卷积核滑过一张图</h4><p>把每一行想成从暗到亮的一排像素。用右列减去左列，平坦处得到 0，亮度突变处得到正值。点击输出格，查看它对应的输入区域。</p>
+</div>
+<div class="twin">
+<div class="text">
+<h4 id="section-11">Gaussian Filter</h4>
+<p>按距离衰减，对核进行归一化使系数之和等于 1，避免常量图像亮度变化。它是一种 low-pass filter。</p>
+<figure class="plate" id="fig-8"><img alt="图 8 · 近似高斯核" data-index="8" decoding="async" height="817" loading="lazy" src="/media/9cba2323ddee26791206.webp" tabindex="0" width="2250"/><figcaption><em>08</em> 近似高斯核</figcaption></figure>
+</div>
+<div class="text">
+<h4 id="section-12">Sharpening Filter</h4>
+<p>将原图与模糊版本之差作为高频细节，加回原图得到 <span class="math inline unit">I+\lambda(I-I_{\rm blur})</span>。</p>
+<figure class="plate" id="fig-9"><img alt="图 9 · 锐化核" data-index="9" decoding="async" height="840" loading="lazy" src="/media/f31bf59ef90719735224.webp" tabindex="0" width="2232"/><figcaption><em>09</em> 锐化核</figcaption></figure>
+</div>
+</div>
+<section class="lab"><h4 id="section-13">卷积核滑过一张图</h4><p>把每一行想成从暗到亮的一排像素。用右列减去左列，平坦处得到 0，亮度突变处得到正值。点击输出格，查看它对应的输入区域。</p>
 <div class="matrices"><div>输入<div id="pixels"></div></div><span>⋆</span><div>核<div id="kernel"></div></div><span>＝</span><div>输出<div id="result"></div></div></div>
 <output id="calc"></output><button id="step" type="button">下一格 →</button>
 <p>这里采用深度学习框架常用的互相关运算，核不翻转。步幅为 1，不补零，4 × 4 的输入与 2 × 2 的核产生 (4 − 2 + 1)² = 9 个输出。</p><a class="ref" href="https://d2l.ai/chapter_convolutional-neural-networks/conv-layer.html">延伸阅读 · Dive into Deep Learning ↗</a></section>
-<div class="choice">
-<section class="choice-pane" data-name="左移"><h3>左移</h3>
+<h3 id="section-14">Separable filters</h3>
+<p>一般的 <span class="math inline unit">K\times K</span> 核每个输出需要 <span class="math inline unit">K^2</span> 次乘法。如果二维核可写为垂直核与水平核的外积 <span class="math inline unit">H=vh^\top</span>，先执行一维水平滤波，再做一维垂直滤波，复用中间结果后每个像素只需约 <span class="math inline unit">2K</span> 次乘法。</p>
+<p>对一般核做 Singular Value Decomposition，<span class="math inline unit">H=\sum_i\sigma_i u_i v_i^\top</span>。秩为 <span class="math inline unit">1</span> 时能用一次可分离滤波精确表示，秩较高时可选取部分奇异项近似。</p>
+<h3 id="Applications-of-Image-filters">Properties of Linear Filtering</h3>
+<p>互相关与卷积都是 linear shift-invariant (LSI) operators。它们满足齐次性、可加性与平移不变性。以 <span class="math inline unit">T_h</span> 表示滤波算子，有 <span class="math inline unit">T_h(af+bg)=aT_hf+bT_hg</span>。在相同边界约定下，平移输入会令输出产生相同平移，多个线性滤波算子也可复合。</p>
 <div class="pair">
-<figure class="plate" id="fig-6"><img alt="图 6 · 互相关核的右邻元素取 1" data-index="6" decoding="async" height="796" loading="lazy" src="/media/bb5b83baee5d060e6853.webp" tabindex="0" width="2222"/><figcaption><em>06</em> 互相关核的右邻元素取 1</figcaption></figure>
 <div class="text">
-<p><span class="math inline">g(i,j)=I(i,j+1)</span>。每个输出位置都去右边找输入，画面就向左移动了。若改用数学定义的卷积，核需要反向。</p>
-
+<div class="math equation">\begin{aligned}
+&amp;\text{Correlation}\\
+g(i,j)&amp;=\sum_{k,l}f(i+k,j+l)h(k,l),\\
+&amp;\text{Convolution}\\
+g(i,j)&amp;=\sum_{k,l}f(i-k,j-l)h(k,l)\\
+&amp;=\sum_{k,l}f(k,l)h(i-k,j-l).
+\end{aligned}</div>
 </div>
+<figure class="plate" id="fig-10"><img alt="图 10 · 互相关和卷积" data-index="10" decoding="async" height="816" loading="lazy" src="/media/1b14a6a8d7c9ea26d33f.webp" tabindex="0" width="2241"/><figcaption><em>10</em> 互相关和卷积</figcaption></figure>
 </div>
-</section>
-<section class="choice-pane" data-name="均值"><h3>均值</h3>
 <div class="pair">
-<figure class="plate" id="fig-7"><img alt="图 7 · 九个像素各投一票" data-index="7" decoding="async" height="816" loading="lazy" src="/media/8befeb33d9a1c767d9d8.webp" tabindex="0" width="2246"/><figcaption><em>07</em> 九个像素各投一票</figcaption></figure>
+<figure class="plate" id="fig-11"><img alt="图 11 · 矩阵表示" data-index="11" decoding="async" height="485" loading="lazy" src="/media/8938c288efeda008b5f7.webp" tabindex="0" width="2247"/><figcaption><em>11</em> 矩阵表示</figcaption></figure>
 <div class="text">
-<p>盒式滤波器在 <span class="math inline">3\times3</span> 邻域取 <span class="math inline">1/9</span>。核系数和为一，使常量图的内部保持原值。零填充仍会让最外圈变暗。</p>
-
+<p>将图像展平成向量，可以把线性滤波写成 <span class="math inline unit">g=Hf</span>。矩阵每一行对应某个输出位置的加权和。卷积神经网络共享同一组核权重，深度学习框架中常直接使用不翻转核的互相关。</p>
 </div>
-</div>
-</section>
-<section class="choice-pane" data-name="高斯平滑"><h3>高斯平滑</h3>
+</div><a class="continue" href="#denoise">Non-linear Filtering →</a></section><section aria-label="Non-linear Filtering" class="chapter" id="denoise"><h2 class="part-label">Non-linear Filtering</h2><h2 data-outline="" id="Gaussian-Filter-Revisited-审视-‘Salt-and-Pepper’-Noise-椒盐噪音">Gaussian Filter Revisited · Salt and Pepper Noise</h2>
+<p>椒盐噪声在少数位置产生极亮或极暗的像素。线性平滑会让这些异常值继续影响邻域。</p>
 <div class="pair">
-<figure class="plate" id="fig-8"><img alt="图 8 · 中心比角点的权重大四倍" data-index="8" decoding="async" height="817" loading="lazy" src="/media/9cba2323ddee26791206.webp" tabindex="0" width="2250"/><figcaption><em>08</em> 中心比角点的权重大四倍</figcaption></figure>
+<figure class="plate" id="fig-12"><img alt="图 12 · 高斯滤波的局限" data-index="12" decoding="async" height="828" loading="lazy" src="/media/1580c530731a71f96f5f.webp" tabindex="0" width="2236"/><figcaption><em>12</em> 高斯滤波的局限</figcaption></figure>
 <div class="text">
-<p><span class="math inline">[1,2,1]/4</span> 及其转置的外积给出图中核。一般的高斯权重与 <span class="math inline">\exp(-(x^2+y^2)/(2\sigma^2))</span> 成正比，截断采样后再按总和归一化。</p>
-
+<p><strong>Median Filter</strong> 对邻域中的像素排序，选取中间值作为输出。若只有少数极端噪声点，排序后的中间值通常更接近周围的正常像素。</p>
 </div>
 </div>
-</section>
-<section class="choice-pane" data-name="锐化"><h3>锐化</h3>
 <div class="pair">
-<figure class="plate" id="fig-9"><img alt="图 9 · 把图像和模糊版本之间的差放大" data-index="9" decoding="async" height="840" loading="lazy" src="/media/f31bf59ef90719735224.webp" tabindex="0" width="2232"/><figcaption><em>09</em> 把图像和模糊版本之间的差放大</figcaption></figure>
+<figure class="plate" id="fig-13"><img alt="图 13 · 中值滤波" data-index="13" decoding="async" height="630" loading="lazy" src="/media/7cad84f77885cfbad02b.webp" tabindex="0" width="2237"/><figcaption><em>13</em> 中值滤波</figcaption></figure>
 <div class="text">
-<p>把低通结果记作 <span class="math inline">B</span>。非锐化掩模 <span class="math inline">I+\lambda(I-B)</span> 给细节加权。若平滑核权重和是一，最终核的系数和仍是一。太大的 <span class="math inline">\lambda</span> 也会强化噪声与轮廓光晕。</p>
-
+<p><span class="math inline unit">3\times3</span> 邻域共有九个数，输出为排序后的第五个数。中值滤波使孤立异常点更像邻居，排序又使它无法表示为一组固定的线性权重。</p>
 </div>
 </div>
-</section>
-</div>
-<details class="fold"><summary>可分离核为什么更快？</summary><div>
-<p>固定核和固定的线性边界规则能构成一个矩阵 <span class="math inline">g=Hf</span>，满足齐次性和可加性。忽略边界时还平移等变。若二维核 <span class="math inline">K=vh^\top</span>，则可先水平后垂直各做一次一维运算，单个输出的乘法数从 <span class="math inline">k^2</span> 降到 <span class="math inline">2k</span>。一般核可用奇异值分解 <span class="math inline">K=\sum_r\sigma_ru_rv_r^\top</span>，只保留主导项时属于近似。</p>
-
-<figure class="plate" id="fig-11"><img alt="图 11 · 把一维移动窗口写成带状矩阵" data-index="11" decoding="async" height="485" loading="lazy" src="/media/8938c288efeda008b5f7.webp" tabindex="0" width="2247"/><figcaption><em>11</em> 把一维移动窗口写成带状矩阵</figcaption></figure>
-</div></details>
-<details class="fold"><summary>边界不足时填什么？</summary><div>
-<p>完全落入图像的窗口给出较小的输出。要保持尺寸，可以补常量、复制端点、镜像邻域或首尾环接。对一行 <code>abc</code>，向两侧各补一格，四种结果分别类似 <code>0abc0</code>、<code>aabcc</code>、<code>babcb</code>、<code>cabca</code>。边界处突然出现的人工阶跃会影响梯度检测。</p>
-
-</div></details>
-<h2>拿一个模板去找相似区域</h2>
-<p>将局部窗口和模板展平为 <span class="math inline">u,v</span>。内积偏爱亮度高的区域。除以 <span class="math inline">\Vert u\Vert \Vert v\Vert</span> 可消除正的整体缩放。若还要消除加性光照偏差，先分别减去各自均值，再做归一化。常量窗口去均值后长度为零，需要单独处理。</p>
-<a class="continue" href="#denoise">降噪与保边 →</a></section><section class="chapter" id="denoise" aria-label="降噪与保边"><h2 class="part-label">降噪与保边</h2><div class="front">
-<div class="text">
-<h2>只隔一个像素，也可能隔着一堵墙</h2>
-<p>上半幅是灰度剖面。虚线只按空间距离做平均，赭色线再问一次“颜色像不像”。点选边界两边的像素，看下方权重随中心跳到哪一边。</p>
-<p>增大灰度带宽，双边滤波接近高斯模糊。降得过小，连待去除的噪声也被当作真实差异。</p>
-
-</div>
-<div class="sketch" data-demo="bilateral" data-args=""></div>
-</div>
-<p>双边滤波的权重随输入而变，因而整个操作是非线性的。令 <span class="math inline">p</span> 为中心，<span class="math inline">q</span> 为邻居，<span class="math inline">J</span> 为用来判断相似性的引导图。</p>
-<div class="math equation">w_{pq}=\exp\left(
--\frac{\Vert p-q\Vert ^2}{2\sigma_s^2}
--\frac{\Vert J_p-J_q\Vert ^2}{2\sigma_r^2}
-\right),\qquad
-g_p=\frac{\sum_qw_{pq}I_q}{\sum_qw_{pq}}.</div>
-<div class="choice">
-<section class="choice-pane" data-name="椒盐噪声"><h3>椒盐噪声</h3>
+<h2 data-outline="" id="Gaussian-Filter-Revisited-Sharp-Edges">Gaussian Filter Revisited · Sharp Edges</h2>
+<p>Gaussian Filter 只按空间距离分配权重，容易把边缘两侧混合起来。<strong>Bilateral Filter</strong> 还考虑像素间的颜色差异，目标是在平滑噪声的同时保留边缘。</p>
 <div class="pair">
-<figure class="plate" id="fig-13"><img alt="图 13 · 将窗口里的九个数排序，取第五个数" data-index="13" decoding="async" height="630" loading="lazy" src="/media/7cad84f77885cfbad02b.webp" tabindex="0" width="2237"/><figcaption><em>13</em> 将窗口里的九个数排序，取第五个数</figcaption></figure>
-<div class="text">
-<p>一排灰度 <span class="math inline">[10,11,255,12,13]</span> 的均值是 <span class="math inline">60.2</span>，中值是 12。单个亮点足以显著推高均值，却很难改变中间一项。中值滤波适合少量极端异常值，也可能抹掉细线。</p>
-
+<figure class="plate" id="fig-14"><img alt="图 14 · 双边核与边界" data-index="14" decoding="async" height="868" loading="lazy" src="/media/cfea3c5e2c373e5b0182.webp" tabindex="0" width="2241"/><figcaption><em>14</em> 双边核与边界</figcaption></figure>
+<figure class="plate" id="fig-15"><img alt="图 15 · 空间权重和颜色权重" data-index="15" decoding="async" height="1053" loading="lazy" src="/media/e2e7b8c965258635c3e2.webp" tabindex="0" width="2240"/><figcaption><em>15</em> 空间权重和颜色权重</figcaption></figure>
 </div>
-</div>
-</section>
-<section class="choice-pane" data-name="同图保边"><h3>同图保边</h3>
+<p>设 <span class="math inline unit">p=(i,j)</span>，<span class="math inline unit">q=(k,l)</span>。用 domain kernel 控制空间距离，range kernel 控制值域距离。将两部分相乘并归一化，</p>
+<div class="math equation">\begin{aligned}
+d(p,q)&amp;=\exp(-\Vert p-q\Vert ^2/(2\sigma_d^2)),\\
+r(p,q)&amp;=\exp(-\Vert f(p)-f(q)\Vert ^2/(2\sigma_r^2)),\\
+w(p,q)&amp;=d(p,q)r(p,q),\\
+g(p)&amp;=\frac{\sum_q f(q)w(p,q)}{\sum_q w(p,q)}.
+\end{aligned}</div>
+<figure class="plate" id="fig-16"><img alt="图 16 · 平滑方法对照" data-index="16" decoding="async" height="1087" loading="lazy" src="/media/437be5d340d4946606d9.webp" tabindex="0" width="2229"/><figcaption><em>16</em> 平滑方法对照</figcaption></figure><a class="continue" href="#filters">Applications →</a></section><section aria-label="Applications" class="chapter" id="filters"><h2 class="part-label">Applications</h2><h2 data-outline="" id="Correlation-Template-Matching-局部检测">Correlation · Template Matching</h2>
+<p>用模板 <span class="math inline unit">h</span> 在图像 <span class="math inline unit">f</span> 上滑动，寻找局部形状与模板相符的位置。直接使用内积，响应还会受局部亮度大小影响。</p>
+<figure class="plate" id="fig-17"><img alt="图 17 · 模板互相关" data-index="17" decoding="async" height="177" loading="lazy" src="/media/be30d378dc2a886f0266.webp" tabindex="0" width="1055"/><figcaption><em>17</em> 模板互相关</figcaption></figure>
 <div class="pair">
-<figure class="plate" id="fig-16"><img alt="图 16 · 高斯滤波与双边滤波对头发和面部轮廓的影响" data-index="16" decoding="async" height="1087" loading="lazy" src="/media/437be5d340d4946606d9.webp" tabindex="0" width="2229"/><figcaption><em>16</em> 高斯滤波与双边滤波对头发和面部轮廓的影响</figcaption></figure>
+<figure class="plate" id="fig-18"><img alt="图 18 · 归一化相关" data-index="18" decoding="async" height="212" loading="lazy" src="/media/f32f0920cbeb4ce17188.webp" tabindex="0" width="1211"/><figcaption><em>18</em> 归一化相关</figcaption></figure>
 <div class="text">
-<p>取 <span class="math inline">J=I</span>。图像内平滑区域差异小，邻域平均能减噪。跨越边界时灰度差大，权重快速衰减。如果中心本身是异常点，周围正常像素反而会被拒绝。</p>
-
+<h3 id="section-19">Normalized Correlation</h3>
+<p>将图像块和模板分别记为向量 <span class="math inline unit">f_{ij}</span> 与 <span class="math inline unit">h</span>，归一化互相关为</p>
+<div class="math equation">g(i,j)=\frac{f_{ij}^\top h}{\Vert f_{ij}\Vert _2\Vert h\Vert _2}.</div><p>这会抵消正比例亮度缩放对得分的影响。若要同时消除加性偏移，需要在归一化前减去各自均值。常量块或零范数要单独处理。</p>
 </div>
 </div>
-</section>
-<section class="choice-pane" data-name="闪光与环境光"><h3>闪光与环境光</h3>
+<h2 data-outline="" id="Bilateral-Filter-Photography-with-Flash-No-Flash-Pair">Bilateral Filter: Photography with Flash / No-Flash Pair</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>曝光方式</th>
+<th>噪声与细节</th>
+<th>光照与观感</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Flash</td>
+<td data-col="噪声与细节">Low noise，sharp</td>
+<td data-col="光照与观感">Artificial light，外观可能不自然</td>
+</tr>
+<tr>
+<td>No-flash</td>
+<td data-col="噪声与细节">High noise，lacks detail</td>
+<td data-col="光照与观感">Ambient light，保留环境光与自然观感</td>
+</tr>
+</tbody>
+</table></div>
 <div class="pair">
-<figure class="plate" id="fig-21"><img alt="图 21 · 用闪光照片提供结构信息，为自然光照片去噪并补充细节" data-index="21" decoding="async" height="1119" loading="lazy" src="/media/9c9db0c88b54f7a06fbe.webp" tabindex="0" width="2244"/><figcaption><em>21</em> 用闪光照片提供结构信息，为自然光照片去噪并补充细节</figcaption></figure>
 <div class="text">
-<p>使用对齐的两张照片。环境光图提供底色，闪光图作为 <span class="math inline">J</span> 提供可信边界，构成联合双边滤波。再从闪光图提取细节层。运动、闪光阴影与高光会造成错误引导。</p>
-
+<h3 id="section-21">Range bandwidth</h3>
+<p><span class="math inline unit">\sigma_r</span> 太大时，跨边缘的权重仍然较高，导致 over-blurring。<span class="math inline unit">\sigma_r</span> 太小时，只要与中心值稍有差异就被排除，噪声难以消除。</p>
 </div>
+<div class="sketch" data-args="" data-demo="bilateral"></div>
 </div>
-</section>
-</div>
-<p>可对照 <a href="https://docs.opencv.org/4.x/d4/d13/tutorial_py_filtering.html">OpenCV 滤波教程</a> 中各类核的实现。</p>
-<a class="continue" href="#resample">重新采样 →</a></section><section class="chapter" id="resample" aria-label="重新采样"><h2 class="part-label">重新采样</h2><div class="front">
-<div class="text">
-<h2>分数坐标的像素是什么颜色？</h2>
-<p>拖动方框中的点。每个顶点获得与它<strong>斜对的那块面积</strong>。点越靠近左上，右下那块面积越大，灰度就越靠近 20。</p>
-<p>沿两条水平边分别线性插值，再把上下两个结果按 <span class="math inline">y</span> 混合。交换两个方向的计算顺序也得到同一个数。</p>
-
-</div>
-<div class="sketch" data-demo="bilinear" data-args=""></div>
-</div>
-<div class="math equation">g=(1-x)(1-y)I_{00}+x(1-y)I_{10}+(1-x)yI_{01}+xyI_{11}.</div><p>固定一个坐标，另一个坐标上的变化是线性的。一起看时有 <span class="math inline">xy</span> 交叉项，所以这个曲面通常不是平面。</p>
-
+<figure class="plate" id="fig-19"><img alt="图 19 · 带宽与阶跃处的响应" data-index="19" decoding="async" height="893" loading="lazy" src="/media/d2e97dddc51dd9f46b08.webp" tabindex="0" width="1419"/><figcaption><em>19</em> 带宽与阶跃处的响应</figcaption></figure>
+<p>中间值可以平滑信号并保留部分边缘。进一步使用 <strong>Joint Bilateral Filter</strong>，由低噪声的闪光图 <span class="math inline unit">F</span> 提供结构，计算 <span class="math inline unit">r(p,q)</span> 时比较 <span class="math inline unit">F(p),F(q)</span>，加权平均的像素则取自自然光图 <span class="math inline unit">N</span>。</p>
+<div class="math equation">g(p)=\frac{\sum_q N(q)d(p,q)r_F(p,q)}{\sum_q d(p,q)r_F(p,q)}.</div><p>两张图需要对齐，闪光引入的阴影也可能造成边缘不一致。</p>
 <div class="pair">
-<figure class="plate" id="fig-27"><img alt="图 27 · 同一块小图用最近邻、双线性和双三次放大" data-index="27" decoding="async" height="958" loading="lazy" src="/media/55a64a25c2f2b0a2ad91.webp" tabindex="0" width="2243"/><figcaption><em>27</em> 同一块小图用最近邻、双线性和双三次放大</figcaption></figure>
-<div class="text">
-<h2>从最近邻到三次插值</h2>
-<p>一维核写成 <span class="math inline">g(x)=\sum_k c_k u((x-x_k)/h)</span>。插值核在 0 处取 1，在其他整数点取 0，从而经过原样本。一般的平滑近似无需经过每个点。</p>
-<p>方窗选最近邻，三角核混合两个相邻样本，分段三次核常混合四个样本。三次核能让一阶导数连续，也可能在强边缘附近过冲。</p>
-
+<figure class="plate" id="fig-20"><img alt="图 20 · 双边滤波权重" data-index="20" decoding="async" height="116" loading="lazy" src="/media/1ab18ba8554c2123ee88.webp" tabindex="0" width="1112"/><figcaption><em>20</em> 双边滤波权重</figcaption></figure>
+<figure class="plate" id="fig-21"><img alt="图 21 · 两张曝光的合成" data-index="21" decoding="async" height="1119" loading="lazy" src="/media/9c9db0c88b54f7a06fbe.webp" tabindex="0" width="2244"/><figcaption><em>21</em> 两张曝光的合成</figcaption></figure>
 </div>
+<p>参阅 <a href="https://docs.opencv.org/4.x/d4/d13/tutorial_py_filtering.html">OpenCV Image Filtering</a>。</p>
+<a class="continue" href="#resample">Sampling →</a></section><section aria-label="Sampling" class="chapter" id="resample"><h2 class="part-label">Sampling</h2><h2 data-outline="" id="Upsampling-Downsampling-Pyramids"><span class="group-anchor" id="Image-Subsampling-Aliasing"></span>Downsampling 与 Aliasing</h2>
+<p>Image downsampling / subsampling 从大图得到较小的图像。最简单的方法是每隔一行、一列取一个像素，令高、宽分别缩为一半。</p>
+<p>采样频率不足以描述原图的高频细节时，会出现 <strong>aliasing（走样）</strong>。高频噪声也可能混叠到低频。反走样的做法是在抽样前先用低通滤波器去除无法保留的高频成分。</p>
+<div class="pair">
+<div class="text">
+<h2 data-outline="" id="Subsampling-with-Gaussian-Pre-filtering">Subsampling with Gaussian Pre-filtering</h2>
+<p>先进行 Gaussian filtering，再丢弃间隔行列的像素，反复执行“模糊、降采样”的过程，得到 Gaussian Pyramid。</p>
+<div class="math equation" data-narrow="\begin{gathered}G_0=I,\\G_{\ell+1}=\downarrow_2(h*G_\ell).\end{gathered}">G_0=I,\qquad G_{\ell+1}=\downarrow_2(h*G_\ell).</div>
+</div>
+<figure class="plate" id="fig-22"><img alt="图 22 · 高斯金字塔" data-index="22" decoding="async" height="1246" loading="lazy" src="/media/16e4815eac9461a6e328.webp" tabindex="0" width="2218"/><figcaption><em>22</em> 高斯金字塔</figcaption></figure>
+</div>
+<h2 data-outline="" id="Image-Upsampling-上采样">Image Upsampling</h2>
+<p>最简单的 Nearest Neighbor Interpolation 直接重复行与列。例如，每一行、每一列各重复 10 次。放大后不够平滑，像素块边界明显。</p>
+<h3 id="Interpolation-插值">Interpolation</h3>
+<p>插值是基于离散的已知数据点构建新数据点的方法。记 <span class="math inline unit">g</span> 为插值函数，<span class="math inline unit">h</span> 为采样间隔，<span class="math inline unit">x_k</span> 为节点，<span class="math inline unit">c_k</span> 为对应的采样值，<span class="math inline unit">u</span> 为插值核。</p>
+<div class="math equation">g(x)=\sum_k c_k u\left(\frac{x-x_k}{h}\right).</div><p>若 <span class="math inline unit">u(0)=1</span>，非零整数 <span class="math inline unit">k</span> 处 <span class="math inline unit">u(k)=0</span>，则在等间隔采样节点上 <span class="math inline unit">g(x_k)=c_k</span>。紧支撑基函数只影响局部范围。</p>
+<div class="pair">
+<figure class="plate" id="fig-23"><img alt="图 23 · 一维插值基函数" data-index="23" decoding="async" height="166" loading="lazy" src="/media/97180fcf45deaa9da91d.webp" tabindex="0" width="1146"/><figcaption><em>23</em> 一维插值基函数</figcaption></figure>
+<figure class="plate" id="fig-24"><img alt="图 24 · 三种插值核" data-index="24" decoding="async" height="954" loading="lazy" src="/media/1a2dcdea78bf78650bf6.webp" tabindex="0" width="2244"/><figcaption><em>24</em> 三种插值核</figcaption></figure>
+</div>
+<div class="table"><table>
+<thead>
+<tr>
+<th>方法</th>
+<th>基函数</th>
+<th>连续性</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Nearest neighbor</td>
+<td data-col="基函数">矩形平台</td>
+<td data-col="连续性">边界不连续</td>
+</tr>
+<tr>
+<td>Linear</td>
+<td data-col="基函数">三角形核</td>
+<td data-col="连续性">函数 <span class="math inline unit">C^0</span> 连续，节点处一阶导数可能跳变</td>
+</tr>
+<tr>
+<td>Cubic</td>
+<td data-col="基函数">分段三次多项式</td>
+<td data-col="连续性">可构造为 <span class="math inline unit">C^1</span> 连续</td>
+</tr>
+</tbody>
+</table></div>
+<div class="pair">
+<div class="text">
+<h3 id="Cubic-Interpolation">Cubic Interpolation</h3>
+<p>定义域的有效支撑为 <span class="math inline unit">[-2,2]</span>，核关于原点对称。令 <span class="math inline unit">t=|s|</span>，分别在 <span class="math inline unit">[0,1]</span> 和 <span class="math inline unit">[1,2]</span> 取三次多项式。要求在 <span class="math inline unit">0</span> 处取值为 <span class="math inline unit">1</span>、导数为 <span class="math inline unit">0</span>，在 <span class="math inline unit">1</span> 处两段函数值都为 <span class="math inline unit">0</span> 且导数连续，在 <span class="math inline unit">2</span> 处函数值与导数均为 <span class="math inline unit">0</span>。</p>
+</div>
+<figure class="plate" id="fig-25"><img alt="图 25 · 三次核的连续性条件" data-index="25" decoding="async" height="852" loading="lazy" src="/media/601c15332ae8d711249d.webp" tabindex="0" width="2226"/><figcaption><em>25</em> 三次核的连续性条件</figcaption></figure>
 </div>
 <details class="fold"><summary>写出常用的分段三次核</summary><div>
-<p>令 <span class="math inline">t=|s|</span>，一个参数为 <span class="math inline">a</span> 的三次卷积插值族为</p>
-<div class="math equation">u(s)=\begin{cases}
+<p>令 <span class="math inline unit">t=|s|</span>，一个参数为 <span class="math inline unit">a</span> 的三次卷积插值族为</p>
+<div class="math equation" data-narrow="\begin{aligned}u(s)=\\\begin{cases}
 (a+2)t^3-(a+3)t^2+1&amp;0\le t\le1,\\
 at^3-5at^2+8at-4a&amp;1&lt;t&lt;2,\\
 0&amp;t\ge2.
-\end{cases}</div><p>在 <span class="math inline">t=1</span> 检查两段的值和导数，分别都等于 <span class="math inline">0</span> 和 <span class="math inline">a</span>。<span class="math inline">t=2</span> 处函数和导数都归零。</p>
-
+\end{cases}\end{aligned}">u(s)=\begin{cases}
+(a+2)t^3-(a+3)t^2+1&amp;0\le t\le1,\\
+at^3-5at^2+8at-4a&amp;1&lt;t&lt;2,\\
+0&amp;t\ge2.
+\end{cases}</div><p>在 <span class="math inline unit">t=1</span> 检查两段的值和导数，分别都等于 <span class="math inline unit">0</span> 和 <span class="math inline unit">a</span>。<span class="math inline unit">t=2</span> 处函数和导数都归零。</p>
 </div></details>
-<details class="fold"><summary>像素中心要怎样对齐？</summary><div>
-<p>输入宽度为 <span class="math inline">n</span>，输出宽度为 <span class="math inline">m&gt;1</span>。输出下标 <span class="math inline">j</span> 对应的输入坐标，在对齐端点像素中心时为 <span class="math inline">j(n-1)/(m-1)</span>，对齐整幅图的外边界时为 <span class="math inline">(j+1/2)n/m-1/2</span>。一边训练一边更换约定，容易带来亚像素错位。</p>
-
-<figure class="plate" id="fig-26"><img alt="图 26 · 对齐角像素中心和对齐像素边界产生两组不同采样点" data-index="26" decoding="async" height="863" loading="lazy" src="/media/49a3cf18384295724da6.webp" tabindex="0" width="2199"/><figcaption><em>26</em> 对齐角像素中心和对齐像素边界产生两组不同采样点</figcaption></figure>
-</div></details>
-<p>低分辨率深度图也可以借助高分辨率彩色图做联合双边上采样。前提是颜色边缘能提示深度边界。桌布花纹很复杂时，这个前提就很可疑。</p>
-<a class="continue" href="#pyramid">金字塔与融合 →</a></section><section class="chapter" id="pyramid" aria-label="金字塔与融合"><h2 class="part-label">金字塔与融合</h2><div class="exhibit">
-<figure class="plate" id="fig-30"><img alt="图 30 · 左列反复模糊并缩小，右列保存各层未被下一层解释的部分" data-index="30" decoding="async" height="1207" loading="lazy" src="/media/fc93f6cf0fecdbe3c34d.webp" tabindex="0" width="2227"/><figcaption><em>30</em> 左列反复模糊并缩小，右列保存各层未被下一层解释的部分</figcaption></figure>
-<div class="text">
-<h2>先模糊再抽样</h2>
-<p>若一行黑白像素交替出现，每隔一个取一个，会得到全黑或全白。原来快速振荡的细节伪装成常量，这就是混叠。缩小前先低通，能把两种结果拉向中灰。</p>
-<p>重复 <span class="math inline">G_{l+1}=D(G_l)</span>，其中 <span class="math inline">D</span> 表示低通后抽取，得到高斯金字塔。</p>
-
-</div>
-</div>
-<h2>再放大一次，才知道要保存什么</h2>
-<p>令 <span class="math inline">U</span> 为指定的上采样操作。拉普拉斯层保存本层与下一级预测之间的残差。</p>
-<div class="math equation">L_l=G_l-U(G_{l+1}),\quad L_n=G_n.</div><div class="math equation">G_l=L_l+U(G_{l+1}).</div><p>只要预测过程前后一致，不量化时即使 <span class="math inline">U</span> 并非 <span class="math inline">D</span> 的逆也能逐层精确相加恢复。二维长宽各减半，样本总量约为 <span class="math inline">1+1/4+1/16+\cdots=4/3</span> 倍。它仍有冗余，压缩价值来自许多残差接近零。</p>
-
+<h2 data-outline="" id="Image-Interpolation">Image Interpolation</h2>
+<p>双线性插值可以先在一个方向上做一维线性插值，再沿另一个方向插值。插值曲面一般为 <span class="math inline unit">a+bx+cy+dxy</span>，固定任一坐标对另一坐标都是线性的，同时变化时存在交叉项。</p>
 <div class="pair">
-<figure class="plate" id="fig-32"><img alt="图 32 · 用一张二值掩模划开两张照片" data-index="32" decoding="async" height="908" loading="lazy" src="/media/cb18659c2df9e1afa3a7.webp" tabindex="0" width="1874"/><figcaption><em>32</em> 用一张二值掩模划开两张照片</figcaption></figure>
-<figure class="plate" id="fig-34"><img alt="图 34 · 不同频带采用宽度不同的过渡区域" data-index="34" decoding="async" height="1154" loading="lazy" src="/media/6b262d012f3465e53e3c.webp" tabindex="0" width="2191"/><figcaption><em>34</em> 不同频带采用宽度不同的过渡区域</figcaption></figure>
-</div>
-<p>把两幅图拆成拉普拉斯层，掩模拆成高斯层。每一层计算 <span class="math inline">L_l=M_lL_l^A+(1-M_l)L_l^B</span>，再从最粗层还原。高频轮廓只需窄过渡，能减少重影。低频颜色需要更宽的过渡，能隐藏接缝。可参考 <a href="https://docs.opencv.org/4.x/dc/dff/tutorial_py_pyramids.html">OpenCV 金字塔融合示例</a>。</p>
-<a class="continue" href="#warp">图像变形 →</a></section><section class="chapter" id="warp" aria-label="图像变形"><h2 class="part-label">图像变形</h2><div class="twin">
 <div class="text">
-<h2>正向推送</h2>
-
-<figure class="plate" id="fig-35"><img alt="图 35 · 把每个输入位置送到变换之后的落点" data-index="35" decoding="async" height="892" loading="lazy" src="/media/210ea7a079467bb550cb.webp" tabindex="0" width="1318"/><figcaption><em>35</em> 把每个输入位置送到变换之后的落点</figcaption></figure>
-<p>计算 <span class="math inline">x&#x27;=h(x)</span>。放大时相邻源像素可能落在相隔几格的位置，留下孔洞。缩小时也可能有多个值争用同一格。</p>
-
+<h3 id="section-28">Bilinear interpolation</h3>
+<p>将单元格坐标归一化到 <span class="math inline unit">[0,1]^2</span>，每个顶点的权重等于与该顶点斜对的矩形面积。先沿两条水平边插值，再对两个结果按纵坐标 <span class="math inline unit">y</span> 加权。</p>
+<div class="math equation">\begin{aligned}
+g_0&amp;=(1-x)I_{00}+xI_{10},\\
+g_1&amp;=(1-x)I_{01}+xI_{11},\\
+g&amp;=(1-y)g_0+yg_1.
+\end{aligned}</div>
+</div>
+<div class="sketch" data-args="" data-demo="bilinear"></div>
+</div>
+<h3 id="section-29">Pixel alignment</h3>
+<p>输入宽 <span class="math inline unit">n</span>，输出宽 <span class="math inline unit">m&gt;1</span>，输出下标为 <span class="math inline unit">j</span>。在 <code>torch.nn.functional.interpolate</code> 中，<code>align_corners=True</code> 对齐角像素中心，源坐标为 <span class="math inline unit">j(n-1)/(m-1)</span>。<code>False</code> 对齐像素边界，对应 <span class="math inline unit">(j+1/2)n/m-1/2</span>。</p>
+<div class="pair">
+<figure class="plate" id="fig-26"><img alt="图 26 · 对齐约定" data-index="26" decoding="async" height="863" loading="lazy" src="/media/49a3cf18384295724da6.webp" tabindex="0" width="2199"/><figcaption><em>26</em> 对齐约定</figcaption></figure>
+<figure class="plate" id="fig-27"><img alt="图 27 · 三种图像放大结果" data-index="27" decoding="async" height="958" loading="lazy" src="/media/55a64a25c2f2b0a2ad91.webp" tabindex="0" width="2243"/><figcaption><em>27</em> 三种图像放大结果</figcaption></figure>
+</div>
+<div class="pair">
+<figure class="plate" id="fig-28"><img alt="图 28 · 插值与近似" data-index="28" decoding="async" height="810" loading="lazy" src="/media/049dc511cf1a228b9c42.webp" tabindex="0" width="2224"/><figcaption><em>28</em> 插值与近似</figcaption></figure>
+<div class="text">
+<h2 data-outline="" id="Approximation-vs-Interpolation">Approximation vs Interpolation</h2>
+<p>插值要求经过采样点，因此也会保留采样点的噪声。用基函数做 approximation 时允许在节点处存在偏差。逼近结果的噪声取决于所选基函数与拟合约束。</p>
+</div>
+</div>
+<h2 data-outline="" id="Joint-Bilateral-Upsampling-联合双边上采样">Joint Bilateral Upsampling</h2>
+<p>为提高速度，可以在低分辨率上估计深度，再利用原始高分辨率图像中的边缘信息指导深度图的上采样。</p>
+<ol class="route"><li>输入图像降采样</li><li>估计低分辨率深度</li><li>用原图引导</li><li>高分辨率深度图</li></ol>
+<figure class="plate" id="fig-29"><img alt="图 29 · 联合双边上采样" data-index="29" decoding="async" height="1115" loading="lazy" src="/media/1deb1597a26397cf8ec5.webp" tabindex="0" width="2244"/><figcaption><em>29</em> 联合双边上采样</figcaption></figure><a class="continue" href="#pyramid">Laplacian Pyramid →</a></section><section aria-label="Laplacian Pyramid" class="chapter" id="pyramid"><h2 class="part-label">Laplacian Pyramid</h2><div class="pair">
+<figure class="plate" id="fig-30"><img alt="图 30 · 残差的构成" data-index="30" decoding="async" height="1207" loading="lazy" src="/media/fc93f6cf0fecdbe3c34d.webp" tabindex="0" width="2227"/><figcaption><em>30</em> 残差的构成</figcaption></figure>
+<div class="text">
+<h2 data-outline="" id="Laplacian-Pyramid">Building a Laplacian Pyramid</h2>
+<p>先创建 Gaussian Pyramid。逐层比较当前图像与由下一层放大得到的预测，保存未被预测解释的部分。每层残差主要对应不同频段，减少了相邻高斯层间的重复信息。</p>
+<div class="math equation">L_\ell=G_\ell-\operatorname{Expand}(G_{\ell+1}).</div>
+</div>
+</div>
+<div class="pair">
+<div class="text">
+<h3 id="section-33">Compression 与 Reconstruction</h3>
+<p>保留最粗层的 <span class="math inline unit">G_m</span> 及各层 <span class="math inline unit">L_\ell</span>，重建时逐步执行</p>
+<div class="math equation">G_\ell=L_\ell+\operatorname{Expand}(G_{\ell+1}).</div><p>量化残差可以压缩表示，但通常会带来不可逆误差。</p>
+</div>
+<figure class="plate" id="fig-31"><img alt="图 31 · 压缩和重建路径" data-index="31" decoding="async" height="998" loading="lazy" src="/media/c37097fb25ce2483161c.webp" tabindex="0" width="2219"/><figcaption><em>31</em> 压缩和重建路径</figcaption></figure>
+</div>
+<p>若直接对 <span class="math inline unit">G_\ell</span> 做 blur 后相减，模糊图与下采样再上采样得到的图可能因滤波、插值和边界处理而不同。无损重建要求建立残差和恢复时使用完全一致的 Expand。不同频段仍可能有冗余，精确重建由相减与相加的代数关系保证。</p>
+<h3 id="Laplacian-Pyramid-Image-Blending">Laplacian Pyramid · Image Blending</h3>
+<p>先建立两幅图像的 Gaussian Pyramid，再取相邻尺度经尺寸对齐后的差，得到各自的 Laplacian Pyramid。若直接用二值 mask 拼接，高频细节可能正确，但低频颜色在边界处容易突变。对不同频段应使用不同尺度的 mask。</p>
+<div class="pair">
+<figure class="plate" id="fig-32"><img alt="图 32 · 合成目标与掩模" data-index="32" decoding="async" height="908" loading="lazy" src="/media/cb18659c2df9e1afa3a7.webp" tabindex="0" width="1874"/><figcaption><em>32</em> 合成目标与掩模</figcaption></figure>
+<figure class="plate" id="fig-33"><img alt="图 33 · 多频带加权" data-index="33" decoding="async" height="1099" loading="lazy" src="/media/249a123e810ddae6e34d.webp" tabindex="0" width="2229"/><figcaption><em>33</em> 多频带加权</figcaption></figure>
+</div>
+<div class="pair">
+<figure class="plate" id="fig-34"><img alt="图 34 · 不同分辨率的过渡带" data-index="34" decoding="async" height="1154" loading="lazy" src="/media/6b262d012f3465e53e3c.webp" tabindex="0" width="2191"/><figcaption><em>34</em> 不同分辨率的过渡带</figcaption></figure>
+<div class="text">
+<p>低频带在较大的空间范围内混合，高频带只在较小的区域过渡。设掩模的高斯金字塔为 <span class="math inline unit">M_\ell</span>，同层混合为</p>
+<div class="math equation">L_\ell=M_\ell L^A_\ell+(1-M_\ell)L^B_\ell.</div><p>最后由粗到细重建得到融合图像。</p>
+</div>
+</div><a class="continue" href="#warp">Image Transformation →</a></section><section aria-label="Image Transformation" class="chapter" id="warp"><h2 class="part-label">Image Transformation</h2><h2 data-outline="" id="Image-Transformation"><span class="group-anchor" id="Geometric-transformations-几何变换"></span>Geometric Transformations</h2>
+<p>旋转和一般的 image warps 都需要指定空间位置的映射。设 <span class="math inline unit">x'=h(x)</span>。</p>
+<div class="twin">
+<div class="text">
+<h3 id="section-36">Forward Warping</h3>
+<p>对输入图 <span class="math inline unit">f</span> 的每一个像素 <span class="math inline unit">x</span>，计算目标位置 <span class="math inline unit">x'=h(x)</span>，将 <span class="math inline unit">f(x)</span> 复制到 <span class="math inline unit">g(x')</span>。目标坐标可能不是整数，直接取整可能引起多个点写入同一位置，也可能留下裂缝或空洞。</p>
+<figure class="plate" id="fig-35"><img alt="图 35 · 前向映射" data-index="35" decoding="async" height="892" loading="lazy" src="/media/210ea7a079467bb550cb.webp" tabindex="0" width="1318"/><figcaption><em>35</em> 前向映射</figcaption></figure>
 </div>
 <div class="text">
-<h2>反向取样</h2>
-
-<figure class="plate" id="fig-36"><img alt="图 36 · 从每个输出位置反查应当读取的输入坐标" data-index="36" decoding="async" height="834" loading="lazy" src="/media/f9dbc6d58e6637e876c3.webp" tabindex="0" width="1224"/><figcaption><em>36</em> 从每个输出位置反查应当读取的输入坐标</figcaption></figure>
-<p>对目标网格逐点计算 <span class="math inline">g(x&#x27;)=f(h^{-1}(x&#x27;))</span>，分数位置用插值。这样能遍历每个输出格，仍需决定越界值，并在缩小时处理混叠。</p>
-
+<h3 id="section-37">Inverse Warping</h3>
+<p>遍历输出图 <span class="math inline unit">g</span> 的每一个像素 <span class="math inline unit">x'</span>，通过逆映射求源位置 <span class="math inline unit">x=h^{-1}(x')</span>，再重采样得到 <span class="math inline unit">g(x')=f(x)</span>。对于非整数源坐标可以使用双线性插值。</p>
+<figure class="plate" id="fig-36"><img alt="图 36 · 逆向取样" data-index="36" decoding="async" height="834" loading="lazy" src="/media/f9dbc6d58e6637e876c3.webp" tabindex="0" width="1224"/><figcaption><em>36</em> 逆向取样</figcaption></figure>
 </div>
 </div>
-<ol class="route"><li>标记对应点</li><li>建立共用三角网</li><li>插值顶点位置</li><li>变形后混色</li></ol>
-<div class="exhibit">
-<figure class="plate" id="fig-38"><img alt="图 38 · 三角网给出局部仿射映射，同一顶点在两张图上承担相同语义" data-index="38" decoding="async" height="738" loading="lazy" src="/media/905afae146bb0b0f9d8f.webp" tabindex="0" width="2190"/><figcaption><em>38</em> 三角网给出局部仿射映射，同一顶点在两张图上承担相同语义</figcaption></figure>
+<h2 data-outline="" id="Image-Morphing-图像变形">Image Morphing(图像变形)</h2>
+<figure class="plate" id="fig-37"><img alt="图 37 · 人脸渐变序列" data-index="37" decoding="async" height="946" loading="lazy" src="/media/6e1fa56703af8f590004.webp" tabindex="0" width="2220"/><figcaption><em>37</em> 人脸渐变序列</figcaption></figure>
+<ol class="route"><li>选取对应特征点</li><li>Delaunay triangulation</li><li>对应顶点插值</li><li>分片变形与混合</li></ol>
+<div class="pair">
+<figure class="plate" id="fig-38"><img alt="图 38 · 三角网变形" data-index="38" decoding="async" height="738" loading="lazy" src="/media/905afae146bb0b0f9d8f.webp" tabindex="0" width="2190"/><figcaption><em>38</em> 三角网变形</figcaption></figure>
 <div class="text">
-<h2>两张脸怎样过渡？</h2>
-<p>直接混色会同时看见两双眼睛。先按 <span class="math inline">p_t=(1-t)p_A+tp_B</span> 生成中间几何形状，再分别把 A、B 变换到这张网格，最后按 <span class="math inline">(1-t):t</span> 混合颜色。对应点选得不准时，即使混色很平滑，仍会有局部重影。</p>
-
+<p>给定源图 <span class="math inline unit">s</span> 和目标图 <span class="math inline unit">u</span>，采用相同的顶点连接关系建立三角网 <span class="math inline unit">T_s,T_u</span>。利用线性插值得到中间网格 <span class="math inline unit">T=\mu T_s+(1-\mu)T_u</span>。</p>
+<p>对每一对对应三角形分别求仿射变换，将两幅图映射到同一中间网格，得到 <span class="math inline unit">\tilde s,\tilde u</span>。最后混合颜色 <span class="math inline unit">o=\mu\tilde s+(1-\mu)\tilde u</span>。</p>
 </div>
 </div>
-<fieldset class="quiz"><legend>一个 5×5 高斯核可以分离。忽略边界，每个输出位置从 25 次乘法降为多少？</legend><div><button data-answer="0">5</button><button data-answer="1">10</button><button data-answer="0">15</button></div><p aria-live="polite" hidden>两次一维滤波各需要 5 次乘法，中间结果在邻近窗口之间复用。</p></fieldset>
-<div class="related"><a href="/post/e6fed564.html">计算机视觉 · 特征检测与匹配 ↗</a><a href="/post/26185b9c.html">计算机视觉 · 图像拼接 ↗</a><a href="/post/90f0b8d4.html">计算机视觉 · 考试复习 ↗</a></div>
-<a class="continue" href="#figures">图集 →</a></section><section class="chapter" id="figures" aria-label="图集"><h2 class="part-label">图集</h2><div class="mosaic"><figure class="plate" id="fig-2"><img alt="图 2 · 对比度和亮度的仿射参数" data-index="2" decoding="async" height="288" loading="lazy" src="/media/522efc7b4d7949adba6b.webp" tabindex="0" width="1523"/><figcaption><em>02</em> 对比度和亮度的仿射参数</figcaption></figure><figure class="plate" id="fig-4"><img alt="图 4 · 逆分布采样" data-index="4" decoding="async" height="1115" loading="lazy" src="/media/f4071db3f18536f778f2.webp" tabindex="0" width="2232"/><figcaption><em>04</em> 逆分布采样</figcaption></figure><figure class="plate" id="fig-5"><img alt="图 5 · 对邻域做加权和" data-index="5" decoding="async" height="229" loading="lazy" src="/media/88b5d056ec862e0e35ad.webp" tabindex="0" width="1154"/><figcaption><em>05</em> 对邻域做加权和</figcaption></figure><figure class="plate" id="fig-12"><img alt="图 12 · 高斯滤波的局限" data-index="12" decoding="async" height="828" loading="lazy" src="/media/1580c530731a71f96f5f.webp" tabindex="0" width="2236"/><figcaption><em>12</em> 高斯滤波的局限</figcaption></figure><figure class="plate" id="fig-14"><img alt="图 14 · 双边核与边界" data-index="14" decoding="async" height="868" loading="lazy" src="/media/cfea3c5e2c373e5b0182.webp" tabindex="0" width="2241"/><figcaption><em>14</em> 双边核与边界</figcaption></figure><figure class="plate" id="fig-15"><img alt="图 15 · 空间权重和颜色权重" data-index="15" decoding="async" height="1053" loading="lazy" src="/media/e2e7b8c965258635c3e2.webp" tabindex="0" width="2240"/><figcaption><em>15</em> 空间权重和颜色权重</figcaption></figure><figure class="plate" id="fig-17"><img alt="图 17 · 模板互相关" data-index="17" decoding="async" height="177" loading="lazy" src="/media/be30d378dc2a886f0266.webp" tabindex="0" width="1055"/><figcaption><em>17</em> 模板互相关</figcaption></figure><figure class="plate" id="fig-18"><img alt="图 18 · 归一化相关" data-index="18" decoding="async" height="212" loading="lazy" src="/media/f32f0920cbeb4ce17188.webp" tabindex="0" width="1211"/><figcaption><em>18</em> 归一化相关</figcaption></figure><figure class="plate" id="fig-19"><img alt="图 19 · 带宽与阶跃处的响应" data-index="19" decoding="async" height="893" loading="lazy" src="/media/d2e97dddc51dd9f46b08.webp" tabindex="0" width="1419"/><figcaption><em>19</em> 带宽与阶跃处的响应</figcaption></figure><figure class="plate" id="fig-20"><img alt="图 20 · 双边滤波权重" data-index="20" decoding="async" height="116" loading="lazy" src="/media/1ab18ba8554c2123ee88.webp" tabindex="0" width="1112"/><figcaption><em>20</em> 双边滤波权重</figcaption></figure><figure class="plate" id="fig-22"><img alt="图 22 · 高斯金字塔" data-index="22" decoding="async" height="1246" loading="lazy" src="/media/16e4815eac9461a6e328.webp" tabindex="0" width="2218"/><figcaption><em>22</em> 高斯金字塔</figcaption></figure><figure class="plate" id="fig-23"><img alt="图 23 · 一维插值基函数" data-index="23" decoding="async" height="166" loading="lazy" src="/media/97180fcf45deaa9da91d.webp" tabindex="0" width="1146"/><figcaption><em>23</em> 一维插值基函数</figcaption></figure><figure class="plate" id="fig-24"><img alt="图 24 · 三种插值核" data-index="24" decoding="async" height="954" loading="lazy" src="/media/1a2dcdea78bf78650bf6.webp" tabindex="0" width="2244"/><figcaption><em>24</em> 三种插值核</figcaption></figure><figure class="plate" id="fig-25"><img alt="图 25 · 三次核的连续性条件" data-index="25" decoding="async" height="852" loading="lazy" src="/media/601c15332ae8d711249d.webp" tabindex="0" width="2226"/><figcaption><em>25</em> 三次核的连续性条件</figcaption></figure><figure class="plate" id="fig-28"><img alt="图 28 · 插值与近似" data-index="28" decoding="async" height="810" loading="lazy" src="/media/049dc511cf1a228b9c42.webp" tabindex="0" width="2224"/><figcaption><em>28</em> 插值与近似</figcaption></figure><figure class="plate" id="fig-29"><img alt="图 29 · 联合双边上采样" data-index="29" decoding="async" height="1115" loading="lazy" src="/media/1deb1597a26397cf8ec5.webp" tabindex="0" width="2244"/><figcaption><em>29</em> 联合双边上采样</figcaption></figure><figure class="plate" id="fig-31"><img alt="图 31 · 压缩和重建路径" data-index="31" decoding="async" height="998" loading="lazy" src="/media/c37097fb25ce2483161c.webp" tabindex="0" width="2219"/><figcaption><em>31</em> 压缩和重建路径</figcaption></figure><figure class="plate" id="fig-33"><img alt="图 33 · 多频带加权" data-index="33" decoding="async" height="1099" loading="lazy" src="/media/249a123e810ddae6e34d.webp" tabindex="0" width="2229"/><figcaption><em>33</em> 多频带加权</figcaption></figure><figure class="plate" id="fig-37"><img alt="图 37 · 人脸渐变序列" data-index="37" decoding="async" height="946" loading="lazy" src="/media/6e1fa56703af8f590004.webp" tabindex="0" width="2220"/><figcaption><em>37</em> 人脸渐变序列</figcaption></figure></div></section></div></article><nav class="neighbours" aria-label="前后篇"><a href="/post/80c4a451.html">← 成像与透视投影</a><a href="/post/e6fed564.html">特征检测与匹配 →</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
- <a class="up" href="#top" hidden aria-label="回到开头">↑</a>
- <dialog id="zoom" aria-label="查看插图"><div class="zoom-body"><img alt=""></div><div class="zoom-tools"><button data-move="-1" aria-label="上一张">←</button><span></span><button data-move="1" aria-label="下一张">→</button><button id="actual" aria-label="切换原尺寸">放大</button><button id="exit" aria-label="关闭插图">×</button></div></dialog></body></html>
+<div class="related"><a href="/post/e6fed564.html">计算机视觉 · 特征检测与匹配 ↗</a><a href="/post/26185b9c.html">计算机视觉 · 图像拼接 ↗</a><a href="/post/90f0b8d4.html">计算机视觉 · 考试复习 ↗</a></div></section></div></article><nav aria-label="前后篇" class="neighbours"><a href="/post/80c4a451.html">← 成像与透视投影</a><a href="/post/e6fed564.html">特征检测与匹配 →</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
+<a aria-label="回到开头" class="up" hidden="" href="#top">↑</a>
+<dialog aria-label="查看插图" id="zoom"><div class="zoom-body"><img alt=""/></div><div class="zoom-tools"><button aria-label="上一张" data-move="-1">←</button><span></span><button aria-label="下一张" data-move="1">→</button><button aria-label="切换原尺寸" id="actual">放大</button><button aria-label="关闭插图" id="exit">×</button></div></dialog></body></html>
