@@ -1,92 +1,316 @@
-<!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!DOCTYPE html>
+
+<html lang="zh-CN"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
 <title>生成模型基础 06 GAN · w434</title>
-<meta name="theme-color" content="#fbf7ef"><link rel="icon" href="/favicon.svg">
-<link rel="stylesheet" href="/design.css?v=18fa3490e7"><script defer src="/site.js?v=57789d0f14"></script><link rel="stylesheet" href="/read.css?v=48001b0671"><link rel="stylesheet" href="/math/katex.min.css"><script defer src="/math/katex.min.js"></script><link rel="stylesheet" href="/sketches.css?v=e00c1d3fc5"><script defer src="/sketches.js?v=c9d94ef7d1"></script><script defer src="/read.js?v=ca457b8b08"></script></head>
-<body class="article-page learn"><nav id="top" aria-label="站点"><div><a class="brand" href="/"><svg viewBox="0 0 48 42" width="40" height="35" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"/><path fill="#bc744a" stroke="none" d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0"/></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a href="/notes/" aria-current="page">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a href="/notes/?search" aria-label="搜索笔记" class="find"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.9"/><path d="m16 16 5.2 5.2"/></svg></a></div></div></nav><main id="reader"><article><header class="mast"><div><div class="crumb"><a href="/notes/#generative">← 生成模型基础 · 06</a></div><h1>生成对抗网络 <em>GAN</em></h1><p class="question">两堆样本已经完全分开了，再把它们推远一点，损失能察觉吗？</p></div><i class="stamp" aria-hidden="true" style="--x:100%;--y:0%"></i></header><nav class="tabs" aria-label="本篇目录"><div><div class="tablinks"><a href="#distance">距离实验</a><a href="#optimum">最优判别器</a><a href="#wasserstein">搬运与 WGAN</a><a href="#training">训练诊断</a><a href="#figures">图集</a></div><button class="spread" aria-pressed="false" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section class="chapter" id="distance" aria-label="距离实验"><h2 class="part-label">距离实验</h2><div class="front">
-<div class="text"><div class="standfirst"><p>让真实样本均匀落在 <span class="math inline">[0,1]</span>，生成样本落在 <span class="math inline">[a,a+1]</span>。两段区间一旦不再重叠，分类器就可以轻松分开它们。可生成器还需要知道<strong>往哪走、走多远</strong>。</p>
-</div>
-<h2>推动赭色的分布</h2>
-<p>从完全重合开始。先推到刚好分开，再继续向右。总变差 TV 和 Jensen–Shannon 散度 JS 都停住了。Wasserstein 距离仍在变化。</p>
-<p>图里的虚线是一种搬运方案。把每个样本统一向右移动 <span class="math inline">a</span>，新位置就恰好服从目标分布。</p>
-
-</div>
-<div class="sketch" data-demo="transport" data-args=""></div>
-</div>
-<details class="fold"><summary>为什么这三条数值能直接算？</summary><div>
-<p>重叠区间长度是 <span class="math inline">\max(1-a,0)</span>，两边各自独有的概率质量为 <span class="math inline">\min(a,1)</span>。所以</p>
-<div class="math equation">\operatorname{TV}(P,Q)=\tfrac12\int|p-q|=\min(a,1).</div><p>记 <span class="math inline">M=(P+Q)/2</span>。重叠处 <span class="math inline">p=m=q</span>，对 JS 的贡献为零。只有一边有质量时，非零密度是混合密度的两倍，得到</p>
-<div class="math equation">\operatorname{JS}(P,Q)
-=\tfrac12\KL(P\Vert M)+\tfrac12\KL(Q\Vert M)
-=\min(a,1)\log 2.</div><p>对任意搬运方案，<span class="math inline">\E|X-Y|\ge|\E X-\E Y|=a</span>。整体平移恰好达到这个下界，所以 <span class="math inline">W_1=a</span>。</p>
-
-</div></details>
-<div class="twin">
-<aside class="case"><h3>KL 的方向</h3>
-<p><span class="math inline">\KL(P\Vert Q)=\int p\log(p/q)</span>。只要 <span class="math inline">P</span> 在一块有正概率的区域里出现、<span class="math inline">Q</span> 在那里为零，这个方向的 KL 就是无穷。互换两者一般也会改变数值。</p>
-
-</aside>
-<aside class="note"><h3>生成器在学什么</h3>
-<p>从简单分布采 <span class="math inline">z</span>，经 <span class="math inline">G_\theta(z)</span> 产生样本。网络给出了采样规则，却未必给出可直接计算的密度。判别器用样本的差异训练生成器，这正适合隐式模型。</p>
-
-</aside>
-</div>
-<div class="related"><a href="/post/f256404c.html">生成模型基础 · 归一化流 ↗</a><a href="/post/e0e02130.html">计算机视觉 · 图像生成 ↗</a><a href="/post/ef41028b.html">生成模型基础 · 期中考试复习 ↗</a></div><a class="continue" href="#optimum">最优判别器 →</a></section><section class="chapter" id="optimum" aria-label="最优判别器"><h2 class="part-label">最优判别器</h2><h2>固定生成器，先解一个点</h2>
-<p><a href="https://arxiv.org/abs/1406.2661">原始 GAN</a> 的价值函数为</p>
-<div class="math equation">\min_G\max_D\;\E_{x\sim P}[\log D(x)]+\E_{z\sim p_z}[\log(1-D(G(z)))].</div><p>对固定位置 <span class="math inline">x</span>，令 <span class="math inline">p=p_{\rm data}(x),q=p_G(x)</span>。允许判别器独立选择此处的输出 <span class="math inline">d</span>，就得到一个一元凹优化问题。</p>
-
-<div class="choice">
-<section class="choice-pane" data-name="求极值"><h3>求极值</h3>
-<div class="math equation">f(d)=p\log d+q\log(1-d),\qquad
-f&#x27;(d)=p/d-q/(1-d).</div><p>令导数为零，交叉相乘得 <span class="math inline">p(1-d)=qd</span>。当 <span class="math inline">p,q&gt;0</span>，二阶导数为负，极值为最大值。</p>
-
-</section>
-<section class="choice-pane" data-name="看边界"><h3>看边界</h3>
-<div class="math equation">D^\star(x)=\frac{p_{\rm data}(x)}{p_{\rm data}(x)+p_G(x)}.</div><p>只有真实样本时取 1，只有生成样本时取 0。两种密度都为零的位置对目标没有贡献。密度相等且非零时得到 <span class="math inline">1/2</span>。</p>
-
-</section>
-<section class="choice-pane" data-name="代回总目标"><h3>代回总目标</h3>
-<div class="math equation">\begin{aligned}
-V(D^\star,G)&amp;=\int p\log\frac{p}{p+q}+q\log\frac{q}{p+q}\,dx\\
-&amp;=-2\log 2+2\operatorname{JS}(P,Q).
-\end{aligned}</div><p>分母写成 <span class="math inline">2m</span>。两项各贡献一个 <span class="math inline">-\log 2</span>，其余正好是两个 KL。这个等式假设判别器达到最优，不能直接把一次小批量判别损失当成 JS。</p>
-
-</section>
-</div>
-<figure class="plate" id="fig-26"><img alt="图 26 · 交替更新的原始算法。先固定生成器，再固定判别器" data-index="26" decoding="async" height="740" loading="lazy" src="/media/c3221eb79d29f5fdaa7e.webp" tabindex="0" width="1171"/><figcaption><em>26</em> 交替更新的原始算法。先固定生成器，再固定判别器</figcaption></figure>
-<aside class="pitfall"><h3>为什么实践常换一个生成器损失</h3>
-<p>若 <span class="math inline">D(G(z))</span> 接近零，带 sigmoid 的原始饱和损失可能只给很弱的梯度。常用 <span class="math inline">-\E_z\log D(G(z))</span> 让早期学习信号更强。换了损失后，不能再把每一步梯度解释为直接对上面的 JS 闭式求导。</p>
-
-</aside><a class="continue" href="#wasserstein">搬运与 WGAN →</a></section><section class="chapter" id="wasserstein" aria-label="搬运与 WGAN"><h2 class="part-label">搬运与 WGAN</h2><h2>谁从哪里搬到哪里？</h2>
-<p><span class="math inline">\Pi(P,Q)</span> 是边缘分布给定的所有联合分布。若写成密度，搬运计划 <span class="math inline">\gamma(x,y)</span> 必须满足</p>
-<div class="math equation">\int\gamma(x,y)\,dy=p(x),\qquad
-\int\gamma(x,y)\,dx=q(y).</div><p>第一式管出发点，第二式管目的地。保持总质量，在所有搬法里选择期望代价最低的一个。</p>
-<div class="math equation">W_1(P,Q)=\inf_{\gamma\in\Pi(P,Q)}\E_\gamma[\Vert X-Y\Vert ].</div><p>另一种思路是找一个函数 <span class="math inline">f</span>，让两组样本上的平均值差异尽可能大。这是积分概率度量的视角。任意放大 <span class="math inline">f</span> 会使目标无界，于是把函数限制在 1-Lipschitz 范围内，即 <span class="math inline">|f(x)-f(y)|\le\Vert x-y\Vert</span>。</p>
-<div class="math equation">W_1(P,Q)=\sup_{\Vert f\Vert _{\rm Lip}\le1}
-\left(\E_P f-\E_Q f\right).</div><p>在有限一阶矩等常用条件下，两种表达由 Kantorovich–Rubinstein 对偶联系起来。函数类关于取负封闭，因此无需额外写绝对值。<a href="https://arxiv.org/abs/1701.07875">WGAN</a> 用实值评论器近似这个上确界，输出无需经过概率归一化。</p>
-
-<div class="twin">
-<aside class="case"><h3>权重裁剪</h3>
-<p>限制网络每层权重的范围可以间接限制许多常用网络的斜率，但无法准确指定整个网络的 Lipschitz 常数为一。连续性也不够，例如 <span class="math inline">\sqrt x</span> 在 <span class="math inline">[0,1]</span> 上连续，在零附近斜率无界。</p>
-
-</aside>
-<aside class="note"><h3>梯度惩罚</h3>
-<p>在真实与生成样本之间的插值点 <span class="math inline">\hat x</span> 上，对 <span class="math inline">(\Vert \nabla_{\hat x}f(\hat x)\Vert _2-1)^2</span> 取期望，作为最小化评论器损失时的额外代价。它同时惩罚过大和过小的梯度，只覆盖所采样的区域。</p>
-
-</aside>
-</div>
-<p>具体训练目标见 <a href="https://arxiv.org/abs/1704.00028">Improved Training of Wasserstein GANs</a>。</p>
-<a class="continue" href="#training">训练诊断 →</a></section><section class="chapter" id="training" aria-label="训练诊断"><h2 class="part-label">训练诊断</h2><div class="pair">
-<figure class="plate" id="fig-29"><img alt="图 29 · 生成器只覆盖部分模式时，单张样本仍可能很逼真" data-index="29" decoding="async" height="460" loading="lazy" src="/media/028d3e5ddda65b33d1d1.webp" tabindex="0" width="714"/><figcaption><em>29</em> 生成器只覆盖部分模式时，单张样本仍可能很逼真</figcaption></figure>
+<meta content="#fbf7ef" name="theme-color"/><link href="/favicon.svg" rel="icon"/>
+<link href="/design.css?v=18fa3490e7" rel="stylesheet"/><script defer="" src="/site.js?v=57789d0f14"></script><link href="/read.css?v=48001b0671" rel="stylesheet"/><link href="/math/katex.min.css" rel="stylesheet"/><script defer="" src="/math/katex.min.js"></script><link href="/sketches.css?v=e00c1d3fc5" rel="stylesheet"/><script defer="" src="/generative.js?v=3fff45af02"></script><script defer="" src="/read.js?v=ca457b8b08"></script><link href="/lecture.css?v=2f2e0a0f9c" rel="stylesheet"/></head>
+<body class="article-page learn lectures"><nav aria-label="站点" id="top"><div><a class="brand" href="/"><svg aria-hidden="true" fill="none" height="35" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85" viewbox="0 0 48 42" width="40"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"></path><path d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0" fill="#bc744a" stroke="none"></path></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a aria-current="page" href="/notes/">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a aria-label="搜索笔记" class="find" href="/notes/?search"><svg aria-hidden="true" fill="none" height="21" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" viewbox="0 0 24 24" width="21"><circle cx="10.5" cy="10.5" r="6.9"></circle><path d="m16 16 5.2 5.2"></path></svg></a></div></div></nav><main id="reader"><article data-course="generative" data-slug="c7f70a00"><header class="mast"><div><div class="crumb"><a href="/notes/#generative">← 生成模型基础 · 06</a></div><h1 id="Generative-Adversarial-Networks">生成对抗网络 <em>GAN</em></h1></div><i aria-hidden="true" class="stamp" style="--x:100%;--y:0%"></i></header><nav aria-label="本篇目录" class="tabs"><div><div class="tablinks"><a href="#sampling">采样与建模</a><a href="#distance">分布差异</a><a href="#optimum">GAN 推导</a><a href="#training">交替训练</a><a href="#wasserstein">IPM 与 WGAN</a></div><button aria-pressed="false" class="spread" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section aria-label="采样与建模" class="chapter" id="sampling"><h2 class="part-label">采样与建模</h2><h2 data-outline="" id="From-complex-distribution-to-simple-distribution"><span class="group-anchor" id="Metrics"></span>From complex distribution to simple distribution</h2>
+<p>生成模型的核心是给定随机噪声，生成想要的结果，例如 text、image。假设随机变量 <span class="math inline unit">X</span> 服从一个非常复杂、无法显式表示的分布 <span class="math inline unit">Q</span>。先从一维情形出发，考虑如何从 <span class="math inline unit">Q</span> 中生成数据。</p>
+<div class="pair">
 <div class="text">
-<h2>判别器输出 0.5，训练就成功了吗？</h2>
-<p>如果两种分布一致，最优判别器在有质量处输出 0.5。反过来并不成立。一个完全没学会的判别器也可以处处输出 0.5。</p>
-<p>固定一组噪声观察随训练的变化，再抽一批新噪声看覆盖度。若不同输入总生成几乎一样的对象，要检查模式坍塌。若判别器瞬间满分，检查真实和生成数据的数值范围及处理方式是否一致。</p>
-
+<h3>Cumulative Distribution Function</h3>
+<p>假设已知累积分布函数 <span class="math inline unit">F(t)=P(X\le t)</span>。它单调不减、右连续，满足</p>
+<div class="math equation">\lim_{t\to-\infty}F(t)=0,\qquad
+\lim_{t\to+\infty}F(t)=1.</div>
+</div>
+<figure class="plate" id="fig-1"><img alt="图 1 · 累积分布函数的三个基本性质" data-index="1" decoding="async" height="205" loading="lazy" src="/media/80373bb101a962f84443.webp" tabindex="0" width="907"/><figcaption id="figures"><em>01</em> 累积分布函数的三个基本性质</figcaption></figure>
+</div>
+<p>若能算出逆函数 <span class="math inline unit">F^{-1}</span>，就可以从均匀分布采样 <span class="math inline unit">Z\sim U(0,1)</span>，再令 <span class="math inline unit">X=F^{-1}(Z)</span>。此时 <span class="math inline unit">X</span> 的随机性来自 <span class="math inline unit">Z</span>。设 <span class="math inline unit">F</span> 连续且严格递增，对不等式两侧同时作用 <span class="math inline unit">F</span>，则</p>
+<div class="math equation">\begin{aligned}
+P(X\le t)&amp;=P(F^{-1}(Z)\le t)\\
+&amp;=P(Z\le F(t))=F(t).
+\end{aligned}</div>
+<figure class="plate source-eq" id="fig-2"><img alt="图 2 · Inverse transform sampling 最后一步使用了 P(Zle u)=u" data-index="2" decoding="async" height="140" loading="lazy" src="/media/b62412426bf5b8ee9cee.png" tabindex="0" width="903"/><figcaption><em>02</em> Inverse transform sampling 最后一步使用了 <span class="math inline unit">P(Z\le u)=u</span></figcaption></figure>
+<p>因此 <span class="math inline unit">X</span> 服从 <span class="math inline unit">Q</span>。对于有跳跃或平台的分布，可以使用广义逆 <span class="math inline unit">F^{-1}(u)=\inf\{t:F(t)\ge u\}</span>。</p>
+<div class="exhibit">
+<div class="text">
+<h3>从随机噪声到图像</h3>
+<p>实际问题中 <span class="math inline unit">Q</span> 未知，<span class="math inline unit">F</span> 和它的反函数也不可求。希望用神经网络学习从简单分布到复杂分布的映射。讲义中的浅层 VAE 用小网络做 image generation 时，生成图像的真实感和质量仍有限。</p>
+<p>GAN 从简单噪声中采样，再经过复杂的函数变换生成 image。例如 <span class="math inline unit">z\sim\mathcal N(0,I)</span>，<span class="math inline unit">x=G_\theta(z)</span>。</p>
+</div>
+<figure class="plate" id="fig-3"><img alt="图 3 · 从 Gaussian noise 出发，用神经网络构造生成映射" data-index="3" decoding="async" height="266" loading="lazy" src="/media/3bd54998e22033e9f261.png" tabindex="0" width="1059"/><figcaption><em>03</em> 从 Gaussian noise 出发，用神经网络构造生成映射</figcaption></figure>
+</div>
+<h2 data-outline="" id="GAN-is-a-kind-of-implicit-generative-model">GAN is a kind of implicit generative model</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>类型</th>
+<th>给定模型参数后能计算的量</th>
+<th>优化方法</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Explicit model，显式模型</td>
+<td data-col="给定模型参数后能计算的量">如 AR model，可逐项计算样本概率，进而计算整个数据集的似然。</td>
+<td data-col="优化方法">Maximum Likelihood Estimation (MLE)</td>
+</tr>
+<tr>
+<td>Implicit model，隐式模型</td>
+<td data-col="给定模型参数后能计算的量">如 GAN，可以采样，但通常无法直接求出任意样本的密度。</td>
+<td data-col="优化方法">另选能从样本估计的目标函数</td>
+</tr>
+</tbody>
+</table></div>
+<p>讲义将 VAE 与 GAN 放在一起，强调二者都难以直接计算每个样本的精确边缘似然。按模型定义再细分，<strong>VAE 定义了显式的联合分布</strong> <span class="math inline unit">p_\theta(x,z)</span>，通过 <a href="/post/b0093abe.html#elbo">ELBO</a> 间接优化边缘似然。GAN 直接定义采样过程，不必写出 <span class="math inline unit">p_\theta(x)</span>。</p>
+<p>在没有显式密度的情形下，要评价生成结果的好坏，需要度量生成数据和真实数据之间的差异。</p>
+<a class="continue" href="#distance">分布差异 →</a></section><section aria-label="分布差异" class="chapter" id="distance"><h2 class="part-label">分布差异</h2><h2 data-outline="" id="Difference-metrics">Difference metrics</h2>
+<p>给定两个点 <span class="math inline unit">A,B</span>，可以计算欧氏距离 <span class="math inline unit">d=\Vert x_A-x_B\Vert _2</span>。给定两个集合 <span class="math inline unit">S_A,S_B</span>，一种简单的方法是找出两个集合中距离最近的一对点。</p>
+<div class="pair">
+<div class="text">
+<div class="math equation">d_{\min}=\min_{a\in S_A,b\in S_B}\Vert a-b\Vert _2.</div><p>两个集合只要有一个点重合，这个距离就变成 0，无法反映其余点的差异。</p>
+</div>
+<figure class="plate" id="fig-4"><img alt="图 4 · 两个集合的最近点距离" data-index="4" decoding="async" height="116" loading="lazy" src="/media/acbd5a9e1a6370fdf81a.png" tabindex="0" width="542"/><figcaption><em>04</em> 两个集合的最近点距离</figcaption></figure>
+</div>
+<div class="pair">
+<div class="text">
+<p>可以计算从 <span class="math inline unit">S_A</span> 到 <span class="math inline unit">S_B</span> 的每一个最近距离之和，再把两个集合的角色对调，合并两个方向的结果。</p>
+<div class="math equation">d_{A\to B}=\sum_{a\in S_A}\min_{b\in S_B}\Vert a-b\Vert _2.</div>
+</div>
+<figure class="plate" id="fig-5"><img alt="图 5 · 分别计算 d Ato B 和 d Bto A" class="fit" data-index="5" decoding="async" height="268" loading="lazy" src="/media/39f9477e1d1a5cb6b6a8.png" style="--limit:564px;--ratio:564/268;--left:38.333%" tabindex="0" width="1044"/><figcaption><em>05</em> 分别计算 <span class="math inline unit">d_{A\to B}</span> 和 <span class="math inline unit">d_{B\to A}</span></figcaption></figure>
+</div>
+<h2 data-outline="" id="Difference-between-two-distributions">Difference between two distributions</h2>
+<p>设分布 <span class="math inline unit">P,Q</span> 的密度分别为 <span class="math inline unit">p(x),q(x)</span>。预先选定凸函数 <span class="math inline unit">f</span>，满足 <span class="math inline unit">f(1)=0</span>。先假定 <span class="math inline unit">P\ll Q</span> 且所需积分有限，定义 <strong><span class="math inline unit">f</span>-divergence</strong> 为</p>
+<div class="math equation" data-narrow="\begin{aligned}
+D_f(P\Vert Q)&amp;=\int f\left(\frac{dP}{dQ}\right)dQ \\&amp;=\int q(x)f\left(\frac{p(x)}{q(x)}\right)dx .
+\end{aligned}">D_f(P\Vert Q)=\int f\left(\frac{dP}{dQ}\right)dQ
+=\int q(x)f\left(\frac{p(x)}{q(x)}\right)dx .</div>
+<figure class="plate source-eq" id="fig-6"><img alt="图 6 · 从密度比构造分布间的散度" data-index="6" decoding="async" height="195" loading="lazy" src="/media/7d5e2a62f285362468ca.png" tabindex="0" width="617"/><figcaption><em>06</em> 从密度比构造分布间的散度</figcaption></figure>
+<p>一般的 <span class="math inline unit">f</span>-divergence 不满足对称性和三角不等式，因而未必是严格的距离。</p>
+<div class="pair">
+<div class="text">
+<h3>非负性的证明</h3>
+<p>由 Jensen 不等式，</p>
+<div class="math equation">\begin{aligned}
+D_f(P\Vert Q)&amp;=\E_Q[f(p/q)]\\
+&amp;\ge f(\E_Q[p/q])\\
+&amp;=f\!\left(\int p(x)\,dx\right)=f(1)=0 .
+\end{aligned}</div>
+</div>
+<figure class="plate" id="fig-7"><img alt="图 7 · 用凸性把期望移入 f 内部" data-index="7" decoding="async" height="152" loading="lazy" src="/media/ba4dbf868c4e509e721c.webp" tabindex="0" width="1517"/><figcaption><em>07</em> 用凸性把期望移入 <span class="math inline unit">f</span> 内部</figcaption></figure>
+</div>
+<p>讲义将非负、有限也列为 <span class="math inline unit">f</span> 的条件。上面证明的关键是<strong>凸性和 <span class="math inline unit">f(1)=0</span></strong>。例如 <span class="math inline unit">t\log t</span> 在 <span class="math inline unit">0&lt;t&lt;1</span> 时为负，改用 <span class="math inline unit">t\log t-t+1</span> 可以得到非负的生成函数，两者的散度相同，因为 <span class="math inline unit">\int(p-q)\,dx=0</span>。支持集不同时，KL 还可能取 <span class="math inline unit">+\infty</span>。</p>
+<div class="twin">
+<div class="text">
+<h3 id="KL-divergence">KL divergence</h3>
+<p>取 <span class="math inline unit">f(t)=t\log t</span>，</p>
+<div class="math equation">\KL(P\Vert Q)=\int p(x)\log \frac{p(x)}{q(x)}\,dx.</div>
+<figure class="plate" id="fig-8"><img alt="图 8 · 代入 t=p(x)/q(x)，约去外面的 q(x)" data-index="8" decoding="async" height="185" loading="lazy" src="/media/a17c2fef3d913eb2d870.png" tabindex="0" width="1173"/><figcaption><em>08</em> 代入 <span class="math inline unit">t=p(x)/q(x)</span>，约去外面的 <span class="math inline unit">q(x)</span></figcaption></figure>
+</div>
+<div class="text">
+<h3 id="total-variation-distance">Total variation distance</h3>
+<p>取 <span class="math inline unit">f(t)=\tfrac12|t-1|</span>，全变差距离为</p>
+<div class="math equation">\operatorname{TV}(P,Q)=\frac12\int |p(x)-q(x)|\,dx.</div>
+<figure class="plate" id="fig-9"><img alt="图 9 · 两个密度之差的绝对值积分的一半" data-index="9" decoding="async" height="176" loading="lazy" src="/media/b804fabe7f2d9a42ced7.png" tabindex="0" width="1350"/><figcaption><em>09</em> 两个密度之差的绝对值积分的一半</figcaption></figure>
 </div>
 </div>
-<fieldset class="quiz"><legend>两段宽度为 1 的均匀分布相距 2 和相距 3 时，哪个量还能区分它们？</legend><div><button data-answer="0">TV</button><button data-answer="0">JS</button><button data-answer="1">一阶 Wasserstein 距离</button></div><p aria-live="polite" hidden>这里相距表示平移量。两段支持集都已经分开，只有搬运成本还随位移增长。</p></fieldset>
-
-<a class="continue" href="#figures">图集 →</a></section><section class="chapter" id="figures" aria-label="图集"><h2 class="part-label">图集</h2><div class="mosaic"><figure class="plate" id="fig-1"><img alt="图 1 · 采样与密度方向" data-index="1" decoding="async" height="205" loading="lazy" src="/media/80373bb101a962f84443.webp" tabindex="0" width="907"/><figcaption><em>01</em> 采样与密度方向</figcaption></figure><figure class="plate" id="fig-2"><img alt="图 2 · 显式和隐式建模" data-index="2" decoding="async" height="140" loading="lazy" src="/media/b62412426bf5b8ee9cee.png" tabindex="0" width="903"/><figcaption><em>02</em> 显式和隐式建模</figcaption></figure><figure class="plate" id="fig-3"><img alt="图 3 · 隐式生成过程" data-index="3" decoding="async" height="266" loading="lazy" src="/media/3bd54998e22033e9f261.png" tabindex="0" width="1059"/><figcaption><em>03</em> 隐式生成过程</figcaption></figure><figure class="plate" id="fig-4"><img alt="图 4 · 差异度量" data-index="4" decoding="async" height="116" loading="lazy" src="/media/acbd5a9e1a6370fdf81a.png" tabindex="0" width="542"/><figcaption><em>04</em> 差异度量</figcaption></figure><figure class="plate" id="fig-5"><img alt="图 5 · 概率分布对比" data-index="5" decoding="async" height="268" loading="lazy" src="/media/39f9477e1d1a5cb6b6a8.png" tabindex="0" width="1044"/><figcaption><em>05</em> 概率分布对比</figcaption></figure><figure class="plate" id="fig-6"><img alt="图 6 · 两种分布" data-index="6" decoding="async" height="195" loading="lazy" src="/media/7d5e2a62f285362468ca.png" tabindex="0" width="617"/><figcaption><em>06</em> 两种分布</figcaption></figure><figure class="plate" id="fig-7"><img alt="图 7 · 分布差异" data-index="7" decoding="async" height="152" loading="lazy" src="/media/ba4dbf868c4e509e721c.webp" tabindex="0" width="1517"/><figcaption><em>07</em> 分布差异</figcaption></figure><figure class="plate" id="fig-8"><img alt="图 8 · KL" data-index="8" decoding="async" height="185" loading="lazy" src="/media/a17c2fef3d913eb2d870.png" tabindex="0" width="1173"/><figcaption><em>08</em> KL</figcaption></figure><figure class="plate" id="fig-9"><img alt="图 9 · 总变差" data-index="9" decoding="async" height="176" loading="lazy" src="/media/b804fabe7f2d9a42ced7.png" tabindex="0" width="1350"/><figcaption><em>09</em> 总变差</figcaption></figure><figure class="plate" id="fig-10"><img alt="图 10 · JS" data-index="10" decoding="async" height="186" loading="lazy" src="/media/bda52841b896b9fd312c.png" tabindex="0" width="1506"/><figcaption><em>10</em> JS</figcaption></figure><figure class="plate" id="fig-11"><img alt="图 11 · GAN" data-index="11" decoding="async" height="211" loading="lazy" src="/media/71c0d0801ed300ce5db5.png" tabindex="0" width="1306"/><figcaption><em>11</em> GAN</figcaption></figure><figure class="plate" id="fig-12"><img alt="图 12 · GAN" data-index="12" decoding="async" height="311" loading="lazy" src="/media/a3f3cf9e30f140be0ce4.png" tabindex="0" width="1274"/><figcaption><em>12</em> GAN</figcaption></figure><figure class="plate" id="fig-13"><img alt="图 13 · GAN" data-index="13" decoding="async" height="165" loading="lazy" src="/media/b756ecb25cdc957e5359.png" tabindex="0" width="1106"/><figcaption><em>13</em> GAN</figcaption></figure><figure class="plate" id="fig-14"><img alt="图 14 · GAN" data-index="14" decoding="async" height="133" loading="lazy" src="/media/717b6a6e34a638529e01.png" tabindex="0" width="1126"/><figcaption><em>14</em> GAN</figcaption></figure><figure class="plate" id="fig-15"><img alt="图 15 · GAN" data-index="15" decoding="async" height="122" loading="lazy" src="/media/296c47746f36060f6fae.png" tabindex="0" width="1117"/><figcaption><em>15</em> GAN</figcaption></figure><figure class="plate" id="fig-16"><img alt="图 16 · GAN" data-index="16" decoding="async" height="103" loading="lazy" src="/media/d3c3dd7b9a83c851e59f.png" tabindex="0" width="398"/><figcaption><em>16</em> GAN</figcaption></figure><figure class="plate" id="fig-17"><img alt="图 17 · GAN" data-index="17" decoding="async" height="103" loading="lazy" src="/media/d9802c3d963aeaa0a0c7.png" tabindex="0" width="1150"/><figcaption><em>17</em> GAN</figcaption></figure><figure class="plate" id="fig-18"><img alt="图 18 · GAN" data-index="18" decoding="async" height="134" loading="lazy" src="/media/e6f66894c872e62fc384.png" tabindex="0" width="1026"/><figcaption><em>18</em> GAN</figcaption></figure><figure class="plate" id="fig-19"><img alt="图 19 · GAN" data-index="19" decoding="async" height="139" loading="lazy" src="/media/d57d046691a0fd87297b.webp" tabindex="0" width="864"/><figcaption><em>19</em> GAN</figcaption></figure><figure class="plate" id="fig-20"><img alt="图 20 · GAN" data-index="20" decoding="async" height="192" loading="lazy" src="/media/9b414f7dbb538050c04a.png" tabindex="0" width="1357"/><figcaption><em>20</em> GAN</figcaption></figure><figure class="plate" id="fig-21"><img alt="图 21 · 对抗目标" data-index="21" decoding="async" height="89" loading="lazy" src="/media/7fcc64f09b2bd2ac4def.png" tabindex="0" width="697"/><figcaption><em>21</em> 对抗目标</figcaption></figure><figure class="plate" id="fig-22"><img alt="图 22 · 判别器与生成器" data-index="22" decoding="async" height="128" loading="lazy" src="/media/a5ca8d9b72b724e8a0e8.png" tabindex="0" width="679"/><figcaption><em>22</em> 判别器与生成器</figcaption></figure><figure class="plate" id="fig-23"><img alt="图 23 · 最优响应" data-index="23" decoding="async" height="134" loading="lazy" src="/media/76ca44a7c8a2f1c9fd43.webp" tabindex="0" width="988"/><figcaption><em>23</em> 最优响应</figcaption></figure><figure class="plate" id="fig-24"><img alt="图 24 · 代回判别器" data-index="24" decoding="async" height="103" loading="lazy" src="/media/743da0ae23f5730f8b69.png" tabindex="0" width="903"/><figcaption><em>24</em> 代回判别器</figcaption></figure><figure class="plate" id="fig-25"><img alt="图 25 · 平衡条件" data-index="25" decoding="async" height="167" loading="lazy" src="/media/018f5241abc6c3bf0a69.png" tabindex="0" width="1289"/><figcaption><em>25</em> 平衡条件</figcaption></figure><figure class="plate" id="fig-27"><img alt="图 27 · 交替优化" data-index="27" decoding="async" height="531" loading="lazy" src="/media/5ce7f2d6f374cff08efd.webp" tabindex="0" width="1719"/><figcaption><em>27</em> 交替优化</figcaption></figure><figure class="plate" id="fig-28"><img alt="图 28 · 训练困难" data-index="28" decoding="async" height="144" loading="lazy" src="/media/7e010e75e730688cd94c.webp" tabindex="0" width="1303"/><figcaption><em>28</em> 训练困难</figcaption></figure><figure class="plate" id="fig-30"><img alt="图 30 · 积分概率度量" data-index="30" decoding="async" height="119" loading="lazy" src="/media/3b356a8c9b726b9e9eb9.png" tabindex="0" width="738"/><figcaption><em>30</em> 积分概率度量</figcaption></figure><figure class="plate" id="fig-31"><img alt="图 31 · Lipschitz 条件" data-index="31" decoding="async" height="322" loading="lazy" src="/media/de68000e82395795be94.webp" tabindex="0" width="1372"/><figcaption><em>31</em> Lipschitz 条件</figcaption></figure><figure class="plate" id="fig-32"><img alt="图 32 · 边缘分布约束" data-index="32" decoding="async" height="195" loading="lazy" src="/media/055109476aa81ad09edc.png" tabindex="0" width="1037"/><figcaption><em>32</em> 边缘分布约束</figcaption></figure><figure class="plate" id="fig-33"><img alt="图 33 · 质量守恒" data-index="33" decoding="async" height="360" loading="lazy" src="/media/591bff19ef660acc1860.webp" tabindex="0" width="1692"/><figcaption><em>33</em> 质量守恒</figcaption></figure><figure class="plate" id="fig-34"><img alt="图 34 · 运输代价" data-index="34" decoding="async" height="111" loading="lazy" src="/media/8d9cc720e18d0f468c65.png" tabindex="0" width="990"/><figcaption><em>34</em> 运输代价</figcaption></figure><figure class="plate" id="fig-35"><img alt="图 35 · 评论器优化" data-index="35" decoding="async" height="481" loading="lazy" src="/media/c05b4e06ba9e4ba24e32.webp" tabindex="0" width="1475"/><figcaption><em>35</em> 评论器优化</figcaption></figure><figure class="plate" id="fig-36"><img alt="图 36 · 权重裁剪" data-index="36" decoding="async" height="651" loading="lazy" src="/media/2528d69a4f607596ffd6.webp" tabindex="0" width="1704"/><figcaption><em>36</em> 权重裁剪</figcaption></figure><figure class="plate" id="fig-37"><img alt="图 37 · 梯度惩罚" data-index="37" decoding="async" height="133" loading="lazy" src="/media/e652c4f785911b6df70d.webp" tabindex="0" width="1509"/><figcaption><em>37</em> 梯度惩罚</figcaption></figure><figure class="plate" id="fig-38"><img alt="图 38 · 模型设计对比" data-index="38" decoding="async" height="580" loading="lazy" src="/media/5d4c03e065296f89f477.webp" tabindex="0" width="1694"/><figcaption><em>38</em> 模型设计对比</figcaption></figure></div></section></div></article><nav class="neighbours" aria-label="前后篇"><a href="/post/18cfc8b1.html">← 模型调试</a><a href="/post/f256404c.html">归一化流 →</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
- <a class="up" href="#top" hidden aria-label="回到开头">↑</a>
- <dialog id="zoom" aria-label="查看插图"><div class="zoom-body"><img alt=""></div><div class="zoom-tools"><button data-move="-1" aria-label="上一张">←</button><span></span><button data-move="1" aria-label="下一张">→</button><button id="actual" aria-label="切换原尺寸">放大</button><button id="exit" aria-label="关闭插图">×</button></div></dialog></body></html>
+<h3 id="Jensen-Shannon-JS-divergence">Jensen–Shannon (JS) divergence</h3>
+<p>令 <span class="math inline unit">M=(P+Q)/2</span>。讲义取 <span class="math inline">f(t)=t\log t-(t+1)\log\frac{t+1}{2}</span>，代入得</p>
+<div class="math equation" data-narrow="\begin{aligned}
+D_f(P\Vert Q)&amp;=\KL(P\Vert M)+\KL(Q\Vert M) \\&amp;=2\operatorname{JS}(P,Q).
+\end{aligned}">D_f(P\Vert Q)=\KL(P\Vert M)+\KL(Q\Vert M)
+=2\operatorname{JS}(P,Q).</div>
+<figure class="plate" id="fig-10"><img alt="图 10 · 讲义使用两个 KL 之和。通常定义的 JS 在每项前各乘 1/2" data-index="10" decoding="async" height="186" loading="lazy" src="/media/bda52841b896b9fd312c.png" tabindex="0" width="1506"/><figcaption><em>10</em> 讲义使用两个 KL 之和。通常定义的 JS 在每项前各乘 <span class="math inline unit">1/2</span></figcaption></figure>
+<p>这个常数因子不改变最优解。通过度量生成分布与真实分布的差异，再最小化它，就能得到一个训练生成模型的目标。</p>
+<a class="continue" href="#optimum">GAN 推导 →</a></section><section aria-label="GAN 推导" class="chapter" id="optimum"><h2 class="part-label">GAN 推导</h2><h2 data-outline="" id="GAN">从 JS divergence 到判别器</h2>
+<p>令 <span class="math inline unit">P_*</span> 是希望逼近的 ground truth 分布，<span class="math inline unit">P_\theta</span> 是模型生成的分布，密度分别为 <span class="math inline unit">p_*,p_\theta</span>。取 <span class="math inline unit">M=(P_*+P_\theta)/2</span>，希望最小化</p>
+<div class="math equation">2\operatorname{JS}(P_*,P_\theta)
+=\KL(P_*\Vert M)+\KL(P_\theta\Vert M).</div>
+<figure class="plate source-eq" id="fig-11"><img alt="图 11 · 用 data distribution 和 generated distribution 替换 P,Q" data-index="11" decoding="async" height="211" loading="lazy" src="/media/71c0d0801ed300ce5db5.png" tabindex="0" width="1306"/><figcaption><em>11</em> 用 data distribution 和 generated distribution 替换 <span class="math inline unit">P,Q</span></figcaption></figure>
+<p>展开两个 KL，</p>
+<div class="math equation" data-small="\begin{aligned}
+&amp;2\operatorname{JS}(P_*,P_\theta) \\&amp;=\E_{x\sim P_*}\!\left[\log\frac{2p_*(x)}{p_*(x)+p_\theta(x)}\right]\\&amp;\quad+\E_{x\sim P_\theta}\!\left[\log\frac{2p_\theta(x)}{p_*(x)+p_\theta(x)}\right].
+\end{aligned}">\begin{aligned}
+2\operatorname{JS}(P_*,P_\theta)
+&amp;=\E_{x\sim P_*}\!\left[\log\frac{2p_*(x)}{p_*(x)+p_\theta(x)}\right]\\
+&amp;\quad+\E_{x\sim P_\theta}\!\left[\log\frac{2p_\theta(x)}{p_*(x)+p_\theta(x)}\right].
+\end{aligned}</div>
+<figure class="plate source-eq" id="fig-12"><img alt="图 12 · 同一个混合分布作分母，两个期望分别由真实和生成样本估计" data-index="12" decoding="async" height="311" loading="lazy" src="/media/a3f3cf9e30f140be0ce4.png" tabindex="0" width="1274"/><figcaption><em>12</em> 同一个混合分布作分母，两个期望分别由真实和生成样本估计</figcaption></figure>
+<p>第一项对真实数据取期望，第二项对生成数据取期望。两边都可以得到样本，但 <span class="math inline unit">p_*(x)</span> 未知，<span class="math inline unit">p_\theta(x)</span> 又由复杂的网络变换产生，直接计算比值很困难。</p>
+<p>观察两个分母相同的量。在 <span class="math inline unit">p_*(x)+p_\theta(x)&gt;0</span> 处，</p>
+<div class="math equation" data-narrow="\begin{aligned}
+r(x)&amp;=\frac{p_*(x)}{p_*(x)+p_\theta(x)},\\
+1-r(x)&amp;=\frac{p_\theta(x)}{p_*(x)+p_\theta(x)} .
+\end{aligned}">r(x)=\frac{p_*(x)}{p_*(x)+p_\theta(x)},\quad
+1-r(x)=\frac{p_\theta(x)}{p_*(x)+p_\theta(x)} .</div><p>两者都属于 <span class="math inline unit">[0,1]</span>，相加等于 1。若等概率地从真实与生成两类中抽样，<span class="math inline unit">r(x)</span> 正是样本来自真实数据的后验概率。</p>
+<figure class="plate source-eq" id="fig-13"><img alt="图 13 · 把两个密度比解释为互补的二分类概率" data-index="13" decoding="async" height="165" loading="lazy" src="/media/b756ecb25cdc957e5359.png" tabindex="0" width="1106"/><figcaption><em>13</em> 把两个密度比解释为互补的二分类概率</figcaption></figure>
+<div class="twin">
+<div class="text">
+<p>当 <span class="math inline unit">r(x)\to0</span>，<span class="math inline unit">p_*(x)</span> 相对 <span class="math inline unit">p_\theta(x)</span> 很小，<span class="math inline unit">x</span> 不太可能来自 ground truth。</p>
+<figure class="plate" id="fig-14"><img alt="图 14 · 该位置生成样本占优" data-index="14" decoding="async" height="133" loading="lazy" src="/media/717b6a6e34a638529e01.png" tabindex="0" width="1126"/><figcaption><em>14</em> 该位置生成样本占优</figcaption></figure>
+</div>
+<div class="text">
+<p>当 <span class="math inline unit">r(x)\to1</span>，<span class="math inline unit">p_\theta(x)</span> 相对 <span class="math inline unit">p_*(x)</span> 很小，<span class="math inline unit">x</span> 不太可能来自生成模型。</p>
+<figure class="plate" id="fig-15"><img alt="图 15 · 该位置真实样本占优" data-index="15" decoding="async" height="122" loading="lazy" src="/media/296c47746f36060f6fae.png" tabindex="0" width="1117"/><figcaption><em>15</em> 该位置真实样本占优</figcaption></figure>
+</div>
+</div>
+<h3 data-outline="" id="section-12">Discriminator</h3>
+<p>用二分类器 <span class="math inline unit">D_{\theta'}(x)</span> 估计样本来自真实数据的概率。真实样本的 label 为 1，生成样本的 label 为 0。理想情况下 <span class="math inline unit">D_{\theta'}(x)\approx r(x)</span>。</p>
+<figure class="plate source-eq" id="fig-16"><img alt="图 16 · 判别器要估计的目标比值" data-index="16" decoding="async" height="103" loading="lazy" src="/media/d3c3dd7b9a83c851e59f.png" tabindex="0" width="398"/><figcaption><em>16</em> 判别器要估计的目标比值</figcaption></figure>
+<p>将估计值代入两个期望，去掉与生成器参数无关的 <span class="math inline unit">2\log 2</span>，得到</p>
+<div class="math equation" data-small="\begin{aligned}
+&amp;V(D,G)=\E_{P_*}[\log D(x)]\\&amp;\quad{}+\E_{P_\theta}[\log(1-D(x))].
+\end{aligned}">V(D,G)=\E_{P_*}[\log D(x)]+\E_{P_\theta}[\log(1-D(x))].</div>
+<figure class="plate source-eq" id="fig-17"><img alt="图 17 · 固定判别器时，生成器最小化该目标" data-index="17" decoding="async" height="103" loading="lazy" src="/media/d9802c3d963aeaa0a0c7.png" tabindex="0" width="1150"/><figcaption><em>17</em> 固定判别器时，生成器最小化该目标</figcaption></figure>
+<h2 data-outline="训练判别器 D" id="section-13">训练 <span class="math inline unit">D_{\theta'}</span></h2>
+<p>固定 <span class="math inline unit">G_\theta</span>，从 ground truth 采样 <span class="math inline unit">K</span> 个数据作为正样本（positive）<span class="math inline unit">S_{\rm pos}</span>，从噪声先验独立采样 <span class="math inline unit">K</span> 个 <span class="math inline unit">z_i</span>，得到负样本（negative）<span class="math inline unit">S_{\rm neg}=\{G_\theta(z_i)\}</span>。分类准确率（accuracy）依赖离散的判别结果，训练时最大化可导的二分类对数似然。第一项鼓励把真实样本判为真，第二项鼓励把生成样本判为假。</p>
+<div class="math equation" data-narrow="\begin{aligned}
+&amp;\max_{\theta'}\frac1K\sum_{i=1}^K \\&amp;\left[\begin{aligned}&amp;\log D_{\theta'}(x_i)\\&amp;{}+\log(1-D_{\theta'}(G_\theta(z_i)))\end{aligned}\right].
+\end{aligned}">\max_{\theta'}\frac1K\sum_{i=1}^K
+\left[\log D_{\theta'}(x_i)+\log(1-D_{\theta'}(G_\theta(z_i)))\right].</div>
+<figure class="plate source-eq" id="fig-18"><img alt="图 18 · 在两类等量的 minibatch 上更新判别器" data-index="18" decoding="async" height="134" loading="lazy" src="/media/e6f66894c872e62fc384.png" tabindex="0" width="1026"/><figcaption><em>18</em> 在两类等量的 minibatch 上更新判别器</figcaption></figure>
+<div class="pair">
+<div class="text">
+<h3 data-outline="" id="section-14">Optimal discriminator</h3>
+<p>固定位置 <span class="math inline unit">x</span>，令 <span class="math inline unit">a=p_*(x)</span>、<span class="math inline unit">b=p_\theta(x)</span>、<span class="math inline unit">u=D(x)</span>。最大化 <span class="math inline unit">a\log u+b\log(1-u)</span>。当 <span class="math inline unit">a,b&gt;0</span> 时，</p>
+<div class="math equation">\frac a u-\frac b{1-u}=0
+\quad\Longrightarrow\quad u^*=\frac{a}{a+b}.</div><p>二阶导数为 <span class="math inline unit">-a/u^2-b/(1-u)^2&lt;0</span>，故得到极大值。若只有一种密度非零，最优值在边界 0 或 1。两者都为零时目标不约束输出。</p>
+</div>
+<div class="sketch" data-args="" data-demo="gand"></div>
+</div>
+<h2 data-outline="训练生成器 G" id="section-15">训练 <span class="math inline unit">G_\theta</span></h2>
+<p>固定 <span class="math inline unit">D_{\theta'}</span>，重新采样噪声得到新的负样本。即便同时抽取 <span class="math inline unit">K</span> 个真实样本，目标的第一项也与 <span class="math inline unit">G_\theta</span> 无关。只需最小化第二项，使判别器更倾向于把生成数据判为真。</p>
+<div class="math equation">\min_\theta\frac1K\sum_{i=1}^K
+\log(1-D_{\theta'}(G_\theta(z_i))).</div>
+<figure class="plate source-eq" id="fig-19"><img alt="图 19 · 红色部分是与生成器参数有关的项" data-index="19" decoding="async" height="139" loading="lazy" src="/media/d57d046691a0fd87297b.webp" tabindex="0" width="864"/><figcaption><em>19</em> 红色部分是与生成器参数有关的项</figcaption></figure>
+<p>两个优化方向合并为 <strong>adversarial training</strong>。</p>
+<div class="math equation" data-narrow="\begin{aligned}
+&amp;\min_\theta\max_{\theta'} \\&amp;\left\{\begin{aligned}&amp;\E_{x\sim P_*}\log D_{\theta'}(x) \\&amp;{}+\E_{z\sim p_z}\log[1-D_{\theta'}(G_\theta(z))]\end{aligned}\right\}.
+\end{aligned}">\min_\theta\max_{\theta'}
+\left\{\E_{x\sim P_*}\log D_{\theta'}(x)
++\E_{z\sim p_z}\log[1-D_{\theta'}(G_\theta(z))]\right\}.</div>
+<figure class="plate source-eq" id="fig-20"><img alt="图 20 · 生成器最小化、判别器最大化同一个目标" data-index="20" decoding="async" height="192" loading="lazy" src="/media/9b414f7dbb538050c04a.png" tabindex="0" width="1357"/><figcaption><em>20</em> 生成器最小化、判别器最大化同一个目标</figcaption></figure>
+<p>将最优判别器 <span class="math inline unit">D^*=r</span> 代回，有</p>
+<div class="math equation">V(D^*,G)=-\log4+2\operatorname{JS}(P_*,P_\theta).</div><p>因此在判别器充分优化的条件下，它为 JS 散度提供估计，生成器通过减小该散度提高生成质量。</p>
+<a class="continue" href="#training">交替训练 →</a></section><section aria-label="交替训练" class="chapter" id="training"><h2 class="part-label">交替训练</h2><h2 data-outline="" id="Overview-of-GAN">Overview of GAN</h2>
+<p>按讲义中的推导次序，先选择采样方式，再评价生成分布，最后把密度比估计转化为二分类训练。</p>
+<div class="pair">
+<div class="text">
+<h3>Generator</h3>
+<p>从 Gaussian 中采样 <span class="math inline unit">z</span>，通过 <span class="math inline unit">x=G_\theta(z)</span> 得到数据，诱导出 <span class="math inline unit">P_\theta</span>。</p>
+</div>
+<figure class="plate" id="fig-21"><img alt="图 21 · 噪声与网络参数共同决定生成样本" data-index="21" decoding="async" height="89" loading="lazy" src="/media/7fcc64f09b2bd2ac4def.png" tabindex="0" width="697"/><figcaption><em>21</em> 噪声与网络参数共同决定生成样本</figcaption></figure>
+</div>
+<p>以 JS 衡量 <span class="math inline unit">P_*</span> 和 <span class="math inline unit">P_\theta</span> 的差异，将两个 KL 展开为期望，提出常数 <span class="math inline unit">\log4</span>。</p>
+<div class="pair">
+<figure class="plate" id="fig-22"><img alt="图 22 · 两个 KL 共享混合分布" data-index="22" decoding="async" height="128" loading="lazy" src="/media/a5ca8d9b72b724e8a0e8.png" tabindex="0" width="679"/><figcaption><em>22</em> 两个 KL 共享混合分布</figcaption></figure>
+<figure class="plate" id="fig-23"><img alt="图 23 · 去掉常数后的两个密度比" data-index="23" decoding="async" height="134" loading="lazy" src="/media/76ca44a7c8a2f1c9fd43.webp" tabindex="0" width="988"/><figcaption><em>23</em> 去掉常数后的两个密度比</figcaption></figure>
+</div>
+<p>由于两个密度都难以计算，引入 <span class="math inline unit">D_{\theta'}</span> 估计条件概率。对 <span class="math inline unit">P_\theta</span> 的期望可以通过采样 <span class="math inline unit">z</span>、再计算 <span class="math inline unit">G_\theta(z)</span> 来估计。</p>
+<div class="pair">
+<figure class="plate" id="fig-24"><img alt="图 24 · 利用二分类器把比值换成可学习的函数" data-index="24" decoding="async" height="103" loading="lazy" src="/media/743da0ae23f5730f8b69.png" tabindex="0" width="903"/><figcaption><em>24</em> 利用二分类器把比值换成可学习的函数</figcaption></figure>
+<figure class="plate" id="fig-25"><img alt="图 25 · 最终的 GAN minimax objective" data-index="25" decoding="async" height="167" loading="lazy" src="/media/018f5241abc6c3bf0a69.png" tabindex="0" width="1289"/><figcaption><em>25</em> 最终的 GAN minimax objective</figcaption></figure>
+</div>
+<h2 data-outline="" id="Algorithm">Algorithm</h2>
+<p>初始化 <span class="math inline unit">\theta,\theta'</span>。每轮先固定生成器，更新判别器 <span class="math inline unit">k</span> 次，使其更好地区分 <span class="math inline unit">P_*</span> 与 <span class="math inline unit">P_\theta</span>。然后固定判别器，利用新的噪声更新生成器一次，使 <span class="math inline unit">P_\theta</span> 向 <span class="math inline unit">P_*</span> 靠拢。</p>
+<figure class="plate" id="fig-26"><img alt="图 26 · 原论文 Algorithm 1。k 控制两个网络的相对更新频率，原实验取 k=1" data-index="26" decoding="async" height="740" loading="lazy" src="/media/c3221eb79d29f5fdaa7e.webp" tabindex="0" width="1171"/><figcaption><em>26</em> 原论文 Algorithm 1。<span class="math inline unit">k</span> 控制两个网络的相对更新频率，原实验取 <span class="math inline unit">k=1</span></figcaption></figure>
+<p>对大小为 <span class="math inline unit">m</span> 的 minibatch，记两项样本平均之和为 <span class="math inline unit">\widehat V</span>。使用普通梯度法时，两个更新方向为</p>
+<div class="math equation">\theta'\leftarrow\theta'+\eta_D\nabla_{\theta'}\widehat V,\qquad
+\theta\leftarrow\theta-\eta_G\nabla_\theta\widehat V.</div><p>实际可以配合 momentum 等优化方法。理想平衡时，<span class="math inline unit">p_\theta=p_*</span>，最优判别器在分布具有质量的区域输出 <span class="math inline unit">1/2</span>。训练不足的判别器也可能始终输出 <span class="math inline unit">1/2</span>，所以仍需检查生成样本的质量和覆盖度。</p>
+<figure class="plate" id="fig-27"><img alt="图 27 · 黑色虚线是真实分布，绿色曲线是生成分布，蓝色曲线是判别器的输出" data-index="27" decoding="async" height="531" loading="lazy" src="/media/5ce7f2d6f374cff08efd.webp" tabindex="0" width="1719"/><figcaption><em>27</em> 黑色虚线是真实分布，绿色曲线是生成分布，蓝色曲线是判别器的输出</figcaption></figure>
+<p>参阅 <a href="https://arxiv.org/abs/1406.2661">Goodfellow et al., Generative Adversarial Nets</a>。</p>
+<h2 data-outline="" id="Tough-training-of-GAN"><span class="group-anchor" id="WGAN"></span>Tough training of GAN</h2>
+<p>神经网络参数上的目标一般非凸非凹，交替优化较困难。训练中 <span class="math inline unit">G</span> 和 <span class="math inline unit">D</span> 的能力、模型参数和更新频率需要相互匹配。初期 <span class="math inline unit">D</span> 往往显著强于 <span class="math inline unit">G</span>，目标对超参数选择敏感。</p>
+<figure class="plate source-eq" id="fig-28"><img alt="图 28 · 判别器的变化同时改变生成器面对的优化问题" data-index="28" decoding="async" height="144" loading="lazy" src="/media/7e010e75e730688cd94c.webp" tabindex="0" width="1303"/><figcaption><em>28</em> 判别器的变化同时改变生成器面对的优化问题</figcaption></figure>
+<div class="pair">
+<div class="text">
+<h3 data-outline="" id="section-20">Mode collapse</h3>
+<p>若生成器只覆盖真实数据中的一部分模式，仍可能暂时取得较低的 loss。图中真实分布有多个聚集区域，生成样本却只集中在其中一个区域。单张图像质量高不能说明整个分布已被复现。</p>
+</div>
+<figure class="plate" id="fig-29"><img alt="图 29 · 模式崩溃时，蓝色生成样本只覆盖少数红色模式" class="fit" data-index="29" decoding="async" height="460" loading="lazy" src="/media/028d3e5ddda65b33d1d1.webp" style="--limit:490px;--ratio:490/460;--left:79.018%" tabindex="0" width="714"/><figcaption><em>29</em> 模式崩溃时，蓝色生成样本只覆盖少数红色模式</figcaption></figure>
+</div>
+<div class="pair">
+<div class="text">
+<h3 data-outline="" id="section-21">Saturating 与 Non-saturating loss</h3>
+<p>设生成样本的判别 logit 为 <span class="math inline unit">a</span>，<span class="math inline unit">D=\sigma(a)</span>。原始生成器损失 <span class="math inline unit">\log(1-D)</span> 对 <span class="math inline unit">a</span> 的导数为 <span class="math inline unit">-D</span>。当 <span class="math inline unit">D\approx0</span> 时，梯度幅度很小。</p>
+<p>实际常改为最小化 <span class="math inline unit">-\log D</span>，相应导数为 <span class="math inline unit">D-1</span>。在同样的初始条件下，后者的幅度接近 1。图中曲线给出幅度，下方保留导数符号。</p>
+</div>
+<div class="sketch" data-args="" data-demo="gLoss"></div>
+</div><a class="continue" href="#wasserstein">IPM 与 WGAN →</a></section><section aria-label="IPM 与 WGAN" class="chapter" id="wasserstein"><h2 class="part-label">IPM 与 WGAN</h2><h2 data-outline="" id="Integral-probability-metric-积分概率度量IPM">Integral Probability Metric · 积分概率度量</h2>
+<p>动机是当 <span class="math inline unit">P=Q</span> 时，对任何期望存在的实值函数 <span class="math inline unit">f</span>，都有 <span class="math inline unit">\E_{X\sim P}f(X)=\E_{X\sim Q}f(X)</span>。一个朴素的想法是用两者之差的绝对值衡量分布差异。</p>
+<p>单个 <span class="math inline unit">f</span> 的选择会严重影响结果。例如只比较 <span class="math inline unit">f(x)=x</span>，均值相同但方差不同的分布无法区分。为此取一个函数族 <span class="math inline unit">\mathcal F</span>，求所有期望差绝对值的上确界，</p>
+<div class="math equation">D_{\mathcal F}(P,Q)=\sup_{f\in\mathcal F}
+\left|\E_P f(X)-\E_Q f(X)\right|.</div>
+<figure class="plate source-eq" id="fig-30"><img alt="图 30 · 给定函数族的 IPM。若 P=Q，则 D mathcal F(P,Q)=0" data-index="30" decoding="async" height="119" loading="lazy" src="/media/3b356a8c9b726b9e9eb9.png" tabindex="0" width="738"/><figcaption><em>30</em> 给定函数族的 IPM。若 <span class="math inline unit">P=Q</span>，则 <span class="math inline unit">D_{\mathcal F}(P,Q)=0</span></figcaption></figure>
+<p>实际无法遍历所有函数，需要限制 <span class="math inline unit">\mathcal F</span>，并设法对函数进行优化。</p>
+<h2 data-outline="" id="Wasserstein-distance">Wasserstein distance</h2>
+<p>选择全体 <strong>1-Lipschitz</strong> 函数，即对任意 <span class="math inline unit">x,y</span> 满足 <span class="math inline unit">|f(x)-f(y)|\le\Vert x-y\Vert</span>。对具有有限一阶矩的分布，Kantorovich–Rubinstein 对偶给出</p>
+<div class="math equation">\begin{aligned}
+W_1(P,Q)
+&amp;=\sup_{\Vert f\Vert _{\rm Lip}\le1}|\E_P f-\E_Q f|\\
+&amp;=\inf_{\gamma\in\Gamma(P,Q)}
+\E_{(X,Y)\sim\gamma}\Vert X-Y\Vert .
+\end{aligned}</div>
+<figure class="plate source-eq" id="fig-31"><img alt="图 31 · 用函数期望差或最小运输代价表示同一距离" data-index="31" decoding="async" height="322" loading="lazy" src="/media/de68000e82395795be94.webp" tabindex="0" width="1372"/><figcaption><em>31</em> 用函数期望差或最小运输代价表示同一距离</figcaption></figure>
+<p><span class="math inline unit">\Gamma(P,Q)</span> 是 <span class="math inline unit">\mathcal X\times\mathcal X</span> 上所有边缘分布分别为 <span class="math inline unit">P,Q</span> 的联合分布的集合。若 <span class="math inline unit">\gamma</span> 有密度，则边缘约束为</p>
+<div class="math equation" data-small="\begin{aligned}
+\int\gamma(x,y)\,dy&amp;=p(x),\\
+\int\gamma(x,y)\,dx&amp;=q(y).
+\end{aligned}">\int\gamma(x,y)\,dy=p(x),\qquad
+\int\gamma(x,y)\,dx=q(y).</div>
+<figure class="plate source-eq" id="fig-32"><img alt="图 32 · 第二个等式对 x 积分，结果应为 q(y)" data-index="32" decoding="async" height="195" loading="lazy" src="/media/055109476aa81ad09edc.png" tabindex="0" width="1037"/><figcaption><em>32</em> 第二个等式对 <span class="math inline unit">x</span> 积分，结果应为 <span class="math inline unit">q(y)</span></figcaption></figure>
+<div class="pair">
+<div class="text">
+<h3>Earth Mover's Distance</h3>
+<p>讲义用“愚公移山”说明质量守恒。把分布 <span class="math inline unit">p(x)</span> 移动成 <span class="math inline unit">q(y)</span>，<span class="math inline unit">\gamma(x,y)\,dx\,dy</span> 表示从 <span class="math inline unit">x</span> 附近运到 <span class="math inline unit">y</span> 附近的质量。</p>
+<p>第一个积分固定出发位置，运出的总质量等于原来在该位置的质量。第二个积分固定到达位置，从各处运来的质量之和必须等于目标质量。</p>
+</div>
+<figure class="plate" id="fig-33"><img alt="图 33 · Optimal Transport 的质量约束。相关概念包括 Sinkhorn algorithm 和 Kantorovich–Rubinstein duality" data-index="33" decoding="async" height="360" loading="lazy" src="/media/591bff19ef660acc1860.webp" tabindex="0" width="1692"/><figcaption><em>33</em> Optimal Transport 的质量约束。相关概念包括 Sinkhorn algorithm 和 Kantorovich–Rubinstein duality</figcaption></figure>
+</div>
+<p>从 <span class="math inline unit">x</span> 移动一个单位到 <span class="math inline unit">y</span> 的成本取 <span class="math inline unit">\operatorname{cost}(x,y)=|x-y|</span>。在所有符合约束的移动方式中，取总成本的下确界。</p>
+<div class="math equation">W_1(P,Q)=\inf_{\gamma\in\Gamma(P,Q)}
+\iint |x-y|\,d\gamma(x,y).</div>
+<figure class="plate source-eq" id="fig-34"><img alt="图 34 · 将运输的单位成本对联合分布积分" data-index="34" decoding="async" height="111" loading="lazy" src="/media/8d9cc720e18d0f468c65.png" tabindex="0" width="990"/><figcaption><em>34</em> 将运输的单位成本对联合分布积分</figcaption></figure>
+<div class="pair">
+<div class="text">
+<h3>TV、JS 与 <span class="math inline unit">W_1</span> 的比较</h3>
+<p>令 <span class="math inline unit">P=U[0,1]</span>，<span class="math inline unit">Q=U[a,a+1]</span>，<span class="math inline unit">a\ge0</span>。重合部分对 TV 和 JS 都没有贡献，故</p>
+<div class="math equation">\operatorname{TV}=\min(a,1),\quad
+\operatorname{JS}=\min(a,1)\log2.</div><p>直接平移给出代价 <span class="math inline unit">a</span>，而 <span class="math inline unit">\E|X-Y|\ge|\E X-\E Y|=a</span>，故 <span class="math inline unit">W_1=a</span>。当 <span class="math inline unit">a\ge1</span> 时，TV 和 JS 保持不变，<span class="math inline unit">W_1</span> 仍随位移增长。</p>
+</div>
+<div class="sketch" data-args="" data-demo="transport"></div>
+</div>
+<h2 data-outline="" id="WGAN-1">Wasserstein GAN</h2>
+<p>WGAN 使用 Wasserstein distance 评价生成模型。无法直接遍历 <span class="math inline unit">\mathcal F</span> 时，引入一个由神经网络参数化的 <strong>critic</strong> <span class="math inline unit">f_{\theta'}:\mathcal X\to\R</span>，用梯度上升近似寻找最大的期望差。由于 1-Lipschitz 函数族关于取负封闭，可将最大化中的绝对值去掉。</p>
+<div class="math equation">\min_{\theta}\max_{\theta'}
+\left[\E_{x\sim P_*} f_{\theta'}(x)
+-\E_{z\sim p_z}f_{\theta'}(G_\theta(z))\right].</div>
+<figure class="plate source-eq" id="fig-35"><img alt="图 35 · 内部最大化用 critic 估计分布差异，外部最小化用生成器缩小差异" data-index="35" decoding="async" height="481" loading="lazy" src="/media/c05b4e06ba9e4ba24e32.webp" tabindex="0" width="1475"/><figcaption><em>35</em> 内部最大化用 critic 估计分布差异，外部最小化用生成器缩小差异</figcaption></figure>
+<p>Critic 输出实数分数。最大化使其更好地估计两分布的 Wasserstein 距离，最小化使生成数据更接近真实分布。关键在于约束网络能够表示的函数族。</p>
+<h3 data-outline="" id="section-27">Weight clipping</h3>
+<p>原始 <a href="https://arxiv.org/abs/1701.07875">WGAN</a> 在每次 critic 梯度上升后执行 <span class="math inline">w\leftarrow\operatorname{clip}(w,-c,c)</span>，限制权重范围。原算法示例使用 RMSProp，<span class="math inline unit">\alpha=0.00005</span>、<span class="math inline unit">c=0.01</span>、batch size <span class="math inline unit">m=64</span>，每更新一次生成器先训练 critic 5 次。</p>
+<figure class="plate" id="fig-36"><img alt="图 36 · WGAN Algorithm 1 中的权重裁剪在 critic 的更新之后" data-index="36" decoding="async" height="651" loading="lazy" src="/media/2528d69a4f607596ffd6.webp" tabindex="0" width="1704"/><figcaption><em>36</em> WGAN Algorithm 1 中的权重裁剪在 critic 的更新之后</figcaption></figure>
+<aside class="note"><h3>Lipschitz 常数的条件</h3>
+<p>闭有界域上的连续性本身不能保证有限的 Lipschitz 常数。例如 <span class="math inline unit">\sqrt{x}</span> 在 <span class="math inline unit">[0,1]</span> 上连续，但靠近 0 时斜率无界。对固定深度且激活函数有界 Lipschitz 常数的网络，逐层权重范数有界才给出整体常数的上界。Weight clipping 能使这个上界有限，仍难精确地把它控制为 1。</p>
+</aside>
+<h3 data-outline="" id="section-28">Gradient penalty</h3>
+<p>1-Lipschitz 意味着任意两点之间的变化率不超过 1，在可微处有 <span class="math inline unit">\Vert \nabla_x f(x)\Vert _2\le1</span>。<a href="https://arxiv.org/abs/1704.00028">WGAN-GP</a> 在真实样本与生成样本之间插值，令 <span class="math inline">\hat x=\epsilon x+(1-\epsilon)G_\theta(z)</span>，<span class="math inline unit">\epsilon\sim U(0,1)</span>，在最大化的 critic 目标中扣除</p>
+<div class="math equation">\lambda\,\E_{\hat x}\left[\big(\Vert \nabla_{\hat x}f_{\theta'}(\hat x)\Vert _2-1\big)^2\right].</div>
+<figure class="plate source-eq" id="fig-37"><img alt="图 37 · 以梯度范数偏离 1 的平方作为惩罚" data-index="37" decoding="async" height="133" loading="lazy" src="/media/e652c4f785911b6df70d.webp" tabindex="0" width="1509"/><figcaption><em>37</em> 以梯度范数偏离 1 的平方作为惩罚</figcaption></figure>
+<p>梯度范数偏离 1 越多，惩罚越大，这些位置仍参与优化。该双侧惩罚鼓励采样点附近的梯度范数接近 1，有助于稳定训练，但不能保证全空间严格满足 1-Lipschitz。</p>
+<h2 data-outline="" id="Overview-of-the-design-philosophy">Overview of the design philosophy</h2>
+<figure class="plate" id="fig-38"><img alt="图 38 · 从评价生成模型的指标出发，得到 GAN 和 WGAN 两种双层优化形式" data-index="38" decoding="async" height="580" loading="lazy" src="/media/5d4c03e065296f89f477.webp" tabindex="0" width="1694"/><figcaption><em>38</em> 从评价生成模型的指标出发，得到 GAN 和 WGAN 两种双层优化形式</figcaption></figure>
+<div class="table"><table>
+<thead>
+<tr>
+<th>度量</th>
+<th>内部优化</th>
+<th>外部优化</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><span class="math inline unit">f</span>-divergence 中的 JS</td>
+<td data-col="内部优化">Discriminator 估计样本类别的后验概率</td>
+<td data-col="外部优化">Generator 缩小真实分布与生成分布的 JS 散度</td>
+</tr>
+<tr>
+<td>IPM 中的 <span class="math inline unit">W_1</span></td>
+<td data-col="内部优化">受约束的 Critic 最大化期望差</td>
+<td data-col="外部优化">Generator 降低估计的运输代价</td>
+</tr>
+</tbody>
+</table></div>
+<div class="related"><a href="/post/f256404c.html">生成模型基础 · 归一化流 ↗</a><a href="/post/ef41028b.html#page-5">期中复习 · 第 5–6 页 ↗</a></div></section></div></article><nav aria-label="前后篇" class="neighbours"><a href="/post/18cfc8b1.html">← 模型调试</a><a href="/post/f256404c.html">归一化流 →</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
+<a aria-label="回到开头" class="up" hidden="" href="#top">↑</a>
+<dialog aria-label="查看插图" id="zoom"><div class="zoom-body"><img alt=""/></div><div class="zoom-tools"><button aria-label="上一张" data-move="-1">←</button><span></span><button aria-label="下一张" data-move="1">→</button><button aria-label="切换原尺寸" id="actual">放大</button><button aria-label="关闭插图" id="exit">×</button></div></dialog></body></html>

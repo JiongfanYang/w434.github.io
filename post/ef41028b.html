@@ -1,8 +1,830 @@
-<!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!DOCTYPE html>
+
+<html lang="zh-CN"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
 <title>生成模型基础 期中考试复习 · w434</title>
-<meta name="theme-color" content="#fbf7ef"><link rel="icon" href="/favicon.svg">
-<link rel="stylesheet" href="/design.css?v=18fa3490e7"><script defer src="/site.js?v=57789d0f14"></script><link rel="stylesheet" href="/read.css?v=48001b0671"><script defer src="/read.js?v=ca457b8b08"></script></head>
-<body class="article-page bound"><nav id="top" aria-label="站点"><div><a class="brand" href="/"><svg viewBox="0 0 48 42" width="40" height="35" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"/><path fill="#bc744a" stroke="none" d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0"/></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a href="/notes/" aria-current="page">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a href="/notes/?search" aria-label="搜索笔记" class="find"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.9"/><path d="m16 16 5.2 5.2"/></svg></a></div></div></nav><main id="reader"><article class="compendium"><h1>生成模型基础 期中考试复习</h1><details class="toc"><summary>目录</summary><a href="#page-1">1　VAE 的重参数化</a><a href="#page-2">2　自注意力</a><a href="#page-3">3　自回归分解与困惑度</a><a href="#page-4">4　因果掩码</a><a href="#page-5">5　生成对抗网络</a><a href="#page-6">6　最优判别器</a><a href="#page-7">7　可逆变换与密度</a><a href="#page-8">8　仿射耦合层</a><a href="#page-9">9　多层流的训练目标</a><a href="#page-10">10　扩散模型的前向过程</a><a href="#page-11">11　分数函数</a><a href="#page-12">12　从噪声估计还原图像</a></details><section id="page-1"><h2>VAE 的重参数化</h2><span class="proof"><span class="equation">z = μ(x) + σ(x) ⊙ ε，ε ∼ 𝒩(0, I)</span>把随机性移到独立噪声 ε 上，给定 ε 时 z 对均值和标准差可微，重建损失的梯度就能传回编码器。</span></section><section id="page-2"><h2>自注意力</h2><span class="proof"><span class="equation">Q = XWᵠ，K = XWᴷ，V = XWⱽ<br/>A = softmax(QKᵀ / √dₖ)，输出为 AV</span>若序列长为 n，A 的大小为 n × n。第 i 行表示第 i 个位置从其余各位置读取信息的权重。</span></section><section id="page-3"><h2>自回归分解与困惑度</h2><span class="proof"><span class="equation">p(x₁,…,xₙ) = ∏ᵢ p(xᵢ | x₁,…,xᵢ₋₁)<br/>PPL = exp(−log p(x₁,…,xₙ) / n)</span>因果掩码阻止当前位置读取未来词元。困惑度是平均负对数似然的指数，比较时应保持分词方式一致。</span></section><section id="page-4"><h2>因果掩码</h2><span class="proof"><span class="equation">Mᵢⱼ = 0（j ≤ i），否则 Mᵢⱼ = −∞<br/>A = softmax(QKᵀ / √dₖ + M)</span>负无穷取指数得到 0。训练时可同时计算所有位置的条件概率，生成时仍要依次得到新词元。</span></section><section id="page-5"><h2>生成对抗网络</h2><span class="proof"><span class="equation">V(D,G) = 𝔼ₓ log D(x) + 𝔼𝓏 log(1 − D(G(z)))</span>经典极小极大目标中，判别器最大化这个量，生成器最小化它。判别器同时观察真实样本和生成样本。</span></section><section id="page-6"><h2>最优判别器</h2><span class="proof"><span class="equation">D*(x) = p_data(x) / [p_data(x) + p_g(x)]</span>固定生成器，在两密度之和大于零处，对每个 x 单独求极值。两种密度相等时最优输出为 1/2。</span></section><section id="page-7"><h2>可逆变换与密度</h2><span class="proof"><span class="equation">z = f(x)<br/>log pₓ(x) = log p𝓏(f(x)) + log |det J_f(x)|</span>密度随局部体积缩放而变化。行列式的绝对值修正这部分缩放，使对应区域的概率质量保持一致。</span></section><section id="page-8"><h2>仿射耦合层</h2><span class="proof"><span class="equation">y₁ = x₁，y₂ = x₂ ⊙ exp(s(x₁)) + t(x₁)<br/>log |det J| = ∑ᵢ sᵢ(x₁)</span>第一块输入不变，雅可比矩阵呈分块三角形。计算行列式只需考虑对角块，因此不必显式构造整张矩阵。</span></section><section id="page-9"><h2>多层流的训练目标</h2><span class="proof"><span class="equation">−log pₓ(x) = −log p𝓏(z) − ∑ₖ log |det Jₖ|</span>复合函数的雅可比矩阵按链式法则相乘，行列式也相乘。取对数后，每一层的贡献变成加法。</span></section><section id="page-10"><h2>扩散模型的前向过程</h2><span class="proof"><span class="equation">αₜ = 1 − βₜ，ᾱₜ = ∏ₛ₌₁ᵗ αₛ<br/>xₜ = √ᾱₜ x₀ + √(1 − ᾱₜ) ε</span>独立高斯噪声的线性组合仍服从高斯分布。给定原图和时间步，就能直接采样带噪图像，无需逐步加噪。</span></section><section id="page-11"><h2>分数函数</h2><span class="proof"><span class="equation">sₜ(x) = ∇ₓ log pₜ(x)</span>梯度指向对数密度局部增长最快的方向。对高斯扰动核，条件分数等于残差的相反数除以噪声方差。</span></section><section id="page-12"><h2>从噪声估计还原图像</h2><span class="proof"><span class="equation">x̂₀ = [xₜ − √(1 − ᾱₜ) ε̂] / √ᾱₜ</span>将前向过程中的噪声替换成网络预测值，再移项求出原图估计。噪声很强时分母很小，预测偏差也会被放大。</span></section></article><nav class="neighbours" aria-label="前后篇"><a href="/post/50691f77.html">← 扩散模型</a><a href="/notes/#generative">生成模型基础目录</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
- <a class="up" href="#top" hidden aria-label="回到开头">↑</a>
- <dialog id="zoom" aria-label="查看插图"><div class="zoom-body"><img alt=""></div><div class="zoom-tools"><button data-move="-1" aria-label="上一张">←</button><span></span><button data-move="1" aria-label="下一张">→</button><button id="actual" aria-label="切换原尺寸">放大</button><button id="exit" aria-label="关闭插图">×</button></div></dialog></body></html>
+<meta content="#fbf7ef" name="theme-color"/><link href="/favicon.svg" rel="icon"/>
+<link href="/design.css?v=18fa3490e7" rel="stylesheet"/><script defer="" src="/site.js?v=57789d0f14"></script><link href="/read.css?v=48001b0671" rel="stylesheet"/><link href="/math/katex.min.css" rel="stylesheet"/><script defer="" src="/math/katex.min.js"></script><link href="/sketches.css?v=e00c1d3fc5" rel="stylesheet"/><script defer="" src="/generative.js?v=3fff45af02"></script><script defer="" src="/read.js?v=ca457b8b08"></script><link href="/lecture.css?v=2f2e0a0f9c" rel="stylesheet"/></head>
+<body class="article-page learn lectures"><nav aria-label="站点" id="top"><div><a class="brand" href="/"><svg aria-hidden="true" fill="none" height="35" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85" viewbox="0 0 48 42" width="40"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"></path><path d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0" fill="#bc744a" stroke="none"></path></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a aria-current="page" href="/notes/">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a aria-label="搜索笔记" class="find" href="/notes/?search"><svg aria-hidden="true" fill="none" height="21" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" viewbox="0 0 24 24" width="21"><circle cx="10.5" cy="10.5" r="6.9"></circle><path d="m16 16 5.2 5.2"></path></svg></a></div></div></nav><main id="reader"><article data-course="generative" data-slug="ef41028b"><header class="mast"><div><div class="crumb"><a href="/notes/#generative">← 生成模型基础</a></div><h1>期中考试复习 <em>Generative Models</em></h1></div><i aria-hidden="true" class="stamp" style="--x:100%;--y:0%"></i></header><nav aria-label="本篇目录" class="tabs"><div><div class="tablinks"><a href="#latent">VAE</a><a href="#transformer">Transformer</a><a href="#sequence">AR</a><a href="#adversarial">GAN</a><a href="#flows">Flow</a><a href="#noise">Diffusion</a></div><button aria-pressed="false" class="spread" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section aria-label="VAE" class="chapter" id="latent"><h2 class="part-label">VAE</h2><section class="topic" data-num="01" id="page-1"><h2 data-num="01"><span>Variational Autoencoder</span></h2>
+<h3>Reparameterization trick</h3>
+<p>直接把 <span class="math inline unit">h\sim g(x)</span> 视为一个独立的随机采样操作时，普通反向传播无法沿采样结果将重构梯度传回 <span class="math inline unit">\theta_{\rm encoder}</span>。重参数化把“先确定分布参数再 sample”改成“先 sample 再 rescale”。先从 <span class="math inline unit">\mathcal N(0,I)</span> 中采样 <span class="math inline unit">\epsilon</span>，再用 Encoder 预测的 <span class="math inline unit">\mu,\sigma</span> 做变换，</p>
+<div class="math equation">h=\mu(x;\theta_{\rm encoder})+\epsilon\odot\sigma(x;\theta_{\rm encoder}).</div><p>固定这一次抽到的 <span class="math inline unit">\epsilon</span>，有 <span class="math inline unit">\partial h_j/\partial\mu_j=1</span>，<span class="math inline">\partial h_j/\partial\sigma_j=\epsilon_j</span>。随机性与待优化参数分离，梯度可以通过两个输出分支回传。</p>
+<div class="pair">
+<div class="text">
+<h3>Regularization loss</h3>
+<p>令 <span class="math inline">q(z\mid x)=\mathcal N(\mu(x),\operatorname{diag}\sigma^2(x))</span>，记</p>
+<div class="math equation">\begin{aligned}
+L_r&amp;=\KL(q(z\mid x)\Vert \mathcal N(0,I)),\\
+L'&amp;=\Vert x-x'\Vert _2,\qquad L=L'+\gamma L_r.
+\end{aligned}</div><p>加入正则项有两个目的。一是限制模型过拟合，二是让隐变量的分布接近 <span class="math inline unit">\mathcal N(0,I)</span>，便于从先验采样。图中可以固定噪声，比较调整 <span class="math inline unit">\mu,\sigma</span> 对样本与 KL 的影响。</p>
+</div>
+<div class="sketch" data-args="" data-demo="normal"></div>
+</div>
+<h3>已知 <span class="math inline unit">p(z)</span> 和数据集 <span class="math inline unit">D</span>，求 <span class="math inline unit">p(x)</span></h3>
+<p>Decoder 定义 <span class="math inline unit">p_{\theta_1}(x\mid z)</span>。由边缘化与 Maximum Likelihood Estimation，</p>
+<div class="math equation" data-narrow="\begin{aligned}
+p(x)&amp;=\int p_{\theta_1}(x\mid z)p(z)\,dz,\\
+&amp;\max_{\theta_1}\sum_{x_i\in D}\log p(x_i).
+\end{aligned}">p(x)=\int p_{\theta_1}(x\mid z)p(z)\,dz,\qquad
+\max_{\theta_1}\sum_{x_i\in D}\log p(x_i).</div><p>引入变分后验分布（variational posterior distribution）<span class="math inline unit">q_{\theta_2}(z\mid x)</span>，下文简写为 <span class="math inline unit">q</span>。积分对 <span class="math inline unit">z</span> 进行，<span class="math inline unit">x</span> 固定。先写入积分为 1 的因子，再通过 Bayes 公式展开，</p>
+<div class="math equation" data-narrow="\begin{aligned} \log p(x) &amp;=\log p(x)\int q_{\theta_2}(z\mid x)\,dz\\ &amp;=\int q_{\theta_2}(z\mid x)\log p(x)\,dz\\ &amp;=\int q_{\theta_2}(z\mid x)\log\frac{p(x,z)}{p(z\mid x)}\,dz\\ &amp;=\int q\log\left(\frac{p(x,z)}q\frac{q}{p(z\mid x)}\right)dz\\ &amp;=\underbrace{\int q\log\frac{p(x,z)}q\,dz}_{\rm ELBO} \\&amp;\quad+\underbrace{\int q\log\frac{q}{p(z\mid x)}\,dz}_{\KL(q\Vert p(z\mid x))\ \ge 0}. \end{aligned}">\begin{aligned}
+\log p(x)
+&amp;=\log p(x)\int q_{\theta_2}(z\mid x)\,dz\\
+&amp;=\int q_{\theta_2}(z\mid x)\log p(x)\,dz\\
+&amp;=\int q_{\theta_2}(z\mid x)\log\frac{p(x,z)}{p(z\mid x)}\,dz\\
+&amp;=\int q\log\left(\frac{p(x,z)}q\frac{q}{p(z\mid x)}\right)dz\\
+&amp;=\underbrace{\int q\log\frac{p(x,z)}q\,dz}_{\rm ELBO}
++\underbrace{\int q\log\frac{q}{p(z\mid x)}\,dz}_{\KL(q\Vert p(z\mid x))\ \ge 0}.
+\end{aligned}</div><p>舍去非负的第二项，将 <span class="math inline unit">p(x,z)=p(z)p_{\theta_1}(x\mid z)</span> 代入，</p>
+<div class="math equation" data-narrow="\begin{aligned} \log p(x)&amp;\ge\int q\log\frac{p(x,z)}q\,dz\\ &amp;=\int q\log\frac{p(z)p_{\theta_1}(x\mid z)}q\,dz\\ &amp;=\int q\log p_{\theta_1}(x\mid z)\,dz\\&amp;\quad+\int q\log\frac{p(z)}q\,dz\\ &amp;=\E_{z\sim q_{\theta_2}(z\mid x)}[\log p_{\theta_1}(x\mid z)]\\&amp;\quad-\KL(q\Vert p(z)). \end{aligned}">\begin{aligned}
+\log p(x)&amp;\ge\int q\log\frac{p(x,z)}q\,dz\\
+&amp;=\int q\log\frac{p(z)p_{\theta_1}(x\mid z)}q\,dz\\
+&amp;=\int q\log p_{\theta_1}(x\mid z)\,dz+\int q\log\frac{p(z)}q\,dz\\
+&amp;=\E_{z\sim q_{\theta_2}(z\mid x)}[\log p_{\theta_1}(x\mid z)]-\KL(q\Vert p(z)).
+\end{aligned}</div><p>注意两个 KL 的第二个分布不同。推导下界时舍去的是相对真实后验 <span class="math inline unit">p(z\mid x)</span> 的 KL，训练时保留的是相对先验 <span class="math inline unit">p(z)</span> 的 KL。</p>
+<h3>VAE 与 VQ-VAE</h3>
+<p>VAE 得到 <span class="math inline unit">z_e(x)</span> 后用参数预测 <span class="math inline unit">\mu,\sigma</span>。VQ-VAE 则在 codebook 中查找与 <span class="math inline unit">z_e(x)</span> 最近的码字 <span class="math inline unit">z_d(x)</span>。离散最近邻选择阻断了普通反向传播到 Encoder 的路径。</p>
+<div class="math equation">z_{\rm st}=z_e+\operatorname{StopGrad}(z_d-z_e).</div><p>前向计算时结果等于 <span class="math inline unit">z_d</span>，反向时对 <span class="math inline unit">z_e</span> 的代理导数为 <span class="math inline unit">I</span>。这种重写称为 <strong>Straight-through estimator</strong>。</p>
+<p>码本也需要更新。沿用讲义的系数位置，令 <span class="math inline unit">\sg=\operatorname{StopGrad}</span>，</p>
+<div class="math equation" data-small="\begin{aligned}
+&amp;L_{\rm codebook}=\Vert z_e-\sg(z_d)\Vert _2\\&amp;\quad{}+\beta\Vert z_d-\sg(z_e)\Vert _2.
+\end{aligned}">L_{\rm codebook}=\Vert z_e-\sg(z_d)\Vert _2
++\beta\Vert z_d-\sg(z_e)\Vert _2.</div><p>第一项更新 Encoder，第二项更新选中的码字。这里必须交叉使用 <span class="math inline unit">z_e,z_d</span>。若写成 <span class="math inline unit">\Vert z_e-\sg(z_e)\Vert</span> 和 <span class="math inline unit">\Vert z_d-\sg(z_d)\Vert</span>，前向的差都恒为零。原论文使用平方距离，并把 <span class="math inline unit">\beta</span> 放在约束 Encoder 的 commitment 项，详见 <a href="/post/b0093abe.html#vq">VQ-VAE 的梯度与码本更新</a>。</p>
+<h3>Exercise VAE · T1</h3>
+<p>用题目中的 <span class="math inline unit">\theta</span> 记生成参数，<span class="math inline unit">\theta'</span> 记后验参数。令 <span class="math inline unit">q'=q_{\theta'}(z\mid x)</span>，逐步代入，</p>
+<div class="math equation" data-narrow="\begin{aligned}
+&amp;\log p_\theta(x) =\log p_\theta(x)\int q'\,dz \\&amp;=\int q'\log p_\theta(x)\,dz\\&amp;=\int q'\log\frac{p_\theta(x,z)}{p_\theta(z\mid x)}\,dz\\&amp;=\int q'\log\left(\frac{p_\theta(x,z)}{q'}\frac{q'}{p_\theta(z\mid x)}\right)dz\\&amp;=\int q'\log\frac{p_\theta(x,z)}{q'}\,dz \\&amp;\quad+\int q'\log\frac{q'}{p_\theta(z\mid x)}\,dz.
+\end{aligned}">\begin{aligned}
+\log p_\theta(x)
+&amp;=\log p_\theta(x)\int q'\,dz
+=\int q'\log p_\theta(x)\,dz\\
+&amp;=\int q'\log\frac{p_\theta(x,z)}{p_\theta(z\mid x)}\,dz\\
+&amp;=\int q'\log\left(\frac{p_\theta(x,z)}{q'}\frac{q'}{p_\theta(z\mid x)}\right)dz\\
+&amp;=\int q'\log\frac{p_\theta(x,z)}{q'}\,dz
++\int q'\log\frac{q'}{p_\theta(z\mid x)}\,dz.
+\end{aligned}</div><p>后式中的第二项非负。本题记 <span class="math inline unit">\theta'=\phi</span>，由此得到</p>
+<div class="math equation">\begin{aligned}
+\log p_\theta(x)
+&amp;\ge\int q_\phi(z\mid x)\log\frac{p_\theta(x,z)}{q_\phi(z\mid x)}\,dz\\
+&amp;=\E_{z\sim q_\phi(z\mid x)}
+\left[\log\frac{p_\theta(x,z)}{q_\phi(z\mid x)}\right].
+\end{aligned}</div><p>分子是联合密度，若改用 <span class="math inline unit">p_\theta(x\mid z)</span> 表示，需要同时乘上 <span class="math inline unit">p(z)</span>。</p>
+<div class="related"><a href="/post/b0093abe.html#vae">讲义 · VAE 与 VQ-VAE ↗</a></div>
+</section><a class="continue" href="#transformer">Transformer →</a></section><section aria-label="Transformer" class="chapter" id="transformer"><h2 class="part-label">Transformer</h2><section class="topic" data-num="02" id="page-2"><h2 data-num="02"><span>Transformer Model</span></h2>
+<h3>Scaled Dot-Product Attention</h3>
+<p>若 Query 和 Key 的分量相互独立、均值为 0、方差为 1，则点积的方差为 <span class="math inline unit">d_k</span>。维度增加时点积可能很大，Softmax 输出易趋近 0 或 1，造成训练不稳定。除以 <span class="math inline unit">\sqrt{d_k}</span> 可以控制数值尺度。</p>
+<p>每一个 <span class="math inline unit">q_i</span> 都需要和所有 Key 作用。先算相似度，再对第 <span class="math inline unit">i</span> 行归一化，最后对所有 Value 加权求和。</p>
+<div class="math equation" data-narrow="\begin{aligned}
+e_{ik}&amp;=\frac{q_i\cdot k_k}{\sqrt{d_k}},\\
+a_{ik}&amp;=\frac{\exp e_{ik}}{\sum_j\exp e_{ij}},\\
+z_i&amp;=\sum_j a_{ij}v_j.
+\end{aligned}">e_{ik}=\frac{q_i\cdot k_k}{\sqrt{d_k}},\qquad
+a_{ik}=\frac{\exp e_{ik}}{\sum_j\exp e_{ij}},\qquad
+z_i=\sum_j a_{ij}v_j.</div><p>输出 <span class="math inline unit">[z_1,\ldots,z_n]</span> 的长度与 Query 数量相同。以向量为行，矩阵形式为</p>
+<div class="math equation" data-narrow="\begin{aligned} Q&amp;=XW^Q,\quad K=XW^K,\quad V=XW^V,\\ E&amp;=QK^\top/\sqrt{d_k},\\A&amp;=\softmax_{\rm row}(E),\\Z&amp;=AV . \end{aligned}">\begin{aligned}
+Q&amp;=XW^Q,\quad K=XW^K,\quad V=XW^V,\\
+E&amp;=QK^\top/\sqrt{d_k},\quad A=\softmax_{\rm row}(E),\quad Z=AV .
+\end{aligned}</div><h3>Layer Norm</h3>
+<p>在每个 token 内沿 embedding 维度归一化，</p>
+<div class="math equation">y=\gamma\odot\frac{x-\E[x]}{\sqrt{\Var[x]+\epsilon}}+\beta.</div>
+<aside class="note"><h3>重点 · Position Encoder</h3>
+<p>序列建模中的位置信息很关键。例如“屡战屡败”和“屡败屡战”使用相同的字，顺序改变后语义不同。不带位置编码和掩码的 Self-Attention 对输入置换等变，无法仅凭内容确定原始位置，需要加入位置表示。</p>
+</aside>
+<aside class="note"><h3>重点 · Self-Attention 机制</h3>
+<p>每个 Query 与所有 Key 做点积，除以 <span class="math inline unit">\sqrt{d_k}</span> 避免数值过大，再经过 Softmax 得到 attention 权重。权重表示该 Query 在各个位置上分配的比重。将所有 Value 加权求和，就得到对应的输出序列。</p>
+</aside>
+<h3>Absolute、Relative 与 Rotary Position</h3>
+<p>绝对位置向量经过不同的 <span class="math inline unit">W^Q,W^K</span> 后，原先仅与相对距离有关的内积结构可能被打乱。图像也缺少天然的一维词序，需要另外定义二维空间坐标。相对位置编码用 <span class="math inline unit">b_{ij}=f(i-j)</span> 构造偏置 <span class="math inline unit">B</span>，</p>
+<div class="math equation">A=\softmax_{\rm row}\left(\frac{QK^\top}{\sqrt{d_k}}+B\right).</div><p>RoPE 把位置编码引入旋转。以单个 Query、Key 为列向量，位置 <span class="math inline unit">i,j</span> 上的分数为</p>
+<div class="math equation" data-narrow="\begin{aligned}
+E_{ij}&amp;=\frac{(R_iq_i)^\top(R_jk_j)}{\sqrt{d_k}}\\&amp;=\frac{q_i^\top R_{j-i}k_j}{\sqrt{d_k}},\\
+A&amp;=\softmax_{\rm row}(E).
+\end{aligned}">E_{ij}=\frac{(R_iq_i)^\top(R_jk_j)}{\sqrt{d_k}}
+=\frac{q_i^\top R_{j-i}k_j}{\sqrt{d_k}},\quad A=\softmax_{\rm row}(E).</div><h3>考题 1(d) · Layer Norm 后的序列</h3>
+<p>原题将四个 token 写成列向量。设 <span class="math inline unit">x_i=(x_{i1},x_{i2})^\top</span>，单个 batch 的输入矩阵为</p>
+<div class="math equation">X=[x_1,x_2,x_3,x_4]=
+\begin{bmatrix}2&amp;0&amp;2&amp;4\\1&amp;2&amp;0&amp;1\end{bmatrix}.</div><p>取 <span class="math inline unit">\gamma=1,\beta=0</span>，手算时忽略极小的 <span class="math inline unit">\epsilon</span>。逐列用 <span class="math inline unit">\mu_i=(x_{i1}+x_{i2})/2</span> 和 <span class="math inline">\sigma_i^2=\sum_{k=1}^2(x_{ik}-\mu_i)^2/2</span> 计算。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>位置</th>
+<th>均值 <span class="math inline unit">\mu_i</span></th>
+<th>方差 <span class="math inline unit">\sigma_i^2</span></th>
+<th>标准化后的分量</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td data-col="均值 \mu_i"><span class="math inline unit">(2+1)/2=1.5</span></td>
+<td data-col="方差 \sigma_i^2"><span class="math inline unit">[(2-1.5)^2+(1-1.5)^2]/2=0.25</span></td>
+<td data-col="标准化后的分量"><span class="math inline unit">(0.5,-0.5)/\sqrt{0.25}</span></td>
+</tr>
+<tr>
+<td>2</td>
+<td data-col="均值 \mu_i"><span class="math inline unit">(0+2)/2=1</span></td>
+<td data-col="方差 \sigma_i^2"><span class="math inline unit">[(0-1)^2+(2-1)^2]/2=1</span></td>
+<td data-col="标准化后的分量"><span class="math inline unit">(-1,1)/\sqrt{1}</span></td>
+</tr>
+<tr>
+<td>3</td>
+<td data-col="均值 \mu_i"><span class="math inline unit">(2+0)/2=1</span></td>
+<td data-col="方差 \sigma_i^2"><span class="math inline unit">[(2-1)^2+(0-1)^2]/2=1</span></td>
+<td data-col="标准化后的分量"><span class="math inline unit">(1,-1)/\sqrt{1}</span></td>
+</tr>
+<tr>
+<td>4</td>
+<td data-col="均值 \mu_i"><span class="math inline unit">(4+1)/2=2.5</span></td>
+<td data-col="方差 \sigma_i^2"><span class="math inline unit">[(4-2.5)^2+(1-2.5)^2]/2=2.25</span></td>
+<td data-col="标准化后的分量"><span class="math inline unit">(1.5,-1.5)/\sqrt{2.25}</span></td>
+</tr>
+</tbody>
+</table></div>
+<div class="math equation" data-small="\begin{aligned}
+&amp;Y=[y_1,y_2,y_3,y_4]\\&amp;=\begin{bmatrix}1&amp;-1&amp;1&amp;1\\-1&amp;1&amp;-1&amp;-1\end{bmatrix}.
+\end{aligned}">Y=[y_1,y_2,y_3,y_4]=\begin{bmatrix}1&amp;-1&amp;1&amp;1\\-1&amp;1&amp;-1&amp;-1\end{bmatrix}.</div>
+<div class="tour">
+<div class="sketch" data-args="" data-demo="norm2"></div>
+<div class="stops">
+<details class="stop" data-act="第一列" data-values=""><summary><span>第一列 · 方差 0.25</span></summary><div>
+<p><span class="math inline unit">(2,1)</span> 减去均值 <span class="math inline unit">1.5</span> 后得到 <span class="math inline unit">(0.5,-0.5)</span>，除以标准差 <span class="math inline unit">0.5</span> 得到 <span class="math inline unit">(1,-1)</span>。</p>
+</div></details>
+<details class="stop" data-act="第二列" data-values=""><summary><span>第二列 · 方差 1</span></summary><div>
+<p><span class="math inline unit">(0,2)</span> 减去均值 1，得到 <span class="math inline unit">(-1,1)</span>。两个分量的符号与第一列相反。</p>
+</div></details>
+<details class="stop" data-act="第三列" data-values=""><summary><span>第三列 · 方差 1</span></summary><div>
+<p><span class="math inline unit">(2,0)</span> 与第二列的顺序相反，均值和方差不变，得到 <span class="math inline unit">(1,-1)</span>。</p>
+</div></details>
+<details class="stop" data-act="第四列" data-values=""><summary><span>第四列 · 方差 2.25</span></summary><div>
+<p><span class="math inline unit">(4,1)</span> 减去均值 <span class="math inline unit">2.5</span>，再除以 <span class="math inline unit">1.5</span>。原始间距比第一列大，归一化后方向相同。</p>
+</div></details>
+</div>
+</div>
+<h3>Position-wise FFN</h3>
+<p>FFN 整合信息以理解复杂语义，例如多重否定。各个位置共享参数、独立计算，没有跨 position 的交互，</p>
+<div class="math equation">\operatorname{FFN}(z_i)=W^2\sigma(W^1z_i).</div>
+<div class="related"><a href="/post/232f050.html#heads">讲义 · Multi-Head Attention ↗</a></div>
+</section><a class="continue" href="#sequence">AR →</a></section><section aria-label="AR" class="chapter" id="sequence"><h2 class="part-label">AR</h2><section class="topic" data-num="03" id="page-3"><h2 data-num="03"><span>Autoregressive Models</span></h2>
+<h3>N-gram</h3>
+<p><span class="math inline unit">N</span> 增加时，更多的上下文可能提高 Accuracy，但 Memory 需求约随历史种类数 <span class="math inline unit">V^{N-1}</span> 增长，Sparsity（稀疏性）也会加重，三者难以同时最优。</p>
+<p>按 Markov 假设，第 <span class="math inline unit">i</span> 个词只依赖前 <span class="math inline unit">k=N-1</span> 个词。令 <span class="math inline unit">h=x_{i-k:i-1}</span>，利用词表中统计的频率估计</p>
+<div class="math equation" data-narrow="\begin{aligned}
+&amp;P(X_i=x_i\mid X_{i-k:i-1}=h)\\&amp;=\frac{P(x_{i-k},\ldots,x_i)}{P(x_{i-k},\ldots,x_{i-1})} \approx\frac{C(h,x_i)}{C(h)}.
+\end{aligned}">P(X_i=x_i\mid X_{i-k:i-1}=h)
+=\frac{P(x_{i-k},\ldots,x_i)}{P(x_{i-k},\ldots,x_{i-1})}
+\approx\frac{C(h,x_i)}{C(h)}.</div><h3>Fixed-window neural LM</h3>
+<p>与 N-gram 一样，窗口大小不变。将计数估计换成参数化训练，</p>
+<div class="math equation" data-narrow="\begin{aligned}
+&amp;P_\theta(X_i\mid x_{i-k},\ldots,x_{i-1})\\&amp;=\operatorname{NeuralNetwork}(x_{i-k},\ldots,x_{i-1};\theta).
+\end{aligned}">P_\theta(X_i\mid x_{i-k},\ldots,x_{i-1})
+=\operatorname{NeuralNetwork}(x_{i-k},\ldots,x_{i-1};\theta).</div>
+<ol class="route"><li>Words</li><li>Word embeddings</li><li>Hidden layer</li><li>Output</li></ol>
+<p>把输入 <span class="math inline unit">x^{(1)},\ldots,x^{(k)}</span> 查表得到的向量拼接为 <span class="math inline unit">e=[e^{(1)};\ldots;e^{(k)}]</span>，然后计算</p>
+<div class="math equation" data-narrow="\begin{aligned}
+h&amp;=f(We+b_1),\\
+\hat y&amp;=\softmax(Uh+b_2)\in\R^{|\mathcal V|}.
+\end{aligned}">h=f(We+b_1),\qquad\hat y=\softmax(Uh+b_2)\in\R^{|\mathcal V|}.</div><p>依靠共享的参数表示相似上下文，减少存储需求，缓解稀疏问题。</p>
+<h3>RNN</h3>
+<div class="math equation" data-narrow="\begin{aligned}
+h^{(t)}&amp;=\sigma(W_h h^{(t-1)}+W_e e^{(t)}+b_1),\\
+h_t&amp;=f_W(h_{t-1},x_t).
+\end{aligned}">h^{(t)}=\sigma(W_h h^{(t-1)}+W_e e^{(t)}+b_1),\qquad
+h_t=f_W(h_{t-1},x_t).</div><p>历史用递推状态维护，不再受固定 window size 的限制。非线性变换的次数随序列长度增加。</p>
+<p>给定独立句子组成的数据集 <span class="math inline unit">D=\{s_1,\ldots,s_N\}</span>，训练目标为</p>
+<div class="math equation" data-small="\begin{aligned}
+&amp;\min_\theta-\log p_\theta(s_1,\ldots,s_N)\\&amp;=\min_\theta\sum_i-\log p_\theta(s_i).
+\end{aligned}">\min_\theta-\log p_\theta(s_1,\ldots,s_N)
+=\min_\theta\sum_i-\log p_\theta(s_i).</div><p>单句的负对数似然按从左到右的次序分解，</p>
+<div class="math equation" data-small="\begin{aligned}
+&amp;-\log p_\theta(s_i) \\&amp;=-\log p_\theta(x_1)-\log p_\theta(x_2\mid x_1)\\&amp;\quad-\cdots-\log p_\theta(x_n\mid x_1,\ldots,x_{n-1}).
+\end{aligned}">\begin{aligned}
+-\log p_\theta(s_i)
+&amp;=-\log p_\theta(x_1)-\log p_\theta(x_2\mid x_1)\\
+&amp;\quad-\cdots-\log p_\theta(x_n\mid x_1,\ldots,x_{n-1}).
+\end{aligned}</div><h3>Masked Transformer</h3>
+<p>Self-Attention 默认可以访问后面的 tokens，其中也包括要预测的单词。引入 attention mask，在不屏蔽的位置加 0，在需要屏蔽的位置加 <span class="math inline unit">-\infty</span>。Softmax 归一化后，未来位置的权重为 0。</p>
+<div class="math equation" data-narrow="\begin{aligned}
+E&amp;\leftarrow E+\mathrm{attn\_mask},\\A&amp;=\softmax_{\rm row}(E),\\Z&amp;=AV.
+\end{aligned}">E\leftarrow E+\mathrm{attn\_mask},\qquad A=\softmax_{\rm row}(E),\qquad Z=AV.</div><h3>Perplexity</h3>
+<p>Perplexity 是 NLL 的变形。<span class="math inline">\operatorname{NLL}=-\log p_\theta(s)</span> 对句子长度敏感，改用逐词平均负对数似然</p>
+<div class="math equation">\begin{aligned}
+\operatorname{WnLL}(s;\theta)&amp;=-\tfrac1n\log p_\theta(s),\\
+\operatorname{PPL}(s;\theta)&amp;=\exp(\operatorname{WnLL}(s;\theta))\\
+&amp;=\exp\left(-\tfrac1n\log p_\theta(s)\right).
+\end{aligned}</div>
+<div class="pair">
+<div class="text">
+<h3>Inference</h3>
+<p>Stochastic sampling 按概率随机抽样。Top-k 取固定数量的候选，Top-p 取<strong>累积概率</strong>达到 <span class="math inline unit">p</span> 的最小候选前缀，在其中重新归一化。</p>
+<p>Greedy search 每步取概率最大的一个词。Beam search 则保留若干个高分序列前缀，继续扩展和筛选。</p>
+</div>
+<div class="sketch" data-args="" data-demo="nucleus"></div>
+</div>
+<h3>Cost</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>计算项</th>
+<th>计算量</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><span class="math inline unit">Q,K,V</span> 投影</td>
+<td data-col=""><span class="math inline unit">O(nd^2)</span></td>
+</tr>
+<tr>
+<td><span class="math inline unit">E=QK^\top/\sqrt{d_k}</span></td>
+<td data-col=""><span class="math inline unit">O(n^2d)</span></td>
+</tr>
+<tr>
+<td><span class="math inline unit">A=\softmax(E)</span></td>
+<td data-col=""><span class="math inline unit">O(n^2)</span></td>
+</tr>
+<tr>
+<td><span class="math inline unit">Z=AV</span></td>
+<td data-col=""><span class="math inline unit">O(n^2d)</span></td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Inference cost</strong>。将更新一次 hidden state 所需的时间记为 1。RNN 生成 <span class="math inline unit">n</span> 个 token 需要 <span class="math inline unit">O(n)</span> 次更新。Transformer 的每个新位置需要与前面的位置交互，固定宽度并保留 KV cache 时注意力计算累积为 <span class="math inline unit">O(n^2)</span>。</p>
+<p><strong>Training cost</strong>。Transformer 在位置维度上的计算量为 <span class="math inline unit">O(n^2)</span>，RNN 为 <span class="math inline unit">O(n)</span>。前者可以并行处理全部已知输入，RNN 的时间维却难以并行，因而 Transformer 训练往往更高效。</p>
+</section>
+<section class="topic" data-num="04" id="page-4"><h2 data-num="04"><span>Exercise AR</span></h2>
+<h3>T1 (1) · Autoregressive 的条件约束</h3>
+<p>给定 <span class="math inline unit">x_1,\ldots,x_{i-1}</span>，依据条件分布采样 <span class="math inline unit">x_i</span>，即 next token prediction。若直接使用</p>
+<div class="math equation" data-small="\begin{aligned}
+&amp;\operatorname{Attention}(Q,K,V)\\&amp;=\softmax(QK^\top/\sqrt{d_k})V,
+\end{aligned}">\operatorname{Attention}(Q,K,V)=\softmax(QK^\top/\sqrt{d_k})V,</div><p>每个 Query 都与所有 Key 点乘，<span class="math inline unit">j&gt;i</span> 的位置也会有非零权重。模型可以访问未来的输入，学会复制下一位置的信息，这与 Autoregressive 的定义矛盾。</p>
+<h3>T1 (2) · 在 Softmax 之前添加 mask</h3>
+<p>训练输入右移一位，第 <span class="math inline unit">i</span> 行输入为 <span class="math inline unit">x_{i-1}</span>，第 1 行输入为 <code>[SOS]</code>。因此允许读到对角线，在上三角的其余位置填入 <span class="math inline unit">-\infty</span>。</p>
+<div class="math equation" data-narrow="\begin{aligned}
+M&amp;=\begin{bmatrix} 0&amp;-\infty&amp;\cdots&amp;-\infty\\ 0&amp;0&amp;\cdots&amp;-\infty\\ \vdots&amp;\vdots&amp;\ddots&amp;\vdots\\ 0&amp;0&amp;\cdots&amp;0 \end{bmatrix},\\
+A&amp;=\softmax_{\rm row}(E+M).
+\end{aligned}">M=\begin{bmatrix}
+0&amp;-\infty&amp;\cdots&amp;-\infty\\
+0&amp;0&amp;\cdots&amp;-\infty\\
+\vdots&amp;\vdots&amp;\ddots&amp;\vdots\\
+0&amp;0&amp;\cdots&amp;0
+\end{bmatrix},\qquad
+A=\softmax_{\rm row}(E+M).</div>
+<div class="pair">
+<div class="text">
+<p>Softmax 的分子为 <span class="math inline unit">\exp(E_{ij}+M_{ij})</span>。对 <span class="math inline unit">j&gt;i</span>，该值为 0，归一化后的权重也为 0。若去掉掩码，第 <span class="math inline unit">i+1</span> 行的输入正好是第 <span class="math inline unit">i</span> 行的监督目标。</p>
+</div>
+<div class="sketch" data-args="" data-demo="mask"></div>
+</div>
+<h3>T3 · 二维 Layer Normalization 的一般形式</h3>
+<p>设 <span class="math inline unit">X=[x_1,x_2,x_3,x_4]</span>，第 <span class="math inline unit">i</span> 列 <span class="math inline unit">x_i=[x_{i1},x_{i2}]^\top</span>。先由第一列展开均值和方差，</p>
+<div class="math equation" data-small="\begin{aligned} \mu_1&amp;=\tfrac12(x_{11}+x_{12}),\\ \sigma_1^2&amp;=\frac{(x_{11}-\mu_1)^2+(x_{12}-\mu_1)^2}{2}\\&amp;=\frac{(x_{11}-x_{12})^2}{2^2}. \end{aligned}">\begin{aligned}
+\mu_1&amp;=\tfrac12(x_{11}+x_{12}),\\
+\sigma_1^2&amp;=\frac{(x_{11}-\mu_1)^2+(x_{12}-\mu_1)^2}{2}
+=\frac{(x_{11}-x_{12})^2}{2^2}.
+\end{aligned}</div><p>其余三列同理，</p>
+<div class="math equation" data-small="\begin{aligned}
+ \mu_2&amp;=(x_{21}+x_{22})/2,\\\sigma_2^2&amp;=((x_{21}-x_{22})/2)^2,\\ \mu_3&amp;=(x_{31}+x_{32})/2,\\\sigma_3^2&amp;=((x_{31}-x_{32})/2)^2,\\ \mu_4&amp;=(x_{41}+x_{42})/2,\\\sigma_4^2&amp;=((x_{41}-x_{42})/2)^2.
+\end{aligned}">\begin{array}{ll}
+\mu_2=(x_{21}+x_{22})/2,&amp;\sigma_2^2=((x_{21}-x_{22})/2)^2,\\
+\mu_3=(x_{31}+x_{32})/2,&amp;\sigma_3^2=((x_{31}-x_{32})/2)^2,\\
+\mu_4=(x_{41}+x_{42})/2,&amp;\sigma_4^2=((x_{41}-x_{42})/2)^2.
+\end{array}</div><p>令 <span class="math inline unit">\gamma=1,\beta=0</span>。暂忽略 <span class="math inline unit">\epsilon</span> 且设同列两个值不相等，则</p>
+<div class="math equation">\begin{aligned}
+y_{11}&amp;=\frac{x_{11}-\mu_1}{\sqrt{\sigma_1^2}}=\frac{x_{11}-x_{12}}{|x_{11}-x_{12}|},\\
+y_{12}&amp;=\frac{x_{12}-\mu_1}{\sqrt{\sigma_1^2}}=\frac{x_{12}-x_{11}}{|x_{11}-x_{12}|}.
+\end{aligned}</div><p>定义 <span class="math inline unit">\psi(a,b)=(a-b)/|a-b|</span>。若 <span class="math inline unit">a&gt;b</span> 则 <span class="math inline unit">\psi=1</span>，若 <span class="math inline unit">a&lt;b</span> 则 <span class="math inline unit">\psi=-1</span>。因此 <span class="math inline">y_1=[\psi(x_{11},x_{12}),-\psi(x_{11},x_{12})]^\top</span>。令 <span class="math inline unit">\psi_i=\psi(x_{i1},x_{i2})</span>，整批输出为</p>
+<div class="math equation">Y=\begin{bmatrix}\psi_1&amp;\psi_2&amp;\psi_3&amp;\psi_4\\
+-\psi_1&amp;-\psi_2&amp;-\psi_3&amp;-\psi_4\end{bmatrix}.</div><p>实际计算保留 <span class="math inline unit">\epsilon</span> 时，<span class="math inline">\psi_\epsilon(a,b)=(a-b)/\sqrt{(a-b)^2+4\epsilon}</span>，两项相等时输出为 <span class="math inline unit">(0,0)</span>。可对照<a href="#page-2">第 2 页的数值计算</a>。</p>
+<h3>考题 1(a) · Computational cost</h3>
+<p><span class="math inline unit">Q,K,V</span> 的投影需要 <span class="math inline unit">O(nd^2)</span>。<span class="math inline unit">QK^\top</span> 与 <span class="math inline unit">AV</span> 均需要 <span class="math inline unit">O(n^2d)</span>，因为后者的形状是 <span class="math inline unit">(n\times n)(n\times d)</span>。将这三部分相加，得到 <span class="math inline unit">O(nd^2+n^2d)</span>。固定 <span class="math inline unit">d</span> 时，关于长度 <span class="math inline unit">n</span> 为 <span class="math inline unit">O(n^2)</span>。</p>
+<div class="twin">
+<aside class="note"><h3>Training</h3>
+<p>Transformer 可同时处理各个位置。RNN 的计算量随长度线性增长，但位置之间存在串行依赖。按讲义的并行假设，Transformer 更 training-efficient。</p>
+</aside>
+<aside class="case"><h3>Inference</h3>
+<p>逐词生成时，Transformer 每一步要与前缀交互，累计 <span class="math inline unit">O(n^2)</span>。RNN 只需更新固定宽度的状态，累计 <span class="math inline unit">O(n)</span>，在这个成本模型下更 inference-efficient。</p>
+</aside>
+</div>
+<div class="related"><a href="/post/68bc60d9.html#factor">讲义 · Autoregressive Models ↗</a></div>
+</section><a class="continue" href="#adversarial">GAN →</a></section><section aria-label="GAN" class="chapter" id="adversarial"><h2 class="part-label">GAN</h2><section class="topic" data-num="05" id="page-5"><h2 data-num="05"><span>Generative Adversarial Networks</span></h2>
+<h3>Explicit model 与 Implicit model</h3>
+<p>显式模型给定参数后，可以描述样本以及数据集的概率。AR 模型可直接计算似然并用 MLE 训练。隐式模型如 GAN 给出采样过程，却通常无法求出任意样本的 <span class="math inline unit">p(x)</span>，因而不能直接做 MLE。复习中把 VAE 也归在“难以直接计算 <span class="math inline unit">p(x)</span>”一侧，更准确地说，它有显式联合模型，用变分下界近似优化边缘对数似然。</p>
+<h3><span class="math inline unit">f</span>-divergence</h3>
+<p>设 <span class="math inline unit">P,Q</span> 有密度 <span class="math inline unit">p,q</span>，<span class="math inline unit">f</span> 凸且 <span class="math inline unit">f(1)=0</span>。假设 <span class="math inline unit">P\ll Q</span>，则</p>
+<div class="math equation" data-narrow="\begin{aligned}
+D_f(P\Vert Q)&amp;=\int f\left(\frac{p(x)}{q(x)}\right)q(x)\,dx \\&amp;=\E_{X\sim Q}\left[f\left(\frac{p(X)}{q(X)}\right)\right].
+\end{aligned}">D_f(P\Vert Q)=\int f\left(\frac{p(x)}{q(x)}\right)q(x)\,dx
+=\E_{X\sim Q}\left[f\left(\frac{p(X)}{q(X)}\right)\right].</div><p>一般不满足三角不等式和对称性。非负性由 Jensen 不等式给出，</p>
+<div class="math equation">\begin{aligned}
+D_f(P\Vert Q)&amp;\ge f\left(\int\frac{p(x)}{q(x)}q(x)\,dx\right)\\
+&amp;=f\left(\int p(x)\,dx\right)=f(1)=0.
+\end{aligned}</div><div class="table"><table>
+<thead>
+<tr>
+<th>度量</th>
+<th>生成函数 <span class="math inline unit">f(t)</span></th>
+<th>代入结果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>KL divergence</td>
+<td data-col="生成函数 f(t)"><span class="math inline unit">t\log t</span></td>
+<td data-col="代入结果"><span class="math inline unit">\int p(x)\log\frac{p(x)}{q(x)}\,dx</span></td>
+</tr>
+<tr>
+<td>Total variation distance</td>
+<td data-col="生成函数 f(t)"><span class="math inline unit">\frac12\lvert t-1\rvert</span></td>
+<td data-col="代入结果"><span class="math inline">\frac12\int\lvert p(x)-q(x)\rvert\,dx</span></td>
+</tr>
+<tr>
+<td>两倍的 JS divergence</td>
+<td data-col="生成函数 f(t)"><span class="math inline unit">t\log t-(t+1)\log\frac{t+1}{2}</span></td>
+<td data-col="代入结果"><span class="math inline unit">\KL(P\Vert M)+\KL(Q\Vert M)</span></td>
+</tr>
+</tbody>
+</table></div>
+<p>其中 <span class="math inline unit">M=(P+Q)/2</span>。JS 对应的生成函数要保留 <span class="math inline unit">t\log t</span> 这一项。用上述指标衡量生成分布和真实数据分布的差异，再据此优化模型。</p>
+<h3>GAN 的训练目标</h3>
+<p>设 <span class="math inline unit">P_*</span> 为真实分布，<span class="math inline unit">P_\theta</span> 为生成分布。令 <span class="math inline unit">M_\theta=(P_*+P_\theta)/2</span>，希望最小化</p>
+<div class="math equation" data-narrow="\begin{aligned} &amp;\KL(P_*\Vert M_\theta)+\KL(P_\theta\Vert M_\theta)\\ &amp;=\E_{x\sim P_*}\log\frac{2p_*(x)}{p_*(x)+p_\theta(x)} \\&amp;\quad+\E_{x\sim P_\theta}\log\frac{2p_\theta(x)}{p_*(x)+p_\theta(x)}. \end{aligned}">\begin{aligned}
+&amp;\KL(P_*\Vert M_\theta)+\KL(P_\theta\Vert M_\theta)\\
+&amp;=\E_{x\sim P_*}\log\frac{2p_*(x)}{p_*(x)+p_\theta(x)}
++\E_{x\sim P_\theta}\log\frac{2p_\theta(x)}{p_*(x)+p_\theta(x)}.
+\end{aligned}</div><p><span class="math inline unit">p_*</span> 和 <span class="math inline unit">p_\theta</span> 无法直接计算。从等先验二分类的意义出发，用 <span class="math inline unit">D_{\theta'}(x)</span> 估计真实样本的后验概率 <span class="math inline unit">p_*(x)/(p_*(x)+p_\theta(x))</span>。</p>
+<p><strong>生成模型</strong>最小化</p>
+<div class="math equation">\underbrace{\E_{x\sim P_*}\log D_{\theta'}(x)}_{\text{independent of }\theta}
++\E_{x\sim P_\theta}\log(1-D_{\theta'}(x)).</div><p>第一项不含生成器参数，实际更新只需第二项。</p>
+<p><strong>判别模型</strong>在真实正样本集合 <span class="math inline unit">S_{\rm pos}</span> 和生成负样本集合 <span class="math inline unit">S_{\rm neg}</span> 上最大化</p>
+<div class="math equation">\sum_{x\in S_{\rm pos}}\log D_{\theta'}(x)
++\sum_{x\in S_{\rm neg}}\log(1-D_{\theta'}(x)).</div><p>将 <span class="math inline unit">x=G_\theta(z)</span> 代入第二项，得到 GAN 的 minimax 目标，</p>
+<div class="math equation" data-narrow="\begin{aligned}
+&amp;\min_{G_\theta}\max_{D_{\theta'}} \\&amp;\left\{\begin{aligned}&amp;\E_{x\sim P_*}\log D_{\theta'}(x) \\&amp;{}+\E_{z\sim\mathcal N(0,I)}\log[1-D_{\theta'}(G_\theta(z))]\end{aligned}\right\}.
+\end{aligned}">\min_{G_\theta}\max_{D_{\theta'}}
+\left\{\E_{x\sim P_*}\log D_{\theta'}(x)
++\E_{z\sim\mathcal N(0,I)}\log[1-D_{\theta'}(G_\theta(z))]\right\}.</div><p>Inference 只需从 Gaussian 中采样 <span class="math inline unit">z</span>，再计算 <span class="math inline unit">x=G_\theta(z)</span>。</p>
+<h3>IPM 与 Wasserstein distance</h3>
+<p>如果 <span class="math inline unit">P=Q</span>，则对任何可积函数 <span class="math inline unit">f</span> 都有 <span class="math inline unit">\E_P[f(X)]=\E_Q[f(X)]</span>。由于单个函数的选择影响很大，取函数族 <span class="math inline unit">\mathcal F</span>，定义</p>
+<div class="math equation" data-small="\begin{aligned}
+&amp;D_{\mathcal F}(P,Q)\\&amp;= \sup_{f\in\mathcal F}|\E_{X\sim P}f(X)-\E_{X\sim Q}f(X)|.
+\end{aligned}">D_{\mathcal F}(P,Q)=
+\sup_{f\in\mathcal F}|\E_{X\sim P}f(X)-\E_{X\sim Q}f(X)|.</div><p>取 <span class="math inline unit">\mathcal F</span> 为 1-Lipschitz 函数族，可得一阶 Wasserstein 距离的对偶形式。对应的运输形式为</p>
+<div class="math equation">W_1(P,Q)=\inf_{\gamma\in\Gamma(P,Q)}
+\E_{(X,X')\sim\gamma}|X-X'|.</div><p>联合分布的边缘约束为 <span class="math inline unit">\int\gamma(x,y)\,dy=p(x)</span>，<span class="math inline unit">\int\gamma(x,y)\,dx=q(y)</span>。</p>
+<div class="pair">
+<div class="text">
+<p>对两个长度为 1、相对平移 <span class="math inline unit">a\ge0</span> 的均匀分布，支持集分离后 TV 和 JS 保持不变，但 <span class="math inline unit">W_1=a</span> 仍会增加。这里的 JS 含标准定义中的 <span class="math inline unit">1/2</span>。</p>
+</div>
+<div class="sketch" data-args="" data-demo="transport"></div>
+</div>
+<h3>WGAN</h3>
+<p>对 <span class="math inline unit">x=G_\theta(z)</span> 诱导的分布 <span class="math inline unit">P_\theta</span>，有</p>
+<div class="math equation" data-narrow="\begin{aligned}
+&amp;W_1(P_*,P_\theta)\\&amp;=\sup_{f\in\mathcal F} |\E_{x\sim P_*}f(x)-\E_{z\sim\mathcal N(0,I)}f(G_\theta(z))|.
+\end{aligned}">W_1(P_*,P_\theta)
+=\sup_{f\in\mathcal F}
+|\E_{x\sim P_*}f(x)-\E_{z\sim\mathcal N(0,I)}f(G_\theta(z))|.</div><p>无法遍历所有 <span class="math inline unit">f</span>，用参数化的 critic <span class="math inline unit">f_{\theta'}</span> 近似。由于函数族关于取负封闭，可以去掉绝对值，得到</p>
+<div class="math equation">\min_{G_\theta}\max_{f_{\theta'}}
+\left[\E_{P_*} f_{\theta'}(x)-\E_z f_{\theta'}(G_\theta(z))\right].</div><p><span class="math inline unit">G_\theta</span> 降低 IPM，使生成分布向真实分布靠近。<span class="math inline unit">f_{\theta'}</span> 最大化两个期望的差，以更好地估计 Wasserstein distance。普通网络无法自动保证 1-Lipschitz，需要施加约束。</p>
+<div class="twin">
+<aside class="case"><h3>① Weight clipping</h3>
+<p>每次更新后把 critic 参数裁剪到固定范围。对固定结构及 Lipschitz 激活可以限制整体 Lipschitz 常数，仍不能保证常数恰为 1。</p>
+</aside>
+<aside class="note"><h3>② Gradient penalty</h3>
+<p>在真实样本与生成样本之间取插值点 <span class="math inline unit">\hat x</span>。将梯度范数减 1 再平方。偏离 1 越远，惩罚越大，从而鼓励采样点的斜率接近 1。</p>
+</aside>
+</div>
+<p>在最大化的目标中扣去该惩罚，得到</p>
+<div class="math equation" data-narrow="\begin{aligned}
+&amp;\min_\theta\max_{\theta'}\\&amp;\left\{\begin{aligned}&amp; \E_{P_*}f_{\theta'}(x)-\E_z f_{\theta'}(G_\theta(z)) \\&amp;{}-\lambda\E_{\hat x\sim\hat P}\big[(\Vert \nabla_{\hat x}f_{\theta'}(\hat x)\Vert _2-1)^2\big]\end{aligned}\right\}.
+\end{aligned}">\min_\theta\max_{\theta'}\left\{
+\E_{P_*}f_{\theta'}(x)-\E_z f_{\theta'}(G_\theta(z))
+-\lambda\E_{\hat x\sim\hat P}\big[(\Vert \nabla_{\hat x}f_{\theta'}(\hat x)\Vert _2-1)^2\big]\right\}.</div>
+</section>
+<section class="topic" data-num="06" id="page-6"><h2 data-num="06"><span>Exercise GAN</span></h2>
+<h3>T1 (1) · Minimax objective</h3>
+<p>令 <span class="math inline unit">D(x)</span> 表示判为真实样本的概率，<span class="math inline unit">z\sim\mathcal N(0,I)</span>。</p>
+<div class="math equation" data-narrow="\begin{aligned}
+&amp;\min_G\max_D V(G,D)\\&amp;=\min_G\max_D\\&amp;\left\{\begin{aligned}&amp; \E_{x\sim P_*}\log D(x)\\&amp;{}+\E_z\log(1-D(G(z)))\end{aligned}\right\}.
+\end{aligned}">\min_G\max_D V(G,D)
+=\min_G\max_D\left\{
+\E_{x\sim P_*}\log D(x)+\E_z\log(1-D(G(z)))\right\}.</div><h3>T1 (2) · Generator 与 Discriminator</h3>
+<p>Generator 的目标是最小化 <span class="math inline unit">\E_z\log(1-D(G(z)))</span>，使生成样本更难与真实样本区分。在最优判别器条件下，对应降低生成分布和真实分布的 JS 散度，使 <span class="math inline unit">P_\theta</span> 接近 <span class="math inline unit">P_*</span>。</p>
+<p>Discriminator 的目标是最大化 <span class="math inline unit">V(G,D)</span>，区分真实数据和生成数据。训练标签为真实样本 1、生成样本 0。判别器越接近最优解，对 JS 散度的估计越准确。</p>
+<h3>T1 (3) · 固定 <span class="math inline unit">G</span>，求最优判别器</h3>
+<p>设真实密度为 <span class="math inline unit">p_{\rm data}(x)</span>，生成密度为 <span class="math inline unit">p_g(x)</span>。把两个期望写成同一个积分，</p>
+<div class="math equation" data-narrow="\begin{aligned}
+&amp;V(G,D)\\&amp;=\int\left[\begin{aligned}&amp;p_{\rm data}(x)\log D(x)\\&amp;{}+p_g(x)\log(1-D(x))\end{aligned}\right]\,dx.
+\end{aligned}">V(G,D)=\int[p_{\rm data}(x)\log D(x)+p_g(x)\log(1-D(x))]\,dx.</div><p>对给定的 <span class="math inline unit">x</span>，令 <span class="math inline unit">u=D(x)</span>，<span class="math inline">f_x(u)=p_{\rm data}(x)\log u+p_g(x)\log(1-u)</span>。两密度均正时，逐点令导数为零，</p>
+<div class="math equation" data-small="\begin{aligned}
+&amp;\frac{df_x}{du}=\frac{p_{\rm data}(x)}u-\frac{p_g(x)}{1-u}=0,\\&amp;p_{\rm data}(x)-p_{\rm data}(x)u=p_g(x)u,\\&amp;D^*(x)=\frac{p_{\rm data}(x)}{p_{\rm data}(x)+p_g(x)}.
+\end{aligned}">\begin{aligned}
+\frac{df_x}{du}&amp;=\frac{p_{\rm data}(x)}u-\frac{p_g(x)}{1-u}=0,\\
+p_{\rm data}(x)-p_{\rm data}(x)u&amp;=p_g(x)u,\\
+D^*(x)&amp;=\frac{p_{\rm data}(x)}{p_{\rm data}(x)+p_g(x)}.
+\end{aligned}</div>
+<div class="pair">
+<div class="text">
+<h3>标签约定</h3>
+<p>手算中另一个写法把 <span class="math inline unit">p_g(x)</span> 放在 <span class="math inline unit">\log D(x)</span> 前。此时 <span class="math inline unit">D</span> 表示判为生成样本的概率，求导得到</p>
+<div class="math equation">\frac{p_g(x)}u-\frac{p_{\rm data}(x)}{1-u}=0,</div><p>即 <span class="math inline">u^*=p_g(x)/(p_g(x)+p_{\rm data}(x))</span>。两种结果互为补数。与第 (2) 小题的真实标签 1 对齐时，分子应为 <span class="math inline unit">p_{\rm data}(x)</span>。</p>
+</div>
+<div class="sketch" data-args="" data-demo="gand"></div>
+</div>
+<h3>T1 (4) · Saturation 与 vanishing gradient</h3>
+<p>训练前期，较强的判别器可以轻易区分假样本，<span class="math inline unit">D(G(z))</span> 接近 0。Sigmoid 输出接近 0 或 1 时，其对输入的导数很小，发生饱和。</p>
+<div class="pair">
+<div class="text">
+<p>原始目标为 <span class="math inline unit">\min_G\E_z[\log(1-D(G(z)))]</span>。记 <span class="math inline unit">D(G(z))=\sigma(a)</span>，则</p>
+<div class="math equation">\frac{d}{da}\log(1-\sigma(a))=-\sigma(a).</div><p>在假样本被准确识别时，传给生成器的梯度信号很小。改用 <span class="math inline unit">-\log D(G(z))</span>，对 <span class="math inline unit">a</span> 的导数为 <span class="math inline unit">\sigma(a)-1</span>，此时梯度幅度接近 1。</p>
+</div>
+<div class="sketch" data-args="" data-demo="gLoss"></div>
+</div>
+<h3>T2 · 两个等长均匀分布的 Wasserstein 距离</h3>
+<p>设 <span class="math inline unit">P=U[a_1,a_1+b]</span>、<span class="math inline unit">Q=U[a_2,a_2+b]</span>，其中 <span class="math inline unit">b&gt;0</span>。它们的 inverse CDF 分别为</p>
+<div class="math equation" data-narrow="\begin{aligned}
+F_P^{-1}(t)&amp;=a_1+bt,\\
+F_Q^{-1}(t)&amp;=a_2+bt,\\
+&amp;t\in[0,1].
+\end{aligned}">F_P^{-1}(t)=a_1+bt,\qquad F_Q^{-1}(t)=a_2+bt,\quad t\in[0,1].</div><p>所以 <span class="math inline unit">F_P^{-1}(t)-F_Q^{-1}(t)=a_1-a_2</span>，与 <span class="math inline unit">t</span> 无关。代入一维分位数公式，</p>
+<div class="math equation" data-small="\begin{aligned} W_2^2(P,Q)&amp;=\int_0^1|F_P^{-1}(t)-F_Q^{-1}(t)|^2dt\\ &amp;=\int_0^1(a_1-a_2)^2dt\\&amp;=(a_1-a_2)^2. \end{aligned}">\begin{aligned}
+W_2^2(P,Q)&amp;=\int_0^1|F_P^{-1}(t)-F_Q^{-1}(t)|^2dt\\
+&amp;=\int_0^1(a_1-a_2)^2dt=(a_1-a_2)^2.
+\end{aligned}</div><p>积分给出距离的平方，取平方根得到 <span class="math inline unit">W_2(P,Q)=|a_1-a_2|</span>。</p>
+<h3>考题 3(a) · 训练与推理</h3>
+<p>沿用题中的 <span class="math inline unit">f_G,f_D</span>，数据分布为 <span class="math inline unit">\mathcal D</span>。损失函数写作</p>
+<div class="math equation" data-narrow="\begin{aligned}
+&amp;\min_{f_G}\max_{f_D} \\&amp;\left[\begin{aligned}&amp;\E_{x\sim\mathcal D}\log f_D(x)\\&amp;{}+\E_{z\sim\mathcal N(0,I)}\log(1-f_D(f_G(z)))\end{aligned}\right].
+\end{aligned}">\min_{f_G}\max_{f_D}
+\left[\E_{x\sim\mathcal D}\log f_D(x)+
+\E_{z\sim\mathcal N(0,I)}\log(1-f_D(f_G(z)))\right].</div><p>初始化后交替训练。先更新 <span class="math inline unit">f_D</span>，使其能区分 <span class="math inline unit">\mathcal D</span> 的样本和 <span class="math inline unit">f_G(z)</span>。再固定 <span class="math inline unit">f_D</span>，更新 <span class="math inline unit">f_G</span>，使生成样本向 <span class="math inline unit">\mathcal D</span> 靠拢。理想平衡时 <span class="math inline unit">f_D</span> 无法分辨两种来源，输出 <span class="math inline unit">1/2</span>。推理时只需从 Gaussian 采样 <span class="math inline unit">z</span>，用 <span class="math inline unit">y=f_G(z)</span> 生成结果。</p>
+<h3>考题 3(b) · 证明 KL 是一种 <span class="math inline unit">f</span>-divergence</h3>
+<p>根据定义 <span class="math inline">\KL(P\Vert Q)=\int p(x)\log[p(x)/q(x)]\,dx</span>。取 <span class="math inline unit">f(t)=t\log t</span>，代入</p>
+<div class="math equation" data-small="\begin{aligned} D_f(P\Vert Q)&amp;=\int f\!\left(\frac{p(x)}{q(x)}\right)q(x)\,dx\\ &amp;=\int\frac{p(x)}{q(x)}\log\frac{p(x)}{q(x)}q(x)\,dx\\ &amp;=\int p(x)\log\frac{p(x)}{q(x)}\,dx\\&amp;=\KL(P\Vert Q). \end{aligned}">\begin{aligned}
+D_f(P\Vert Q)&amp;=\int f\!\left(\frac{p(x)}{q(x)}\right)q(x)\,dx\\
+&amp;=\int\frac{p(x)}{q(x)}\log\frac{p(x)}{q(x)}q(x)\,dx\\
+&amp;=\int p(x)\log\frac{p(x)}{q(x)}\,dx=\KL(P\Vert Q).
+\end{aligned}</div>
+<div class="related"><a href="/post/c7f70a00.html#optimum">讲义 · GAN 的目标函数 ↗</a></div>
+</section><a class="continue" href="#flows">Flow →</a></section><section aria-label="Flow" class="chapter" id="flows"><h2 class="part-label">Flow</h2><section class="topic" data-num="07" id="page-7"><h2 data-num="07"><span>Normalizing Flow</span></h2>
+<h3>Change of variables</h3>
+<p>设 <span class="math inline unit">X=g(Z)</span>，<span class="math inline unit">g</span> 有逆函数 <span class="math inline unit">g^{-1}</span>，正逆函数均可导。单调递增时，</p>
+<div class="math equation">p_X(x)=p_Z(z)[g^{-1}(x)]'=p_Z(z)[g'(z)]^{-1}.</div><p><strong>注意倒数与反函数的区别</strong>。这里 <span class="math inline unit">g^{-1}</span> 表示反函数，而 <span class="math inline unit">[g'(z)]^{-1}=1/g'(z)</span> 表示导数的倒数。若允许单调递减的变换，密度公式需要对导数取绝对值。</p>
+<div class="pair">
+<div class="text">
+<p>一维仿射变换 <span class="math inline unit">x=az+b</span> 满足 <span class="math inline unit">|g'(z)|=|a|</span>，因此 <span class="math inline unit">p_X(x)=p_Z((x-b)/a)/|a|</span>。沿横轴放大两倍，密度就要减半，才能保持积分为 1。</p>
+</div>
+<div class="sketch" data-args="" data-demo="flow"></div>
+</div>
+<h3>高维情形</h3>
+<p>令 <span class="math inline">x=g(z)=(g_1(z_1,\ldots,z_d),\ldots,g_d(z_1,\ldots,z_d))</span>，定义 Jacobian</p>
+<div class="math equation" data-narrow="\begin{aligned}
+&amp;D_g(z)=\frac{\partial(g_1,\ldots,g_d)}{\partial(z_1,\ldots,z_d)}\\&amp;=\begin{bmatrix} \partial g_1/\partial z_1&amp;\cdots&amp;\partial g_1/\partial z_d\\ \vdots&amp;\ddots&amp;\vdots\\ \partial g_d/\partial z_1&amp;\cdots&amp;\partial g_d/\partial z_d \end{bmatrix}.
+\end{aligned}">D_g(z)=\frac{\partial(g_1,\ldots,g_d)}{\partial(z_1,\ldots,z_d)}
+=\begin{bmatrix}
+\partial g_1/\partial z_1&amp;\cdots&amp;\partial g_1/\partial z_d\\
+\vdots&amp;\ddots&amp;\vdots\\
+\partial g_d/\partial z_1&amp;\cdots&amp;\partial g_d/\partial z_d
+\end{bmatrix}.</div><p>对应密度为 <span class="math inline unit">p_X(x)=p_Z(z)|\det D_{g^{-1}}(x)|</span>。</p>
+<p>与 VAE 的区别在于，Flow 对 Encoder、Decoder 的要求更强，二者要严格互为反函数。通过串接可逆层可以使用较深的模型。Normalizing direction 起到 Encoder 的作用，将复杂分布归一化为简单分布。</p>
+<div class="twin">
+<aside class="case"><h3>Normalizing direction</h3>
+<div class="math equation">\begin{aligned}
+z&amp;=f(x)=g^{-1}(x),\\
+p_Z(z)&amp;=p_X(x)|\det D_{f^{-1}}(z)|\\
+&amp;=p_X(x)|\det D_f(x)|^{-1}.
+\end{aligned}</div>
+</aside>
+<aside class="note"><h3>Generating direction</h3>
+<div class="math equation">\begin{aligned}
+x&amp;=g(z)=f^{-1}(z),\\
+p_X(x)&amp;=p_Z(z)|\det D_{g^{-1}}(x)|\\
+&amp;=p_Z(z)|\det D_g(z)|^{-1}.
+\end{aligned}</div>
+</aside>
+</div>
+<p>可以选择参数化 <span class="math inline unit">f</span> 或 <span class="math inline unit">g</span>。若主要任务是密度估计，选 <span class="math inline unit">f</span> 可直接计算 <span class="math inline unit">p_X(x)=p_Z(f(x))|\det D_f(x)|</span>。若主要任务是采样，选 <span class="math inline unit">g</span> 可直接得到 <span class="math inline unit">x=g(z)</span>。</p>
+<h3>用 <span class="math inline unit">\theta</span> 建模 <span class="math inline unit">f,g</span></h3>
+<p>要求函数可逆、正逆计算方便、Jacobian 的行列式易于求出。如果 <span class="math inline unit">g_1,g_2</span> 可逆，复合函数 <span class="math inline unit">g=g_2\circ g_1</span> 也可逆。令 <span class="math inline unit">f_i=g_i^{-1}</span>，逆向必须先撤销 <span class="math inline unit">g_2</span>，故 <span class="math inline unit">g^{-1}=f_1\circ f_2</span>。</p>
+<p>将多个可逆 layer 串联，记 <span class="math inline unit">x_0=z</span>，<span class="math inline unit">x_i=g_i(x_{i-1})</span>，则 <span class="math inline unit">g=g_N\circ\cdots\circ g_1</span>，且</p>
+<div class="math equation" data-small="\begin{aligned}
+&amp;p_X(x)=p_Z(z)|\det D_{g_N^{-1}}(x_N)|\\&amp;\quad{}\cdots|\det D_{g_1^{-1}}(x_1)|.
+\end{aligned}">p_X(x)=p_Z(z)|\det D_{g_N^{-1}}(x_N)|\cdots|\det D_{g_1^{-1}}(x_1)|.</div><h3>Elementwise flow</h3>
+<p><span class="math inline unit">g(z)=(h(z_1),h(z_2),\ldots,h(z_d))</span>。若每个元素使用的 <span class="math inline unit">h</span> 都可逆，整体就可逆。可选择合适的可逆激活函数，但这种操作没有提取不同维度之间的相关性。</p>
+<h3>Linear flow</h3>
+<p><span class="math inline unit">g(z)=Az+b</span>，其中 <span class="math inline unit">A</span> 为 <span class="math inline unit">d\times d</span> 矩阵，<span class="math inline unit">b</span> 为 bias。若 <span class="math inline unit">A</span> 可逆，<span class="math inline unit">g^{-1}(x)=A^{-1}(x-b)</span>，<span class="math inline unit">D_g(z)=A</span>。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>矩阵结构</th>
+<th>行列式与逆变换</th>
+<th>计算代价</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>一般稠密矩阵</td>
+<td data-col="行列式与逆变换"><span class="math inline unit">\det D_g=\det A</span>，<span class="math inline unit">\det D_{g^{-1}}=(\det A)^{-1}</span></td>
+<td data-col="计算代价">常规行列式分解 <span class="math inline unit">O(d^3)</span></td>
+</tr>
+<tr>
+<td>上三角或下三角，非零对角线</td>
+<td data-col="行列式与逆变换"><span class="math inline unit">\det D_g=\prod_i A_{ii}</span>，逆向取倒数</td>
+<td data-col="计算代价">行列式 <span class="math inline unit">O(d)</span>，求解一个逆像 <span class="math inline unit">O(d^2)</span></td>
+</tr>
+<tr>
+<td>正交矩阵</td>
+<td data-col="行列式与逆变换"><span class="math inline unit">A^{-1}=A^\top</span>，正逆行列式绝对值都为 1</td>
+<td data-col="计算代价">逐向量稠密乘法 <span class="math inline unit">O(d^2)</span></td>
+</tr>
+</tbody>
+</table></div>
+<p>将 Linear flow 和 Elementwise flow 交替组合，形式类似于 MLP。</p>
+<h3>Residual flow</h3>
+<p>对 <span class="math inline unit">g(z)=z+h(z)</span>，第一种做法是拆分 <span class="math inline unit">z=(z_1,z_2)</span>，采用加性耦合，</p>
+<div class="math equation" data-small="\begin{aligned} x_1&amp;=z_1+h_1(z_2),\\x_2&amp;=z_2+h_2(x_1),\\ z_2&amp;=x_2-h_2(x_1),\\z_1&amp;=x_1-h_1(x_2-h_2(x_1)). \end{aligned}">\begin{aligned}
+x_1&amp;=z_1+h_1(z_2),&amp;x_2&amp;=z_2+h_2(x_1),\\
+z_2&amp;=x_2-h_2(x_1),&amp;z_1&amp;=x_1-h_1(x_2-h_2(x_1)).
+\end{aligned}</div><p>另一种做法是直接要求 <span class="math inline unit">\operatorname{Lip}(h)&lt;1</span>。此时 <span class="math inline unit">z=x-h(z)</span> 有唯一不动点，可迭代求逆。</p>
+</section>
+<section class="topic" data-num="08" id="page-8"><h2 data-num="08"><span>Exercise Flow</span></h2>
+<h3>T1 (1) · Log-normal distribution</h3>
+<p>令 <span class="math inline unit">X=g(Z)=e^Z</span>，<span class="math inline unit">Z\sim\mathcal N(0,1)</span>。有 <span class="math inline">p_Z(z)=\frac1{\sqrt{2\pi}}\exp(-z^2/2)</span>。当 <span class="math inline unit">x&gt;0</span> 时，<span class="math inline unit">g^{-1}(x)=\ln x</span>，<span class="math inline unit">[g^{-1}(x)]'=1/x</span>。代入一维变量替换公式，</p>
+<div class="math equation">\begin{aligned}
+p_X(x)&amp;=p_Z(z)[g^{-1}(x)]'\\
+&amp;=\frac1x\frac1{\sqrt{2\pi}}\exp\left(-\frac{(\ln x)^2}{2}\right)\\
+&amp;=\frac1{x\sqrt{2\pi}}\exp\left(-\frac{(\ln x)^2}{2}\right).
+\end{aligned}</div><p>当 <span class="math inline unit">x\le0</span> 时密度为零。因此 <span class="math inline unit">X</span> 服从对数正态分布。</p>
+<h3>T1 (2) · 训练中的 log-determinant</h3>
+<p>在高维空间中，</p>
+<div class="math equation" data-small="\begin{aligned}
+&amp;p_X(x)=p_Z(z)|\det D_{g^{-1}}(x)|,\\&amp;\log p_X(x)=\log p_Z(z)+\log|\det D_{g^{-1}}(x)|.
+\end{aligned}">\begin{aligned}
+p_X(x)&amp;=p_Z(z)|\det D_{g^{-1}}(x)|,\\
+\log p_X(x)&amp;=\log p_Z(z)+\log|\det D_{g^{-1}}(x)|.
+\end{aligned}</div><p>MLE 训练频繁计算第二项，普通稠密矩阵的代价为 <span class="math inline unit">O(d^3)</span>。设计易计算的 Jacobian 行列式可以显著降低训练开销。</p>
+<h3>T1 (3) · 高斯随机向量的仿射变换</h3>
+<p>设维数为 <span class="math inline unit">D</span>，<span class="math inline unit">Z\sim\mathcal N(\mu,\sigma^2I_D)</span>，<span class="math inline unit">x=g(z)=Az+b</span>，<span class="math inline unit">A</span> 可逆。于是 <span class="math inline unit">g^{-1}(x)=A^{-1}(x-b)</span>，<span class="math inline unit">|\det D_{g^{-1}}(x)|=1/|\det A|</span>。令 <span class="math inline unit">u=A^{-1}(x-b)-\mu</span>，</p>
+<div class="math equation" data-small="\begin{aligned}
+&amp;p_X(x) =p_Z(z)|\det D_{g^{-1}}(x)|\\&amp;=\frac{|\det A^{-1}|}{(2\pi)^{D/2}(\sigma^2)^{D/2}} \exp\left(-\tfrac12 u^\top\frac{I}{\sigma^2}u\right)\\&amp;=\frac{\exp[-u^\top u/(2\sigma^2)]}{|\det A|(2\pi)^{D/2}(\sigma^2)^{D/2}} .
+\end{aligned}">\begin{aligned}
+p_X(x)
+&amp;=p_Z(z)|\det D_{g^{-1}}(x)|\\
+&amp;=\frac{|\det A^{-1}|}{(2\pi)^{D/2}(\sigma^2)^{D/2}}
+\exp\left(-\tfrac12 u^\top\frac{I}{\sigma^2}u\right)\\
+&amp;=\frac{\exp[-u^\top u/(2\sigma^2)]}{|\det A|(2\pi)^{D/2}(\sigma^2)^{D/2}} .
+\end{aligned}</div><p>令 <span class="math inline unit">m=A\mu+b</span>，则 <span class="math inline unit">u=A^{-1}(x-m)</span>。所以</p>
+<div class="math equation">\begin{aligned}
+u^\top u&amp;=(x-m)^\top A^{-\top}A^{-1}(x-m)\\
+&amp;=(x-m)^\top(AA^\top)^{-1}(x-m).
+\end{aligned}</div><p>再用 <span class="math inline">|\det(\sigma^2AA^\top)|^{1/2}=(\sigma^2)^{D/2}|\det A|</span> 对齐归一化常数，得到</p>
+<div class="math equation">X\sim\mathcal N(A\mu+b,\ \sigma^2AA^\top).</div><h3>T2 (1) · Affine coupling 的分块 Jacobian</h3>
+<p>把 <span class="math inline unit">z</span> 分为 <span class="math inline unit">z_a=z_{1:d}</span> 和 <span class="math inline unit">z_b=z_{d+1:D}</span>，输出也作同样划分。题设</p>
+<div class="math equation" data-small="\begin{aligned}
+x_a&amp;=z_a,\\
+x_b&amp;=z_b\odot\exp(s(z_a))+t(z_a).
+\end{aligned}">x_a=z_a,\qquad x_b=z_b\odot\exp(s(z_a))+t(z_a).</div><p>先对第一组求偏导，<span class="math inline unit">\partial x_a/\partial z_a=I_d</span>，<span class="math inline unit">\partial x_a/\partial z_b=0</span>。第二组对 <span class="math inline unit">z_b</span> 的导数为 <span class="math inline unit">\operatorname{diag}(e^{s(z_a)})</span>。对 <span class="math inline unit">z_a</span> 使用链式法则，得</p>
+<div class="math equation" data-small="\begin{aligned}
+&amp;B=\frac{\partial x_b}{\partial z_a}\\&amp;=\operatorname{diag}(z_b\odot e^{s(z_a)})D_s(z_a)+D_t(z_a).
+\end{aligned}">B=\frac{\partial x_b}{\partial z_a}
+=\operatorname{diag}(z_b\odot e^{s(z_a)})D_s(z_a)+D_t(z_a).</div><p>将四块拼在一起，</p>
+<div class="math equation" data-narrow="\begin{aligned}
+&amp;J=\frac{\partial x}{\partial z}= \begin{bmatrix} \partial x_a/\partial z_a&amp;\partial x_a/\partial z_b\\ \partial x_b/\partial z_a&amp;\partial x_b/\partial z_b \end{bmatrix}\\&amp;=\begin{bmatrix}I_d&amp;0\\B&amp;\operatorname{diag}(e^{s(z_a)})\end{bmatrix}.
+\end{aligned}">J=\frac{\partial x}{\partial z}=
+\begin{bmatrix}
+\partial x_a/\partial z_a&amp;\partial x_a/\partial z_b\\
+\partial x_b/\partial z_a&amp;\partial x_b/\partial z_b
+\end{bmatrix}
+=\begin{bmatrix}I_d&amp;0\\B&amp;\operatorname{diag}(e^{s(z_a)})\end{bmatrix}.</div><h3>T2 (2) · 行列式与复杂度</h3>
+<p>利用块下三角结构，</p>
+<div class="math equation" data-small="\begin{aligned} |\det J|&amp;=\det(I_d)\det\big(\operatorname{diag}(e^{s(z_a)})\big)\\ &amp;=\prod_{i=1}^{D-d}e^{s_i(z_a)}\\&amp;=\exp\left(\sum_{i=1}^{D-d}s_i(z_a)\right),\\ \ln|\det J|&amp;=\sum_{i=1}^{D-d}s_i(z_a). \end{aligned}">\begin{aligned}
+|\det J|&amp;=\det(I_d)\det\big(\operatorname{diag}(e^{s(z_a)})\big)\\
+&amp;=\prod_{i=1}^{D-d}e^{s_i(z_a)}
+=\exp\left(\sum_{i=1}^{D-d}s_i(z_a)\right),\\
+\ln|\det J|&amp;=\sum_{i=1}^{D-d}s_i(z_a).
+\end{aligned}</div>
+<div class="pair">
+<div class="text">
+<p>行列式只和 <span class="math inline unit">s</span> 有关，<span class="math inline unit">\ln|\det J|</span> 等于 <span class="math inline unit">s</span> 各分量之和。给定小型神经网络的输出后，求和只需 <span class="math inline unit">O(D-d)</span>，避免了 <span class="math inline unit">O(D^3)</span> 的一般矩阵分解。整体成本还包括计算 <span class="math inline unit">s,t</span> 的网络前向传播。</p>
+<p>图中令 <span class="math inline unit">s(u)=au</span>、<span class="math inline unit">t(u)=b\sin(3u)</span>。只改变 <span class="math inline unit">b</span> 时网格形状会变化，局部面积倍率保持不变。</p>
+</div>
+<div class="sketch" data-args="" data-demo="coupling"></div>
+</div>
+<h3>考题 4(a) · 正逆变换的密度关系</h3>
+<p>设 <span class="math inline">x=g(z)=(g_1(z_1,\ldots,z_d),\ldots,g_d(z_1,\ldots,z_d))</span>，<span class="math inline">D_g(z)=[\partial g_i/\partial z_j]_{i,j=1}^d</span>。因为 <span class="math inline unit">x=g(z)=f^{-1}(z)</span>，所以 <span class="math inline unit">D_{g^{-1}}(x)D_g(z)=I</span>。对两边取行列式，</p>
+<div class="math equation" data-narrow="\begin{aligned} p_X(x)&amp;=p_Z(z)|\det D_{g^{-1}}(x)|\\&amp;=p_Z(z)|\det D_g(z)|^{-1},\\ p_Z(z)&amp;=p_X(x)|\det D_{f^{-1}}(z)|\\&amp;=p_X(x)|\det D_f(x)|^{-1}. \end{aligned}">\begin{aligned}
+p_X(x)&amp;=p_Z(z)|\det D_{g^{-1}}(x)|=p_Z(z)|\det D_g(z)|^{-1},\\
+p_Z(z)&amp;=p_X(x)|\det D_{f^{-1}}(z)|=p_X(x)|\det D_f(x)|^{-1}.
+\end{aligned}</div><h3>考题 4(b) · 激活函数和权重矩阵</h3>
+<p>本题将单层映射记为 <span class="math inline unit">g(x)=\sigma(Wx+b)</span>。按链式法则，</p>
+<div class="math equation">D_g(x)=\operatorname{diag}\big(\sigma'(Wx+b)\big)W.</div><p>要使 Jacobian 可逆，<span class="math inline unit">W</span> 必须可逆，<span class="math inline unit">\sigma'</span> 在每个分量上都不能为零。例如选取对角线为正的上三角矩阵 <span class="math inline unit">W</span> 和严格单调的 Sigmoid。Sigmoid 的逆定义在 <span class="math inline unit">(0,1)</span>，相应映射的值域为 <span class="math inline unit">(0,1)^d</span>。</p>
+</section>
+<section class="topic" data-num="09" id="page-9"><h2 data-num="09"><span>多层 Flow 的训练与 ODE</span></h2>
+<h3>考题 4(b) 续 · Bias</h3>
+<p><span class="math inline unit">b</span> 可取任意实向量，例如零向量。平移本身不改变可逆性。</p>
+<h3>考题 4(c) · Maximum Likelihood Estimation</h3>
+<p>设有 <span class="math inline unit">L</span> 层，<span class="math inline unit">x_0=z</span>，<span class="math inline unit">x_L=x</span>，正向生成层为 <span class="math inline unit">g_i</span>。连乘每层逆变换的 Jacobian 行列式，</p>
+<div class="math equation" data-small="\begin{aligned}
+&amp;p_X(x)=p_Z(z)|\det D_{g_L^{-1}}(x_L)|\\&amp;\quad{}\cdots|\det D_{g_1^{-1}}(x_1)|.
+\end{aligned}">p_X(x)=p_Z(z)|\det D_{g_L^{-1}}(x_L)|\cdots|\det D_{g_1^{-1}}(x_1)|.</div><p>若参数化的是归一化方向 <span class="math inline unit">f_i=g_i^{-1}</span>，每个 <span class="math inline unit">f_i(x_i)=\sigma(W_i x_i+b_i)</span>，则</p>
+<div class="math equation">D_{g_i^{-1}}(x_i)=\operatorname{diag}(\sigma'(W_i x_i+b_i))W_i.</div><p>若相同结构用于生成方向 <span class="math inline unit">g_i</span>，求逆时应在对应的原像处取 Jacobian 的逆。对单样本取负对数得到</p>
+<div class="math equation" data-narrow="\begin{aligned}
+&amp;\operatorname{NLL} =-\log p_Z(z)\\&amp;\quad-\sum_{i=1}^{L}\log|\det D_{g_i^{-1}}(x_i)|,\\&amp;W^*=\argmin_W\Big[-\log p_Z(z)\\&amp;\quad-\sum_{i=1}^{L}\log|\det D_{g_i^{-1}}(x_i)|\Big].
+\end{aligned}">\begin{aligned}
+\operatorname{NLL}
+&amp;=-\log p_Z(z)-\sum_{i=1}^{L}\log|\det D_{g_i^{-1}}(x_i)|,\\
+W^*&amp;=\argmin_W\left[-\log p_Z(z)-\sum_{i=1}^{L}\log|\det D_{g_i^{-1}}(x_i)|\right].
+\end{aligned}</div><p>训练集上的目标为各样本 NLL 之和。推理时若按题目将编码方向记作 <span class="math inline unit">g</span>，输入 data <span class="math inline unit">x</span> 经 <span class="math inline unit">z=g(x)</span> 映射到 latent 空间，再通过 <span class="math inline unit">y=g^{-1}(z)</span> 得到输出。未修改 <span class="math inline unit">z</span> 时，严格可逆性保证 <span class="math inline unit">y=x</span>。要生成新样本，则从先验重新采样 <span class="math inline unit">z</span>。</p>
+<h3>ODE connection to Normalizing Flow</h3>
+<p>给定初值 <span class="math inline unit">X(0)=z</span>，考虑</p>
+<div class="math equation">\frac{dX}{dt}=f(X,\theta),\qquad X(1)=\phi(z,\theta).</div><p>在解存在且正反向唯一的条件下，从初值到终点的映射 <span class="math inline unit">\phi</span> 可逆。希望 <span class="math inline unit">z\sim\mathcal N(0,I)</span> 中的样本经过 ODE 变换后，输出图像 <span class="math inline unit">X(1)</span> 的分布与真实 image 分布一致。</p>
+<div class="related"><a href="/post/f256404c.html#density">讲义 · Jacobian 与密度变换 ↗</a></div>
+</section><a class="continue" href="#noise">Diffusion →</a></section><section aria-label="Diffusion" class="chapter" id="noise"><h2 class="part-label">Diffusion</h2><section class="topic" data-num="10" id="page-10"><h2 data-num="10"><span>Diffusion Model 与 DDPM</span></h2>
+<h3>Forward process</h3>
+<p>从 <span class="math inline unit">\mathcal N(x;\mu,\sigma^2 I)</span> 采样可以写作 <span class="math inline unit">x=\mu+\epsilon\sigma</span>，<span class="math inline unit">\epsilon\sim\mathcal N(0,I)</span>。令 <span class="math inline unit">\beta_1\in(0,1)</span>，第一步为</p>
+<div class="math equation">\begin{aligned}
+q_1(x_1\mid x_0)&amp;=\mathcal N(x_1;\sqrt{1-\beta_1}x_0,\beta_1 I),\\
+x_1&amp;=\sqrt{1-\beta_1}x_0+\sqrt{\beta_1}\epsilon_1.
+\end{aligned}</div><p>用 <span class="math inline unit">\sqrt{\beta_1}</span> 控制新增噪声的强度，同时以 <span class="math inline unit">\sqrt{1-\beta_1}</span> 减弱 <span class="math inline unit">x_0</span> 中原有的信息。第 <span class="math inline unit">t+1</span> 步同理，</p>
+<div class="math equation" data-small="\begin{aligned}
+&amp;q_{t+1}(x_{t+1}\mid x_t)\\&amp;=\mathcal N(x_{t+1};\sqrt{1-\beta_{t+1}}x_t,\beta_{t+1}I),\\&amp;x_{t+1}=\sqrt{1-\beta_{t+1}}x_t+\sqrt{\beta_{t+1}}\epsilon_{t+1}.
+\end{aligned}">\begin{aligned}
+q_{t+1}(x_{t+1}\mid x_t)&amp;=\mathcal N(x_{t+1};\sqrt{1-\beta_{t+1}}x_t,\beta_{t+1}I),\\
+x_{t+1}&amp;=\sqrt{1-\beta_{t+1}}x_t+\sqrt{\beta_{t+1}}\epsilon_{t+1}.
+\end{aligned}</div><p>其中 <span class="math inline unit">0&lt;\beta_{t+1}&lt;1</span>，各步的 <span class="math inline unit">\epsilon_i</span> 独立服从 <span class="math inline unit">\mathcal N(0,I)</span>。为与后面的考题一致，统一记 <span class="math inline unit">\alpha_t=1-\beta_t</span>，<span class="math inline">\bar\alpha_t=\prod_{i=1}^t(1-\beta_i)</span>。讲义中表示累乘的 <span class="math inline unit">\alpha_t</span> 对应这里的 <span class="math inline unit">\bar\alpha_t</span>。</p>
+<p>把 <span class="math inline unit">x_t</span> 继续展开到 <span class="math inline unit">x_{t-1}</span>，</p>
+<div class="math equation" data-small="\begin{aligned} x_{t+1} &amp;=\sqrt{\alpha_{t+1}}\big(\sqrt{\alpha_t}x_{t-1} +\sqrt{\beta_t}\epsilon_t\big)\\&amp;\quad+\sqrt{\beta_{t+1}}\epsilon_{t+1}\\ &amp;=\sqrt{\alpha_{t+1}\alpha_t}\,x_{t-1} +\sqrt{\alpha_{t+1}\beta_t}\epsilon_t\\&amp;\quad+\sqrt{\beta_{t+1}}\epsilon_{t+1}. \end{aligned}">\begin{aligned}
+x_{t+1}
+&amp;=\sqrt{\alpha_{t+1}}\big(\sqrt{\alpha_t}x_{t-1}
++\sqrt{\beta_t}\epsilon_t\big)+\sqrt{\beta_{t+1}}\epsilon_{t+1}\\
+&amp;=\sqrt{\alpha_{t+1}\alpha_t}\,x_{t-1}
++\sqrt{\alpha_{t+1}\beta_t}\epsilon_t+\sqrt{\beta_{t+1}}\epsilon_{t+1}.
+\end{aligned}</div><p>后两项之和服从 <span class="math inline">\mathcal N(0,[1-(1-\beta_{t+1})(1-\beta_t)]I)</span>。反复使用这一合并方式，由数学归纳法推至 <span class="math inline unit">x_0</span>，</p>
+<div class="math equation" data-narrow="\begin{aligned}
+&amp;x_{t+1} =\sqrt{\prod_{i=1}^{t+1}(1-\beta_i)}\,x_0\\&amp;\quad+\sqrt{1-\prod_{i=1}^{t+1}(1-\beta_i)}\,\epsilon\\&amp;=\sqrt{\bar\alpha_{t+1}}x_0+\sqrt{1-\bar\alpha_{t+1}}\,\epsilon,\\&amp;q_{t+1}(x_{t+1}\mid x_0)=\mathcal N(\sqrt{\bar\alpha_{t+1}}x_0,(1-\bar\alpha_{t+1})I).
+\end{aligned}">\begin{aligned}
+x_{t+1}
+&amp;=\sqrt{\prod_{i=1}^{t+1}(1-\beta_i)}\,x_0
++\sqrt{1-\prod_{i=1}^{t+1}(1-\beta_i)}\,\epsilon\\
+&amp;=\sqrt{\bar\alpha_{t+1}}x_0+\sqrt{1-\bar\alpha_{t+1}}\,\epsilon,\\
+q_{t+1}(x_{t+1}\mid x_0)&amp;=\mathcal N(\sqrt{\bar\alpha_{t+1}}x_0,(1-\bar\alpha_{t+1})I).
+\end{aligned}</div>
+<div class="pair">
+<div class="text">
+<p>当加噪步数充分大且 <span class="math inline unit">\bar\alpha_t\to0</span> 时，<span class="math inline unit">q_T(x_T\mid x_0)</span> 趋近标准高斯。图中将 1,000 步的累计信号强度、信号系数和噪声系数分开显示。</p>
+</div>
+<div class="sketch" data-args="" data-demo="ddpm"></div>
+</div>
+<h3>Backward process</h3>
+<div class="math equation" data-small="\begin{aligned}
+&amp;p_{t-1}(x_{t-1}\mid x_t;\theta)\\&amp;=\mathcal N(x_{t-1};\mu_\theta(x_t,t),\sigma_t^2I).
+\end{aligned}">p_{t-1}(x_{t-1}\mid x_t;\theta)
+=\mathcal N(x_{t-1};\mu_\theta(x_t,t),\sigma_t^2I).</div><p>目标是使每个时间步 <span class="math inline unit">t</span> 上的 <span class="math inline unit">p_t</span> 和 <span class="math inline unit">q_t</span> 尽可能接近。反向分布的均值由网络预测。</p>
+<h3>DDPM · 由 MLE 引入中间变量</h3>
+<p>从 <span class="math inline unit">q_0</span> 采样 <span class="math inline unit">x_0</span>，希望它在模型下出现的似然大。最大化 <span class="math inline unit">\E_{q_0}[\log p_\theta(x_0)]</span> 等价于最小化 <span class="math inline unit">\E_{q_0}[-\log p_\theta(x_0)]</span>。</p>
+<p>设 <span class="math inline unit">z=x_{1:T}</span>，记 <span class="math inline unit">q_f=q_{1:T}(z\mid x_0)</span>。加上对 <span class="math inline unit">q_f</span> 的期望不会改变只依赖 <span class="math inline unit">x_0</span> 的被积函数。再乘除 <span class="math inline unit">q_f</span> 并用 Bayes 公式展开，</p>
+<div class="math equation" data-narrow="\begin{aligned}
+&amp;\E_{q_0}[-\log p_\theta(x_0)] \\&amp;=\E_{q_0 q_f}[-\log p_\theta(x_0)]\\&amp;=\E_{q_0 q_f}\left[-\log\left(\frac{q_f}{q_f}p_\theta(x_0)\right)\right]\\&amp;=\E_{q_0 q_f}\left[-\log\frac{q_f\,p_\theta(x_0,z)} {q_f\,p_\theta(z\mid x_0)}\right]\\&amp;=\E_{q_0 q_f}\left[-\log\frac{p_\theta(x_0,z)}{q_f}\right] \\&amp;\quad-\E_{q_0}\KL(q_f\Vert p_\theta(z\mid x_0)).
+\end{aligned}">\begin{aligned}
+\E_{q_0}[-\log p_\theta(x_0)]
+&amp;=\E_{q_0 q_f}[-\log p_\theta(x_0)]\\
+&amp;=\E_{q_0 q_f}\left[-\log\left(\frac{q_f}{q_f}p_\theta(x_0)\right)\right]\\
+&amp;=\E_{q_0 q_f}\left[-\log\frac{q_f\,p_\theta(x_0,z)}
+{q_f\,p_\theta(z\mid x_0)}\right]\\
+&amp;=\E_{q_0 q_f}\left[-\log\frac{p_\theta(x_0,z)}{q_f}\right]
+-\E_{q_0}\KL(q_f\Vert p_\theta(z\mid x_0)).
+\end{aligned}</div><p>最后的 KL 非负，前一项即期望负 ELBO，是负对数似然的上界。保留负号时应<strong>最小化负 ELBO</strong>，等价于最大化 ELBO。</p>
+<h3>Training loss</h3>
+<p>在先验和前向过程固定的情形下去掉与 <span class="math inline unit">\theta</span> 无关的终点项，目标化为</p>
+<div class="math equation" data-narrow="\begin{aligned}
+&amp;\min_\theta\E_{q(x_{0:T})}\Big[-\log p_\theta(x_0\mid x_1)\\&amp;+\sum_{t=2}^T\KL\big(q(x_{t-1}\mid x_t,x_0) \Vert p_\theta(x_{t-1}\mid x_t)\big)\Big].
+\end{aligned}">\begin{aligned}
+\min_\theta\E_{q(x_{0:T})}\Big[&amp;-\log p_\theta(x_0\mid x_1)\\
+&amp;+\sum_{t=2}^T\KL\big(q(x_{t-1}\mid x_t,x_0)
+\Vert p_\theta(x_{t-1}\mid x_t)\big)\Big].
+\end{aligned}</div><p><strong>Key trick</strong> 是已知 <span class="math inline unit">x_0</span> 时，<span class="math inline unit">q(x_{t-1}\mid x_t,x_0)</span> 有解析的高斯形式。</p>
+<div class="math equation">\begin{aligned}
+q(x_{t-1}\mid x_t,x_0)&amp;=\mathcal N(\tilde\mu_t(x_t,x_0),\tilde\beta_t I),\\
+p_\theta(x_{t-1}\mid x_t)&amp;=\mathcal N(\mu_\theta(x_t,t),\sigma_t^2 I).
+\end{aligned}</div><p>固定方差时，KL 项中与模型参数有关的部分简化为</p>
+<div class="math equation">\frac{1}{2\sigma_t^2}\Vert \tilde\mu_t(x_t,x_0)-\mu_\theta(x_t,t)\Vert _2^2.</div><p>用给定原图的前向后验监督反向转移，逐步使两条链的边缘分布接近。</p>
+<h3>Reparameterization</h3>
+<p>希望在目标均值中消去 <span class="math inline unit">x_0</span>，并将只依赖 <span class="math inline unit">x_t,t</span> 的 <span class="math inline unit">\mu_\theta</span> 写成相同的形式，</p>
+<div class="math equation" data-small="\begin{aligned}
+&amp;\tilde\mu_t(x_t,x_0)\\&amp;=\frac1{\sqrt{1-\beta_t}} \left(x_t-\frac{\beta_t}{\sqrt{1-\bar\alpha_t}}\epsilon\right),\\&amp;\mu_\theta(x_t,t)\\&amp;=\frac1{\sqrt{1-\beta_t}} \left(x_t-\frac{\beta_t}{\sqrt{1-\bar\alpha_t}}\epsilon_\theta(x_t,t)\right).
+\end{aligned}">\begin{aligned}
+\tilde\mu_t(x_t,x_0)&amp;=\frac1{\sqrt{1-\beta_t}}
+\left(x_t-\frac{\beta_t}{\sqrt{1-\bar\alpha_t}}\epsilon\right),\\
+\mu_\theta(x_t,t)&amp;=\frac1{\sqrt{1-\beta_t}}
+\left(x_t-\frac{\beta_t}{\sqrt{1-\bar\alpha_t}}\epsilon_\theta(x_t,t)\right).
+\end{aligned}</div><p>代入均值的平方误差后，优化项变成</p>
+<div class="math equation">\frac{\beta_t^2}{2\sigma_t^2(1-\beta_t)(1-\bar\alpha_t)}
+\Vert \epsilon-\epsilon_\theta(x_t,t)\Vert _2^2 .</div><p>核心是让预测的 noise 与前向所加的 noise 尽可能一致。</p>
+</section>
+<section class="topic" data-num="11" id="page-11"><h2 data-num="11"><span>Score function、SDE 与 Exercise Diffusion</span></h2>
+<h3>Score function</h3>
+<p>已知 <span class="math inline">q_t(x_t\mid x_0)=\mathcal N(\sqrt{\bar\alpha_t}x_0,(1-\bar\alpha_t)I)</span>。令 <span class="math inline unit">r=x_t-\sqrt{\bar\alpha_t}x_0</span>，写出 <span class="math inline unit">d</span> 维高斯的完整密度，</p>
+<div class="math equation" data-narrow="\begin{aligned}
+&amp;q_t(x_t\mid x_0)\\&amp;= \frac{1}{[2\pi(1-\bar\alpha_t)]^{d/2}} \exp\left(-\frac{r^\top r}{2(1-\bar\alpha_t)}\right).
+\end{aligned}">q_t(x_t\mid x_0)=
+\frac{1}{[2\pi(1-\bar\alpha_t)]^{d/2}}
+\exp\left(-\frac{r^\top r}{2(1-\bar\alpha_t)}\right).</div><p>先取 log，再对 <span class="math inline unit">x_t</span> 求导。由 <span class="math inline unit">r=\sqrt{1-\bar\alpha_t}\epsilon</span>，</p>
+<div class="math equation" data-narrow="\begin{aligned}
+\nabla_{x_t}\log q_t(x_t\mid x_0) &amp;=-\frac{x_t-\sqrt{\bar\alpha_t}x_0}{1-\bar\alpha_t} \\&amp;=-\frac{\epsilon}{\sqrt{1-\bar\alpha_t}} .
+\end{aligned}">\nabla_{x_t}\log q_t(x_t\mid x_0)
+=-\frac{x_t-\sqrt{\bar\alpha_t}x_0}{1-\bar\alpha_t}
+=-\frac{\epsilon}{\sqrt{1-\bar\alpha_t}} .</div>
+<div class="pair">
+<div class="text">
+<p>这里计算的是条件 score，Reverse SDE 中则需要边缘 score。对同一个带噪观测 <span class="math inline unit">x_t</span>，把所有可能原图对应的条件 score 按后验概率平均，就得到 <span class="math inline unit">\nabla_{x_t}\log q_t(x_t)</span>。</p>
+<p>图中 <span class="math inline unit">X_0</span> 等概率取 <span class="math inline unit">\pm1</span>。改变 <span class="math inline unit">\bar\alpha_t</span> 和带噪观测，比较实线的边缘密度、原值后验概率和估计的 score。</p>
+</div>
+<div class="sketch" data-args="" data-demo="scoreMixture"></div>
+</div>
+<h3>Forward SDE 与 Reverse SDE</h3>
+<p>将一步的噪声方差改写为 <span class="math inline unit">\beta(t+\Delta t)\Delta t</span>，再对平方根作一阶展开，</p>
+<div class="math equation" data-narrow="\begin{aligned} X(t+\Delta t) &amp;=\sqrt{1-\beta(t+\Delta t)\Delta t}\,X(t) \\&amp;\quad+\sqrt{\beta(t+\Delta t)\Delta t}\,\epsilon\\ &amp;\approx X(t)-\tfrac12\beta(t)\Delta t\,X(t)\\&amp;\quad+\sqrt{\beta(t)\Delta t}\,\epsilon . \end{aligned}">\begin{aligned}
+X(t+\Delta t)
+&amp;=\sqrt{1-\beta(t+\Delta t)\Delta t}\,X(t)
++\sqrt{\beta(t+\Delta t)\Delta t}\,\epsilon\\
+&amp;\approx X(t)-\tfrac12\beta(t)\Delta t\,X(t)+\sqrt{\beta(t)\Delta t}\,\epsilon .
+\end{aligned}</div><p>将 <span class="math inline unit">X(t)</span> 移到左边，令 <span class="math inline unit">\sqrt{\Delta t}\epsilon=\Delta W_t</span>，取连续极限，</p>
+<div class="math equation">dX=-\tfrac12\beta(t)X(t)\,dt+\sqrt{\beta(t)}\,dW_t.</div><p>反向以 <span class="math inline unit">dt&lt;0</span> 积分，漂移项增加边缘 score 修正，</p>
+<div class="math equation" data-narrow="\begin{aligned}
+&amp;dX=\big[-\tfrac12\beta(t)X(t)\\&amp;\quad-\beta(t)\nabla_x\log q_t(X(t))\big]dt\\&amp;\quad{}+ \sqrt{\beta(t)}\,d\bar W_t.
+\end{aligned}">dX=\big[-\tfrac12\beta(t)X(t)-\beta(t)\nabla_x\log q_t(X(t))\big]dt+
+\sqrt{\beta(t)}\,d\bar W_t.</div><h3>Exercise Diffusion · T1 (1)</h3>
+<p>设 <span class="math inline">q(x_t\mid x_{t-1})=\mathcal N(\sqrt{1-\beta_t}x_{t-1},\beta_tI)</span>，<span class="math inline unit">0&lt;\beta_t&lt;1</span>，各 <span class="math inline unit">\epsilon_t\sim\mathcal N(0,I)</span> 相互独立。代入前一时间步的表达式，</p>
+<div class="math equation">\begin{aligned}
+x_t&amp;=\sqrt{1-\beta_t}\,x_{t-1}+\sqrt{\beta_t}\epsilon_t,\\
+x_{t-1}&amp;=\sqrt{1-\beta_{t-1}}\,x_{t-2}+\sqrt{\beta_{t-1}}\epsilon_{t-1},\\
+x_t&amp;=\sqrt{(1-\beta_t)(1-\beta_{t-1})}\,x_{t-2}\\
+&amp;\quad+\sqrt{(1-\beta_t)\beta_{t-1}}\,\epsilon_{t-1}+\sqrt{\beta_t}\,\epsilon_t .
+\end{aligned}</div><p>两个噪声项之和服从 <span class="math inline">\mathcal N(0,[1-(1-\beta_t)(1-\beta_{t-1})]I)</span>。重复这一过程可由归纳法得到</p>
+<div class="math equation" data-narrow="\begin{aligned}
+&amp;x_t=\sqrt{(1-\beta_t)\cdots(1-\beta_1)}\,x_0+K,\\&amp; K\sim\mathcal N(0,[1-(1-\beta_t)\cdots(1-\beta_1)]I).
+\end{aligned}">x_t=\sqrt{(1-\beta_t)\cdots(1-\beta_1)}\,x_0+K,\quad
+K\sim\mathcal N(0,[1-(1-\beta_t)\cdots(1-\beta_1)]I).</div><p>令 <span class="math inline unit">\alpha_t=1-\beta_t</span>、<span class="math inline unit">\bar\alpha_t=\prod_{i=1}^t\alpha_i</span>，则 <span class="math inline">q(x_t\mid x_0)=\mathcal N(\sqrt{\bar\alpha_t}x_0,(1-\bar\alpha_t)I)</span>。</p>
+<h3>考题 5(a) · Forward process</h3>
+<p>每个时间步以 <span class="math inline unit">\sqrt{1-\beta_t}</span> 减弱已有信号，以 <span class="math inline unit">\sqrt{\beta_t}</span> 为系数加入噪声，即 <span class="math inline">x_t=\sqrt{1-\beta_t}x_{t-1}+\sqrt{\beta_t}\epsilon_t</span>。当 <span class="math inline unit">T</span> 足够大、<span class="math inline unit">\bar\alpha_T</span> 足够小时，<span class="math inline unit">x_T</span> 接近 <span class="math inline unit">\mathcal N(0,I)</span>。</p>
+<h3>考题 5(c) · 由 Bayes 公式计算后验</h3>
+<p>利用 Markov 性质，<span class="math inline">q(x_t\mid x_{t-1},x_0)=q(x_t\mid x_{t-1})</span>，从而</p>
+<div class="math equation" data-small="\begin{aligned}
+&amp;q(x_{t-1}\mid x_0,x_t)\\&amp;= \frac{q(x_t\mid x_{t-1},x_0)\,q(x_{t-1}\mid x_0)} {q(x_t\mid x_0)}.
+\end{aligned}">q(x_{t-1}\mid x_0,x_t)=
+\frac{q(x_t\mid x_{t-1},x_0)\,q(x_{t-1}\mid x_0)}
+{q(x_t\mid x_0)}.</div><p>代入第 5(b) 题用到的高斯分布，</p>
+<div class="math equation">\begin{aligned}
+q(x_t\mid x_{t-1})&amp;=\mathcal N(\sqrt{\alpha_t}x_{t-1},\beta_t I),\\
+q(x_{t-1}\mid x_0)&amp;=\mathcal N(\sqrt{\bar\alpha_{t-1}}x_0,(1-\bar\alpha_{t-1})I),\\
+q(x_t\mid x_0)&amp;=\mathcal N(\sqrt{\bar\alpha_t}x_0,(1-\bar\alpha_t)I).
+\end{aligned}</div><p>取对数，记 <span class="math inline unit">u=x_{t-1}</span>，将分母及所有与 <span class="math inline unit">u</span> 无关的项合并到常数 <span class="math inline unit">C</span> 中。对 <span class="math inline unit">t\ge2</span>，</p>
+<div class="math equation" data-narrow="\begin{aligned}
+&amp;\log q(u\mid x_0,x_t) \\&amp;=\log q(x_t\mid u)+\log q(u\mid x_0)+C\\&amp;=-\frac{\Vert x_t-\sqrt{\alpha_t}u\Vert ^2}{2\beta_t} \\&amp;\quad-\frac{\Vert u-\sqrt{\bar\alpha_{t-1}}x_0\Vert ^2}{2(1-\bar\alpha_{t-1})}+C'.
+\end{aligned}">\begin{aligned}
+\log q(u\mid x_0,x_t)
+&amp;=\log q(x_t\mid u)+\log q(u\mid x_0)+C\\
+&amp;=-\frac{\Vert x_t-\sqrt{\alpha_t}u\Vert ^2}{2\beta_t}
+-\frac{\Vert u-\sqrt{\bar\alpha_{t-1}}x_0\Vert ^2}{2(1-\bar\alpha_{t-1})}+C'.
+\end{aligned}</div><p>两个范数分别展开为</p>
+<div class="math equation" data-narrow="\begin{aligned}
+&amp;\Vert x_t-\sqrt{\alpha_t}u\Vert ^2\\&amp;=\Vert x_t\Vert ^2-2\sqrt{\alpha_t}x_t^\top u+\alpha_t\Vert u\Vert ^2,\\&amp;\Vert u-\sqrt{\bar\alpha_{t-1}}x_0\Vert ^2 \\&amp;=\Vert u\Vert ^2-2\sqrt{\bar\alpha_{t-1}}x_0^\top u+\bar\alpha_{t-1}\Vert x_0\Vert ^2.
+\end{aligned}">\begin{aligned}
+\Vert x_t-\sqrt{\alpha_t}u\Vert ^2&amp;=\Vert x_t\Vert ^2-2\sqrt{\alpha_t}x_t^\top u+\alpha_t\Vert u\Vert ^2,\\
+\Vert u-\sqrt{\bar\alpha_{t-1}}x_0\Vert ^2
+&amp;=\Vert u\Vert ^2-2\sqrt{\bar\alpha_{t-1}}x_0^\top u+\bar\alpha_{t-1}\Vert x_0\Vert ^2.
+\end{aligned}</div><p>收集含 <span class="math inline unit">u</span> 的二次项和一次项，后验对数写成 <span class="math inline">-\tfrac12 A\Vert u\Vert ^2+b^\top u+C''</span>，其中</p>
+<div class="math equation">\begin{aligned}
+A&amp;=\frac{\alpha_t}{\beta_t}+\frac1{1-\bar\alpha_{t-1}}
+=\frac{\alpha_t(1-\bar\alpha_{t-1})+\beta_t}{\beta_t(1-\bar\alpha_{t-1})},\\
+b&amp;=\frac{\sqrt{\alpha_t}}{\beta_t}x_t
++\frac{\sqrt{\bar\alpha_{t-1}}}{1-\bar\alpha_{t-1}}x_0 .
+\end{aligned}</div><p>由 <span class="math inline unit">\alpha_t+\beta_t=1</span>、<span class="math inline">\alpha_t\bar\alpha_{t-1}=\bar\alpha_t</span> 得到后验方差</p>
+<div class="math equation">\tilde\beta_t=A^{-1}=\frac{1-\bar\alpha_{t-1}}{1-\bar\alpha_t}\beta_t.</div>
+</section>
+<section class="topic" data-num="12" id="page-12"><h2 data-num="12"><span>后验均值与 DDPM 训练、推理</span></h2>
+<h3>考题 5(c) 续 · Posterior mean</h3>
+<p>将<a href="#page-11">上一页</a>的二次型配方，<span class="math inline">-\tfrac12A\Vert u\Vert ^2+b^\top u+C=-\tfrac12A\Vert u-A^{-1}b\Vert ^2+C'</span>，因此</p>
+<div class="math equation">\begin{aligned}
+\tilde\mu_t&amp;=A^{-1}b\\
+&amp;=\frac{\sqrt{\bar\alpha_{t-1}}\beta_t}{1-\bar\alpha_t}x_0
++\frac{\sqrt{\alpha_t}(1-\bar\alpha_{t-1})}{1-\bar\alpha_t}x_t .
+\end{aligned}</div><p>综上，</p>
+<div class="math equation" data-small="\begin{aligned}
+&amp;q(x_{t-1}\mid x_t,x_0)\\&amp;= \mathcal N(x_{t-1};\tilde\mu_t(x_t,x_0),\tilde\beta_t I).
+\end{aligned}">q(x_{t-1}\mid x_t,x_0)=
+\mathcal N(x_{t-1};\tilde\mu_t(x_t,x_0),\tilde\beta_t I).</div><h3>考题 5(d) · Training</h3>
+<p>DDPM 训练最大化 ELBO，即最小化负 ELBO。用噪声预测参数化并移去时间权重后，从 <span class="math inline unit">q(x_0)</span> 采样 <span class="math inline unit">x_0</span>，均匀采样 <span class="math inline unit">t</span>，根据 <span class="math inline unit">q(x_t\mid x_0)</span> 生成带噪样本，</p>
+<div class="math equation" data-small="\begin{aligned}
+x_t&amp;=\sqrt{\bar\alpha_t}x_0+\sqrt{1-\bar\alpha_t}\epsilon,\\
+&amp;\epsilon\sim\mathcal N(0,I).
+\end{aligned}">x_t=\sqrt{\bar\alpha_t}x_0+\sqrt{1-\bar\alpha_t}\epsilon,\qquad \epsilon\sim\mathcal N(0,I).</div><p>简化的损失函数为</p>
+<div class="math equation">L(\theta)=\E_{x_0,t,\epsilon}\big[\Vert \epsilon-\epsilon_\theta(x_t,t)\Vert ^2\big].</div><p>通过梯度下降最小化 <span class="math inline unit">L(\theta)</span>，更新网络参数 <span class="math inline unit">\theta</span>。</p>
+<h3>Inference</h3>
+<p>从纯噪声 <span class="math inline unit">x_T\sim\mathcal N(0,I)</span> 出发，通过 <span class="math inline unit">p_\theta(x_{t-1}\mid x_t)</span> 逐步去噪。每一步用 <span class="math inline unit">\epsilon_\theta(x_t,t)</span> 计算反向均值，</p>
+<div class="math equation" data-small="\begin{aligned}
+&amp;\mu_\theta(x_t,t)\\&amp;=\frac1{\sqrt{1-\beta_t}} \left(x_t-\frac{\beta_t}{\sqrt{1-\bar\alpha_t}}\epsilon_\theta(x_t,t)\right).
+\end{aligned}">\mu_\theta(x_t,t)=\frac1{\sqrt{1-\beta_t}}
+\left(x_t-\frac{\beta_t}{\sqrt{1-\bar\alpha_t}}\epsilon_\theta(x_t,t)\right).</div><p>令 <span class="math inline">x_{t-1}=\mu_\theta(x_t,t)+\sigma_t z</span>。若 <span class="math inline unit">t&gt;1</span>，取独立的 <span class="math inline unit">z\sim\mathcal N(0,I)</span>，最后一步令 <span class="math inline unit">z=0</span>。重复 backward process 直至生成样本 <span class="math inline unit">x_0</span>。</p>
+<div class="related"><a href="/post/50691f77.html#schedule">讲义 · DDPM ↗</a></div>
+</section></section></div></article><nav aria-label="前后篇" class="neighbours"><a href="/post/50691f77.html">← 扩散模型</a><a href="/notes/#generative">生成模型基础目录</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
+<a aria-label="回到开头" class="up" hidden="" href="#top">↑</a>
+<dialog aria-label="查看插图" id="zoom"><div class="zoom-body"><img alt=""/></div><div class="zoom-tools"><button aria-label="上一张" data-move="-1">←</button><span></span><button aria-label="下一张" data-move="1">→</button><button aria-label="切换原尺寸" id="actual">放大</button><button aria-label="关闭插图" id="exit">×</button></div></dialog></body></html>
