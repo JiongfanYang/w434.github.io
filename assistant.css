@@ -81,12 +81,16 @@ body:has(#note-assistant.ask-open) a.up{visibility:hidden}
 #note-assistant :is(.ask-answer,#ask-reference,.ask-excerpt) .ask-inline{display:inline-block;max-width:100%;overflow-x:auto;vertical-align:middle}
 #note-assistant :is(.ask-answer,#ask-reference,.ask-excerpt) .katex{font-size:1.07em}
 #note-assistant .ask-display .katex-display{margin:0;width:fit-content;min-width:100%}
+/* KaTeX separates a formula at permissible breaks with inline .base spans.
+   Preserve each span and the original source, including complete matrices. */
+#note-assistant :is(.ask-display,.ask-inline) .katex{white-space:normal}
+#note-assistant .ask-display .katex-display>.katex>.katex-html{line-height:1.65;text-wrap:balance}
 #note-assistant .ask-pending{font-size:.94rem;color:var(--green);animation:ask-breathe 1.7s ease-in-out infinite}
 #note-assistant .ask-issue{font-size:.92rem;color:#874934;line-height:1.6}
 #note-assistant .ask-issue span{display:block;margin-top:7px}
 #note-assistant .ask-issue button{color:var(--accent);font-weight:550;text-decoration:underline;text-underline-offset:3px;margin-right:1.1em;min-height:34px}
 #note-assistant .ask-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:5px;font-size:.875rem;color:#516a67}
-#note-assistant .ask-copy{min-height:33px;gap:4px;padding:0 7px 0 0}
+#note-assistant :is(.ask-copy,.ask-check){min-height:33px;gap:4px;padding:0 7px 0 0}
 #note-assistant .ask-copy svg{width:16px;height:16px}
 #note-assistant .ask-top .ask-latest{background:#e2ede4;color:#295b56;border:1px solid #68897e48}
 #note-assistant .ask-status{font-size:.88rem;line-height:1.5;color:#8d4938;text-align:center}
@@ -132,7 +136,7 @@ body:has(#note-assistant.ask-open) a.up{visibility:hidden}
   #note-assistant .ask-launch:hover .ask-whale{transform:rotate(-7deg)}
   #note-assistant :is(.ask-top button,.ask-cite-remove):hover{background:#cfe3d678}
   #note-assistant .ask-send:hover:not(:disabled){background:#275650}
-  #note-assistant :is(.ask-copy,.ask-cite-toggle):hover{color:#874831}
+  #note-assistant :is(.ask-copy,.ask-check,.ask-cite-toggle):hover{color:#874831}
 }
 @media(max-width:620px){
   #note-assistant{--edge-x:max(10px,env(safe-area-inset-right));--edge-y:max(14px,env(safe-area-inset-bottom));--diameter:48px}
@@ -201,6 +205,7 @@ body:has(#note-assistant.ask-open) a.up{visibility:hidden}
 #note-assistant .ask-excerpt{margin:4px 0 8px;overflow:auto;max-height:min(145px,21vh);font-size:.88rem;line-height:1.7;background:#fffdf799;overscroll-behavior:contain;scrollbar-width:thin;border-radius:6px;padding:8px}
 
 @media(max-width:365px){
+  #note-assistant .ask-display:has(.mtable){font-size:.88em;padding-inline:.45em}
   #note-assistant .ask-top{padding-inline:10px 7px;gap:2px}
   #note-assistant .ask-top .ask-whale{width:23px;margin-right:4px}
   #note-assistant .ask-top strong{font-size:1.15rem}
