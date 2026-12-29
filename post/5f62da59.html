@@ -1,750 +1,711 @@
-<!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!DOCTYPE html>
+
+<html lang="zh-CN"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
 <title>可视计算与交互概论 notes整理第8-11章 · w434</title>
-<meta name="theme-color" content="#fbf7ef"><link rel="icon" href="/favicon.svg">
-<link rel="stylesheet" href="/design.css?v=18fa3490e7"><script defer src="/site.js?v=57789d0f14"></script><link rel="stylesheet" href="/read.css?v=48001b0671"><script defer src="/read.js?v=ca457b8b08"></script></head>
-<body class="article-page bound"><nav id="top" aria-label="站点"><div><a class="brand" href="/"><svg viewBox="0 0 48 42" width="40" height="35" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"/><path fill="#bc744a" stroke="none" d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0"/></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a href="/notes/" aria-current="page">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a href="/notes/?search" aria-label="搜索笔记" class="find"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.9"/><path d="m16 16 5.2 5.2"/></svg></a></div></div></nav><main id="reader"><article class="study"><h1>可视计算与交互概论 notes整理第8-11章</h1><details class="toc"><summary>目录</summary><a class="main" href="#第八章-几何表示">第八章 几何表示</a><a class="sub" href="#几何表示：描述三维物体的形状">几何表示：描述三维物体的形状</a><a class="sub" href="#多边形网格模型">多边形网格模型</a><a class="sub" href="#几何表面细分">几何表面细分</a><a class="sub" href="#网格参数化">网格参数化</a><a class="main" href="#第九章-几何处理">第九章 几何处理</a><a class="sub" href="#离散微分几何">离散微分几何</a><a class="sub" href="#网格平滑">网格平滑</a><a class="sub" href="#网格简化">网格简化</a><a class="sub" href="#网格编辑">网格编辑</a><a class="main" href="#第十章-几何变换">第十章 几何变换</a><a class="sub" href="#二维几何变换">二维几何变换</a><a class="sub" href="#三维几何变换">三维几何变换</a><a class="sub" href="#坐标变换">坐标变换</a><a class="sub" href="#铰接模型">铰接模型</a><a class="sub" href="#投影变换">投影变换</a><a class="main" href="#第十一章-几何重建">第十一章 几何重建</a><a class="sub" href="#点云的注册">点云的注册</a><a class="sub" href="#点云的表面重建">点云的表面重建</a><a class="sub" href="#点云的模型拟合">点云的模型拟合</a></details><h2 id="第八章-几何表示">第八章 几何表示</h2><ul>
-<li>在几何部分，如何表示空间中的几何体是贯穿其中的主题</li>
-</ul>
-<h3 id="几何表示：描述三维物体的形状">几何表示：描述三维物体的形状</h3><ul>
-<li>计算机中表示几何体的常见方法：<ol>
-<li>显式表示方法：点云 (point cloud)、多边形网格 (polygon mesh)、细分表面 (subdivision surface) 等显式表示方法</li>
-<li>隐式表示方法：水平集 (level set)、代数曲面 (algebraic surface)</li>
-</ol>
-</li>
-</ul>
-<h3 id="多边形网格模型">多边形网格模型</h3><ul>
-<li><p>多边形网格模型通过记录顶点和多边形来表示几何体的表面</p>
-</li>
-<li><p>多边形网格模型是由一组顶点、边和面组成，这些定义了物体的形<br/>状，由顶点列表、边列表和面列表构成。</p>
-<ol>
-<li>顶点是 3D 空间中的单一点</li>
-<li>边是连接两个顶点的线</li>
-<li>面是边的封闭环。面通常是三角形或四边形，并可用于表示曲面或其他复杂形状</li>
-</ol>
-</li>
-<li><p>欧拉定理：多面体的顶点数 v、边数 e、面数f 满足 v - e + f = 2</p>
-</li>
-<li><p>多边形网格相较于其他几何表达有很多优点：</p>
-<ol>
-<li>容易理解和使用，也能十分简便地进行渲染和几何形状处理</li>
-<li>非常通用，它可以用来创建各种形状，从简单的立方体到复杂的角色</li>
-<li>可扩展性高：可以用于创建 3D 打印模型，以及逼真的动画和模拟</li>
-</ol>
-</li>
-<li><p>如果要使用网格模型表达光滑的曲面，则需要大量的面片才能让模型变得精细</p>
-</li>
-</ul>
-<h4 id="三角网格">三角网格</h4><ul>
-<li><p>三角网格是最常用的几何表示方式，通过记录组成每个三角面片的顶点坐标，可以唯一表达一个几何体</p>
-</li>
-<li><p>一种常见的表示三角网格的数据结构是分别记录所有顶点的三维坐标，以及每个面片的三个顶点的下标</p>
-</li>
-<li><p>例如一个四面体就可以按照如下的方式进行记录。这种数据结构通过共享顶点位置，减少了存储占用，同时保证了网格的整体性，即改变一个顶点在 3 维空间中的位置可以让与该顶点有关的所有三角面片发生移动</p>
-</li>
-</ul>
-<p><img alt="可视计算与交互概论 notes整理第8-11章 · 1" decoding="async" height="648" loading="lazy" src="/media/4c1212c1ba8db0401dcc.webp" tabindex="0" width="1960"/><span class="scan" hidden="">自动识别，公式以原图为准
-VERTICES
-TRIANGLES</span></p>
-<h4 id="四边形网格">四边形网格</h4><ul>
-<li>四边形网格也是较为常用的一种网格表示，所有多边形面片全部是四边形构成，优点：<ol>
-<li>结构规整，易于存储</li>
-<li>其四边形特性在纹理映射贴图时的计算非常方便</li>
-</ol>
-</li>
-</ul>
-<h3 id="几何表面细分">几何表面细分</h3><p><img alt="可视计算与交互概论 notes整理第8-11章 · 2" decoding="async" height="691" loading="lazy" src="/media/af0baa68ac1ef265e6e8.webp" tabindex="0" width="1992"/></p>
-<ul>
-<li><p>通过增加组成几何表面的网格面片数量，减小每个面片的面积，可以使几何表面看起来更加光滑</p>
-</li>
-<li><p>网格细分 (mesh subdivision)：也称为网格的上采样，是指通过反复细分初始的多边形网格，不断得到更精细的网格的过程</p>
-</li>
-</ul>
-<h4 id="Catmull-Clark-细分">Catmull-Clark 细分</h4><ul>
-<li><p>Catmull-Clark 细分是最常用的几何表面细分方法之一，通过将表面的多边形细分为更小的多边形，用相邻的顶点重新定位先前的顶点，对三维多边形网格表面起到平滑效果</p>
-</li>
-<li><p>Catmull-Clark 细分法采用网格中包含的每一个原始多边形，并将多边形细分为四边形，基于平均值构建新的顶点，并根据周围环境调整原始多边形的先前顶点</p>
-</li>
-<li><p>Catmull-Clark 算法每一次细分由增设面点（face point）、增设边点（edge point）、更新顶点 (vertex point)、形成新的边和面四个步骤组成</p>
-<ol>
-<li>增设面点：对多面体的每个面片计算一个面点，这个面点是这个多边形面上所有顶点坐标的平均值</li>
-<li>增设边点：对多面体的每条边计算一个边点，找出该条边的两个端点和共享该条边的两个面的面点，对这四个点的坐标取平均</li>
-<li>更新顶点：对于多边形原有的每个顶点 v，使用（1）所有包含顶点 v 的边的中点 (注意不是上述步骤中的边点) 的平均值 R，（2）所有包含顶点 v 的多边形面片的面点的平均值 F,（3）以及顶点 v 的原有值的加权平均值来调整其三维坐标．加权平均遵循以下公式：<br/>  F + 2R + (n − 3)v / n (其中 n 是面点的数量)</li>
-<li>形成新的边和面:将每个面点连接到所有构成了它所在的原始面的边的边点，将每个新顶点连接到所有连接着它原始点的边的边点.新的面就由这些边包围而成</li>
-</ol>
-</li>
-<li><p>不论原多边形网格是何结构，新得到的多边形网格将只由四边形构成。在不断细分的过程中，表面会不断趋向平滑和圆润</p>
-</li>
-</ul>
-<p><img alt="可视计算与交互概论 notes整理第8-11章 · 3" decoding="async" height="838" loading="lazy" src="/media/14ea9c86ef960b19cc1a.webp" tabindex="0" width="2032"/></p>
-<h4 id="Loop-细分">Loop 细分</h4><ul>
-<li><p>Loop 细分是常见的针对三角网格模型的细分方法。每一次细分将三角面片细分为四个更小的面片，迭代下去使几何表面变得平滑</p>
-</li>
-<li><p>Loop 细分的过程由计算新顶点和更新原有顶点两步组成：</p>
-<ol>
-<li>计算新顶点：<ol>
-<li>对于每一条边，如果这条边被两个三角形面所包含则由这条边的两个端点 v0, v2 和“跨过”这条边的两个顶点 v1, v3 加权平均计算出新顶点 ep<br/> ep =3/8(v0 + v2) + 1/8(v1 + v3)</li>
-<li>如果这条边只被一个三角形面所包含（即为边界上的边），则直接取这条边的中点作为新顶点</li>
-</ol>
-</li>
-<li>更新原有顶点：对于每个原有顶点 v，根据以下公式更新后的位置 v′<br/> <img alt="可视计算与交互概论 notes整理第8-11章 · 4" decoding="async" height="151" loading="lazy" src="/media/40cadea5b43c66eb9140.webp" tabindex="0" width="1750"/><br/>  其中 n 为顶点 v 的度数，vi 为与 v 有边相连的顶点，当 n = 3 时 u = 3/16，否则 u =3/8n</li>
-</ol>
-</li>
-<li><p>通过不断地生成新顶点和更新原有顶点，每一次细分后连接新顶点与原有顶点，三角面片变得更加精细，得到的几何表面更加平滑</p>
-</li>
-</ul>
-<p><img alt="可视计算与交互概论 notes整理第8-11章 · 5" decoding="async" height="595" loading="lazy" src="/media/26256403b27898855a27.webp" tabindex="0" width="1975"/></p>
-<h3 id="网格参数化">网格参数化</h3><ul>
-<li>网格参数化 (mesh parameterization)是将三维和二维联系起来的桥梁</li>
-</ul>
-<p><img alt="可视计算与交互概论 notes整理第8-11章 · 6" decoding="async" height="651" loading="lazy" src="/media/2c7d00a2d959b7a01a55.webp" tabindex="0" width="2035"/><span class="scan" hidden="">自动识别，公式以原图为准
-texture and lighting</span></p>
-<ul>
-<li><p>纹理映射技术：通过二维纹理空间和三维曲面之间的对应关系，计算三维曲面上每一点颜色值。这个过程需要建立三维曲面和二维纹理平面之间的一一映射，也就是参数化的过程，即计算三维空间曲面的每个网格顶点对应的两个纹理空间中坐标值 (u, v)</p>
-</li>
-<li><p>参数化的另一个具体应用是世界地图的绘制．通常可以采用球面坐标系来表示地球表面的每一个点，给定半径后，每一个点对应着唯一一组方位角和仰角。但实际中地球是在平面上画出的，典型的有立体投影 (或球极平面投影)、墨卡托投影和朗伯投影等方法</p>
-<ol>
-<li>球极平面投影：将一个圆球面通过指定极点射影至一个平面的映射．能够保持角度不变，但是面积会发生改变，尤其在极点附近</li>
-<li>墨卡托投影：投影后经线是一组竖直的等距离平行直线，纬线是垂直于经线的一组平行直线。各相邻纬线间隔由赤道向两极增大。一点上任何方向的长度比均相等，即没有角度变形，而面积变形显著，随远离标准纬线而增大。该投影具有等角航线被表示成直线的特性</li>
-<li>朗伯投影：一种等面积的平面投影，它不仅可以精确记录面积，也能不改变方向，一般用于绘制精度要求较高的地质图或导航图</li>
-</ol>
-</li>
-<li><p>平面参数化的分类：</p>
-<ol>
-<li>开网格参数化，这种情形下网格是具有边界的开网格，又分为固定边界映射和自由边界映射</li>
-<li>闭网格参数化，这种情形下网格构成一个封闭曲面，通常人为指定一条边界将封闭网格切开，然后转化为开网格进行参数化</li>
-</ol>
-</li>
-</ul>
-<h4 id="弹簧模型">弹簧模型</h4><ul>
-<li><p>开网格的平面参数化中，最基础的模型是弹簧模型：网格顶点作为图节点，网格边作为连接节点的边，形成多个弹簧连接的一个整体</p>
-</li>
-<li><p>建立从网格到纹理空间的参数化映射，也就是将每个网格顶点 si = (xi, yi, zi) ∈ R3 映射成二维参数空间中的点ti = (ui, vi) ∈ R2，可以采用弹簧系统的能量函数来描述参数化后的系统状态：弹簧的拉伸最后会达到平衡状态，使得整个系统能量最低，这个状态也就是参数化的最终结果</p>
-</li>
-</ul>
-<p><img alt="可视计算与交互概论 notes整理第8-11章 · 7" decoding="async" height="591" loading="lazy" src="/media/1b50f18513af581fd310.webp" tabindex="0" width="2032"/></p>
-<ul>
-<li>总能量定义为加权的弹簧能量：其中 n 是节点总数，Dij 是连接第 i 和第 j 个顶点的弹簧的劲度系数，也是其所对应边在系统中的权重</li>
-</ul>
-<p><img alt="可视计算与交互概论 notes整理第8-11章 · 8" decoding="async" height="151" loading="lazy" src="/media/434a7685ee459a23dbd3.webp" tabindex="0" width="1194"/></p>
-<p><img alt="可视计算与交互概论 notes整理第8-11章 · 9" decoding="async" height="409" loading="lazy" src="/media/3f928ed494ec5a5dc4eb.webp" tabindex="0" width="1951"/></p>
-<ul>
-<li><p>网格每个顶点在参数化后可以表示为相邻顶点的线性组合，组合系数 λij 是连接该顶点的弹簧系数的加权平均，也被称为仿射组合系数</p>
-</li>
-<li><p>在指定好组合系数之后，该方程变成关于顶点参数化坐标的线性方程组。如果不增加约束条件，那么零解是其平凡解．可以通过对系统施加额外约束从而得到非平凡解</p>
-</li>
-<li><p>一种约束条件采用固定边界映射，也称为重心坐标映射方法：将开网格边界上的顶点首先映射到指定的凸多边形边界上，那么这些顶点对应的参数化坐标在方程组中变为已知，从而可以求解内部顶点的参数化后的坐标</p>
-</li>
-<li><p>在弹簧系统中，可以通过设置合适的仿射组合系数来引导平面网格的参数化</p>
-<ol>
-<li>凸组合，即保证凸多边形的加权平均仍然在凸多边形内部</li>
-<li>线性重构，即如果网格本身是平面上的网格，组合后的点保持不变</li>
-</ol>
-</li>
-<li><p>常用的仿射组合系数有三种：</p>
-</li>
-</ul>
-<p><img alt="可视计算与交互概论 notes整理第8-11章 · 10" decoding="async" height="187" loading="lazy" src="/media/b17656bbb2b1994e31f3.webp" tabindex="0" width="1579"/></p>
-<hr/>
-<h2 id="第九章-几何处理">第九章 几何处理</h2><h3 id="离散微分几何">离散微分几何</h3><ul>
-<li><p>传统的微分几何是在连续空间中的进行几何分析的，如光滑的参数化曲面，而计算机中的一切量都是离散的，如由连续曲面离散化成的三角网格，离散微分几何就是将二者进行联系的桥梁</p>
-</li>
-<li><p>对于离散的三角网格而言，在边或顶点的连接处，很多微分量是没有良定义的，因为由三角网格定义出的几何形状只能给出 C0 连续性</p>
-</li>
-</ul>
-<h4 id="局部平均区域">局部平均区域</h4><ul>
-<li><p>局部平均区域 (local averaging region)：从积分的角度描述微分量，计算这个微分量在顶点周围邻域内的积分值，然后假定该微分量在顶点周围邻域内变化很小，可以被近似看成一个定值，于是将积分值除以邻域面积，就可以得到该微分量</p>
-</li>
-<li><p>顶点邻域的选取方法会直接影响到离散微分量的结果和准确度：</p>
-<ol>
-<li>若选取的邻域较大，那么得到的微分量在空间上会更为平滑</li>
-<li>若选取的邻域较小，得到的微分量会更加准确，同时对于网格上的噪声也会更加敏感</li>
-</ol>
-</li>
-<li><p>三种定义邻域的方式：</p>
-<ol>
-<li>重心单元 (barycentric cell)，即把三角形的两边的中点和三角形的重心顺次连起来</li>
-<li>泰森多边形单元 (Voronoi cell)，是由每条边的中垂线确定的区域，根据中垂线的性质，每个三角形内，蓝色区域中的点到 x 的距离都会小于另两个顶点，但若顶点周围存在钝角三角形，则蓝色区域会超出三角形</li>
-<li>混合泰森多边形单元 (mixed Voronoi cell) 是对上一种方法的改进，在出现钝角三角形时，用三条边的中点连线来框选出该三角形内的蓝色区域</li>
-</ol>
-</li>
-</ul>
-<p><img alt="可视计算与交互概论 notes整理第8-11章 · 11" decoding="async" height="546" loading="lazy" src="/media/3eb26bcf04eac1439c24.webp" tabindex="0" width="1831"/></p>
-<h4 id="法向量">法向量</h4><ul>
-<li>三角形内部点的法向量可以唯一定义成三角形所在平面的法向量，而顶点的法向量则可以通过对顶点周围三角形法向量取平均得到：其中，Ω(x) 是与顶点 x 邻接的三角形的集合，αT 及 n(T) 分别是三角形 T 的权重和法向<br/>量</li>
-</ul>
-<p><img alt="可视计算与交互概论 notes整理第8-11章 · 12" decoding="async" height="151" loading="lazy" src="/media/faf4e729641dc233497d.webp" tabindex="0" width="1255"/></p>
-<ul>
-<li>对于权重 αT 的选择有很多方式，常见的有以下三种：<ol>
-<li>αT = 1．取常数权重是最容易计算的，不过这种取法没有考虑任何三角形的信息，对于不规则的网格会得到一些反常的结果</li>
-<li>αT = area(T)．根据三角形面积大小进行加权比常数权重更加合理，且面积大小可以通过两条边叉乘得到，便于计算。但遇到过于不规则的网格时这种做法也不够可靠</li>
-<li>αT = θ(T)．根据三角形对应顶点 x 处的角度进行加权可以给出更好的结果，不过这种做法计算起来比较麻烦</li>
-</ol>
-</li>
-</ul>
-<h4 id="梯度">梯度</h4><ul>
-<li><p>对单个三角形而言，给定三个顶点 xi, xj , xk 上的函数值 fi, fj ,fk，则在三角形内部任一点 x 上的函数值 f(x) 可以根据点 x 的重心坐标 (barycentric coordinate) 进行线性插值得到：f(x) = α(x)fi + β(x)fj + γ(x)fk。其中权重 α, β, γ 是点 x 关于顶点 xi, xj , xk 的重心坐标，且满足 α + β + γ = 1</p>
-</li>
-<li><p>重心坐标表征的是该点到各顶点的相对位置，一组重心坐标可以唯一地确三角形中的一点</p>
-</li>
-<li><p>那么函数 f(x) 的导数为：∇xf(x) = fi∇xα + fj∇xβ + fk∇xγ</p>
-</li>
-</ul>
-<p><img alt="可视计算与交互概论 notes整理第8-11章 · 13" decoding="async" height="732" loading="lazy" src="/media/29488e4970c17a132c35.webp" tabindex="0" width="2020"/></p>
-<ul>
-<li>代入重心坐标的表达式可以算得：</li>
-</ul>
-<p><img alt="可视计算与交互概论 notes整理第8-11章 · 14" decoding="async" height="285" loading="lazy" src="/media/094ee9b47bff721c4dc1.webp" tabindex="0" width="1728"/></p>
-<h4 id="离散拉普拉斯算子">离散拉普拉斯算子</h4><ul>
-<li><p>拉普拉斯算子被定义为函数梯度的散度：∆f = div∇f</p>
-</li>
-<li><p>对于标量函数来说，即 ∆f = ∑i(∂²f/∂xi²) ∈R,从定义中可以看出，拉普拉斯算子是一个二阶微分量</p>
-</li>
-<li><p>拉普拉斯算子应用在标量函数上表达的是函数的趋势，应用在几何表面上刻画的就是几何形状的走向,例如曲面的平均曲率来刻画某处的弯曲程度</p>
-</li>
-<li><p>记函数 S 是映射到三维空间中的曲面，曲面上某点处的平均曲率为 H，法向量为 n，则有：∆S = −2Hn ∈ R3</p>
-</li>
-<li><p>在离散情形下，由于三角形面内的梯度是定值，所以拉普拉斯算子恒为 0。因此我们通常从三角形顶点的值出发研究拉普拉斯算子，函数 f(xi) 在顶点 xi处的拉普拉斯算子的一般形式可以写成：ωij 是标量权重，Ω(i) 是顶点 xi 的邻居顶点集合</p>
-</li>
-</ul>
-<p><img alt="可视计算与交互概论 notes整理第8-11章 · 15" decoding="async" height="159" loading="lazy" src="/media/5038e415de697f2a4df5.webp" tabindex="0" width="891"/></p>
-<ul>
-<li>不同权重选取方式对应着不同的离散拉普拉斯算子</li>
-</ul>
-<h5 id="均匀拉普拉斯">均匀拉普拉斯</h5><ul>
-<li>均匀拉普拉斯 (uniform Laplacian) 是最简单的一种形式，它将权重取为定值，定义为：其中 Ni 表示邻居顶点的数量</li>
-</ul>
-<p><img alt="可视计算与交互概论 notes整理第8-11章 · 16" decoding="async" height="178" loading="lazy" src="/media/b15c2990aef6f9282553.webp" tabindex="0" width="861"/></p>
-<ul>
-<li><p>均匀拉普拉斯算子计算的是函数 f 从 xi 到其所有周围顶点 xj 的差的平均值</p>
-</li>
-<li><p>但实际上它并不是一种恰当的定义方式。我们不能保证一个平面经过三角网格划分后，网格顶点 xi一定处于它所有邻居的中心</p>
-</li>
-</ul>
-<h5 id="余切拉普拉斯">余切拉普拉斯</h5><ul>
-<li>通过局部平均区域思想得到的余切拉普拉斯 (cotangent Laplacian)：以通过混合有限元 (mixed finite element) 或者有限体积(finite volume) 方法得到</li>
-</ul>
-<p><img alt="可视计算与交互概论 notes整理第8-11章 · 17" decoding="async" height="1171" loading="lazy" src="/media/a9c4a3e2edb5c381825a.webp" tabindex="0" width="2308"/><span class="scan" hidden="">自动识别，公式以原图为准
-在计算的时候，我们分别考虑每个三角形的积分，如图9.3所示，因为在一个三角形网格上，
-梯度是不变的，同时带入法向的定义：
-将梯度的定义带入其中，得到
-由于假定拉普拉斯算子在所选取的区域内是个定值，因此我们可以得到它在顶点x；上的值</span></p>
-<ul>
-<li>当式中两个角度大于 π 时，(cotαij + cotβij ) 会变为负数，这会导致一些三角形发生旋转</li>
-</ul>
-<p><img alt="可视计算与交互概论 notes整理第8-11章 · 18" decoding="async" height="556" loading="lazy" src="/media/c5bcf6e17facb6c375bf.webp" tabindex="0" width="1647"/></p>
-<h3 id="网格平滑">网格平滑</h3><ul>
-<li><p>网格平滑 (smoothing) 也称为网格降噪 (denoising)：降噪一般是指去掉噪音（高频信息）保留整体形状（低频信息）从而获得一个相对光滑的几何模型的过程，比如去掉扫描或者采集数据因为误差或者其他原因导致的噪声</p>
-</li>
-<li><p>平滑在统计学中指的是通过一个近似函数对输入数据进行较好的拟合，从而保留重要的模式，去掉噪音或者其他不重要的信息</p>
-</li>
-</ul>
-<h4 id="拉普拉斯平滑-Laplacian-smooting">拉普拉斯平滑 (Laplacian smooting)</h4><ul>
-<li><p>借助扩散流的数学模型来帮助理解，它常被用来平滑给定的时空信号 f(x, t)。扩散流公式写作：∂f(x, t)/∂t = λ∆f(x, t) </p>
-</li>
-<li><p>扩散流的过程应用到网格平滑上，也就是将带噪音的顶点坐标理解成杂乱分布的热量。随着扩散过程的进行，热量分布趋于平衡，对应着顶点构成的表面趋于平滑</p>
-</li>
-<li><p>因此，我们可以通过定义在表面上的拉普拉斯算子，利用扩散流模型，对表面进行平滑</p>
-</li>
-<li><p>首先，我们需要对公式中的时空信息进行离散化</p>
-<ol>
-<li>对于空间上的离散化，我们依旧把函数值离散为网格顶点上的值，记 f(t) = (f(v1, t), …, f(vn, t))T，于是对每个顶点有：<br/> <img alt="可视计算与交互概论 notes整理第8-11章 · 19" decoding="async" height="156" loading="lazy" src="/media/1f53ad75c9cdc3d11226.webp" tabindex="0" width="1045"/><br/> 写成矩阵形式为 ∂f(t)/∂t = λLf(t)</li>
-<li>对于时间上的离散化，我们可以采用均匀间隔的时间步长 h 将时间划分为若干段 (0, h, 2h, . . . , t, t+h, t + 2h, . . .)，于是通过有限差分可以将偏微分用差值来近似，即：<br/> <img alt="可视计算与交互概论 notes整理第8-11章 · 20" decoding="async" height="139" loading="lazy" src="/media/4195d0e80276faf42977.webp" tabindex="0" width="958"/><br/> 这种差分格式被称为显式欧拉，它的形式可以改写为：<br/> <img alt="可视计算与交互概论 notes整理第8-11章 · 21" decoding="async" height="151" loading="lazy" src="/media/e7e9356b1831419268ce.png" tabindex="0" width="1029"/></li>
-</ol>
-</li>
-<li><p>此式给出了经过时空离散化后函数值的迭代更新方法，每经过一个 h 时间步，用此式更新每个顶点上的函数值，直至达到设定的迭代停止条件</p>
-</li>
-</ul>
-<p><img alt="可视计算与交互概论 notes整理第8-11章 · 22" decoding="async" height="207" loading="lazy" src="/media/fce2cf86b02f03c1ecf8.webp" tabindex="0" width="1768"/></p>
-<ul>
-<li><p>在两种不同的拉普拉斯算子下，可以得到不同的平滑效果。在取余切算子时，由于满足∆x = −2Hn 公式，于是所有顶点将沿着平均曲率定义的方向移动，因此也称为平均曲率流(mean curvature flow)</p>
-</li>
-<li><p>在取均匀算子的情况下，因为没有考虑面的信息，只考虑了顶点位置，那么平滑不会沿着曲率方向，而是会往重心方向移动，即将每个顶点往相邻顶点的平均位置移动。这个过程等价于某种能量函数最小化，平衡状态下的形状应该是所有边长度相同。这种方式定义的拉普拉斯算子不反映网格形状，可能导致局部几何特征的失真</p>
-</li>
-<li><p>余切算子能更好地保持几何特征，而均匀算子导致了三角网格切向的松弛</p>
-</li>
-</ul>
-<h3 id="网格简化">网格简化</h3><ul>
-<li><p>网格简化算法可以生成不同细节层次 (Level Of Detail，简称 LoD) 的模型，于是可以在不同情况下选择不同细节层次的模型来渲染</p>
-</li>
-<li><p>网格简化 (mesh simplification) 的目标是用更少的面片数来表达原有模型，降低模型精度的同时保持模型的整体形状</p>
-<ol>
-<li>静态简化：化预先计算好一系列不同简化率的模型，在实时运行的程序中可以按照模型离视点 (view point) 的距离选择不同版本的模型进行渲染</li>
-<li>动态简化：静态简化的延伸，在运行过程中按照需要对模型进行简化，一般使用局部的几何变换来实现，从而生成具有连续的具有不同分辨率的近似模型</li>
-</ol>
-</li>
-<li><p>简化网格一般可以通过移除顶点或坍缩边来进行，相对来说边坍缩（edge collapsing）算法是更为简单而常用的，它通过删除网格中的边来实现简化的效果</p>
-</li>
-<li><p>核心：设计一种方法来选出需要被删除的边，并将这条边两端顶点合并成一个点放置在新的位置上</p>
-</li>
-<li><p>根据不同原则设计出的不同方法直接关系到简化后的模型的质量，不良的处理方法甚至会导致网格模型出现拓扑上的错误</p>
-</li>
-<li><p>为了衡量坍缩某条边对模型造成的影响，我们需要引入一种误差度量的方式，一种最常用的方式是二次误差度量 (quadratic error metrics)</p>
-</li>
-<li><p>在删除一条边后，我们需要引入一个新的顶点，通过最小化新的顶点与之前对应的平面的 L2 距离，我们可以得到删除这条边会引入的二次度量误差，于是我们可以选取引入二次度量误差最小的边进行坍缩</p>
-</li>
-<li><p>使得这条边二次度量误差最小化的顶点，也将被设置为边坍缩后的新顶点</p>
-</li>
-<li><p>这种设置方式优于取边中点或局部区域平均，可以更好地保留模型的几何特征。利用这种贪心的思想，通过不断的迭代坍缩，我们就能实现对网格的简化</p>
-</li>
-</ul>
-<p><img alt="可视计算与交互概论 notes整理第8-11章 · 23" decoding="async" height="546" loading="lazy" src="/media/2a398eb09e0d831b908c.webp" tabindex="0" width="1891"/><span class="scan" hidden="">自动识别，公式以原图为准
-average
-error quadric
-格，蓝色代表经过边坍缩后的网格.</span></p>
-<h3 id="网格编辑">网格编辑</h3><ul>
-<li><p>网格编辑 (mesh editing)：操纵和修改网格表面的几何形状，同时能够保留原始网格几何细节 (detail preserving) 的操作</p>
-</li>
-<li><p>对于定义在区域 Ω 上的目标颜色场 g(x, y)，泊松图像编辑通过求解下面的优化问题来得到融入后的颜色场 f(x, y)：</p>
-</li>
-</ul>
-<p><img alt="可视计算与交互概论 notes整理第8-11章 · 24" decoding="async" height="136" loading="lazy" src="/media/f4d9105ae6378b9dcc15.webp" tabindex="0" width="1110"/></p>
-<ul>
-<li><p>它在保证边界上无缝衔接的同时使得填补后区域的颜色梯度 ∇f 与给定颜色场的梯度 ∇g尽可能接近.拉普拉斯编辑是 ∇g = 0 的一类特殊情况，它完成的是图像补全的任务</p>
-</li>
-<li><p>类似的思想在三维的应用就是拉普拉斯网格编辑技术.通过尽可能对齐编辑后网格上的拉普拉斯微分坐标来保留细节内容，拉普拉斯微分坐标本质上就是每个网格顶点上关于位置坐标的均匀拉普拉斯算子，记为：</p>
-</li>
-</ul>
-<p><img alt="可视计算与交互概论 notes整理第8-11章 · 25" decoding="async" height="142" loading="lazy" src="/media/cb6a90ad232b66f99736.webp" tabindex="0" width="1510"/></p>
-<ul>
-<li><p>它是一种相对坐标，在给定边界条件的情况下可以与世界空间的位置坐标互相转化</p>
-</li>
-<li><p>拉普拉斯坐标是网格顶点坐标的线性组合，与点的法向和曲率无关，因此可以被用来描述局部特征</p>
-</li>
-<li><p>拉普拉斯网格编辑的思路:在交互中指定一些顶点的目标位置后，重建一个既满足这些顶点约束、又尽可能保持局部拉普拉斯微分坐标的网格。</p>
-</li>
-<li><p>具体来说，设给出的具有 n个顶点的网格模型的顶点坐标为 {v1, . . . , vn} ，首先计算出对应的拉普拉斯坐标：∆i =L(vi), i = 1, . . . , n．而后对需要调整的顶点给出约束：v′j = uj , j ∈ C，其中 C 是受约束点的集合。于是我们可以构造出拉普拉斯网格编辑对应的最优化问题：</p>
-</li>
-</ul>
-<p><img alt="可视计算与交互概论 notes整理第8-11章 · 26" decoding="async" height="177" loading="lazy" src="/media/f4aa11881a9156434339.webp" tabindex="0" width="1252"/></p>
-<ul>
-<li>利用最小二乘方法求解该优化问题即可得到生成编辑后的网格</li>
-</ul>
-<hr/>
-<h2 id="第十章-几何变换">第十章 几何变换</h2><h3 id="二维几何变换">二维几何变换</h3><ul>
-<li>基础二维几何变换包括平移、旋转，缩放，反射和剪切变换</li>
-</ul>
-<h4 id="平移">平移</h4><ul>
-<li><p>对一个点 (x, y) 增加一个偏移量 (dx, dy)，将其移动到新的位置 (x′, y′)，即实现了平移(translation) 操作：x′ = x + dx, y′ = y + dy</p>
-</li>
-<li><p>将平移变换表示成矩阵形式，设原始图形为 P，偏移量表示为 D，偏移后的图形为 P′，有P.T = [x,y]、p’.T =[x’,y’]、D.T = [dx,dy]。从而平移可以抽象为 P′ = P + D </p>
-</li>
-<li><p>平移是移动对象但不改变其形状的刚体变换</p>
-</li>
-<li><p>线段的平移可以通过移动端点，再重新绘制端点间的部分，多边形移动可以通过移动顶点，再重新进行连线</p>
-</li>
-</ul>
-<h4 id="缩放">缩放</h4><ul>
-<li><p>缩放 (scaling) 可以用来改变物体的大小，缩放的比例称为缩放系数 (sx, sy)：x′ = x · sx, y′ = y · sy</p>
-</li>
-<li><p>或表示成矩阵形式 P′ = S · P，其中S = {sx,0,0,sy}(2x2)</p>
-</li>
-<li><p>当 sx = sy 时，缩放后的对象与原对象比例不变，称为一致缩放，不等时则称为差值缩放</p>
-</li>
-<li><p>0 &lt; 缩放系数 &lt; 1，对象变小，缩放系数 &gt; 1，对象变大</p>
-</li>
-<li><p>当缩放系数为负数时，会将变换对象进行翻转，特别的，产生镜像的变换称为反射 (reflection) 变换</p>
-</li>
-<li><p>关于 x 轴反射，关于 y 轴反射，关于原点对称的反射矩阵分别为：<br/><img alt="可视计算与交互概论 notes整理第8-11章 · 27" decoding="async" height="202" loading="lazy" src="/media/5ff3b186ed3dc798e2bc.png" tabindex="0" width="1258"/></p>
-</li>
-</ul>
-<h4 id="旋转">旋转</h4><ul>
-<li><p>旋转 (rotation) 变换需要指定旋转轴和旋转角度，将对象的所有顶点绕旋转轴旋转指定角度后，对象完成旋转变换。对二维图形来说，旋转轴通常垂直图形所在平面，投影到平面上成为旋转点</p>
-</li>
-<li><p>以旋转点为原点为例，点 (x, y) 绕原点逆时针旋转角度 θ 可以表示为：x′ = x cos θ − y sin θ,y′ = x sin θ + y cos θ</p>
-</li>
-<li><p>用矩阵形式表示 P′ = R · P，其中R = {cos θ,- sin θ,sin θ,cos θ}(2x2)</p>
-</li>
-<li><p>R 矩阵是一个正交矩阵，满足 RR.T = R.TR = I．但并不是所有的正交矩阵都是旋转矩阵</p>
-</li>
-<li><p>所有行列式为 1 的正交矩阵都是旋转矩阵,所有特征值为 1 的正交矩阵构成的群称为特殊正交群（Special Orthogonal Group），在二维情况下记为 SO(2)。二维旋转变换与 SO(2) 群里的元素一一对应，旋转角 θ 和旋转矩阵 R 只是 SO(2)群的两种表示方法</p>
-</li>
-<li><p>所有行列式为 −1 的正交矩阵可以写为旋转矩阵乘以反射矩阵</p>
-</li>
-</ul>
-<h4 id="剪切">剪切</h4><ul>
-<li><p>剪切 (shear) 是使对象形状发生变化的变换，经过剪切的对象看起来像滑动内部夹层进行的变换，常见的剪切是沿 x 轴和沿 y 轴方向进行剪切</p>
-</li>
-<li><p>相对于 x 轴的 x 方向剪切变换可表示成下列矩阵：[1,α,0,1]₂ₓ₂,这个矩阵不会改变 y 坐标的值</p>
-</li>
-</ul>
-<p><img alt="可视计算与交互概论 notes整理第8-11章 · 28" decoding="async" height="627" loading="lazy" src="/media/328361a33aa8b60d8be7.webp" tabindex="0" width="2038"/></p>
-<ul>
-<li><p>二维的旋转可以分解为两个类似于剪切的变换的复合：分解中的每个变换可以看成缩放变换与剪切变换的复合,这些类似剪切变换都有一个特征，就是会固定一个维度不动，而对另外维度进行缩放与平移<br/><img alt="可视计算与交互概论 notes整理第8-11章 · 29" decoding="async" height="169" loading="lazy" src="/media/63a5c95042709c0cc4ad.png" tabindex="0" width="1470"/></p>
-</li>
-<li><p>这样分解的目的：提供了图片旋转的快速实现方法，可以逐行绘制像素，就像之前介绍的扫描线算法，并且各行之间是完全独立的，因此可以并行实现</p>
-</li>
-</ul>
-<h4 id="齐次坐标">齐次坐标</h4><ul>
-<li>二维空间下的齐次坐标 (homogeneous coordinate)，将二维坐标表示 (x, y) 扩充为(xw, yw, w)，其中 w 被称为齐次参数，笛卡尔空间和齐次坐标的转换可以表示为</li>
-</ul>
-<p><img alt="可视计算与交互概论 notes整理第8-11章 · 30" decoding="async" height="138" loading="lazy" src="/media/d20266651449453f21f8.webp" tabindex="0" width="1228"/></p>
-<ul>
-<li>齐次坐标的好处：<ol>
-<li>齐次坐标的引入能够描述透视空间的特征：在欧式空间中，同一平面的两条平行线不能相交；在透视空间里面，两条平行线可以相交。齐次坐标具有规模不变性，即对于所有的 (wx, wy, w)，它们都对应欧氏空间中同一个点的 (x, y)。从而求解欧氏空间中的平行线相交方程：<br/> <img alt="可视计算与交互概论 notes整理第8-11章 · 31" decoding="async" height="208" loading="lazy" src="/media/970123fafac9e3af3b94.webp" tabindex="0" width="1281"/><br/>  在笛卡尔坐标系中，C ̸= D 意味着方程无解，但如果变换到齐次坐标系下：<img alt="可视计算与交互概论 notes整理第8-11章 · 32" decoding="async" height="211" loading="lazy" src="/media/76c3f12dbaac72f83dd5.webp" tabindex="0" width="1362"/><br/>  则存在无穷远处的解 (xw, yw, 0)</li>
-<li>齐次坐标可以用来区分点和向量：当 w ̸= 0 时，(x, y, w) 唯一对应笛卡尔坐标系下的点，而当 w = 0 时，(x, y, w) 则可以表示向量</li>
-<li>齐次坐标很适合表示线性变换：而在齐次坐标下，平移变换矩阵 D(2x1)、旋转矩阵和缩放矩阵(2x2)都能转变成 3 × 3 的矩阵，且不再区分加法和乘法，所有的操作均变成了矩阵乘法<br/> <img alt="可视计算与交互概论 notes整理第8-11章 · 33" decoding="async" height="268" loading="lazy" src="/media/418439368d605cd0bae2.webp" tabindex="0" width="1347"/></li>
-</ol>
-</li>
-</ul>
-<h4 id="复合变换">复合变换</h4><ul>
-<li><p>可以将复杂的变换拆分成简单的变换，组合起来即得到复杂变换的变换矩阵</p>
-</li>
-<li><p>举例来说，“绕特定点 (a, b) 进行旋转 θ 角”可以转变成“平移 (−a, −b)”+“绕原点旋转 θ 角”+“平移 (a, b)”，对应的变换矩阵就是</p>
-</li>
-</ul>
-<p><img alt="可视计算与交互概论 notes整理第8-11章 · 34" decoding="async" height="244" loading="lazy" src="/media/1c68d63e902b24f76e30.png" tabindex="0" width="1474"/></p>
-<ul>
-<li>注：矩阵乘法满足结合律，但不满足交换律，“先平移后旋转”和“先旋转后平移”对应是完全不同的几何变换</li>
-</ul>
-<h4 id="仿射变换">仿射变换</h4><ul>
-<li>如果坐标变换满足如下形式，则称该变换为仿射变换，变换后的坐标是原坐标的线性函数，且参数是常数</li>
-</ul>
-<p><img alt="可视计算与交互概论 notes整理第8-11章 · 35" decoding="async" height="250" loading="lazy" src="/media/f21f590b4b97019c6378.webp" tabindex="0" width="1342"/></p>
-<ul>
-<li><p>仿射变换有普遍的性质，平行线变换到平行线，有限点变换到有限点</p>
-</li>
-<li><p>平移、旋转、缩放、反射和剪切是仿射变换的五种特例，任何仿射变换均可以表示成这五种特例的组合</p>
-</li>
-<li><p>仅包括平移、旋转和反射的仿射变换保持角度和长度以及线条间平行性不变</p>
-</li>
-</ul>
-<h3 id="三维几何变换">三维几何变换</h3><ul>
-<li>三维空间的几何变换，在二维的基础上增加了 z 轴，三维空间中的旋转和缩放很容易从二维扩展过来</li>
-</ul>
-<p><img alt="可视计算与交互概论 notes整理第8-11章 · 36" decoding="async" height="322" loading="lazy" src="/media/f8850779fa8194155013.png" tabindex="0" width="1440"/></p>
-<ul>
-<li>三维旋转却要复杂不少，三维空间的旋转可以围绕任意一根轴进行旋转。本节只介绍两种最基础的旋转表示方法，欧拉角和旋转向量</li>
-</ul>
-<h4 id="欧拉角">欧拉角</h4><ul>
-<li>欧拉角是用来描述三维空间中刚体的转动角度的三个独立角度。三维旋转包含三个自由度，欧拉角将三个自由度分别给了三个确定的轴，即用绕三个确定轴的旋转来表示任意旋转。以常见的航空领域的用法为例：<ol>
-<li>先绕全局的 Z 轴旋转（偏航角），这时候目标自己的坐标系也发生了旋转</li>
-<li>再绕自己的 Y 轴旋转（俯仰角）</li>
-<li>最后绕自己的 X 轴旋转（滚转角）</li>
-</ol>
-</li>
-</ul>
-<p><img alt="可视计算与交互概论 notes整理第8-11章 · 37" decoding="async" height="401" loading="lazy" src="/media/b50c33fcdd25f37c176d.webp" tabindex="0" width="1842"/><span class="scan" hidden="">自动识别，公式以原图为准
-pitch</span></p>
-<ul>
-<li><p>欧拉角的选取有很多种，除了用三个不同的轴，也有用两个轴（如 ZXZ）的表示方法，以及绕固定轴（全局）和运动轴（局部）的区别</p>
-</li>
-<li><p>结论：三次绕固定轴旋转的最终姿态和以相反顺序三次绕运动轴旋转的最终姿态相同</p>
-</li>
-<li><p>欧拉角有一个很常见的问题——万向锁（Gimbal Lock）：在动态表示（ZYX）下，当俯仰角等于 ±90 度时，第三次旋转和第一次旋转效果等价，丢失了一个表示维度的问题</p>
-</li>
-<li><p>直观理解万向锁：当俯仰角等于 ±90 度时，局部坐标系下的 X 轴，被旋转到了全局坐标系下的 Z 轴上，与最开始绕 Z 轴旋转也就具有相同的旋转效果</p>
-</li>
-</ul>
-<h4 id="轴角表示法">轴角表示法</h4><p><img alt="可视计算与交互概论 notes整理第8-11章 · 38" decoding="async" height="873" loading="lazy" src="/media/62a0de00750b8bf170bc.webp" tabindex="0" width="2299"/></p>
-<ul>
-<li><p>欧拉角的不足：</p>
-<ol>
-<li>依赖于坐标轴的选定</li>
-<li>存在万向锁的问题</li>
-</ol>
-</li>
-<li><p>轴角表示法：假设有一根经过原点的旋转轴 a（如果不经过原点，可以先平移到原点，旋转完再平移回来），我们希望将向量 x 绕旋转角旋转 θ 度（从旋转轴正方向看去，进行逆时针旋转），变换到 x′。对于任意旋转轴，可以用罗德里格斯公式求解旋转矩阵</p>
-</li>
-<li><p>罗德里格斯公式的推导：采取拆分的思想，将旋转向量 x 拆分成与旋转轴 a 平行的分量 x// 和垂直分量 x2D，其中x// 旋转前后不变，只需要考虑 x2D 的变化：</p>
-</li>
-</ul>
-<p><img alt="可视计算与交互概论 notes整理第8-11章 · 39" decoding="async" height="651" loading="lazy" src="/media/19698bcf2c5733e82984.webp" tabindex="0" width="2244"/><span class="scan" hidden="">自动识别，公式以原图为准
-我们可以直接推出轴角定义下的旋转矩阵：</span></p>
-<ul>
-<li>轴角表示法非常直观且紧凑，但有个很大的缺点是很难进行旋转的插值</li>
-</ul>
-<h3 id="坐标变换">坐标变换</h3><p><img alt="可视计算与交互概论 notes整理第8-11章 · 40" decoding="async" height="600" loading="lazy" src="/media/bf982098f6c35c336190.webp" tabindex="0" width="1939"/><span class="scan" hidden="">自动识别，公式以原图为准
-LookAt
-LookFrom
-二维坐标变换
-三维坐标变换
-视角变换</span></p>
-<h4 id="二维坐标系变换">二维坐标系变换</h4><ul>
-<li>点 p 在坐标 uv 和坐标 xy 下的坐标分别为</li>
-</ul>
-<p><img alt="可视计算与交互概论 notes整理第8-11章 · 41" decoding="async" height="253" loading="lazy" src="/media/26a59b73e7e81670495e.png" tabindex="0" width="1030"/></p>
-<ul>
-<li>这两个坐标表示的是同一个点，从而可以得到从 uv 坐标到 xy 坐标的转换关系，从矩阵形式也可以看出来，二维坐标变换的过程，也可以看作是坐标系的变换，先将当前坐标系进行旋转，再对坐标系进行平移：</li>
-</ul>
-<p><img alt="可视计算与交互概论 notes整理第8-11章 · 42" decoding="async" height="265" loading="lazy" src="/media/114b31d9961c3fce5ad5.webp" tabindex="0" width="1356"/></p>
-<h4 id="三维坐标变换">三维坐标变换</h4><ul>
-<li>类比二维坐标变换，三维空间中点的表示 (px, py, pz) 和 (ux, uy, uz)，有如下转换矩阵：</li>
-</ul>
-<p><img alt="可视计算与交互概论 notes整理第8-11章 · 43" decoding="async" height="321" loading="lazy" src="/media/ac5ea02358b4c383e8ce.png" tabindex="0" width="1491"/></p>
-<ul>
-<li>视角变换：由三个信息组成：观察点 (LookFrom)，观察方向 (LookAt)，正上方(up)，三个方向唯一确定了观测坐标系。从观测坐标系到全局坐标系可以类似三维坐标变换那样将观测坐标系当作三维坐标系处理，也可以将 LookFrom 平移到原点，再将 LookAt 旋转到 z 方向，最后将 up 旋转到 y 方向</li>
-</ul>
-<h3 id="铰接模型">铰接模型</h3><ul>
-<li><p>可以只用长方体搭建起一个人体的结构</p>
-<ol>
-<li>将长方体拉伸成对应部分的形状</li>
-<li>通过旋转、平移将其移动到合适的位置</li>
-</ol>
-</li>
-<li><p>人体的各个关节限制了相连部分运动的范围，这样组成的整体称为铰接模型（Articulated Model）</p>
-</li>
-</ul>
-<p><img alt="可视计算与交互概论 notes整理第8-11章 · 44" decoding="async" height="940" loading="lazy" src="/media/59a1bac2e95c9a16a143.webp" tabindex="0" width="2304"/><span class="scan" hidden="">自动识别，公式以原图为准
-torso
-shoulder
-neck
-head</span></p>
-<ul>
-<li><p>如何在运动过程中手臂关节不会脱臼？我们需要保证手臂是围绕着肩关节旋转．用矩阵形式写出来，手臂相对于肩的坐标变换是 T R，T 表示平移，R 表示旋转。在运动过程中，我们只能改变旋转矩阵，而不能改变平移矩阵，这样就能保证肩关节不会脱臼</p>
-</li>
-<li><p>因此，对于一条手臂上的多个部分，我们需要按顺序依次对各个部分进行变换．每个部分的变换相对于上一个部分变换之后的坐标进行</p>
-</li>
-<li><p>因此，假设大臂相对肩关节的坐标变换为 T1R1，小臂相对于大臂的变换为 T2R2，那么小臂相对于肩的变换矩阵就是 T2R2T1R1</p>
-</li>
-<li><p>如果我们想追踪整个身体的运动，我们实际需要构建出一棵树：</p>
-<ol>
-<li>树的根节点是身体，根据身体关节的连接关系一直延申到身体末端</li>
-<li>树上的每个节点都记录了当前节点相对于父节点的平移和旋转</li>
-<li>当想要计算叶子节点相对于世界坐标的变换矩阵时，我们就需要从根节点开始依次乘上各个节点的变换矩阵</li>
-</ol>
-</li>
-</ul>
-<h3 id="投影变换">投影变换</h3><ul>
-<li>对于图形学来说，很重要的问题是如何把三维对象，投影到二维平面</li>
-</ul>
-<h4 id="三维观察模型">三维观察模型</h4><ul>
-<li><p>三维观察分两步走</p>
-<ol>
-<li>第一步是求出世界坐标系下的对象在观察坐标系中的表示</li>
-<li>第二步是从观察坐标系中将对象投影到投影平面上</li>
-</ol>
-</li>
-<li><p>观察坐标系由三维空间中的位置 P、观察平面法向量 N，向上向量 V 决定：N 通常是 z 轴正方向，V 是 y 轴正方向，x 轴方向根据左右手坐标系来决定</p>
-</li>
-<li><p>观察坐标系确定之后，观察对象可以先通过坐标系变换从全局坐标系变换到观察坐标系下，然后在局部坐标系下进行投影</p>
-</li>
-<li><p>常见的投影方法分为两种：</p>
-<ol>
-<li>正交投影 (orthographic projection)：正交投影坐标位置沿平行线变换到观察平面上，平行投影保持对象的比例关系不变，平行线在平行投影中也是平行的</li>
-<li>透视投影 (perspectiveprojection)：透视投影对象位置沿汇聚到观察平面后一点的直线变换到投影坐标系，透视投影不保持对象的比例关系，但真实感较好，透视投影满足近大远小的效果</li>
-</ol>
-</li>
-</ul>
-<p><img alt="可视计算与交互概论 notes整理第8-11章 · 45" decoding="async" height="727" loading="lazy" src="/media/890bd31ec1c80c65c7ff.webp" tabindex="0" width="2002"/></p>
-<h4 id="正交投影">正交投影</h4><ul>
-<li><p>投影线：连接对象点与投影点的直线</p>
-</li>
-<li><p>所有投影线平行的投影称为平行投影，正交投影属于平行投影的一种，投影线均与投影平面垂直，投影线不与投影平面垂直的称为斜投影</p>
-</li>
-<li><p>成像平面大小是有限的，所以对应的三维观察空间也是有限的，这个空间称为正投影观察体</p>
-</li>
-<li><p>观察体的上下沿和两侧，由与投影平面边框垂直的平面组成，而沿投影平面法向 N，也是 z 轴方向的边缘，通过选取平行于投影平面的两个平面决定，这两个平面称为近裁剪平面 znear 和远裁剪平面 zfar</p>
-</li>
-<li><p>对于正投影来说，从观察坐标到观察平面的变换很简单，任意一点 (x, y, z) 的投影点就是 (x, y)</p>
-</li>
-<li><p>为了使观察处理独立于输出设备，图形系统通常将对象描述转换到规范化坐标系，规范化坐标系坐标范围为 [−1, 1]（也有 [0, 1]），所以，(x, y, z) 最后需要投影到边长为 2，范围从 (−1, −1, −1) 到 (1, 1, 1) 的立方体内，设观察体在 x 和 y 上的范围分别为 [xmin, xmax] 和 [ymin, ymax]，则正交投影的变换矩阵为：</p>
-</li>
-</ul>
-<p><img alt="可视计算与交互概论 notes整理第8-11章 · 46" decoding="async" height="292" loading="lazy" src="/media/60350669d3b20dd31402.png" tabindex="0" width="1456"/></p>
-<h4 id="透视投影">透视投影</h4><ul>
-<li><p>正交投影容易生成，且可以保持对象的比例不变，但它的成像缺乏真实感</p>
-</li>
-<li><p>人眼观察和相机拍摄到的图像，通常是符合透视投影的规律：透视投影下，投影线汇聚于投影中心，投影中心到投影平面的距离称为焦距 f</p>
-</li>
-<li><p>一般相机的成像原理是小孔成像，小孔成像会导致图片倒过来，为了方便，将投影平面放置在拍摄对象同侧</p>
-</li>
-<li><p>此时的观察体是棱台形状，近剪切面 znear 小，远剪切面 zfar 大．考虑棱台内任意一点 (x, y, z)，根据相似原理，它在平面上映射的位置满足：</p>
-</li>
-</ul>
-<p><img alt="可视计算与交互概论 notes整理第8-11章 · 47" decoding="async" height="1006" loading="lazy" src="/media/b24740d9102dddaf9d95.webp" tabindex="0" width="1431"/><span class="scan" hidden="">自动识别，公式以原图为准
-到最后一位，得到变换，
-平面 far，上述的变换矩阵均可以用这些变量表示.</span></p>
-<hr/>
-<h2 id="第十一章-几何重建">第十一章 几何重建</h2><ul>
-<li>几何重建是计算机视觉和计算机图形学中的一个经典问题，在计算机视觉和图形学中，几何重建研究如何恢复目标物体（场景）的三维几何形状</li>
-</ul>
-<p><img alt="可视计算与交互概论 notes整理第8-11章 · 48" decoding="async" height="652" loading="lazy" src="/media/e9bdcef7a60c7c762a32.webp" tabindex="0" width="2128"/><span class="scan" hidden="">自动识别，公式以原图为准
-重建室内场景.</span></p>
-<ul>
-<li><p>点云 (Point Cloud) 是几何重建的一种主要的三维表示方法。形式上来说，点云是指一组三维空间中坐标的集合：{(xi, yi, zi)|i = 1, 2, . . . , N}</p>
-</li>
-<li><p>在几何重建中，点云数据一般直接来源于 Lidars 和 RGBD 相机，或者从RGB 图像开始，通过一些计算机视觉的算法（例如三角化、束调整和深度学习）生成</p>
-</li>
-</ul>
-<h3 id="点云的注册">点云的注册</h3><ul>
-<li><p>在几何重建中，我们往往会对同一个场景采集多组点云数据，最终需要将这些局部点云通过点云注册，对齐成为一个最终的完整点云</p>
-</li>
-<li><p>最经典的点云注册算法：Iterative Closest Point(ICP)</p>
-</li>
-</ul>
-<h4 id="ICP-流程">ICP 流程</h4><ul>
-<li><p>通过主成分分析 PCA，初始化一组旋转平移变换 R, t</p>
-</li>
-<li><p>将这组变换应用于其中一组点云，然后找到其中的每个点在另一组点云中的最近点，如此两两匹配</p>
-</li>
-<li><p>对于相距太远（点对距离大于中位数的 k 倍）的点对，丢弃</p>
-</li>
-<li><p>构造误差函数 E =∑|Rpi + t − qi|²</p>
-</li>
-<li><p>通过奇异值分解 SVD 来最小化误差</p>
-</li>
-<li><p>重复 2-5 步直到误差小于特定阈值</p>
-</li>
-</ul>
-<p><img alt="可视计算与交互概论 notes整理第8-11章 · 49" decoding="async" height="433" loading="lazy" src="/media/4950818dbdb44a662a9d.webp" tabindex="0" width="1737"/></p>
-<h4 id="通过-PCA-初始化">通过 PCA 初始化</h4><ul>
-<li><p>PCA 全称主成分分析 (Principal Component Analysis)，可以用来求解数据的“轴”</p>
-</li>
-<li><p>考虑一组点 p1, …, pn 及其中心坐标 c，构造矩阵 P3×n，使其第 i 列为 pi − c，构造协方差矩阵 M = P × PT，M 的特征向量即代表了数据的“主成分”。对于二维数据，M 的两个特征向量表示数据的两条轴线：</p>
-<ol>
-<li>对应最大特征值的那个特征向量表示，数据在这个方向上的分布最分散（数值变化最大）</li>
-<li>对应最小特征值的那个特征向量表示，数据在这个方向上的分布最集中（数值变化最小）</li>
-</ol>
-</li>
-<li><p>由于这些轴都是正交的，因此我们可以通过分别对两组点云进行主成分分析，然后寻找一个变换来对齐它们的这些轴线，即能得到一组粗略的初始化变换</p>
-</li>
-<li><p>具体地，对于两组点云 S, T，它们的中心分别是 cS, cT，首先我们将点云 S 平移 cT −cS，然后找到一个旋转矩阵 R′ 使得两组点云的轴分别对齐，则最终得到的变换就是：R = R′, t = cT − R′ × cS。即，对于 S 中的每个点 pi，我们都可以通过应用这个变换得到对齐后的位置：p′i = R × pi + t = cT + R × (pi − cS)</p>
-</li>
-</ul>
-<h4 id="通过-SVD-最小化误差">通过 SVD 最小化误差</h4><ul>
-<li><p>当已经找到了一系列的点对 (pi, qi) 时（其中 pi 来自点云 S，qi 来自点云 T）,可以通过SVD分解来找到更好的R,T来最小化误差</p>
-</li>
-<li><p>构造矩阵 P，使得其第 i 列为 pi − cS。构造矩阵 Q，使得其第 i 列为 qi − cT。然后构造协方差矩阵：M = P × Q.T。计算 SVD：计算 SVD：M = U × Σ × V.T。则旋转矩阵就是：R = V × U.T。最终的变换为：R = V × U.T, t = cT − R × cS</p>
-</li>
-</ul>
-<h3 id="点云的表面重建">点云的表面重建</h3><ul>
-<li><p>有时点云会具有一些额外信息，例如每个点的法向量和颜色</p>
-</li>
-<li><p>点云的缺陷</p>
-<ol>
-<li>即使一个并不够精致的点云模型也将占用很大的存储空间</li>
-<li>数以万计的三维点也给编辑调整三维模型带来了巨大的困难</li>
-<li>随着我们将模型放大，点云的渲染质量将会迅速下降：点会变得稀疏，因而在物体表面露出孔隙</li>
-</ol>
-</li>
-<li><p>点云通常经过表面重建 (Surface Reconstruction) 的方法转化为网格 (Mesh) 的形式来表示。有时点云的表面重建也称作网格化 (Meshing)</p>
-</li>
-<li><p>网络化的两种方法：</p>
-<ol>
-<li>德劳内三角剖分 (Delaunay Triangulation)</li>
-<li>泊松表面重建 (Poisson Surface Reconstruction)</li>
-</ol>
-</li>
-</ul>
-<h4 id="德劳内三角剖分">德劳内三角剖分</h4><ul>
-<li><p>三角剖分 (Triangulation)：将点云转化为三角形网格 (Triangle Mesh)的过程</p>
-</li>
-<li><p>直观的评判三角剖分质量的想法：尽量避免生成过于狭长的三角形。德劳内三角剖分就适用于此，它能够找到一种方法，最大化所有三角形中最小的角</p>
-</li>
-<li><p>严格意义上来说，德劳内三角剖分并不是一种算法，而是指一类满足了特定条件的三角剖分。条件是：生成结果中，任何三角形的外接圆内，都不包含任何点，这样的三角剖分最大化了“所有三角形中最小的内角”</p>
-</li>
-</ul>
-<p><img alt="可视计算与交互概论 notes整理第8-11章 · 50" decoding="async" height="699" loading="lazy" src="/media/0c749afd68519cc1749e.webp" tabindex="0" width="1782"/><span class="scan" hidden="">自动识别，公式以原图为准
-图11.5：平面上十三个点的德劳内三角剖分结果，通过画出每个三角形的外接圆，可以看到
-任何一个外接圆内都不包含点.</span></p>
-<ul>
-<li><p>根据德劳内三角剖分的性质，结合三角形外接圆的性质，我们很容易可以得出如下推论：</p>
-<ol>
-<li>任何一对存在共用边的三角形，必须满足 α + γ &lt; 180 deg，否则就不满足德劳内三角剖分的性质</li>
-<li>为了恢复这种性质，我们只需要把 BD 之间的边删去，加上 AC 之间的边<br/> <img alt="可视计算与交互概论 notes整理第8-11章 · 51" decoding="async" height="714" loading="lazy" src="/media/729637a10678f5012cf9.webp" tabindex="0" width="1738"/></li>
-</ol>
-</li>
-<li><p>这种“翻转”的思路就产生了一个非常简单的算法：</p>
-<ol>
-<li>构造任意三角剖分，然后检查共边三角形</li>
-<li>如果不满足性质，就进行翻转，重新连接边</li>
-<li>重复检查其他三角形对，直到所有三角形对都满足性质</li>
-</ol>
-</li>
-<li><p>这种最简单的算法并不高效，可能需要检查 Ω(n²) 次，改进：</p>
-<ol>
-<li>改为增量式进行：每次向当前集合中添加一个点并连接一些边组成三角形，随后检查受到影响的周围的三角形是否满足德劳内性质，并对不满足性质的三角形进行翻转。这样的算法仍然需要检查 O(n²) 次</li>
-<li>采用分治算法：在这种算法中，我们每次递归地画一条线，将点集分成两个子集．为每一个子集递归地进行三角剖分，然后沿分割线合并这两组．利用一些巧妙的技巧，合并操作可以在 O(n)时间内完成。总时间Ω(nlogn)</li>
-</ol>
-</li>
-</ul>
-<h4 id="泊松表面重建">泊松表面重建</h4><ul>
-<li><p>德劳内三角剖分的问题：当输入的点云数据中包含噪声，或者含有一些错误的点集时，由于三角剖分必然会构造以噪点和错误点为顶点的三角形，这将不可避免地导致视觉上异常的结果</p>
-</li>
-<li><p>泊松表面重建则并不直接构造三角网格，而是首先通过构建符号距离函数 (Signed Distance Function) 这一隐式表示，然后再通过行进立方体 (Marching Cubes) 算法，从 SDF中提取出三角网格</p>
-</li>
-</ul>
-<p><img alt="可视计算与交互概论 notes整理第8-11章 · 52" decoding="async" height="514" loading="lazy" src="/media/8d1b0eccd06af5e47806.webp" tabindex="0" width="1522"/><span class="scan" hidden="">自动识别，公式以原图为准
-Surface</span></p>
-<ul>
-<li><p>泊松表面重建基于这样一个观察：对于一个空间中的实体 M，如果我们定义一个指示函数 χM 来标识其表面 ∂M，内部的点都具有 1 的函数值，外部的点都具有 0 的函数值，那么该指示函数的梯度场 ∇χM 就只在 ∂M 上具有非零梯度。表面上某一点梯度的方向与该点的法向量恰好反向，因此一个带有法向量的点云 V 可以被看作是指示函数梯度场在边界上的一个采样</p>
-</li>
-<li><p>因此，当我们可以通过 V 估计出指示函数的梯度场时，问题就转化为如何从一个函数的梯度场恢复出原函数，即从下式中估计 χM：∇χM = V</p>
-</li>
-<li><p>等式右端的向量场不一定可积（例如有可能并不是无旋的），因此我们无法找到一个精确解，而需要将上式通过泊松方程转化为可以估计最小二乘解的形式：∇χM = V ⇔ ∆χM = ∇ · V</p>
-</li>
-<li><p>泊松表面重建依赖带有法向量信息的点云数据作为输入。算法通过八叉树 (Octree) 组织这些带法向量信息的点并在八叉树节点上定义一系列基函数，通过求解上述泊松方程得到基函数之间组合的系数，从而最终拟合出指示函数</p>
-</li>
-<li><p>由于使用了平滑滤波器来进行近似求解，得到的指示函数在表面附近具有类似符号距离函数 (SDF) 的性质，因此通过 Marching Cubes 算法可以从等值面中提取出三角网格，就得到了最终的网格表示</p>
-</li>
-</ul>
-<h4 id="行进立方体算法">行进立方体算法</h4><ul>
-<li>行进立方体算法，即 Marching Cubes 算法，是一种从符号距离函数来重建表面网格的方法：<ol>
-<li>将空间划分为固定大小的立方体体素</li>
-<li>根据每个顶点的 SDF 值，确定这个顶点在对象的内部还是外部</li>
-<li>对于每个体素立方体的八个顶点的 SDF 值正负性，我们将其编码成 2^8 = 256 种情形并用一个 8-bit 二进制索引表示。索引 (Vertex bit mask) 的每一位为 0或 1 分别表示该顶点的 SDF 值小于 0 和大于等于 0。全部 256 个索引构成了 256 种拓扑关系，并可以根据对称性简化为 15 种。这 15 种拓扑关系通过旋转平移等对称性操作就可以覆盖全部 256 种情形<br/> <img alt="可视计算与交互概论 notes整理第8-11章 · 53" decoding="async" height="1150" loading="lazy" src="/media/e88434af2a4fa38019de.webp" tabindex="0" width="1654"/></li>
-<li>算法维护了两个查询表：<ol>
-<li>第一个表根据顶点编码成的索引查询关于边状态的编码 (EdgeState)，这是一个 12-bit 的二进制串，其中每一位为 0 或 1 分别表示该边与等值面相交和不相交。根据这些信息可以在立方体的边上生成最终需要的网格顶点。例如边的两个端点分别具有 p1, p2 的位置属性和 v1, v2 的 SDF 值时，通过下式估计等值面（假设等值面处 SDF 值为 v∗）与边的交点，生成所需的顶点网格：<br/> <img alt="可视计算与交互概论 notes整理第8-11章 · 54" decoding="async" height="130" loading="lazy" src="/media/c7f1e842ca3afd34d3e9.png" tabindex="0" width="679"/></li>
-<li>第二个查询表包含关于这些生成的网格顶点之间如何连接的信息；根据每个体素的拓扑关系，可以在表中查询等值面与边交点的连接方式，根据查表得到的连接方式连接对应的边，就得到了面片</li>
-</ol>
-</li>
-<li>最后，为每个等值面与边的交点确定法向量，法向量为边的两个顶点法向量按照同样方式进行插值的结果；而体素顶点的法向量，则由 SDF 的梯度确定：通过在 x, y, z 三个方向上计算相邻顶点 SDF 值的差，可以估计在 x, y, z 三个方向上分别的梯度，将它们组合后归一化，就得到了顶点的法向量</li>
-<li>算法最终输出顶点的位置和法向量，以及组成顶点的网格</li>
-</ol>
-</li>
-</ul>
-<h3 id="点云的模型拟合">点云的模型拟合</h3><ul>
-<li><p>点云的模型拟合是从给定的点云中提取出平面或球体、圆柱体等几何基元的过程</p>
-</li>
-<li><p>几乎所有的几何形状都可以用一个确定的方程来描述它：</p>
-<ol>
-<li>对于实体：F(x, y, z) ≥ 0</li>
-<li>对于表面：F(x, y, z) = 0</li>
-</ol>
-</li>
-<li><p>形式化地定义几何拟合问题（以表面为例）：对于给定的点云 P ={(xi, yi, zi)|i = 1, 2, . . . , N} 和给定的形状 F，找到一组 P 的子集 P′ ⊂ P，使得 ∀(x, y, z) ∈P′, F(x, y, z) = 0</p>
-</li>
-<li><p>目标：定义一个误差函数，然后求解一组点云的子集，使得误差最小化</p>
-</li>
-</ul>
-<h4 id="平面的拟合">平面的拟合</h4><ul>
-<li><p>输入的点云也基本在同一个平面上，即不存在任何噪点、错误点和无关点．给出三维空间中平面的方程：Ax + By + Cz + D = 0。需要求解 A, B, C, D</p>
-</li>
-<li><p>对于点云中的某个点 (xi, yi, zi)，我们定义误差：Li = (Axi + Byi + Czi + D)²。则总误差：</p>
-</li>
-</ul>
-<p><img alt="可视计算与交互概论 notes整理第8-11章 · 55" decoding="async" height="735" loading="lazy" src="/media/a0c880ae37b084df613c.webp" tabindex="0" width="1752"/><span class="scan" hidden="">自动识别，公式以原图为准
-则总误差：
-使用奇异值分解（SVD）解最小二乘拟合问题：</span></p>
-<ul>
-<li><p>分解得到的矩阵 V 最后一列即为所求的 M，它将使误差 L 最小化</p>
-</li>
-<li><p>实际中遇到的问题远比我们刚才遇到的更加复杂，给定的点集中可能不全是待求平面上的点，而有很大一部分其他点集。这就使得刚才使用的最小二乘拟合失效了</p>
-</li>
-</ul>
-<h4 id="随机抽样一致性算法">随机抽样一致性算法</h4><ul>
-<li><p>RANSAC 算法基于这样的一个思想：</p>
-<ol>
-<li>假设我们希望估计刚才的点云中墙面的位置，而待求墙面上的点，已知其数量至少占整个点云的 30%，而且点云中不存在拥有更多点的平面</li>
-<li>现在我们每次随机地挑选点云中的三个点（三个点就能确定一个平面），然后估算平面的位置，并且观察整个点云是否至少有 40% 的点落在这个平面上（如果满足，说明我们找到了墙面）</li>
-<li>只要我们尝试足够多次，总存在某一次随机挑选的三个点，恰好都在墙面上；而且我们发现，至少有 30% 的点落在其上。这样一来我们就确定，找到了墙面的位置</li>
-<li>从上述过程可以看出，即使存在大量（70%）的无关点，也仍然能够利用随机抽样的方式，来对点云进行几何拟合</li>
-</ol>
-</li>
-<li><p>RANSAC 算法的流程：</p>
-<ol>
-<li>随机选择一个用于估算的最小子集（对于估计平面来说，该子集包含 3 个点）</li>
-<li>用这个子集估算待求的参数</li>
-<li>用估算的参数测试整个数据集，将误差在一定范围内的数据点作为“内点”(inliers)</li>
-<li>如果内点的数量超过一定比例，就以全部内点为输入，使用最小二乘法重新估计一组更精确的待求参数</li>
-<li>重复 1-4 步若干次，最后将“用最多内点估计出的参数”作为最终结果</li>
-</ol>
-</li>
-<li><p>RANSAC 算法具有鲁棒性好、效率高的特点（不难看出它可以并行化执行）</p>
-</li>
-</ul>
-<hr/>
-</article><nav class="neighbours" aria-label="前后篇"><a href="/post/b19143e7.html">← 第 5–7 章</a><a href="/post/5c433cb.html">第 12–14 章 →</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
- <a class="up" href="#top" hidden aria-label="回到开头">↑</a>
- <dialog id="zoom" aria-label="查看插图"><div class="zoom-body"><img alt=""></div><div class="zoom-tools"><button data-move="-1" aria-label="上一张">←</button><span></span><button data-move="1" aria-label="下一张">→</button><button id="actual" aria-label="切换原尺寸">放大</button><button id="exit" aria-label="关闭插图">×</button></div></dialog></body></html>
+<meta content="#fbf7ef" name="theme-color"/><link href="/favicon.svg" rel="icon"/>
+<link href="/design.css?v=18fa3490e7" rel="stylesheet"/><script defer="" src="/site.js?v=57789d0f14"></script><link href="/read.css?v=48001b0671" rel="stylesheet"/><link href="/math/katex.min.css" rel="stylesheet"/><script defer="" src="/math/katex.min.js"></script><link href="/sketches.css?v=e00c1d3fc5" rel="stylesheet"/><script defer="" src="/draw-graphics.js?v=025e791758"></script><script defer="" src="/notebook.js?v=78896fb0fb"></script><script defer="" src="/read.js?v=ca457b8b08"></script><link href="/lecture.css?v=2f2e0a0f9c" rel="stylesheet"/><link href="/volumes.css?v=e4a6028856" rel="stylesheet"/></head>
+<body class="article-page learn lectures"><nav aria-label="站点" id="top"><div><a class="brand" href="/"><svg aria-hidden="true" fill="none" height="35" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85" viewbox="0 0 48 42" width="40"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"></path><path d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0" fill="#bc744a" stroke="none"></path></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a aria-current="page" href="/notes/">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a aria-label="搜索笔记" class="find" href="/notes/?search"><svg aria-hidden="true" fill="none" height="21" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" viewbox="0 0 24 24" width="21"><circle cx="10.5" cy="10.5" r="6.9"></circle><path d="m16 16 5.2 5.2"></path></svg></a></div></div></nav><main id="reader"><article data-course="graphics" data-slug="5f62da59"><header class="mast"><div><div class="crumb"><a href="/notes/#graphics">← 可视计算与交互概论</a></div><h1>第 8–11 章</h1></div><i aria-hidden="true" class="stamp" style="--x:100%;--y:50%"></i></header><nav aria-label="本篇目录" class="tabs"><div><div class="tablinks"><a href="#mesh">08 几何表示</a><a href="#subdivision">曲面细分</a><a href="#parameterization">网格参数化</a><a href="#discrete">09 离散微分几何</a><a href="#laplace">离散 Laplacian</a><a href="#processing">平滑、简化与编辑</a><a href="#transforms">10 二维几何变换</a><a href="#homogeneous">齐次坐标与复合变换</a><a href="#rotation">三维旋转</a><a href="#frames">坐标系与铰接模型</a><a href="#projection">投影变换</a><a href="#registration">11 点云配准</a><a href="#reconstruction">表面重建</a><a href="#fitting">模型拟合</a></div><button aria-pressed="false" class="spread" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section aria-label="08 几何表示" class="chapter" id="mesh"><h2 class="part-label">08 几何表示</h2><h2 data-outline="" id="第八章-几何表示"><span class="group-anchor" id="几何表示：描述三维物体的形状"></span>三维形状的描述</h2>
+<p>几何部分贯穿始终的问题是如何在计算机里表示空间中的几何体。描述表面可以从两条途径出发。</p>
+<div class="twin">
+<div class="text">
+<h3 id="section-2">Explicit Representation</h3>
+<p>点云（Point Cloud）存储表面上的样本。多边形网格（Polygon Mesh）同时记录连通关系。细分表面（Subdivision Surface）由控制网格和细分规则确定，从已有的点和面出发构造曲面。</p>
+</div>
+<div class="text">
+<h3 id="section-3">Implicit Representation</h3>
+<p>用空间中的标量函数 <span class="math inline unit">F</span> 给出曲面满足的条件 <span class="math inline unit">F(x,y,z)=c</span>。水平集（Level Set）是这种表示，若 <span class="math inline unit">F</span> 是多项式，还可以得到代数曲面（Algebraic Surface）。</p>
+</div>
+</div>
+<h2 data-outline="" id="多边形网格模型">Polygon Mesh</h2>
+<p>一组顶点、边和面共同确定物体的形状。顶点（Vertex）给出三维空间中的点，边（Edge）连起两个顶点，面（Face）由封闭的边环围成。三角形和四边形面片可以拼接成复杂曲面。可以分别维护顶点表、边表和面表，也可以从有序的面顶点索引恢复边。</p>
+<p>对于与球面同胚的闭合多面体表面，Euler 公式为</p>
+<div class="math equation">V-E+F=2.</div><p>这里 <span class="math inline unit">V,E,F</span> 分别为顶点数、边数和面数。带孔或有边界的网格需使用相应的 Euler characteristic。例如单连通的圆盘为 <span class="math inline unit">1</span>。</p>
+<p>网格直观，渲染与几何处理方便。立方体、复杂角色、3D 打印模型、动画与模拟都可以用它来表示。平面面片近似光滑曲面时，要降低几何误差通常需要增加面片数。</p>
+<h3 id="三角网格">三角网格</h3>
+<p>三点不共线即可确定三角形。最常见的 Indexed Triangle Mesh 用一个坐标数组存放所有顶点，每个面只存三个下标。顶点的绕序还确定了法向的朝向。</p>
+<div class="exhibit">
+<div class="text">
+<p>以四面体为例，坐标数组依次存放</p>
+<div class="math equation">\begin{aligned}
+v_0&amp;=(-1,-1,-1),&amp;v_1&amp;=(1,-1,1),\\
+v_2&amp;=(1,1,-1),&amp;v_3&amp;=(-1,1,1).
+\end{aligned}</div><p>三角形索引为 <span class="math inline unit">(0,2,1)</span>、<span class="math inline unit">(0,3,2)</span>、<span class="math inline unit">(3,0,1)</span>、<span class="math inline unit">(3,1,2)</span>。每条边对应两个方向相反的半边。<span class="math inline unit">4-6+4=2</span>。</p>
+<p>共享位置能减少存储。修改 <span class="math inline unit">v_0</span> 时，前三个面随之改变，第四个面保持不动。</p>
+</div>
+<figure class="plate" id="fig-1"><img alt="图 1 · 图 8.7 · 左侧的顶点表和三角形表共同定义右侧的四面体。" data-index="1" decoding="async" height="648" loading="lazy" src="/media/4c1212c1ba8db0401dcc.webp" tabindex="0" width="1960"/><figcaption id="figures"><em>01</em> 图 8.7 · 左侧的顶点表和三角形表共同定义右侧的四面体。</figcaption></figure>
+</div>
+<h3 id="四边形网格">四边形网格</h3>
+<p>Quad Mesh 的所有面均为四边形。规整区域容易按行列组织和存储，四边形的两个参数方向与二维纹理坐标容易对应。一般的四边形四点未必共面，光栅化时常需明确如何三角化。</p>
+<a class="continue" href="#subdivision">曲面细分 →</a></section><section aria-label="曲面细分" class="chapter" id="subdivision"><h2 class="part-label">曲面细分</h2><h2 data-outline="" id="几何表面细分">Mesh Subdivision</h2>
+<figure class="plate" id="fig-2"><img alt="图 2 · 反复细分折线与曲面。面数增加，同时调整顶点位置，轮廓逐渐光滑。" data-index="2" decoding="async" height="691" loading="lazy" src="/media/af0baa68ac1ef265e6e8.webp" tabindex="0" width="1992"/><figcaption><em>02</em> 反复细分折线与曲面。面数增加，同时调整顶点位置，轮廓逐渐光滑。</figcaption></figure>
+<p>几何表面细分也称网格上采样。细分初始多边形，使面片更小、更密。若只把每个面切成小面，表面仍落在原平面上。获得平滑轮廓还要利用邻域信息重新定位顶点。</p>
+<h3 id="Catmull-Clark-细分">Catmull–Clark Subdivision</h3>
+<p>对一般多边形网格，每个原始多边形细分为若干四边形。以下是流形内部的一次迭代，所有平均值均从同一轮旧网格及其面点计算。</p>
+<ol class="route"><li>Face Point</li><li>Edge Point</li><li>Vertex Point</li><li>连接新边和面</li></ol>
+<p><strong>面点。</strong> 对每个面 <span class="math inline unit">f</span>，求面上全部顶点的算术平均</p>
+<div class="math equation">F_f=\frac1{|f|}\sum_{p\in f}p.</div><p><strong>边点。</strong> 内边 <span class="math inline unit">pq</span> 由两个面 <span class="math inline unit">f,g</span> 共享，取两个端点和两个面点的平均</p>
+<div class="math equation">E_{pq}=\frac{p+q+F_f+F_g}{4}.</div><p><strong>顶点。</strong> 记内部顶点 <span class="math inline unit">v</span> 的价数为 <span class="math inline unit">n</span>，它邻接 <span class="math inline unit">n</span> 条边和 <span class="math inline unit">n</span> 个面。以 <span class="math inline unit">F</span> 表示相邻面点的平均，以 <span class="math inline unit">R</span> 表示所有相邻<strong>原边中点</strong>的平均，</p>
+<div class="math equation" data-narrow="\begin{gathered}R=\frac1n\sum_{j=1}^n\frac{v+v_j}2,\\F=\frac1n\sum_{f\ni v}F_f.\end{gathered}">R=\frac1n\sum_{j=1}^n\frac{v+v_j}2,\quad F=\frac1n\sum_{f\ni v}F_f.</div><div class="math equation">v'=\frac{F+2R+(n-3)v}{n}.</div><p>边点 <span class="math inline unit">E_{vj}</span> 已混入两侧面点，代入 <span class="math inline unit">R</span> 会改变原来的权重。</p>
+<p><strong>连通关系。</strong> 将面点连向该面的每个边点，把更新后的顶点连向相邻边点。一个 <span class="math inline unit">m</span> 边形的每个角产生一个新四边形。第一轮后全部是四边形，继续迭代使表面趋于平滑。</p>
+<figure class="plate" id="fig-3"><img alt="图 3 · 增设面点、边点，更新旧顶点，最后连接新顶点。开放边界另用边界规则。" data-index="3" decoding="async" height="838" loading="lazy" src="/media/14ea9c86ef960b19cc1a.webp" tabindex="0" width="2032"/><figcaption><em>03</em> 增设面点、边点，更新旧顶点，最后连接新顶点。开放边界另用边界规则。</figcaption></figure>
+<div class="front">
+<div class="text">
+<h3 id="section-9">一个四价内点的更新</h3>
+<p>在 <span class="math inline unit">[-1,1]^2</span> 的 <span class="math inline unit">3\times3</span> 规则控制网格中，只把中心点沿 <span class="math inline unit">x</span> 方向移动 <span class="math inline unit">s</span>。四个面点的平均横坐标为 <span class="math inline unit">s/4</span>，原边中点的平均为 <span class="math inline unit">s/2</span>。代入公式可得</p>
+<div class="math equation">x'=\tfrac14(s/4+s+s)=\tfrac9{16}s.</div><p>依次显示面点、原边中点和边点，观察同一条边上两个构造的差异。图中只连接中心点邻域内的四个新面。</p>
+</div>
+<div class="sketch" data-args="" data-panel="ccInterior"></div>
+</div>
+<h2 data-outline="" id="Loop-细分">Loop Subdivision</h2>
+<p>Loop 细分针对三角网格。每轮先计算边上的新顶点，再更新旧顶点，连接每个三角形的三个新顶点，原面分为四个更小的三角形。</p>
+<p><strong>新顶点。</strong> 内边两端为 <span class="math inline unit">v_0,v_2</span>，相邻两三角形的对顶点为 <span class="math inline unit">v_1,v_3</span>。两端点占较大权重，</p>
+<div class="math equation">e_p=\tfrac38(v_0+v_2)+\tfrac18(v_1+v_3).</div><p>边界边只属于一个面，取 <span class="math inline unit">e_p=(v_0+v_2)/2</span>。</p>
+<p><strong>原有顶点。</strong> 设内部顶点 <span class="math inline unit">v</span> 的度数为 <span class="math inline unit">n</span>，一环邻居为 <span class="math inline unit">v_i</span>。采用讲义的简化权重，</p>
+<div class="math equation">v'=(1-nu)v+u\sum_{i=1}^{n}v_i,</div><div class="math equation">u=\begin{cases}3/16,&amp; n=3,\\3/(8n),&amp;n&gt;3.\end{cases}</div>
+<figure class="plate source-eq" id="fig-4"><img alt="图 4 · Loop 内部顶点的更新式。" data-index="4" decoding="async" height="151" loading="lazy" src="/media/40cadea5b43c66eb9140.webp" tabindex="0" width="1750"/><figcaption><em>04</em> Loop 内部顶点的更新式。</figcaption></figure>
+<p>六价顶点的每个邻居占 <span class="math inline unit">1/16</span>，原点自身占 <span class="math inline unit">5/8</span>，系数和为 1。平滑边界时常用 <span class="math inline unit">3v/4+(v_L+v_R)/8</span> 更新原边界顶点，其中 <span class="math inline unit">v_L,v_R</span> 为两侧边界邻点。</p>
+<figure class="plate" id="fig-5"><img alt="图 5 · 图 8.11 · 左侧为内边新顶点的四点模板，右侧为旧顶点及一环邻居的权重。" data-index="5" decoding="async" height="595" loading="lazy" src="/media/26256403b27898855a27.webp" tabindex="0" width="1975"/><figcaption><em>05</em> 图 8.11 · 左侧为内边新顶点的四点模板，右侧为旧顶点及一环邻居的权重。</figcaption></figure><a class="continue" href="#parameterization">网格参数化 →</a></section><section aria-label="网格参数化" class="chapter" id="parameterization"><h2 class="part-label">网格参数化</h2><h2 data-outline="" id="网格参数化">Mesh Parameterization</h2>
+<p>纹理映射（Texture Mapping）要为三维曲面上的点确定二维纹理中的颜色。先求每个顶点的参数坐标</p>
+<div class="math equation">s_i=(x_i,y_i,z_i)\longmapsto t_i=(u_i,v_i),</div><p>再在面内插值。通常希望每个展开的参数片内映射一一对应，无翻折和重叠。沿切缝，同一个空间点可以有不同的纹理坐标。</p>
+<figure class="plate" id="fig-6"><img alt="图 6 · 图 8.13 · 人脸的二维纹理与三维曲面，以及球面到世界地图的映射。" data-index="6" decoding="async" height="651" loading="lazy" src="/media/2c7d00a2d959b7a01a55.webp" tabindex="0" width="2035"/><figcaption><em>06</em> 图 8.13 · 人脸的二维纹理与三维曲面，以及球面到世界地图的映射。</figcaption></figure>
+<p>世界地图是另一个例子。半径固定时，经纬角可以描述地球表面的位置，但在极点经度不唯一，展开到平面还要处理经度接缝。不同投影保留的几何量不同。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>投影</th>
+<th>原理与保持的性质</th>
+<th>形变</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>球极平面投影（Stereographic）</td>
+<td data-col="原理与保持的性质">从指定极点向平面投射，局部保角</td>
+<td data-col="形变">靠近投影极点时面积放大明显</td>
+</tr>
+<tr>
+<td>墨卡托投影（Mercator）</td>
+<td data-col="原理与保持的性质">经线竖直等距，纬线水平，等角航线为直线。局部各方向的长度比相同</td>
+<td data-col="形变">纬线间隔向两极增大，远离标准纬线后面积失真严重</td>
+</tr>
+<tr>
+<td>朗伯方位等积投影（Lambert Azimuthal Equal-Area）</td>
+<td data-col="原理与保持的性质">保持面积，从投影中心到任一点的方位正确</td>
+<td data-col="形变">一般位置不能同时保持所有方向和角度。选图时需区分地质图的面积比较与导航中的方向要求</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>开网格</strong>已有边界，可固定边界或让边界自由变化。<strong>闭网格</strong>形成封闭曲面，常沿指定的切割路径切成一个或多个可展开的开网格，再分别参数化。</p>
+<h2 data-outline="" id="弹簧模型">弹簧模型</h2>
+<p>把开网格看作图，顶点作为节点，边作为弹簧。参数化把每个 <span class="math inline unit">s_i\in\mathbb R^3</span> 映到 <span class="math inline unit">t_i\in\mathbb R^2</span>。假定弹簧原长为 0，拉伸达到平衡时总能量最低。</p>
+<figure class="plate" id="fig-7"><img alt="图 7 · 图 8.15 · 左为弹簧系统，右为三维点与二维参数点的对应关系。" data-index="7" decoding="async" height="591" loading="lazy" src="/media/1b50f18513af581fd310.webp" tabindex="0" width="2032"/><figcaption><em>07</em> 图 8.15 · 左为弹簧系统，右为三维点与二维参数点的对应关系。</figcaption></figure>
+<p>设 <span class="math inline unit">D_{ij}=D_{ji}&gt;0</span> 为边的劲度系数，<span class="math inline unit">\Omega(i)</span> 为邻接点集。讲义将 <span class="math inline unit">n</span> 个点的邻域逐一求和，</p>
+<div class="math equation">E=\sum_{i=1}^n\sum_{j\in\Omega(i)}\frac{D_{ij}}2\Vert t_i-t_j\Vert ^2.</div>
+<figure class="plate source-eq" id="fig-8"><img alt="图 8 · 弹簧总能量。双重求和中每条无向边出现两次。" data-index="8" decoding="async" height="151" loading="lazy" src="/media/434a7685ee459a23dbd3.webp" tabindex="0" width="1194"/><figcaption><em>08</em> 弹簧总能量。双重求和中每条无向边出现两次。</figcaption></figure>
+<p>按无向边只计一次时，能量为 <span class="math inline unit">E/2</span>。这个常数因子不影响平衡位置。对自由顶点求导，</p>
+<div class="math equation">\frac{\partial(E/2)}{\partial t_i}
+=\sum_{j\in\Omega(i)}D_{ij}(t_i-t_j)=0.</div><p>移项并除以系数和可得</p>
+<div class="math equation" data-narrow="\begin{gathered}\lambda_{ij}=\frac{D_{ij}}{\sum_{k\in\Omega(i)}D_{ik}},\\t_i-\sum_{j\in\Omega(i)}\lambda_{ij}t_j=0.\end{gathered}">\lambda_{ij}=\frac{D_{ij}}{\sum_{k\in\Omega(i)}D_{ik}},\qquad
+t_i-\sum_{j\in\Omega(i)}\lambda_{ij}t_j=0.</div>
+<figure class="plate source-eq" id="fig-9"><img alt="图 9 · 从力平衡到归一化的仿射组合。" data-index="9" decoding="async" height="409" loading="lazy" src="/media/3f928ed494ec5a5dc4eb.webp" tabindex="0" width="1951"/><figcaption><em>09</em> 从力平衡到归一化的仿射组合。</figcaption></figure>
+<p>每个内部顶点都能表示成邻居的仿射组合。给定 <span class="math inline unit">\lambda_{ij}</span>，两个坐标分别满足线性方程组。无约束时全零是平凡解，所有点重合于任意常量位置也满足方程。</p>
+<h3 id="section-13">固定边界与重心坐标映射</h3>
+<p>先将开网格的边界顶点按顺序放到指定凸多边形的边界上。令 <span class="math inline unit">I,B</span> 分别表示内部、边界下标。把已知项移到右侧，</p>
+<div class="math equation">(I_{\!d}-\Lambda_{II})T_I=\Lambda_{IB}T_B.</div><p>其中 <span class="math inline unit">I_{\!d}</span> 是单位矩阵，<span class="math inline unit">T</span> 每行存放一个顶点的两个参数坐标。固定边界消除了整体平移和完全塌缩的自由度。</p>
+<p>设计权重时希望满足<strong>凸组合</strong>与<strong>线性重构</strong>。前者要求系数非负且和为 1，使凸域内点的组合仍落在凸域中。后者要求输入本来就在平面时，用邻点组合能恢复该点原来的位置。两者是不同的要求。</p>
+<h3 id="section-14">三种常用权重</h3>
+<p>先计算未归一化权重 <span class="math inline unit">w_{ij}</span>，再除以该行的权重和得到 <span class="math inline unit">\lambda_{ij}</span>。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>选择</th>
+<th><span class="math inline unit">w_{ij}</span></th>
+<th>几何信息</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Uniform</td>
+<td data-col="w_{ij}"><span class="math inline unit">1</span></td>
+<td data-col="几何信息">归一化后 <span class="math inline unit">\lambda_{ij}=1/n_i</span>，只取决于点的度数</td>
+</tr>
+<tr>
+<td>Mean Value Coordinates</td>
+<td data-col="w_{ij}"><span class="math inline">(\tan\frac{\beta_{ji}}2+\tan\frac{\alpha_{ij}}2)/r_{ij}</span></td>
+<td data-col="几何信息"><span class="math inline unit">r_{ij}</span> 为边长，两角是点 <span class="math inline unit">i</span> 处紧邻这条边的角</td>
+</tr>
+<tr>
+<td>Harmonic Coordinates</td>
+<td data-col="w_{ij}"><span class="math inline">(\cot\gamma_{ij}+\cot\gamma_{ji})/2</span></td>
+<td data-col="几何信息">使用内边两侧的对角，与离散调和映射和保角近似有关</td>
+</tr>
+</tbody>
+</table></div>
+<figure class="plate source-eq" id="fig-10"><img alt="图 10 · 平均系数、均值坐标系数和调和坐标系数。后两式用于构造相对权重。" data-index="10" decoding="async" height="187" loading="lazy" src="/media/b17656bbb2b1994e31f3.webp" tabindex="0" width="1579"/><figcaption><em>10</em> 平均系数、均值坐标系数和调和坐标系数。后两式用于构造相对权重。</figcaption></figure>
+<div class="front">
+<div class="text">
+<h3 id="section-15">从一行方程观察平衡</h3>
+<p>固定单位正方形的四个角，将内部点分别连到四角。只有右上角弹簧的系数取 <span class="math inline unit">k</span>，其他均为 1。令两坐标的导数为 0，可得</p>
+<div class="math equation">u=v=\frac{1+k}{3+k}.</div><p>随着 <span class="math inline unit">k</span> 增大，平衡点移向右上角。所有系数同时放大同一个倍数，归一化权重和位置都不变。</p>
+</div>
+<div class="sketch" data-args="" data-panel="uvSpring"></div>
+</div><a class="continue" href="#discrete">09 离散微分几何 →</a></section><section aria-label="09 离散微分几何" class="chapter" id="discrete"><h2 class="part-label">09 离散微分几何</h2><h2 data-outline="" id="第九章-几何处理"><span class="group-anchor" id="局部平均区域"></span><span class="group-anchor" id="离散微分几何"></span>Local Averaging Region</h2>
+<p>传统微分几何在光滑的参数曲面上分析几何量，计算机常用离散的三角网格近似连续曲面。三角片内部平坦，跨过边时切平面却可能改变。整个曲面一般只有 <span class="math inline unit">C^0</span> 连续性，在边和顶点上无法直接使用许多经典微分定义。</p>
+<p>离散微分几何（Discrete Differential Geometry）从积分入手。在顶点 <span class="math inline unit">x_i</span> 周围取一块区域 <span class="math inline unit">D_i</span>，令面积为 <span class="math inline unit">A_i</span>。假定微分量 <span class="math inline unit">q</span> 在局部变化较小，先累积再除以面积，</p>
+<div class="math equation">q(x_i)\approx\frac1{A_i}\int_{D_i}q\,dA.</div><p>邻域大，估计更平滑，也可能抹去局部细节。小邻域有更高的空间分辨率，对网格噪声也更敏感。</p>
+<h3 id="section-17">顶点分配到的面积</h3>
+<figure class="plate" id="fig-11"><img alt="图 11 · 图 9.1 · 蓝色区域依次按重心、Voronoi、Mixed Voronoi 三种方式构造。" data-index="11" decoding="async" height="546" loading="lazy" src="/media/3eb26bcf04eac1439c24.webp" tabindex="0" width="1831"/><figcaption><em>11</em> 图 9.1 · 蓝色区域依次按重心、Voronoi、Mixed Voronoi 三种方式构造。</figcaption></figure>
+<div class="table"><table>
+<thead>
+<tr>
+<th>邻域</th>
+<th>每个邻接三角形的处理</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>重心单元（Barycentric Cell）</td>
+<td data-col="">把相邻两边的中点与重心相连，每个顶点分得三角形面积的 <span class="math inline unit">1/3</span></td>
+</tr>
+<tr>
+<td>泰森多边形单元（Voronoi Cell）</td>
+<td data-col="">用边的中垂线划分，单元内的点离该顶点最近。钝角三角形的外心落在面外，直接套用面内构造会越界</td>
+</tr>
+<tr>
+<td>混合泰森多边形单元（Mixed Voronoi Cell）</td>
+<td data-col="">非钝角时沿用 Voronoi。钝角面改用边中点分割，钝角顶点分得 <span class="math inline unit">1/2</span>，其余各 <span class="math inline unit">1/4</span></td>
+</tr>
+</tbody>
+</table></div>
+<h2 data-outline="" id="法向量">顶点法向量</h2>
+<p>三角形内部的单位法向由所在平面和统一的绕序确定。设 <span class="math inline unit">\Omega(x)</span> 为邻接顶点 <span class="math inline unit">x</span> 的三角形集合，<span class="math inline unit">\mathbf n(T)</span> 为面 <span class="math inline unit">T</span> 的单位法向。先加权再单位化，</p>
+<div class="math equation">\mathbf n(x)=
+\frac{\sum_{T\in\Omega(x)}\alpha_T\mathbf n(T)}
+{\Vert \sum_{T\in\Omega(x)}\alpha_T\mathbf n(T)\Vert }.</div>
+<figure class="plate source-eq" id="fig-12"><img alt="图 12 · 顶点法向是相邻面法向加权和的方向。计算前应排除退化面，并检查分母非零。" data-index="12" decoding="async" height="151" loading="lazy" src="/media/faf4e729641dc233497d.webp" tabindex="0" width="1255"/><figcaption><em>12</em> 顶点法向是相邻面法向加权和的方向。计算前应排除退化面，并检查分母非零。</figcaption></figure>
+<p>常数权重 <span class="math inline unit">\alpha_T=1</span> 最简单。若网格很不规则，许多狭小面可能支配结果。</p>
+<p>面积权重 <span class="math inline unit">\alpha_T=A_T</span> 能考虑三角形大小。两条有向边的叉积恰为 <span class="math inline unit">2A_T\mathbf n(T)</span>，可以累加叉积后统一归一化。在极不规则的网格上仍有局限。</p>
+<p>角度权重 <span class="math inline unit">\alpha_T=\theta_T(x)</span> 取该面在 <span class="math inline unit">x</span> 处的角，计算稍复杂。若把一个共面的角细分，子角之和仍等于原角，对这种细分尤其稳定。</p>
+<h2 data-outline="" id="梯度">三角形内的梯度</h2>
+<p>给定三个顶点 <span class="math inline unit">x_i,x_j,x_k</span> 及其函数值 <span class="math inline unit">f_i,f_j,f_k</span>，用重心坐标（Barycentric Coordinates）唯一确定面内点，</p>
+<div class="math equation" data-narrow="\begin{gathered}x=\alpha x_i+\beta x_j+\gamma x_k,\\\alpha+\beta+\gamma=1.\end{gathered}">x=\alpha x_i+\beta x_j+\gamma x_k,\qquad
+\alpha+\beta+\gamma=1.</div><p>在三角形内部三个权重均非负。函数值作分片线性插值，</p>
+<div class="math equation">f(x)=\alpha(x)f_i+\beta(x)f_j+\gamma(x)f_k.</div><p>因顶点值固定，</p>
+<div class="math equation">\nabla f=f_i\nabla\alpha+f_j\nabla\beta+f_k\nabla\gamma.</div>
+<figure class="plate" id="fig-13"><img alt="图 13 · 图 9.2 · 子三角形与整个三角形的面积比给出相应的重心分量。" data-index="13" decoding="async" height="732" loading="lazy" src="/media/29488e4970c17a132c35.webp" tabindex="0" width="2020"/><figcaption><em>13</em> 图 9.2 · 子三角形与整个三角形的面积比给出相应的重心分量。</figcaption></figure>
+<h3 id="section-20">从面积比求梯度</h3>
+<p>令 <span class="math inline unit">T=(i,j,k)</span> 依正向排列，<span class="math inline unit">a^\perp=\mathbf n_T\times a</span> 为面内正向旋转 <span class="math inline unit">90^\circ</span>。<span class="math inline unit">\beta</span> 在边 <span class="math inline unit">ki</span> 上为 0，在 <span class="math inline unit">j</span> 点为 1，因此梯度垂直于 <span class="math inline unit">ki</span>，指向 <span class="math inline unit">j</span>，模长是相应高的倒数。由底乘高等于 <span class="math inline unit">2A_T</span> 得</p>
+<div class="math equation" data-narrow="\begin{gathered}\nabla\beta=\frac{(x_i-x_k)^\perp}{2A_T},\\\nabla\gamma=\frac{(x_j-x_i)^\perp}{2A_T}.\end{gathered}">\nabla\beta=\frac{(x_i-x_k)^\perp}{2A_T},\qquad
+\nabla\gamma=\frac{(x_j-x_i)^\perp}{2A_T}.</div><p>又 <span class="math inline">\nabla\alpha=-\nabla\beta-\nabla\gamma</span>，于是</p>
+<div class="math equation">\begin{aligned}
+\nabla f={}&amp;(f_j-f_i)\frac{(x_i-x_k)^\perp}{2A_T}\\
+&amp;+(f_k-f_i)\frac{(x_j-x_i)^\perp}{2A_T}.
+\end{aligned}</div>
+<figure class="plate source-eq" id="fig-14"><img alt="图 14 · 式 9.4 · 右端只含顶点位置与顶点值，因此同一个三角面内梯度为常向量。" data-index="14" decoding="async" height="285" loading="lazy" src="/media/094ee9b47bff721c4dc1.webp" tabindex="0" width="1728"/><figcaption><em>14</em> 式 9.4 · 右端只含顶点位置与顶点值，因此同一个三角面内梯度为常向量。</figcaption></figure>
+<div class="front">
+<div class="text">
+<h3 id="section-21">等值线与面内方向导数</h3>
+<p>取 <span class="math inline unit">x_i=(0,0),x_j=(2,0),x_k=(0,1)</span>，<span class="math inline unit">f_i=0</span>。由两个坐标方向的变化率可直接核对</p>
+<div class="math equation">\begin{aligned}f(x,y)&amp;=\tfrac{f_j}2 x+f_k y,\\
+\nabla f&amp;=(f_j/2,f_k).\end{aligned}</div><p>图中等值线沿函数不变的方向延伸。箭头标出最速增长方向，长度经过归一化，数值读数保留真实模长。</p>
+</div>
+<div class="sketch" data-args="" data-panel="faceGradient"></div>
+</div><a class="continue" href="#laplace">离散 Laplacian →</a></section><section aria-label="离散 Laplacian" class="chapter" id="laplace"><h2 class="part-label">离散 Laplacian</h2><h2 data-outline="" id="离散拉普拉斯算子">梯度的散度</h2>
+<p>拉普拉斯算子是二阶微分算子。对 Euclidean 空间中的标量函数，</p>
+<div class="math equation">\Delta f=\operatorname{div}(\nabla f)=\sum_a\frac{\partial^2f}{\partial x_a^2}.</div><p>它描述函数相对周围的弯曲趋势。用于曲面位置映射 <span class="math inline unit">S</span> 时，用曲面内的 Laplace–Beltrami 算子逐分量作用。取球面外法向、球面平均曲率为正的约定，</p>
+<div class="math equation">\Delta_S S=-2H\mathbf n\in\mathbb R^3.</div><p><span class="math inline unit">H</span> 为平均曲率。单个三角形内，线性插值的梯度为常量，经典二阶导数恒为 0。变化集中在面与面交界处。因而在网格上从顶点和一环邻域构造</p>
+<div class="math equation">(\Delta f)_i=\sum_{j\in\Omega(i)}\omega_{ij}(f_j-f_i).</div>
+<figure class="plate source-eq" id="fig-15"><img alt="图 15 · 离散 Laplacian 的邻点差分形式。权重决定了采用哪一种算子。" data-index="15" decoding="async" height="159" loading="lazy" src="/media/5038e415de697f2a4df5.webp" tabindex="0" width="891"/><figcaption><em>15</em> 离散 Laplacian 的邻点差分形式。权重决定了采用哪一种算子。</figcaption></figure>
+<h2 data-outline="" id="均匀拉普拉斯">Uniform Laplacian</h2>
+<p>取常数权重 <span class="math inline unit">\omega_{ij}=1/N_i</span>，其中 <span class="math inline unit">N_i</span> 为邻点数，</p>
+<div class="math equation">\begin{aligned}
+\Delta f_i&amp;=\tfrac1{N_i}\sum_{j\in\Omega(i)}(f_j-f_i)\\
+&amp;=\tfrac1{N_i}\sum_{j\in\Omega(i)}f_j-f_i.
+\end{aligned}</div>
+<figure class="plate source-eq" id="fig-16"><img alt="图 16 · 均匀算子求从 x i 到所有邻点的函数差的平均。" data-index="16" decoding="async" height="178" loading="lazy" src="/media/b15c2990aef6f9282553.webp" tabindex="0" width="861"/><figcaption><em>16</em> 均匀算子求从 <span class="math inline unit">x_i</span> 到所有邻点的函数差的平均。</figcaption></figure>
+<p>它只考虑连接关系。平面网格内部顶点未必位于邻点重心，即使局部曲率为零，位置坐标的均匀 Laplacian 也可能非零。</p>
+<h2 data-outline="" id="余切拉普拉斯">Cotangent Laplacian</h2>
+<p>沿用局部平均区域。混合有限元（Mixed Finite Element）与有限体积（Finite Volume）方法把二阶微分变为一阶梯度的边界通量。对顶点 <span class="math inline unit">i</span> 的单元 <span class="math inline unit">D_i</span> 使用散度定理，</p>
+<div class="math equation">\begin{aligned}
+\int_{D_i}\Delta f\,dA
+&amp;=\int_{D_i}\operatorname{div}(\nabla f)\,dA\\
+&amp;=\int_{\partial D_i}\nabla f\cdot\mathbf n\,ds .
+\end{aligned}</div><p>这里的 <span class="math inline unit">\mathbf n</span> 是位于三角面切平面内、垂直于单元边界的外法向。</p>
+<h3 id="section-25">一个面的通量</h3>
+<p>在 <span class="math inline unit">T=(i,j,k)</span> 中，<span class="math inline unit">\nabla f</span> 为常量。边界折线两端分别是边 <span class="math inline unit">ij</span>、<span class="math inline unit">ik</span> 的中点，积分中各线段的有向位移相加，中间端点相消。取与外法向一致的方向，</p>
+<div class="math equation">\Phi_T=\tfrac12\nabla f\cdot(x_j-x_k)^\perp.</div><p>将上一节的梯度代入。旋转保内积，且 <span class="math inline unit">2A_T</span> 为两边叉积的模。以 <span class="math inline unit">\gamma_k</span> 处为例，</p>
+<div class="math equation">\frac{(x_i-x_k)\cdot(x_j-x_k)}{2A_T}
+=\frac{\cos\gamma_k}{\sin\gamma_k}=\cot\gamma_k.</div><p>另一项同理，故</p>
+<div class="math equation">\begin{aligned}
+\Phi_T={}&amp;\tfrac12\cot\gamma_k(f_j-f_i)\\
+&amp;+\tfrac12\cot\gamma_j(f_k-f_i).
+\end{aligned}</div><h3 id="section-26">合并一环三角形</h3>
+<p>内边 <span class="math inline unit">ij</span> 由两个三角形共享。对边缘通量求和时，<span class="math inline unit">f_j-f_i</span> 的两个系数恰来自该边两侧的对角 <span class="math inline unit">\alpha_{ij},\beta_{ij}</span>。把积分值除以单元面积 <span class="math inline unit">A_i</span>，</p>
+<div class="math equation">\begin{aligned}
+w_{ij}&amp;=\tfrac12(\cot\alpha_{ij}+\cot\beta_{ij}),\\
+(\Delta f)_i&amp;=\frac1{A_i}\sum_{j\in\Omega(i)}w_{ij}(f_j-f_i).
+\end{aligned}</div>
+<figure class="plate source-eq" id="fig-17"><img alt="图 17 · 式 9.9–9.10 · 由边界积分得到单面贡献，再合并共享边上的两项。" data-index="17" decoding="async" height="1171" loading="lazy" src="/media/a9c4a3e2edb5c381825a.webp" tabindex="0" width="2308"/><figcaption><em>17</em> 式 9.9–9.10 · 由边界积分得到单面贡献，再合并共享边上的两项。</figcaption></figure>
+<figure class="plate" id="fig-18"><img alt="图 18 · 图 9.3 · 蓝色表示顶点邻域。右侧单独画出了一个三角形内的通量边界。" data-index="18" decoding="async" height="556" loading="lazy" src="/media/c5bcf6e17facb6c375bf.webp" tabindex="0" width="1647"/><figcaption><em>18</em> 图 9.3 · 蓝色表示顶点邻域。右侧单独画出了一个三角形内的通量边界。</figcaption></figure>
+<div class="front">
+<div class="text">
+<h3 id="section-27">余切和的符号</h3>
+<p>对非退化三角形，<span class="math inline unit">0&lt;\alpha,\beta&lt;\pi</span>。由两角和公式，</p>
+<div class="math equation">\cot\alpha+\cot\beta
+=\frac{\sin(\alpha+\beta)}{\sin\alpha\sin\beta}.</div><p>分母为正。<strong>两个对角之和</strong>超过 <span class="math inline unit">\pi</span> 时权重变负，和为 <span class="math inline unit">\pi</span> 时权重为零。这时不能直接沿用严格正权重的凸组合保证。参数化或更新顶点时要检查翻折。</p>
+</div>
+<div class="sketch" data-args="" data-panel="cotEdge"></div>
+</div>
+<p><a href="https://multires.caltech.edu/pubs/diffGeoOps.pdf">Discrete Differential-Geometry Operators for Triangulated 2-Manifolds</a> 给出了混合面积和离散曲率的推导。</p>
+<a class="continue" href="#processing">平滑、简化与编辑 →</a></section><section aria-label="平滑、简化与编辑" class="chapter" id="processing"><h2 class="part-label">平滑、简化与编辑</h2><h2 data-outline="" id="网格平滑">Mesh Smoothing</h2>
+<p>扫描或采集误差会引入高频噪声。统计中的平滑用近似函数拟合输入，保留重要模式。网格平滑（Smoothing）或降噪（Denoising）也希望削弱局部高频扰动，同时保留整体低频形状和必要的几何特征。</p>
+<h3 id="拉普拉斯平滑-Laplacian-smooting">Laplacian Smoothing</h3>
+<p>扩散流用来平滑时空信号 <span class="math inline unit">f(x,t)</span>，</p>
+<div class="math equation" data-narrow="\begin{gathered}\frac{\partial f(x,t)}{\partial t}=\lambda\Delta f(x,t),\\\lambda&gt;0.\end{gathered}">\frac{\partial f(x,t)}{\partial t}=\lambda\Delta f(x,t),\quad\lambda&gt;0.</div><p>把带噪声顶点的各坐标看作定义在表面上的温度分量。扩散使局部不均匀性减弱，顶点逐渐形成平滑表面。实际计算需同时离散空间和时间。
+<strong>空间离散。</strong> 把所有顶点处的函数值排成列向量 <span class="math inline">\mathbf f(t)=(f(v_1,t),\ldots,f(v_n,t))^\top</span>。对 <span class="math inline unit">i=1,\dots,n</span>，</p>
+<div class="math equation">\frac{\partial f(v_i,t)}{\partial t}=\lambda(\Delta f)(v_i,t).</div>
+<figure class="plate source-eq" id="fig-19"><img alt="图 19 · 把扩散方程写到每个顶点上。" data-index="19" decoding="async" height="156" loading="lazy" src="/media/1f53ad75c9cdc3d11226.webp" tabindex="0" width="1045"/><figcaption><em>19</em> 把扩散方程写到每个顶点上。</figcaption></figure>
+<p>令 <span class="math inline unit">L_{ij}=\omega_{ij}</span> 对应邻接点，<span class="math inline unit">L_{ii}=-\sum_j\omega_{ij}</span>，其余为 0，矩阵形式为 <span class="math inline">\partial_t\mathbf f=\lambda L\mathbf f</span>。</p>
+<p><strong>时间离散。</strong> 在 <span class="math inline unit">0,h,2h,\ldots,t,t+h,\ldots</span> 上取样。用前向有限差分近似时间导数，</p>
+<div class="math equation">\frac{\partial\mathbf f(t)}{\partial t}\approx
+\frac{\mathbf f(t+h)-\mathbf f(t)}h.</div>
+<figure class="plate source-eq" id="fig-20"><img alt="图 20 · 时间步长为 h 的一阶差分。" data-index="20" decoding="async" height="139" loading="lazy" src="/media/4195d0e80276faf42977.webp" tabindex="0" width="958"/><figcaption><em>20</em> 时间步长为 <span class="math inline unit">h</span> 的一阶差分。</figcaption></figure>
+<p>移项得到显式 Euler 更新，</p>
+<div class="math equation">\mathbf f(t+h)\approx\mathbf f(t)+h\lambda L\mathbf f(t).</div>
+<figure class="plate source-eq" id="fig-21"><img alt="图 21 · 右端全部取当前步的已知量。" data-index="21" decoding="async" height="151" loading="lazy" src="/media/e7e9356b1831419268ce.png" tabindex="0" width="1029"/><figcaption><em>21</em> 右端全部取当前步的已知量。</figcaption></figure>
+<p>记第 <span class="math inline unit">k</span> 次迭代的坐标矩阵为 <span class="math inline unit">X^{(k)}</span>，则每次同时更新所有顶点，</p>
+<div class="math equation">X^{(k+1)}=X^{(k)}+h\lambda L^{(k)}X^{(k)}.</div>
+<figure class="plate source-eq" id="fig-22"><img alt="图 22 · 式 9.15 · 逐步更新至满足停止条件。若权重依赖当前几何，可在每轮重算。" data-index="22" decoding="async" height="207" loading="lazy" src="/media/fce2cf86b02f03c1ecf8.webp" tabindex="0" width="1768"/><figcaption><em>22</em> 式 9.15 · 逐步更新至满足停止条件。若权重依赖当前几何，可在每轮重算。</figcaption></figure>
+<div class="twin">
+<div class="text">
+<h3 id="section-30">Mean Curvature Flow</h3>
+<p>采用余切算子时，<span class="math inline unit">\Delta_S S=-2H\mathbf n</span> 给出连续极限中的移动方向，称为平均曲率流。与均匀算子相比，能更好地反映几何形状，平面内部的线性坐标函数具有零 Laplacian。</p>
+</div>
+<div class="text">
+<h3 id="section-31">Uniform Smoothing</h3>
+<p>均匀算子让顶点朝邻点平均位置移动，可能出现切向松弛。它对应边长平方和的下降，每个自由点的平衡条件是位于邻点重心。边长有均匀化的趋势，但有约束时未必全相等。无约束迭代还可能缩成一点。</p>
+</div>
+</div>
+<div class="front">
+<div class="text">
+<h3 id="section-32">步长与高频衰减</h3>
+<p>图中选取一条相邻点等间距的网格剖面，固定两端，令 <span class="math inline unit">\tau=h\lambda</span>。每个内点的更新为</p>
+<div class="math equation">y_i'=(1-\tau)y_i+\tfrac\tau2(y_{i-1}+y_{i+1}).</div><p>对交替扰动 <span class="math inline unit">(-1)^i</span>，一步的振幅系数为 <span class="math inline unit">1-2\tau</span>。<span class="math inline unit">\tau=1/2</span> 会抵消这类局部振动，<span class="math inline unit">\tau&gt;1</span> 可能放大高频误差。一般算子的稳定范围还与其谱有关。</p>
+</div>
+<div class="sketch" data-args="" data-panel="smoothLine"></div>
+</div>
+<h2 data-outline="" id="网格简化">Mesh Simplification</h2>
+<p>用更少的面片表达原模型，在降低精度和保留形状之间取舍。不同细节层次（Level of Detail, LoD）使渲染器可以按观察距离选择合适的模型。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>方式</th>
+<th>计算时机</th>
+<th>渲染时使用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>静态简化</td>
+<td data-col="计算时机">预先生成多个简化率的模型</td>
+<td data-col="渲染时使用">根据模型到视点（View Point）的距离切换</td>
+</tr>
+<tr>
+<td>动态简化</td>
+<td data-col="计算时机">运行时按需执行局部几何变换</td>
+<td data-col="渲染时使用">连续调整分辨率，形成一系列近似模型</td>
+</tr>
+</tbody>
+</table></div>
+<p>常用操作包括移除顶点和边坍缩（Edge Collapse）。后者选择一条边，将两端合并到一个新位置，再更新邻接面。候选边和新位置都影响简化质量，处理不当会翻转面片或改变原有拓扑。</p>
+<h3 id="section-34">Quadric Error Metrics</h3>
+<p>用坍缩后新顶点到原局部各面所在平面的距离平方和估计误差。设单位法向平面参数为 <span class="math inline unit">p=(a,b,c,d)^\top</span>，齐次点为 <span class="math inline unit">\bar v=(x,y,z,1)^\top</span>，则</p>
+<div class="math equation">\operatorname{dist}(v,p)^2=(p^\top\bar v)^2
+=\bar v^\top(pp^\top)\bar v.</div><p>把邻接平面的矩阵累加为每个顶点的 <span class="math inline unit">Q_i</span>。边 <span class="math inline unit">ij</span> 的最优位置和代价由同一个问题得到，</p>
+<div class="math equation">\begin{aligned}
+Q&amp;=Q_i+Q_j,\\
+v^*&amp;=\arg\min_v \bar v^\top Q\bar v,\\
+e_{ij}&amp;=\bar v^{*\top}Q\bar v^*.
+\end{aligned}</div><p>若目标写成 <span class="math inline unit">v^\top Av+2b^\top v+c</span>，令导数为 0 即解 <span class="math inline unit">Av=-b</span>。局部完全共面时可能没有唯一解，可比较端点、中点或沿边的极小点。</p>
+<figure class="plate" id="fig-23"><img alt="图 23 · 图 9.10 · 蓝色为原网格，黑色为近似网格。平面距离误差能利用原边两侧的方向信息。" data-index="23" decoding="async" height="546" loading="lazy" src="/media/2a398eb09e0d831b908c.webp" tabindex="0" width="1891"/><figcaption><em>23</em> 图 9.10 · 蓝色为原网格，黑色为近似网格。平面距离误差能利用原边两侧的方向信息。</figcaption></figure>
+<p>每次从满足拓扑与方向约束的候选中贪心选取代价最小的边，合并到最优点，再更新局部候选，直至达到目标面数。相比固定取边中点或局部平均，这种方式能更好地保留棱线等特征。参见 <a href="https://www.cs.cmu.edu/~garland/quadrics/quadrics.html">Garland &amp; Heckbert 的原文</a>。</p>
+<h2 data-outline="" id="网格编辑">Mesh Editing</h2>
+<p>编辑要允许用户改变形状，同时保留原网格的局部几何细节（Detail Preserving）。先回顾<a href="/post/b19143e7.html">第七章的 Poisson 图像编辑</a>。设区域为 <span class="math inline unit">\Omega</span>，给定参考颜色场 <span class="math inline unit">g</span> 和边界颜色 <span class="math inline unit">f^*</span>，</p>
+<div class="math equation">\begin{aligned}
+\min_f\quad&amp;\int_\Omega\Vert \nabla f-\nabla g\Vert ^2\,dx\,dy,\\
+\text{s.t.}\quad&amp;f|_{\partial\Omega}=f^*|_{\partial\Omega}.
+\end{aligned}</div>
+<figure class="plate source-eq" id="fig-24"><img alt="图 24 · 固定边界颜色，尽量保留区域内给定的颜色梯度。" data-index="24" decoding="async" height="136" loading="lazy" src="/media/f4d9105ae6378b9dcc15.webp" tabindex="0" width="1110"/><figcaption><em>24</em> 固定边界颜色，尽量保留区域内给定的颜色梯度。</figcaption></figure>
+<p>边界保证衔接，内部追随参考梯度。若 <span class="math inline unit">\nabla g=0</span>，退化为 Laplace 方程的调和补全。</p>
+<h3 id="section-36">Laplacian Mesh Editing</h3>
+<p>对应到网格，先计算每个顶点相对于一环重心的微分坐标。这里沿用原式 9.17 的符号，恰与前面做扩散的 Uniform Laplacian 相反，</p>
+<div class="math equation">\mathcal L(v_i)=v_i-\frac1{N_i}\sum_{j\in\Omega(i)}v_j.</div>
+<figure class="plate source-eq" id="fig-25"><img alt="图 25 · 式 9.17 · 相对坐标对整体平移不变。" data-index="25" decoding="async" height="142" loading="lazy" src="/media/cb6a90ad232b66f99736.webp" tabindex="0" width="1510"/><figcaption><em>25</em> 式 9.17 · 相对坐标对整体平移不变。</figcaption></figure>
+<p>它是位置的线性组合，无需显式计算法向或曲率。固定足够的锚点后可以重建世界坐标。微分坐标保留邻域的相对偏移，整体旋转时偏移向量也会旋转。</p>
+<p>给定 <span class="math inline unit">n</span> 个原顶点 <span class="math inline unit">v_i</span>，预计算 <span class="math inline unit">\delta_i=\mathcal L(v_i)</span>。选择控制点集 <span class="math inline unit">C</span>，指定目标位置 <span class="math inline unit">u_j</span>。若要求严格到位，可令 <span class="math inline unit">v'_j=u_j</span> 并消去对应未知量。讲义把控制项并入平方误差，得到软约束形式，</p>
+<div class="math equation">\begin{aligned}
+\min_{v'_1,\ldots,v'_n}\quad&amp;
+\sum_{i=1}^n\Vert \mathcal L(v'_i)-\delta_i\Vert ^2\\
+&amp;+\sum_{j\in C}\Vert v'_j-u_j\Vert ^2.
+\end{aligned}</div>
+<figure class="plate source-eq" id="fig-26"><img alt="图 26 · 局部细节偏差与控制点偏差共同构成最小二乘目标。" data-index="26" decoding="async" height="177" loading="lazy" src="/media/f4aa11881a9156434339.webp" tabindex="0" width="1252"/><figcaption><em>26</em> 局部细节偏差与控制点偏差共同构成最小二乘目标。</figcaption></figure>
+<p>令 <span class="math inline unit">P</span> 为挑出控制点的行选择矩阵，<span class="math inline unit">B</span> 为 <span class="math inline unit">\mathcal L</span> 的矩阵。将三个坐标分别解最小二乘问题，</p>
+<div class="math equation">\begin{bmatrix}B\\P\end{bmatrix}V'
+\approx\begin{bmatrix}\delta\\U\end{bmatrix}.</div><p>对每个连通分量至少固定一个点，可去掉平移零空间。增大第二组方程的权重能减小控制点残差。</p>
+<a class="continue" href="#transforms">10 二维几何变换 →</a></section><section aria-label="10 二维几何变换" class="chapter" id="transforms"><h2 class="part-label">10 二维几何变换</h2><h2 data-outline="" id="第十章-几何变换"><span class="group-anchor" id="平移"></span><span class="group-anchor" id="二维几何变换"></span>平移 Translation</h2>
+<p>采用列向量，记点 <span class="math inline unit">P=(x,y)^\top</span>，偏移量 <span class="math inline unit">D=(d_x,d_y)^\top</span>，则</p>
+<div class="math equation" data-narrow="\begin{gathered}P'=P+D,\\\begin{cases}
+x'=x+d_x,\\y'=y+d_y.
+\end{cases}\end{gathered}">P'=P+D,\qquad\begin{cases}
+x'=x+d_x,\\y'=y+d_y.
+\end{cases}</div><p>平移是刚体变换，改变位置并保持形状。线段只需平移两端再连线，多边形只需移动顶点再按原次序连接。</p>
+<h2 data-outline="" id="缩放">缩放与反射</h2>
+<p>以原点为中心，沿两轴分别按 <span class="math inline unit">s_x,s_y</span> 缩放（Scaling），</p>
+<div class="math equation" data-narrow="\begin{gathered}P'=SP,\\S=\begin{bmatrix}s_x&amp;0\\0&amp;s_y\end{bmatrix}.\end{gathered}">P'=SP,\qquad S=\begin{bmatrix}s_x&amp;0\\0&amp;s_y\end{bmatrix}.</div><p>即 <span class="math inline unit">x'=s_x x,y'=s_y y</span>。<span class="math inline unit">s_x=s_y</span> 为一致缩放，图形保持比例。二者不同为非均匀缩放，原笔记称差值缩放。正系数小于 1 时沿该轴缩小，大于 1 时放大，等于 0 时降维。</p>
+<p>负系数使相应方向翻转。绕 <span class="math inline unit">x</span> 轴、<span class="math inline unit">y</span> 轴反射（Reflection）和关于原点中心对称分别为</p>
+<div class="math equation" data-narrow="\begin{gathered}S_x=\begin{bmatrix}1&amp;0\\0&amp;-1\end{bmatrix},\\S_y=\begin{bmatrix}-1&amp;0\\0&amp;1\end{bmatrix},\end{gathered}">S_x=\begin{bmatrix}1&amp;0\\0&amp;-1\end{bmatrix},\qquad
+S_y=\begin{bmatrix}-1&amp;0\\0&amp;1\end{bmatrix},</div><div class="math equation">S_o=S_xS_y=\begin{bmatrix}-1&amp;0\\0&amp;-1\end{bmatrix}.</div>
+<figure class="plate source-eq" id="fig-27"><img alt="图 27 · 关于坐标轴的两次反射复合为关于原点的中心对称，也就是平面内旋转 pi。" data-index="27" decoding="async" height="202" loading="lazy" src="/media/5ff3b186ed3dc798e2bc.png" tabindex="0" width="1258"/><figcaption><em>27</em> 关于坐标轴的两次反射复合为关于原点的中心对称，也就是平面内旋转 <span class="math inline unit">\pi</span>。</figcaption></figure>
+<h2 data-outline="" id="旋转">旋转 Rotation</h2>
+<p>旋转需指定轴和角度。二维中轴垂直于平面，与平面的交点是旋转中心。将所有顶点绕原点逆时针旋转 <span class="math inline unit">\theta</span>，</p>
+<div class="math equation">\begin{aligned}
+x'&amp;=x\cos\theta-y\sin\theta,\\
+y'&amp;=x\sin\theta+y\cos\theta.
+\end{aligned}</div><p>由两列分别是旋转后的基向量，得到</p>
+<div class="math equation" data-narrow="\begin{gathered}P'=RP,\\R=\begin{bmatrix}
+\cos\theta&amp;-\sin\theta\\\sin\theta&amp;\cos\theta
+\end{bmatrix}.\end{gathered}">P'=RP,\qquad R=\begin{bmatrix}
+\cos\theta&amp;-\sin\theta\\\sin\theta&amp;\cos\theta
+\end{bmatrix}.</div><p>旋转矩阵满足 <span class="math inline unit">RR^\top=R^\top R=I</span>。正交性保证长度和夹角不变。要排除反射，还需行列式为 <span class="math inline unit">+1</span>。</p>
+<aside class="note"><h3>Special Orthogonal Group</h3>
+<p>对 <span class="math inline unit">R\in\mathbb R^{2\times2}</span>，</p>
+<div class="math equation">SO(2)=\{R:R^\top R=I,\ \det R=1\}.</div><p>二维旋转与 <span class="math inline unit">SO(2)</span> 的元素一一对应，角度按 <span class="math inline unit">2\pi</span> 取模。判据是<strong>行列式</strong>为 1。一般旋转的特征值为 <span class="math inline unit">e^{\pm i\theta}</span>。行列式为 <span class="math inline unit">-1</span> 的正交矩阵可分解为旋转与反射的乘积。</p>
+</aside>
+<h2 data-outline="" id="剪切">剪切 Shear</h2>
+<p>沿 <span class="math inline unit">x</span> 方向剪切，<span class="math inline unit">y</span> 不变，每一水平层平移 <span class="math inline unit">\alpha y</span>。沿 <span class="math inline unit">y</span> 方向剪切则固定 <span class="math inline unit">x</span>，</p>
+<div class="math equation" data-narrow="\begin{gathered}H_x=\begin{bmatrix}1&amp;\alpha\\0&amp;1\end{bmatrix},\\H_y=\begin{bmatrix}1&amp;0\\\alpha&amp;1\end{bmatrix}.\end{gathered}">H_x=\begin{bmatrix}1&amp;\alpha\\0&amp;1\end{bmatrix},\qquad
+H_y=\begin{bmatrix}1&amp;0\\\alpha&amp;1\end{bmatrix}.</div>
+<figure class="plate" id="fig-28"><img alt="图 28 · 图 10.1 · 水平剪切保持底边不动，上边各点向右移动相同距离。" data-index="28" decoding="async" height="627" loading="lazy" src="/media/328361a33aa8b60d8be7.webp" tabindex="0" width="2038"/><figcaption><em>28</em> 图 10.1 · 水平剪切保持底边不动，上边各点向右移动相同距离。</figcaption></figure>
+<h3 id="section-41">把旋转分成两次单轴更新</h3>
+<p>令 <span class="math inline unit">c=\cos\theta,s=\sin\theta</span>，当 <span class="math inline unit">c\ne0</span> 时有两种分解，</p>
+<div class="math equation">R=\begin{bmatrix}1&amp;0\\\tan\theta&amp;\sec\theta\end{bmatrix}
+\begin{bmatrix}c&amp;-s\\0&amp;1\end{bmatrix},</div><div class="math equation">R=\begin{bmatrix}\sec\theta&amp;-\tan\theta\\0&amp;1\end{bmatrix}
+\begin{bmatrix}1&amp;0\\s&amp;c\end{bmatrix}.</div>
+<figure class="plate source-eq" id="fig-29"><img alt="图 29 · 旋转矩阵的两种分解。每一步固定一个分量，在另一个分量上组合缩放与剪切。" data-index="29" decoding="async" height="169" loading="lazy" src="/media/63a5c95042709c0cc4ad.png" tabindex="0" width="1470"/><figcaption><em>29</em> 旋转矩阵的两种分解。每一步固定一个分量，在另一个分量上组合缩放与剪切。</figcaption></figure>
+<p>第一种分解先得到 <span class="math inline unit">x'=cx-sy</span>，再令 <span class="math inline unit">y'=\tan\theta\,x'+\sec\theta\,y</span>。代入 <span class="math inline unit">x'</span>，由 <span class="math inline unit">(1-s^2)/c=c</span> 恢复旋转式。这样可按扫描线逐行、逐列独立处理像素，并行化每一遍运算。接近 <span class="math inline unit">90^\circ</span> 的奇数倍时应先交换轴和方向，避免除以很小的 <span class="math inline unit">c</span>。</p>
+<a class="continue" href="#homogeneous">齐次坐标与复合变换 →</a></section><section aria-label="齐次坐标与复合变换" class="chapter" id="homogeneous"><h2 class="part-label">齐次坐标与复合变换</h2><h2 data-outline="" id="齐次坐标">Homogeneous Coordinates</h2>
+<p>把 <span class="math inline unit">(x,y)</span> 表成 <span class="math inline unit">(wx,wy,w)</span>，<span class="math inline unit">w</span> 为齐次参数。对 <span class="math inline unit">w\ne0</span>，</p>
+<div class="math equation">(X,Y,w)\longleftrightarrow(X/w,Y/w).</div>
+<figure class="plate source-eq" id="fig-30"><img alt="图 30 · 齐次坐标和笛卡尔坐标之间的转换。" data-index="30" decoding="async" height="138" loading="lazy" src="/media/d20266651449453f21f8.webp" tabindex="0" width="1228"/><figcaption><em>30</em> 齐次坐标和笛卡尔坐标之间的转换。</figcaption></figure>
+<p>同一非零倍数缩放全部分量，仍表示同一个点。欧氏平面里的两条不同平行直线满足</p>
+<div class="math equation" data-narrow="\begin{gathered}\begin{cases}Ax+By+C=0,\\Ax+By+D=0,\end{cases}\\C\ne D.\end{gathered}">\begin{cases}Ax+By+C=0,\\Ax+By+D=0,\end{cases}\qquad C\ne D.</div>
+<figure class="plate source-eq" id="fig-31"><img alt="图 31 · 两式相减会要求 C=D，无有限交点。" data-index="31" decoding="async" height="208" loading="lazy" src="/media/970123fafac9e3af3b94.webp" tabindex="0" width="1281"/><figcaption><em>31</em> 两式相减会要求 <span class="math inline unit">C=D</span>，无有限交点。</figcaption></figure>
+<p>换到射影平面，</p>
+<div class="math equation">\begin{cases}AX+BY+Cw=0,\\AX+BY+Dw=0.\end{cases}</div>
+<figure class="plate source-eq" id="fig-32"><img alt="图 32 · 相减得 (C-D)w=0，允许交点位于无穷远处。" data-index="32" decoding="async" height="211" loading="lazy" src="/media/76c3f12dbaac72f83dd5.webp" tabindex="0" width="1362"/><figcaption><em>32</em> 相减得 <span class="math inline unit">(C-D)w=0</span>，允许交点位于无穷远处。</figcaption></figure>
+<p>令 <span class="math inline unit">w=0</span>，取 <span class="math inline unit">(X,Y)=(-B,A)</span>。只要法向 <span class="math inline unit">(A,B)\ne(0,0)</span>，就得到这族平行线共享的无穷远点。全零三元组不能作为齐次坐标。</p>
+<p>在仿射变换中也用最后一个分量区分点和向量。点常取 <span class="math inline unit">(x,y,1)</span>，方向向量取 <span class="math inline unit">(v_x,v_y,0)</span>。平移只影响点。</p>
+<h2 data-outline="" id="section-43">统一的矩阵乘法</h2>
+<p>引入齐次坐标后，原来用加法实现的平移和用矩阵乘法实现的旋转、缩放都可以写成 <span class="math inline unit">3\times3</span> 矩阵，</p>
+<div class="math equation" data-narrow="\begin{gathered}T=\begin{bmatrix}1&amp;0&amp;d_x\\0&amp;1&amp;d_y\\0&amp;0&amp;1\end{bmatrix},\\R=\begin{bmatrix}c&amp;-s&amp;0\\s&amp;c&amp;0\\0&amp;0&amp;1\end{bmatrix},\end{gathered}">T=\begin{bmatrix}1&amp;0&amp;d_x\\0&amp;1&amp;d_y\\0&amp;0&amp;1\end{bmatrix},\quad
+R=\begin{bmatrix}c&amp;-s&amp;0\\s&amp;c&amp;0\\0&amp;0&amp;1\end{bmatrix},</div><div class="math equation">S=\begin{bmatrix}s_x&amp;0&amp;0\\0&amp;s_y&amp;0\\0&amp;0&amp;1\end{bmatrix}.</div>
+<figure class="plate source-eq" id="fig-33"><img alt="图 33 · 平移、旋转和缩放。继续记 c=costheta,s=sintheta。" data-index="33" decoding="async" height="268" loading="lazy" src="/media/418439368d605cd0bae2.webp" tabindex="0" width="1347"/><figcaption><em>33</em> 平移、旋转和缩放。继续记 <span class="math inline unit">c=\cos\theta,s=\sin\theta</span>。</figcaption></figure>
+<h3 id="复合变换">绕任意点旋转</h3>
+<p>把中心 <span class="math inline unit">q=(a,b)^\top</span> 平移到原点，绕原点旋转，再把中心移回去。矩阵从右向左作用，</p>
+<div class="math equation">\bar P'=T(a,b)R(\theta)T(-a,-b)\bar P.</div>
+<figure class="plate source-eq" id="fig-34"><img alt="图 34 · 绕指定中心旋转的三个齐次矩阵。" data-index="34" decoding="async" height="244" loading="lazy" src="/media/1c68d63e902b24f76e30.png" tabindex="0" width="1474"/><figcaption><em>34</em> 绕指定中心旋转的三个齐次矩阵。</figcaption></figure>
+<p>等价地，<span class="math inline unit">P'=q+R_{2\times2}(P-q)</span>。代入 <span class="math inline unit">P=q</span> 可验证中心固定。矩阵乘法满足结合律，可以先合并固定矩阵，但通常不能交换应用顺序。</p>
+<div class="front">
+<div class="text">
+<h3 id="section-45">平移和旋转的先后顺序</h3>
+<p>用 <span class="math inline unit">p=(1,0)^\top</span>、<span class="math inline unit">d=(1,0)^\top</span>，取 <span class="math inline unit">\theta=90^\circ</span>。</p>
+<div class="math equation">R(p+d)=(0,2)^\top,</div><div class="math equation">Rp+d=(1,1)^\top.</div><p>一般而言，两种结果之差为 <span class="math inline unit">(R-I)d</span>。图中保留了两个中间位置，可分别沿虚线追踪第一次变换。</p>
+</div>
+<div class="sketch" data-args="" data-panel="transformOrder"></div>
+</div>
+<h2 data-outline="" id="仿射变换">仿射变换 Affine Transformation</h2>
+<p>令 <span class="math inline unit">A,b</span> 为常矩阵和常向量，则 <span class="math inline unit">P'=AP+b</span>。写为齐次形式，</p>
+<div class="math equation">\begin{bmatrix}x'\\y'\\1\end{bmatrix}=
+\begin{bmatrix}a_{xx}&amp;a_{xy}&amp;b_x\\a_{yx}&amp;a_{yy}&amp;b_y\\0&amp;0&amp;1\end{bmatrix}
+\begin{bmatrix}x\\y\\1\end{bmatrix}.</div>
+<figure class="plate source-eq" id="fig-35"><img alt="图 35 · 最后一行保证有限点变换后仍为有限点。" data-index="35" decoding="async" height="250" loading="lazy" src="/media/f21f590b4b97019c6378.webp" tabindex="0" width="1342"/><figcaption><em>35</em> 最后一行保证有限点变换后仍为有限点。</figcaption></figure>
+<p>非退化仿射变换保持直线和平行性。若 <span class="math inline unit">A</span> 奇异，某些方向可塌缩为一点。平移、旋转、缩放、反射、剪切都是仿射变换，也可组合出一般仿射变换。只含平移、旋转和反射时，长度和角度也不变。</p>
+<a class="continue" href="#rotation">三维旋转 →</a></section><section aria-label="三维旋转" class="chapter" id="rotation"><h2 class="part-label">三维旋转</h2><h2 data-outline="" id="三维几何变换"><span class="group-anchor" id="欧拉角"></span>平移、缩放与 Euler Angles</h2>
+<p>加入 <span class="math inline unit">z</span> 轴，三维平移和缩放可直接扩充为</p>
+<div class="math equation" data-narrow="\begin{gathered}T=\begin{bmatrix}1&amp;0&amp;0&amp;d_x\\0&amp;1&amp;0&amp;d_y\\0&amp;0&amp;1&amp;d_z\\0&amp;0&amp;0&amp;1\end{bmatrix},\\S=\operatorname{diag}(s_x,s_y,s_z,1).\end{gathered}">T=\begin{bmatrix}1&amp;0&amp;0&amp;d_x\\0&amp;1&amp;0&amp;d_y\\0&amp;0&amp;1&amp;d_z\\0&amp;0&amp;0&amp;1\end{bmatrix},\quad
+S=\operatorname{diag}(s_x,s_y,s_z,1).</div>
+<figure class="plate source-eq" id="fig-36"><img alt="图 36 · 齐次坐标下的三维平移与缩放矩阵。" data-index="36" decoding="async" height="322" loading="lazy" src="/media/f8850779fa8194155013.png" tabindex="0" width="1440"/><figcaption><em>36</em> 齐次坐标下的三维平移与缩放矩阵。</figcaption></figure>
+<p>三维刚体的旋转有三个自由度。欧拉角将其分配给三次指定轴的旋转。以航空中的内禀 <span class="math inline unit">ZYX</span> 次序为例，</p>
+<ol class="route"><li>绕全局 <span class="math inline unit">Z</span> 偏航 Yaw</li><li>绕新的 <span class="math inline unit">Y</span> 俯仰 Pitch</li><li>绕新的 <span class="math inline unit">X</span> 滚转 Roll</li></ol>
+<figure class="plate" id="fig-37"><img alt="图 37 · 图 10.3 · 三个转环对应 Yaw、Pitch 和 Roll。每次旋转都会改变下一次使用的局部轴。" data-index="37" decoding="async" height="401" loading="lazy" src="/media/b50c33fcdd25f37c176d.webp" tabindex="0" width="1842"/><figcaption><em>37</em> 图 10.3 · 三个转环对应 Yaw、Pitch 和 Roll。每次旋转都会改变下一次使用的局部轴。</figcaption></figure>
+<p>若三个角记为 <span class="math inline unit">\psi,\theta,\phi</span>，以列向量表示主动旋转，</p>
+<div class="math equation">R=R_z(\psi)R_y(\theta)R_x(\phi).</div><p>相同矩阵也可解释为按相反顺序绕固定轴 <span class="math inline unit">X,Y,Z</span> 做外禀旋转。还可选择 <span class="math inline unit">ZXZ</span> 等序列，使用角度时要同时说明轴序和固定轴或运动轴的约定。</p>
+<h3 id="section-48">Gimbal Lock</h3>
+<p>当 <span class="math inline unit">\theta=\pm90^\circ</span>，局部 <span class="math inline unit">X</span> 轴与全局 <span class="math inline unit">Z</span> 轴共线，第一次和第三次旋转不再独立。以 <span class="math inline unit">\theta=90^\circ</span> 为例，直接相乘，</p>
+<div class="math equation">R=\begin{bmatrix}
+0&amp;\sin(\phi-\psi)&amp;\cos(\phi-\psi)\\
+0&amp;\cos(\phi-\psi)&amp;-\sin(\phi-\psi)\\
+-1&amp;0&amp;0
+\end{bmatrix}.</div><p>只剩 <span class="math inline unit">\phi-\psi</span>。两个角同时增加相同的量不会改变姿态。丢失的是这个局部参数化的一维独立性。</p>
+<h2 data-outline="" id="轴角表示法">轴角表示与 Rodrigues 公式</h2>
+<p>欧拉角依赖坐标轴选取，也存在万向锁。可改用单位旋转轴 <span class="math inline unit">\mathbf a</span> 和旋转角 <span class="math inline unit">\theta</span>，旋转向量为 <span class="math inline unit">\theta\mathbf a</span>。若轴未经过原点，先把轴上一点移到原点，旋转后移回。从轴正端向原点看，正角对应逆时针旋转。</p>
+<figure class="plate" id="fig-38"><img alt="图 38 · 图 10.4 · 旋转保持轴向分量，在垂直于轴的平面内进行二维旋转。" data-index="38" decoding="async" height="873" loading="lazy" src="/media/62a0de00750b8bf170bc.webp" tabindex="0" width="2299"/><figcaption><em>38</em> 图 10.4 · 旋转保持轴向分量，在垂直于轴的平面内进行二维旋转。</figcaption></figure>
+<p>将向量 <span class="math inline unit">\mathbf x</span> 正交分解，</p>
+<div class="math equation">\begin{aligned}
+\mathbf x_\parallel&amp;=(\mathbf a\cdot\mathbf x)\mathbf a,\\
+\mathbf x_{2D}&amp;=\mathbf x-\mathbf x_\parallel.
+\end{aligned}</div><p>与 <span class="math inline unit">\mathbf x_{2D}</span> 垂直且等长的面内向量是 <span class="math inline unit">\mathbf a\times\mathbf x</span>。于是</p>
+<div class="math equation">\begin{aligned}
+\mathbf x'={}&amp;\mathbf x_\parallel+\mathbf x_{2D}\cos\theta\\
+&amp;+(\mathbf a\times\mathbf x)\sin\theta\\
+={}&amp;\mathbf x\cos\theta+(\mathbf a\times\mathbf x)\sin\theta\\
+&amp;+(1-\cos\theta)(\mathbf a\cdot\mathbf x)\mathbf a .
+\end{aligned}</div><p>以反对称矩阵 <span class="math inline unit">[\mathbf a]_\times</span> 表示叉积，</p>
+<div class="math equation">[\mathbf a]_\times=\begin{bmatrix}
+0&amp;-a_z&amp;a_y\\a_z&amp;0&amp;-a_x\\-a_y&amp;a_x&amp;0
+\end{bmatrix},</div><div class="math equation">R=\cos\theta\,I+(1-\cos\theta)\mathbf a\mathbf a^\top
++\sin\theta[\mathbf a]_\times.</div>
+<figure class="plate source-eq" id="fig-39"><img alt="图 39 · 式 10.18 · 从平行、垂直两个分量推到轴角旋转矩阵。" data-index="39" decoding="async" height="651" loading="lazy" src="/media/19698bcf2c5733e82984.webp" tabindex="0" width="2244"/><figcaption><em>39</em> 式 10.18 · 从平行、垂直两个分量推到轴角旋转矩阵。</figcaption></figure>
+<p>轴角表示直观且紧凑，但不同旋转轴间直接线性插值不保证得到期望的旋转路径。动画中常通过相对旋转或单位四元数插值处理。</p>
+<a class="continue" href="#frames">坐标系与铰接模型 →</a></section><section aria-label="坐标系与铰接模型" class="chapter" id="frames"><h2 class="part-label">坐标系与铰接模型</h2><h2 data-outline="" id="坐标变换">同一点在两个坐标系中的表示</h2>
+<figure class="plate" id="fig-40"><img alt="图 40 · 图 10.5 · 二维坐标变换、三维坐标变换与观察坐标系。" data-index="40" decoding="async" height="600" loading="lazy" src="/media/bf982098f6c35c336190.webp" tabindex="0" width="1939"/><figcaption><em>40</em> 图 10.5 · 二维坐标变换、三维坐标变换与观察坐标系。</figcaption></figure>
+<h3 id="二维坐标系变换">二维情形</h3>
+<p>设局部坐标系原点为 <span class="math inline unit">\mathbf e</span>，两条单位基为 <span class="math inline unit">\mathbf u,\mathbf v</span>。世界坐标系原点为 <span class="math inline unit">\mathbf o</span>，基为 <span class="math inline unit">\mathbf x,\mathbf y</span>。同一点满足</p>
+<div class="math equation">\begin{aligned}
+\mathbf p&amp;=\mathbf e+p_u\mathbf u+p_v\mathbf v\\
+&amp;=\mathbf o+p_x\mathbf x+p_y\mathbf y.
+\end{aligned}</div>
+<figure class="plate source-eq" id="fig-41"><img alt="图 41 · 同一几何位置在 uv 与 xy 两组基下的展开。" data-index="41" decoding="async" height="253" loading="lazy" src="/media/26a59b73e7e81670495e.png" tabindex="0" width="1030"/><figcaption><em>41</em> 同一几何位置在 <span class="math inline unit">uv</span> 与 <span class="math inline unit">xy</span> 两组基下的展开。</figcaption></figure>
+<p>用世界坐标表示局部基和原点，得到从局部到世界的变换，</p>
+<div class="math equation">\begin{bmatrix}p_x\\p_y\\1\end{bmatrix}=
+\begin{bmatrix}
+u_x&amp;v_x&amp;e_x\\u_y&amp;v_y&amp;e_y\\0&amp;0&amp;1
+\end{bmatrix}
+\begin{bmatrix}p_u\\p_v\\1\end{bmatrix}.</div>
+<figure class="plate source-eq" id="fig-42"><img alt="图 42 · 矩阵拆为 T(e x,e y)R，先按局部基的朝向旋转，再加上局部原点的位置。" data-index="42" decoding="async" height="265" loading="lazy" src="/media/114b31d9961c3fce5ad5.webp" tabindex="0" width="1356"/><figcaption><em>42</em> 矩阵拆为 <span class="math inline unit">T(e_x,e_y)R</span>，先按局部基的朝向旋转，再加上局部原点的位置。</figcaption></figure>
+<h3 id="三维坐标变换">三维情形</h3>
+<p>增加第三个基向量 <span class="math inline unit">\mathbf w</span>，把三个基按列排成 <span class="math inline">R=[\mathbf u\ \mathbf v\ \mathbf w]</span>，</p>
+<div class="math equation">\begin{bmatrix}p_x\\p_y\\p_z\\1\end{bmatrix}=
+\begin{bmatrix}
+u_x&amp;v_x&amp;w_x&amp;e_x\\
+u_y&amp;v_y&amp;w_y&amp;e_y\\
+u_z&amp;v_z&amp;w_z&amp;e_z\\
+0&amp;0&amp;0&amp;1
+\end{bmatrix}
+\begin{bmatrix}p_u\\p_v\\p_w\\1\end{bmatrix}.</div>
+<figure class="plate source-eq" id="fig-43"><img alt="图 43 · 三维局部坐标到世界坐标。平移向量为局部原点在世界系中的位置。" data-index="43" decoding="async" height="321" loading="lazy" src="/media/ac5ea02358b4c383e8ce.png" tabindex="0" width="1491"/><figcaption><em>43</em> 三维局部坐标到世界坐标。平移向量为局部原点在世界系中的位置。</figcaption></figure>
+<h3 id="section-53">View Transformation</h3>
+<p>给定观察点 LookFrom、目标 LookAt 和向上参考向量 Up。若 LookAt 存的是一个位置，视线方向由 LookAt 减 LookFrom 得到。先用视线与 Up 构造正交基，要求两者不共线。</p>
+<p>记相机中心为 <span class="math inline unit">\mathbf e</span>，相机基矩阵为 <span class="math inline unit">R</span>。从相机到世界为 <span class="math inline unit">\mathbf p_w=R\mathbf p_c+\mathbf e</span>。反过来，先把 LookFrom 平移到原点，再把视轴和向上轴转到相机的坐标轴，</p>
+<div class="math equation">\mathbf p_c=R^\top(\mathbf p_w-\mathbf e),</div><div class="math equation">V=\begin{bmatrix}
+R^\top&amp;-R^\top\mathbf e\\
+\mathbf0^\top&amp;1\end{bmatrix}.</div><p>这里使用了正交矩阵 <span class="math inline unit">R^{-1}=R^\top</span>。视线取 <span class="math inline unit">+z</span> 还是 <span class="math inline unit">-z</span> 需和后续投影的深度约定一致。</p>
+<h2 data-outline="" id="铰接模型">Articulated Model</h2>
+<p>把长方体拉伸成躯干、上臂、前臂等部件，再通过旋转和平移摆放到身体各处。关节限制相连部件的相对运动范围，构成铰接模型。</p>
+<figure class="plate" id="fig-44"><img alt="图 44 · 图 10.6 · 从长方体部件到人体，再按关节的连接关系组织成树形层级。" data-index="44" decoding="async" height="940" loading="lazy" src="/media/59a1bac2e95c9a16a143.webp" tabindex="0" width="2304"/><figcaption><em>44</em> 图 10.6 · 从长方体部件到人体，再按关节的连接关系组织成树形层级。</figcaption></figure>
+<h3 id="section-55">从肩关节到手腕</h3>
+<p>将上臂局部原点放在肩部，令 <span class="math inline unit">T_1</span> 为肩部在躯干内的固定偏移，<span class="math inline unit">R_1</span> 为肩关节旋转。上臂相对躯干的矩阵为 <span class="math inline unit">T_1R_1</span>。改变 <span class="math inline unit">R_1</span> 时，局部原点保持在肩关节处，避免关节分离。</p>
+<p>前臂局部原点放在肘部。<span class="math inline unit">T_2</span> 是上臂坐标中的肘部偏移，<span class="math inline unit">R_2</span> 是肘关节旋转。记 <span class="math inline unit">M_{A\leftarrow B}</span> 把 <span class="math inline unit">B</span> 系坐标变到 <span class="math inline unit">A</span> 系，则</p>
+<div class="math equation">\begin{aligned}
+M_{\text{躯干}\leftarrow\text{上臂}}&amp;=T_1R_1,\\
+M_{\text{上臂}\leftarrow\text{前臂}}&amp;=T_2R_2.
+\end{aligned}</div><p>对前臂局部列向量 <span class="math inline unit">\bar p</span>，先转到上臂系，再转到躯干系，</p>
+<div class="math equation">\bar p_{\rm body}=(T_1R_1)(T_2R_2)\bar p.</div><p>原笔记把子节点变换写在左侧。这里统一采用列向量和局部到父级的方向，因而父矩阵在左，子矩阵在右。</p>
+<div class="front">
+<div class="text">
+<h3 id="section-56">Forward Kinematics</h3>
+<p>以躯干为根，按父子关系延伸到身体末端。每个节点保存相对父节点的平移和旋转。从根向叶子累乘，得到每个部件的世界矩阵。</p>
+<p>平面例中肩位于原点，臂长分别取 <span class="math inline unit">2,1.5</span>。记 <span class="math inline unit">\mathbf e(a)=(\cos a,\sin a)^\top</span>，则</p>
+<div class="math equation">p_E=2\mathbf e(\theta),</div><div class="math equation">p_W=p_E+1.5\mathbf e(\theta+\phi).</div><p>改变肘角 <span class="math inline unit">\phi</span> 时，肘点不动，只改变前臂朝向。改变肩角 <span class="math inline unit">\theta</span>，两段共同运动。</p>
+</div>
+<div class="sketch" data-args="" data-panel="elbowChain"></div>
+</div><a class="continue" href="#projection">投影变换 →</a></section><section aria-label="投影变换" class="chapter" id="projection"><h2 class="part-label">投影变换</h2><h2 data-outline="" id="投影变换"><span class="group-anchor" id="三维观察模型"></span>三维观察模型</h2>
+<ol class="route"><li>世界坐标</li><li>View 变换</li><li>观察坐标</li><li>Projection</li><li>投影平面</li></ol>
+<p>观察坐标系由位置 <span class="math inline unit">P</span>、观察平面法向量 <span class="math inline unit">N</span> 和向上向量 <span class="math inline unit">V</span> 确定。常令 <span class="math inline unit">N</span> 指向局部 <span class="math inline unit">z</span> 正方向，将 <span class="math inline unit">V</span> 正交化后作为 <span class="math inline unit">y</span> 正方向，再按左右手约定确定 <span class="math inline unit">x</span>。先把物体从世界坐标变到观察坐标，再在局部坐标中投影。</p>
+<p><strong>Orthographic Projection</strong> 的投影线平行，沿投影方向移动物体不改变其像的尺寸，非退化的平行线仍然平行。<strong>Perspective Projection</strong> 的投影线汇聚于投影中心。成像尺度随深度变化，产生近大远小的视觉效果。</p>
+<figure class="plate" id="fig-45"><img alt="图 45 · 图 10.7 · 长方体观察体对应正交投影，截头棱锥对应透视投影。" data-index="45" decoding="async" height="727" loading="lazy" src="/media/890bd31ec1c80c65c7ff.webp" tabindex="0" width="2002"/><figcaption><em>45</em> 图 10.7 · 长方体观察体对应正交投影，截头棱锥对应透视投影。</figcaption></figure>
+<h2 data-outline="" id="正交投影">正交投影</h2>
+<p>投影线连接空间点与它的投影点。平行投影中，投影线与平面垂直为正交投影，斜交为斜投影。正交成像直接把 <span class="math inline unit">(x,y,z)</span> 投到 <span class="math inline unit">(x,y)</span>。</p>
+<p>成像平面有限，四条边界确定四个与成像面垂直的侧面。再选取与成像面平行的近、远裁剪平面 <span class="math inline unit">z_{\rm near},z_{\rm far}</span>，得到有限的长方体观察体。</p>
+<h3 id="section-59">归一化到设备无关的立方体</h3>
+<p>讲义用 <span class="math inline unit">[-1,1]^3</span>，也有系统使用 <span class="math inline unit">[0,1]</span> 的深度范围。取正深度，设三轴区间依次为 <span class="math inline unit">[l,r],[b,t],[n,F]</span>，其中 <span class="math inline unit">0&lt;n&lt;F</span>。任意一维 <span class="math inline unit">[a,b]</span> 映到 <span class="math inline unit">[-1,1]</span> 的线性式为</p>
+<div class="math equation">s'=\frac{2(s-a)}{b-a}-1
+=\frac{2s-(b+a)}{b-a}.</div><p>对每一轴分别套用。令 <span class="math inline unit">d_x=r-l,d_y=t-b,d_z=F-n</span>，得到</p>
+<div class="math equation" data-small="\footnotesize M_{\rm ortho}=\begin{bmatrix}
+2/d_x&amp;0&amp;0&amp;-(r+l)/d_x\\
+0&amp;2/d_y&amp;0&amp;-(t+b)/d_y\\
+0&amp;0&amp;2/d_z&amp;-(F+n)/d_z\\
+0&amp;0&amp;0&amp;1
+\end{bmatrix}.">M_{\rm ortho}=\begin{bmatrix}
+2/d_x&amp;0&amp;0&amp;-(r+l)/d_x\\
+0&amp;2/d_y&amp;0&amp;-(t+b)/d_y\\
+0&amp;0&amp;2/d_z&amp;-(F+n)/d_z\\
+0&amp;0&amp;0&amp;1
+\end{bmatrix}.</div>
+<figure class="plate source-eq" id="fig-46"><img alt="图 46 · 正交投影矩阵。第三行与原图中用 n-F 作分母的写法等价。" data-index="46" decoding="async" height="292" loading="lazy" src="/media/60350669d3b20dd31402.png" tabindex="0" width="1456"/><figcaption><em>46</em> 正交投影矩阵。第三行与原图中用 <span class="math inline unit">n-F</span> 作分母的写法等价。</figcaption></figure>
+<p>变换仍保留深度，便于裁剪和判断遮挡。最终显示时只用屏幕位置绘制。</p>
+<h2 data-outline="" id="透视投影">透视投影</h2>
+<p>正交投影便于测量，但人眼与相机通常更接近透视成像。小孔成像在孔后得到倒像，为推导方便把虚拟成像面放在物体同侧，离投影中心距离为焦距 <span class="math inline unit">f</span>。近远裁剪面之间的观察体为棱台。</p>
+<h3 id="section-61">由相似三角形得到透视除法</h3>
+<div class="math equation" data-narrow="\begin{gathered}\frac{x'}f=\frac{x}z,\\\frac{y'}f=\frac{y}z.\end{gathered}">\frac{x'}f=\frac{x}z,\qquad\frac{y'}f=\frac{y}z.</div><p>所以 <span class="math inline unit">x'=fx/z,y'=fy/z</span>。把分母 <span class="math inline unit">z</span> 移到最后一个齐次分量，先得到 <span class="math inline unit">(fx,fy,Ax+By+Cz+D,z)</span>。要求深度与 <span class="math inline unit">x,y</span> 无关，故 <span class="math inline unit">A=B=0</span>。</p>
+<h3 id="section-62">由两个裁剪面决定深度</h3>
+<p>先把棱台变成长方体，要求齐次除法后 <span class="math inline unit">z=n</span> 和 <span class="math inline unit">z=F</span> 保持不动。解</p>
+<div class="math equation">\begin{cases}
+nC+D=n^2,\\
+FC+D=F^2
+\end{cases}
+\ \Rightarrow\
+\begin{cases}
+C=n+F,\\D=-nF.
+\end{cases}</div><p>于是</p>
+<div class="math equation">M_{\rm p\to o}=\begin{bmatrix}
+f&amp;0&amp;0&amp;0\\0&amp;f&amp;0&amp;0\\0&amp;0&amp;n+F&amp;-nF\\0&amp;0&amp;1&amp;0
+\end{bmatrix},</div><div class="math equation">M_{\rm persp}=M_{\rm ortho}M_{\rm p\to o}.</div>
+<figure class="plate source-eq" id="fig-47"><img alt="图 47 · 式 10.24–10.27 · 相似三角形、待定深度系数以及最终投影矩阵的乘积。" data-index="47" decoding="async" height="1006" loading="lazy" src="/media/b24740d9102dddaf9d95.webp" tabindex="0" width="1431"/><figcaption><em>47</em> 式 10.24–10.27 · 相似三角形、待定深度系数以及最终投影矩阵的乘积。</figcaption></figure>
+<div class="front">
+<div class="text">
+<h3 id="section-63">Field of View 与深度精度</h3>
+<p>指定垂直视场角 <span class="math inline unit">\varphi</span> 和宽高比 <span class="math inline unit">a</span>，在对称的成像面上 <span class="math inline unit">t=f\tan(\varphi/2),r=at</span>，另有 <span class="math inline unit">b=-t,l=-r</span>。相机常用 fov、aspect、near、far 即可确定投影。</p>
+<p>齐次除法后</p>
+<div class="math equation">z_{\rm ndc}=\frac{F+n}{F-n}-\frac{2nF}{(F-n)z}.</div><p>图中 <span class="math inline unit">n=1,F=10</span>。同样的空间深度增量，在近处占据更长的归一化深度区间。</p>
+</div>
+<div class="sketch" data-args="" data-panel="depthNdc"></div>
+</div><a class="continue" href="#registration">11 点云配准 →</a></section><section aria-label="11 点云配准" class="chapter" id="registration"><h2 class="part-label">11 点云配准</h2><h2 data-outline="" id="第十一章-几何重建">几何重建 Geometry Reconstruction</h2>
+<p>计算机视觉与图形学中的几何重建研究如何恢复目标物体或场景的三维形状。</p>
+<figure class="plate" id="fig-48"><img alt="图 48 · 图 11.1 · COLMAP 由 RGB 图像重建室外场景，KinectFusion 由深度图恢复几何，BundleFusion 利用 RGB-D 重建室内场景。" data-index="48" decoding="async" height="652" loading="lazy" src="/media/e9bdcef7a60c7c762a32.webp" tabindex="0" width="2128"/><figcaption><em>48</em> 图 11.1 · COLMAP 由 RGB 图像重建室外场景，KinectFusion 由深度图恢复几何，BundleFusion 利用 RGB-D 重建室内场景。</figcaption></figure>
+<p>点云（Point Cloud）是空间样本的集合，</p>
+<div class="math equation">P=\{(x_i,y_i,z_i)\mid i=1,\ldots,N\}.</div><p>可以直接由 LiDAR、RGB-D 相机采集，也可以从 RGB 图像经三角化（Triangulation）、束调整（Bundle Adjustment）或深度学习方法生成。</p>
+<h2 data-outline="" id="点云的注册"><span class="group-anchor" id="ICP-流程"></span>Iterative Closest Point</h2>
+<p>同一场景从不同视点采集的多组点云通常位于各自的坐标系中。点云注册或配准（Registration）估计局部点云之间的变换，最终合成完整数据。经典的 ICP 在对应关系和刚体变换之间交替更新。</p>
+<ol class="route"><li>PCA 初始对齐</li><li>最近邻匹配</li><li>排除远点</li><li>SVD 更新</li><li>检查收敛</li></ol>
+<p>先以主成分方向和质心初始化 <span class="math inline unit">R,t</span>。把源点 <span class="math inline unit">p_i</span> 变到目标坐标系，找到目标点云中离 <span class="math inline unit">Rp_i+t</span> 最近的 <span class="math inline unit">q_i</span>。若距离超过所有匹配距离中位数的 <span class="math inline unit">k</span> 倍，舍弃该点对。</p>
+<p>固定其余匹配，最小化点到点误差</p>
+<div class="math equation">E(R,t)=\sum_i\Vert Rp_i+t-q_i\Vert _2^2.</div><p>用 SVD 更新变换。反复执行匹配、筛选、优化，直到误差足够小、改变量低于阈值或达到迭代上限。</p>
+<figure class="plate" id="fig-49"><img alt="图 49 · 图 11.2 · 同一场景的两组点云及 ICP 对齐结果。" data-index="49" decoding="async" height="433" loading="lazy" src="/media/4950818dbdb44a662a9d.webp" tabindex="0" width="1737"/><figcaption><em>49</em> 图 11.2 · 同一场景的两组点云及 ICP 对齐结果。</figcaption></figure>
+<h3 id="通过-PCA-初始化">PCA 初始化</h3>
+<p>给定点集 <span class="math inline unit">p_1,\ldots,p_n</span>，记中心为 <span class="math inline unit">c</span>。将中心化坐标按列排成 <span class="math inline unit">3\times n</span> 矩阵</p>
+<div class="math equation" data-narrow="\begin{gathered}P=[p_1-c,\ldots,p_n-c],\\M=PP^\top.\end{gathered}">P=[p_1-c,\ldots,p_n-c],\qquad M=PP^\top.</div><p><span class="math inline unit">M</span> 是散布矩阵，除以样本数得到相应的协方差矩阵，特征向量相同。沿单位方向 <span class="math inline unit">u</span> 的投影平方和为 <span class="math inline unit">u^\top Mu</span>。最大特征值方向最分散，最小特征值方向最集中。二维时对应两条相互垂直的主轴。</p>
+<p>对两组点 <span class="math inline unit">S,T</span> 分别做 Principal Component Analysis。先将源质心平移 <span class="math inline unit">c_T-c_S</span>，再绕目标质心旋转，使两组正交主轴对齐。若对齐旋转为 <span class="math inline unit">R'</span>，</p>
+<div class="math equation">\begin{aligned}
+p_i'&amp;=c_T+R'(p_i-c_S)\\
+&amp;=R'p_i+(c_T-R'c_S),\\
+R&amp;=R',\qquad t=c_T-R'c_S.
+\end{aligned}</div><p>特征向量的符号有歧义。特征值接近时主轴也可能不稳定。可比较多个保持右手性的候选，再用匹配误差挑选初值。</p>
+<h3 id="通过-SVD-最小化误差">SVD 求解固定点对的刚体变换</h3>
+<p>对已配对、已保留的数据重算 <span class="math inline unit">c_S,c_T</span>。固定 <span class="math inline unit">R</span> 对 <span class="math inline unit">t</span> 求导，令残差向量和为 0，得 <span class="math inline unit">t=c_T-Rc_S</span>。令 <span class="math inline unit">P,Q</span> 的列分别为 <span class="math inline unit">p_i-c_S,q_i-c_T</span>，</p>
+<div class="math equation">\begin{aligned}
+E(R)&amp;=\Vert RP-Q\Vert _F^2\\
+&amp;=\Vert P\Vert _F^2+\Vert Q\Vert _F^2\\
+&amp;\quad-2\operatorname{tr}(RPQ^\top).
+\end{aligned}</div><p>只需最大化最后的迹项。分解 <span class="math inline unit">PQ^\top=U\Sigma V^\top</span>，则</p>
+<div class="math equation">\operatorname{tr}(RPQ^\top)=\operatorname{tr}(V^\top RU\Sigma).</div><p>若 <span class="math inline unit">\det(VU^\top)=1</span>，取讲义中的 <span class="math inline unit">R=VU^\top</span> 即达到上界。若结果包含反射，按奇异值降序在最小奇异值方向修正，</p>
+<div class="math equation">D=\operatorname{diag}(1,1,\det(VU^\top)),</div><div class="math equation" data-narrow="\begin{gathered}R=VDU^\top,\\t=c_T-Rc_S.\end{gathered}">R=VDU^\top,\qquad t=c_T-Rc_S.</div><p>这里把原始源点与更新后的匹配点配对，求的是总变换。若使用上轮已经变换的源点，则求得的是增量，需要再与旧变换复合。</p>
+<div class="front">
+<div class="text">
+<h3 id="section-68">ICP 的对应关系与局部极小值</h3>
+<p>平面示例保留所有点对，先用给定的初始角旋转已对齐质心的源点。每一步找最近邻，再对匹配后的中心化点 <span class="math inline unit">p_i,q_i</span> 求</p>
+<div class="math equation">\theta=\operatorname{atan2}\left(
+\sum_i p_i\times q_i,\sum_i p_i\cdot q_i
+\right).</div><p>这里叉积取垂直平面的标量分量。虚线是当前匹配，读数是匹配距离的均方根。偏差较大的初值可能收敛到错误对应。</p>
+</div>
+<div class="sketch" data-args="" data-panel="alignCloud"></div>
+</div><a class="continue" href="#reconstruction">表面重建 →</a></section><section aria-label="表面重建" class="chapter" id="reconstruction"><h2 class="part-label">表面重建</h2><h2 data-outline="" id="点云的表面重建">从点云到 Mesh</h2>
+<p>点云除位置外还可带颜色、法向量等信息。大量独立采样点占用较多存储，编辑时难以整体调整数以万计的点。放大后采样间隙还会显露为孔洞。表面重建（Surface Reconstruction）把这些点组织为有连接关系的面片，也叫网格化（Meshing）。</p>
+<h3 id="德劳内三角剖分">Delaunay Triangulation</h3>
+<p>先在平面点集上考虑三角剖分。要尽量避免狭长的三角形，可最大化所有面片中最小的内角。Delaunay 三角剖分描述满足空圆条件的一类结果。每个三角形的外接圆<strong>内部</strong>均无其他输入点。在平面无约束情形下，它具有最大化最小角的性质。</p>
+<figure class="plate" id="fig-50"><img alt="图 50 · 图 11.5 · 逐个画出三角形的外接圆，检查圆内是否有其他样本点。" data-index="50" decoding="async" height="699" loading="lazy" src="/media/0c749afd68519cc1749e.webp" tabindex="0" width="1782"/><figcaption><em>50</em> 图 11.5 · 逐个画出三角形的外接圆，检查圆内是否有其他样本点。</figcaption></figure>
+<p>对三维点集直接作三维 Delaunay 剖分通常得到四面体，还需进一步选取表面，不能把二维结论直接套到整个三维网格上。</p>
+<h3 id="section-71">局部判定与翻边</h3>
+<p>对共边 <span class="math inline unit">BD</span> 的两个三角形，设四点形成凸四边形。由圆周角性质，若对角之和 <span class="math inline unit">\alpha+\gamma&lt;180^\circ</span>，边 <span class="math inline unit">BD</span> 局部满足 Delaunay 条件。等号对应四点共圆，两条对角线都可选。若大于 <span class="math inline unit">180^\circ</span>，删除 <span class="math inline unit">BD</span>，改连 <span class="math inline unit">AC</span>。</p>
+<figure class="plate" id="fig-51"><img alt="图 51 · 图 11.6 · 共边的两侧对角位于 A,C。与第九章余切权重的符号判定一致。" data-index="51" decoding="async" height="714" loading="lazy" src="/media/729637a10678f5012cf9.webp" tabindex="0" width="1738"/><figcaption><em>51</em> 图 11.6 · 共边的两侧对角位于 <span class="math inline unit">A,C</span>。与第九章余切权重的符号判定一致。</figcaption></figure>
+<div class="table"><table>
+<thead>
+<tr>
+<th>构造方式</th>
+<th>步骤和复杂度</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>从任意剖分翻边</td>
+<td data-col="">检查相邻面，遇到不满足条件的凸四边形就翻边，再检查受影响的边。最坏情形可需二次量级的翻转</td>
+</tr>
+<tr>
+<td>增量插入</td>
+<td data-col="">逐个加入顶点、建立局部连接，只在受影响区域恢复空圆条件。朴素实现最坏仍为 <span class="math inline unit">O(n^2)</span></td>
+</tr>
+<tr>
+<td>分治</td>
+<td data-col="">按位置分成两个子集，递归剖分后沿分割线合并。若合并为 <span class="math inline unit">O(n)</span> 且划分均衡，则 <span class="math inline unit">T(n)=2T(n/2)+O(n)</span>，总时间 <span class="math inline unit">O(n\log n)</span></td>
+</tr>
+</tbody>
+</table></div>
+<h2 data-outline="" id="泊松表面重建">Poisson Surface Reconstruction</h2>
+<p>直接把每个样本都作为网格顶点，会把噪点、错误点也连接成面。Poisson 方法先拟合连续的隐式场，再提取等值面。</p>
+<figure class="plate" id="fig-52"><img alt="图 52 · 图 11.7 · 有向样本、指示函数梯度、指示函数与提取出的边界。" data-index="52" decoding="async" height="514" loading="lazy" src="/media/8d1b0eccd06af5e47806.webp" tabindex="0" width="1522"/><figcaption><em>52</em> 图 11.7 · 有向样本、指示函数梯度、指示函数与提取出的边界。</figcaption></figure>
+<p>令 <span class="math inline unit">\chi_M</span> 为实体 <span class="math inline unit">M</span> 的指示函数，内部取 1，外部取 0。理想指示函数的梯度集中在边界 <span class="math inline unit">\partial M</span>，方向与外法向相反。对它平滑后，可用带方向的点云构造向量场 <span class="math inline unit">\mathbf V</span>，近似该梯度。</p>
+<h3 id="section-73">从梯度积分到 Poisson 方程</h3>
+<p>希望求得 <span class="math inline unit">\nabla\chi_M=\mathbf V</span>。采样误差使 <span class="math inline unit">\mathbf V</span> 未必可积，例如可能不满足无旋条件。于是求梯度意义下的最小二乘解，</p>
+<div class="math equation">\min_\chi\int\Vert \nabla\chi-\mathbf V\Vert ^2\,dV.</div><p>取内部支撑的扰动 <span class="math inline unit">\eta</span>，一阶变分要求</p>
+<div class="math equation">\int(\nabla\chi-\mathbf V)\cdot\nabla\eta\,dV=0.</div><p>分部积分后对任意 <span class="math inline unit">\eta</span> 成立，得到</p>
+<div class="math equation">\Delta\chi=\nabla\cdot\mathbf V.</div><p>这是最小二乘的必要条件。非可积场通常还保留非零残差。</p>
+<p>在实现中，用八叉树（Octree）组织带法向信息的点，在节点上定义基函数。把 <span class="math inline unit">\chi</span> 写成基函数的线性组合，通过离散 Poisson 方程求其系数，再用 Marching Cubes 提取三角网格。</p>
+<aside class="note"><h3>指示函数与 Signed Distance Function</h3>
+<p>平滑指示函数在表面附近具有从内到外变化的过渡带。减去选定等值面阈值后，符号可用于区分两侧。严格的 SDF 还要求函数绝对值等于到表面的距离。经典 <a href="https://hhoppe.com/poissonrecon.pdf">Poisson Surface Reconstruction</a> 中拟合的是平滑指示函数。</p>
+</aside>
+<h2 data-outline="" id="行进立方体算法">Marching Cubes</h2>
+<p>把空间切为固定大小的立方体体素。给定顶点标量 <span class="math inline unit">v_i</span> 与等值 <span class="math inline unit">v^*</span>，可先减去 <span class="math inline unit">v^*</span>。对 SDF 的零等值面，沿用原稿的编码，小于 0 记 0，大于等于 0 记 1。</p>
+<p>八个顶点给出 <span class="math inline unit">2^8=256</span> 个 Vertex Bit Mask。传统表按立方体旋转对称和内外互换归纳为 15 个基本构形。实际实现还需要处理歧义面和恰好落在等值面上的顶点。</p>
+<figure class="plate" id="fig-53"><img alt="图 53 · 图 11.9–11.10 · 按 v 7 到 v 0 排列顶点位，按 e 11 到 e 0 排列边状态，并给出 15 类基本情形。" data-index="53" decoding="async" height="1150" loading="lazy" src="/media/e88434af2a4fa38019de.webp" tabindex="0" width="1654"/><figcaption><em>53</em> 图 11.9–11.10 · 按 <span class="math inline unit">v_7</span> 到 <span class="math inline unit">v_0</span> 排列顶点位，按 <span class="math inline unit">e_{11}</span> 到 <span class="math inline unit">e_0</span> 排列边状态，并给出 15 类基本情形。</figcaption></figure>
+<h3 id="section-75">第一张表 · Edge State</h3>
+<p>用顶点编码查 12 条边的状态。讲义的 EdgeState 约定 <strong>0 表示相交，1 表示不相交</strong>。有些实现用相反位义，必须与查表代码配套。若一条边的端点分属两侧，沿边插值</p>
+<div class="math equation" data-narrow="\begin{gathered}v^*=(1-t)v_1+tv_2,\\t=\frac{v^*-v_1}{v_2-v_1},\end{gathered}">v^*=(1-t)v_1+tv_2,\qquad t=\frac{v^*-v_1}{v_2-v_1},</div><div class="math equation">p^*=\frac{v_2-v^*}{v_2-v_1}p_1+\frac{v^*-v_1}{v_2-v_1}p_2.</div>
+<figure class="plate source-eq" id="fig-54"><img alt="图 54 · 由端点标量求交点的参数，再以相同权重插值位置。" data-index="54" decoding="async" height="130" loading="lazy" src="/media/c7f1e842ca3afd34d3e9.png" tabindex="0" width="679"/><figcaption><em>54</em> 由端点标量求交点的参数，再以相同权重插值位置。</figcaption></figure>
+<h3 id="section-76">第二张表 · Triangle Table</h3>
+<p>按拓扑构形查询交点的连接关系。将每组三条被截边上的顶点连成一个三角面，合并相邻体素的共享顶点。</p>
+<p>体素顶点的法向量可用 <span class="math inline unit">x,y,z</span> 三个方向上的相邻标量差估算梯度，再归一化。交点法向由端点法向按同一参数 <span class="math inline unit">t</span> 插值后归一化。最终输出位置、法向与网格面片索引。</p>
+<div class="front">
+<div class="text">
+<h3 id="section-77">单个体素内的截面</h3>
+<p>沿用图 11.9 的顶点和边编号。取标量场 <span class="math inline unit">v=x+y+z</span>，在单位立方体中改变等值 <span class="math inline unit">v^*</span>。图中显示与平面相交的边及线性插值生成的三角形。</p>
+<p>当 <span class="math inline unit">0&lt;v^*&lt;1</span> 时，仅 <span class="math inline unit">v_0</span> 低于等值，边 <span class="math inline unit">e_0,e_4,e_8</span> 各有一个交点。<span class="math inline unit">1&lt;v^*&lt;2</span> 时截面变成六边形。这里选用平面场，交点共面，可直接沿截面三角化。</p>
+</div>
+<div class="sketch" data-args="" data-panel="cubeIso"></div>
+</div><a class="continue" href="#fitting">模型拟合 →</a></section><section aria-label="模型拟合" class="chapter" id="fitting"><h2 class="part-label">模型拟合</h2><h2 data-outline="" id="点云的模型拟合">从点云提取几何基元</h2>
+<p>模型拟合（Model Fitting）从点云提取平面、球体、圆柱体等参数化基元。设形状方程为 <span class="math inline unit">F(x,y,z;\theta)</span>。选取一种符号约定，实体用 <span class="math inline unit">F\ge0</span> 描述，表面用 <span class="math inline unit">F=0</span> 描述。</p>
+<p>给定 <span class="math inline unit">P=\{(x_i,y_i,z_i)\}_{i=1}^N</span>，理想情形希望找到 <span class="math inline unit">P'\subseteq P</span> 及参数 <span class="math inline unit">\theta</span>，使 <span class="math inline unit">P'</span> 中每一点都满足 <span class="math inline unit">F=0</span>。有噪声时需指定误差度量，还要限制子集大小或最大化内点数，避免空集或任意小子集产生平凡结果。</p>
+<h2 data-outline="" id="平面的拟合">平面最小二乘拟合</h2>
+<p>先假设输入点都来自同一平面，无明显离群点。设 <span class="math inline unit">Ax+By+Cz+D=0</span>，则</p>
+<div class="math equation" data-narrow="\begin{gathered}L_i=(Ax_i+By_i+Cz_i+D)^2,\\L=\sum_{i=1}^NL_i.\end{gathered}">L_i=(Ax_i+By_i+Cz_i+D)^2,\qquad L=\sum_{i=1}^NL_i.</div><p>令 <span class="math inline unit">M=(A,B,C,D)^\top</span>，</p>
+<div class="math equation" data-narrow="\begin{gathered}P=\begin{bmatrix}
+x_1&amp;y_1&amp;z_1&amp;1\\
+\vdots&amp;\vdots&amp;\vdots&amp;\vdots\\
+x_N&amp;y_N&amp;z_N&amp;1
+\end{bmatrix},\\L=\Vert PM\Vert _2^2.\end{gathered}">P=\begin{bmatrix}
+x_1&amp;y_1&amp;z_1&amp;1\\
+\vdots&amp;\vdots&amp;\vdots&amp;\vdots\\
+x_N&amp;y_N&amp;z_N&amp;1
+\end{bmatrix},\qquad L=\Vert PM\Vert _2^2.</div><p>加上 <span class="math inline unit">\Vert M\Vert _2=1</span> 排除零解。分解 <span class="math inline unit">P=U\Sigma V^\top</span> 后，<span class="math inline unit">L=\Vert \Sigma V^\top M\Vert _2^2</span>。奇异值降序时，取 <span class="math inline unit">V</span> 的最后一列，即最小奇异值对应的右奇异向量。</p>
+<figure class="plate source-eq" id="fig-55"><img alt="图 55 · 总误差、齐次设计矩阵与 SVD。平方和对应二范数的平方。" data-index="55" decoding="async" height="735" loading="lazy" src="/media/a0c880ae37b084df613c.webp" tabindex="0" width="1752"/><figcaption><em>55</em> 总误差、齐次设计矩阵与 SVD。平方和对应二范数的平方。</figcaption></figure>
+<details class="fold"><summary>代数残差与正交距离</summary><div>
+<p>若要最小化真实点到平面的距离平方和，需约束法向长度 <span class="math inline unit">A^2+B^2+C^2=1</span>，其中不含 <span class="math inline unit">D</span>。先取质心 <span class="math inline unit">c</span>。对常数项求导得到 <span class="math inline unit">D=-\mathbf n^\top c</span>，再对每行是 <span class="math inline unit">(p_i-c)^\top</span> 的矩阵做 SVD，取最小右奇异向量作单位法向 <span class="math inline unit">\mathbf n</span>。这与 PCA 中方差最小的方向一致。</p>
+</div></details>
+<p>若输入混有大量其他表面上的点，直接用全部数据拟合会被这些点显著拉偏。</p>
+<h2 data-outline="" id="随机抽样一致性算法">Random Sample Consensus</h2>
+<p>以从点云中检测墙面为例。假设目标平面至少占 30%，场景中没有点数更多的平面。每次随机抽三个非共线点估计平面，用全部数据检验，寻找支持数最多的候选。</p>
+<p>原例同时提到 40% 的接受阈值。若只知道目标至少占 30%，不能保证满足 40% 的门槛。可先按 30% 下界估计迭代次数，最后比较所有候选的内点数。即使有约 70% 的无关点，仍有机会抽到全为目标内点的样本。</p>
+<h3 id="section-81">RANSAC 流程</h3>
+<ol class="route"><li>随机最小子集</li><li>参数估计</li><li>全体点检验</li><li>内点重拟合</li><li>保留最大一致集</li></ol>
+<p>平面的最小子集是三个非共线点。用候选平面测试所有点，以正交距离不超过阈值 <span class="math inline unit">\epsilon</span> 的点为 Inliers，</p>
+<div class="math equation">\frac{|Ax_i+By_i+Cz_i+D|}{\sqrt{A^2+B^2+C^2}}\le\epsilon.</div><p>当内点比例达到要求时，用全体内点重做最小二乘拟合，再检查支持数。多次重复后选择一致集最大的模型。不同随机候选可并行估计，能提高大量离群点下的鲁棒性。</p>
+<div class="front">
+<div class="text">
+<h3 id="section-82">抽样次数与成功概率</h3>
+<p>假设每个点独立以概率 <span class="math inline unit">w</span> 为内点，样本大小为 <span class="math inline unit">s</span>，忽略退化。一次全部抽中内点的概率约 <span class="math inline unit">w^s</span>。<span class="math inline unit">K</span> 次独立试验中至少成功一次的概率为</p>
+<div class="math equation">1-(1-w^s)^K.</div><p>要达到置信度 <span class="math inline unit">p</span>，取</p>
+<div class="math equation">K\ge \frac{\log(1-p)}{\log(1-w^s)}.</div><p>例如 <span class="math inline unit">w=0.3,s=3,p=0.99</span> 时需要 169 次。这里的成功指得到至少一个全内点样本，正确识别还取决于阈值和几何条件。</p>
+</div>
+<div class="sketch" data-args="" data-panel="planeConsensus"></div>
+</div></section></div></article><nav aria-label="前后篇" class="neighbours"><a href="/post/b19143e7.html">← 第 5–7 章</a><a href="/post/5c433cb.html">第 12–14 章 →</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
+<a aria-label="回到开头" class="up" hidden="" href="#top">↑</a>
+<dialog aria-label="查看插图" id="zoom"><div class="zoom-body"><img alt=""/></div><div class="zoom-tools"><button aria-label="上一张" data-move="-1">←</button><span></span><button aria-label="下一张" data-move="1">→</button><button aria-label="切换原尺寸" id="actual">放大</button><button aria-label="关闭插图" id="exit">×</button></div></dialog></body></html>

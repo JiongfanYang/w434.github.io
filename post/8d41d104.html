@@ -1,8 +1,473 @@
-<!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!DOCTYPE html>
+
+<html lang="zh-CN"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
 <title>可视计算与交互概论 test2复习笔记 · w434</title>
-<meta name="theme-color" content="#fbf7ef"><link rel="icon" href="/favicon.svg">
-<link rel="stylesheet" href="/design.css?v=18fa3490e7"><script defer src="/site.js?v=57789d0f14"></script><link rel="stylesheet" href="/read.css?v=48001b0671"><script defer src="/read.js?v=ca457b8b08"></script></head>
-<body class="article-page bound"><nav id="top" aria-label="站点"><div><a class="brand" href="/"><svg viewBox="0 0 48 42" width="40" height="35" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"/><path fill="#bc744a" stroke="none" d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0"/></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a href="/notes/" aria-current="page">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a href="/notes/?search" aria-label="搜索笔记" class="find"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.9"/><path d="m16 16 5.2 5.2"/></svg></a></div></div></nav><main id="reader"><article class="compendium"><h1>可视计算与交互概论 test2复习笔记</h1><details class="toc"><summary>目录</summary><a href="#page-1">1　模型变换与观察变换</a><a href="#page-2">2　双向反射分布函数</a><a href="#page-3">3　Phong 光照模型</a><a href="#page-4">4　深度与阴影映射</a><a href="#page-5">5　着色方式</a></details><section id="page-1"><h2>模型变换与观察变换</h2><span class="proof"><span class="equation">p_clip = P V M p_local</span>采用列向量时，从右向左依次进行模型变换、观察变换和投影。透视除法在得到裁剪坐标之后进行。</span></section><section id="page-2"><h2>双向反射分布函数</h2><span class="proof"><span class="equation">fᵣ = dLₒ / dEᵢ</span>固定入射和出射方向，比较出射辐亮度增量与入射辐照度增量，就能描述表面如何把光分配到不同方向。</span></section><section id="page-3"><h2>Phong 光照模型</h2><span class="proof"><span class="equation">漫反射 ∝ max(0, n·ℓ)<br/>镜面反射 ∝ max(0, r·v)ˢ</span>使用归一化方向向量时，法线与光照方向的夹角影响漫反射亮度，反射方向与视线的夹角影响高光。</span></section><section id="page-4"><h2>深度与阴影映射</h2><span class="proof"><span class="equation">从光源生成深度图 → 把着色点投影到光源视图 → 比较深度</span>若着色点比深度图记录的最近表面更远，说明光线可能被遮挡。实际比较常加入小偏移来减少自阴影伪影。</span></section><section id="page-5"><h2>着色方式</h2><span class="proof"><span class="equation">平面着色按面计算，Gouraud 插值颜色，Phong 插值法线</span>逐像素归一化插值后的法线再计算光照，可以表现落在三角形内部、却没有覆盖任何顶点的小块高光。</span></section></article><nav class="neighbours" aria-label="前后篇"><a href="/post/8ab5b2fd.html">← 第 15–17 章</a><a href="/notes/#graphics">可视计算与交互概论目录</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
- <a class="up" href="#top" hidden aria-label="回到开头">↑</a>
- <dialog id="zoom" aria-label="查看插图"><div class="zoom-body"><img alt=""></div><div class="zoom-tools"><button data-move="-1" aria-label="上一张">←</button><span></span><button data-move="1" aria-label="下一张">→</button><button id="actual" aria-label="切换原尺寸">放大</button><button id="exit" aria-label="关闭插图">×</button></div></dialog></body></html>
+<meta content="#fbf7ef" name="theme-color"/><link href="/favicon.svg" rel="icon"/>
+<link href="/design.css?v=18fa3490e7" rel="stylesheet"/><script defer="" src="/site.js?v=57789d0f14"></script><link href="/read.css?v=48001b0671" rel="stylesheet"/><link href="/math/katex.min.css" rel="stylesheet"/><script defer="" src="/math/katex.min.js"></script><link href="/sketches.css?v=e00c1d3fc5" rel="stylesheet"/><script defer="" src="/draw-graphics.js?v=025e791758"></script><script defer="" src="/notebook.js?v=78896fb0fb"></script><script defer="" src="/read.js?v=ca457b8b08"></script><link href="/lecture.css?v=2f2e0a0f9c" rel="stylesheet"/><link href="/volumes.css?v=e4a6028856" rel="stylesheet"/></head>
+<body class="article-page learn lectures"><nav aria-label="站点" id="top"><div><a class="brand" href="/"><svg aria-hidden="true" fill="none" height="35" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85" viewbox="0 0 48 42" width="40"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"></path><path d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0" fill="#bc744a" stroke="none"></path></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a aria-current="page" href="/notes/">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a aria-label="搜索笔记" class="find" href="/notes/?search"><svg aria-hidden="true" fill="none" height="21" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" viewbox="0 0 24 24" width="21"><circle cx="10.5" cy="10.5" r="6.9"></circle><path d="m16 16 5.2 5.2"></path></svg></a></div></div></nav><main id="reader"><article data-course="graphics" data-slug="8d41d104"><header class="mast"><div><div class="crumb"><a href="/notes/#graphics">← 可视计算与交互概论</a></div><h1>第二次测验复习</h1></div><i aria-hidden="true" class="stamp" style="--x:100%;--y:50%"></i></header><nav aria-label="本篇目录" class="tabs"><div><div class="tablinks"><a href="#review">变换、配准与着色</a><a href="#transport">光传输与物理仿真</a><a href="#lab-three">Lab 3</a><a href="#ray-lab">求交与理论提纲</a><a href="#overview">着色、纹理与光追</a></div><button aria-pressed="false" class="spread" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section aria-label="变换、配准与着色" class="chapter" id="review"><h2 class="part-label">变换、配准与着色</h2><section class="topic" data-num="01" id="page-1"><h2 data-num="01" id="section-1"><span>投影矩阵、点云、反射模型、插值与加速结构</span></h2>
+<h3 class="subheading" id="section-2">错切与透视投影</h3>
+<p>沿 <span class="math inline unit">x</span> 方向错切（Shear）保持 <span class="math inline unit">y</span> 不变，</p>
+<div class="math equation" data-narrow="\begin{gathered}H_x=\begin{bmatrix}1&amp;\alpha\\0&amp;1\end{bmatrix},\\x'=x+\alpha y.\end{gathered}">H_x=\begin{bmatrix}1&amp;\alpha\\0&amp;1\end{bmatrix},
+\qquad x'=x+\alpha y.</div><p>以相机前方为正深度，近远裁剪面记为 <span class="math inline unit">n=z_{\rm near}</span>、<span class="math inline unit">F=z_{\rm far}</span>。令</p>
+<div class="math equation">\begin{aligned}
+d_x&amp;=x_{\max}-x_{\min},&amp; s_x&amp;=x_{\max}+x_{\min},\\
+d_y&amp;=y_{\max}-y_{\min},&amp; s_y&amp;=y_{\max}+y_{\min},\\
+d_z&amp;=F-n,&amp;s_z&amp;=F+n.
+\end{aligned}</div><p>手稿开头的两个矩阵从右向左作用。先将棱台转化为长方体，再将其规范化，</p>
+<div class="math equation">M_{\rm persp}=M_{\rm ortho}M_{\rm p\to o},</div><div class="math equation">M_{\rm ortho}=
+\begin{bmatrix}
+2/d_x&amp;0&amp;0&amp;-s_x/d_x\\
+0&amp;2/d_y&amp;0&amp;-s_y/d_y\\
+0&amp;0&amp;2/d_z&amp;-s_z/d_z\\
+0&amp;0&amp;0&amp;1
+\end{bmatrix},</div><div class="math equation">M_{\rm p\to o}=
+\begin{bmatrix}
+f&amp;0&amp;0&amp;0\\0&amp;f&amp;0&amp;0\\
+0&amp;0&amp;n+F&amp;-nF\\0&amp;0&amp;1&amp;0
+\end{bmatrix}.</div><p>透视部分把 <span class="math inline unit">(x,y,z,1)</span> 变成 <span class="math inline unit">(fx,fy,(n+F)z-nF,z)</span>。除以 <span class="math inline unit">w=z</span> 后，横纵坐标与深度成反比，深度分量在 <span class="math inline unit">z=n,F</span> 两处保持原值。正交矩阵最后一行取 <span class="math inline unit">(0,0,0,1)</span>，这样才能保留后续透视除法所需的 <span class="math inline unit">w</span>。</p>
+<h3 class="subheading" id="section-3">点云 <span class="math inline unit">S\to T</span></h3>
+<p>点云处理的三件事是配准、表面重建、模型拟合。设源、目标质心为 <span class="math inline unit">c_S,c_T</span>，先求源点相对位置，旋转后放到目标坐标系，</p>
+<div class="math equation">\begin{aligned}
+p_i'&amp;=c_T+R(p_i-c_S)\\
+&amp;=Rp_i+t,\qquad t=c_T-Rc_S.
+\end{aligned}</div><h3 id="section-4">ICP 与 SVD</h3>
+<p>PCA 可为配准提供主轴初值。ICP 反复匹配最近点，过滤离群点，并对当前匹配集求最优刚体变换。手稿第 1、4 页分别出现 <span class="math inline unit">UV^\top</span> 和 <span class="math inline unit">VU^\top</span>，要和协方差矩阵的构造顺序一起记。</p>
+<p>设 <span class="math inline unit">P,Q</span> 的列分别是源、目标中心化点，且以下初步结果均满足 <span class="math inline unit">\det R=1</span>。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>分解对象</th>
+<th>从源到目标的旋转</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><span class="math inline unit">QP^\top=U\Sigma V^\top</span></td>
+<td data-col=""><span class="math inline unit">R=UV^\top</span></td>
+</tr>
+<tr>
+<td><span class="math inline unit">PQ^\top=U\Sigma V^\top</span></td>
+<td data-col=""><span class="math inline unit">R=VU^\top</span></td>
+</tr>
+</tbody>
+</table></div>
+<p>两者互为转置，左右奇异向量交换。若结果行列式为负，需在最小奇异值方向加入符号修正。参见<a href="/post/5f62da59.html#registration">第十一章的迹最大化推导</a>。</p>
+<h3 id="section-5">平面拟合</h3>
+<p>设平面 <span class="math inline unit">Ax+By+Cz+D=0</span>，设计矩阵与参数为</p>
+<div class="math equation" data-narrow="\begin{gathered}P=\begin{bmatrix}x_1&amp;y_1&amp;z_1&amp;1\\
+\vdots&amp;\vdots&amp;\vdots&amp;\vdots\\
+x_N&amp;y_N&amp;z_N&amp;1\end{bmatrix},\\M=\begin{bmatrix}A\\B\\C\\D\end{bmatrix}.\end{gathered}">P=\begin{bmatrix}x_1&amp;y_1&amp;z_1&amp;1\\
+\vdots&amp;\vdots&amp;\vdots&amp;\vdots\\
+x_N&amp;y_N&amp;z_N&amp;1\end{bmatrix},\qquad
+M=\begin{bmatrix}A\\B\\C\\D\end{bmatrix}.</div><p>目标为</p>
+<div class="math equation" data-small="\small L=\sum_{i=1}^{N}(Ax_i+By_i+Cz_i+D)^2=\Vert PM\Vert _2^2.">L=\sum_{i=1}^{N}(Ax_i+By_i+Cz_i+D)^2=\Vert PM\Vert _2^2.</div><p>约束 <span class="math inline unit">\Vert M\Vert _2=1</span>，分解 <span class="math inline unit">P=U\Sigma V^\top</span>，奇异值降序时取 <span class="math inline unit">V</span> 最后一列作 <span class="math inline unit">M</span>。它最小化代数残差。若要求正交距离，应先减质心、约束法向长度，再从三列坐标矩阵求法向。</p>
+<h3 id="section-6">RANSAC</h3>
+<ol class="route"><li>选最小子集</li><li>估计参数</li><li>测试全体数据</li><li>找内点</li><li>最小二乘重估</li></ol>
+<p>以平面为例，抽取三点时要排除共线情况。以距离阈值筛选内点，支持比例超过要求后用内点重拟合。反复试验并保留支持数最大的结果。</p>
+<h3 class="subheading" id="section-7">Lambertian、Specular 与 Blinn–Phong</h3>
+<p>令 <span class="math inline unit">\mathbf l</span> 指向光源，<span class="math inline unit">\mathbf v</span> 指向相机，<span class="math inline unit">\mathbf n</span> 为法向，均取单位长度。令 <span class="math inline unit">[x]_+=\max(0,x)</span>。</p>
+<p>朗伯体进入相机的漫反射项为</p>
+<div class="math equation">L_d=k_d(I_a+I_d[\mathbf n\cdot\mathbf l]_+).</div><p><span class="math inline unit">k_d</span> 为漫反射颜色，<span class="math inline unit">I_a</span> 为环境光，<span class="math inline unit">I_d</span> 为平行光，<span class="math inline unit">\mathbf n\cdot\mathbf l=\cos\theta</span>。</p>
+<p>Blinn 的半程向量与镜面反射项为</p>
+<div class="math equation">\mathbf h=\operatorname{normalize}\big((\mathbf l+\mathbf v)/2\big),</div><div class="math equation">L_s=k_sI_d[\mathbf n\cdot\mathbf h]_+^p.</div><p>Blinn–Phong 将两者相加，</p>
+<div class="math equation">\begin{aligned}
+L=L_d+L_s={}&amp;k_d(I_a+I_d[\mathbf n\cdot\mathbf l]_+)\\
+&amp;+k_sI_d[\mathbf n\cdot\mathbf h]_+^p.
+\end{aligned}</div><p>材质参数为 <span class="math inline unit">k_d,k_s,p</span>。<span class="math inline unit">p</span> 控制高光集中程度，值越大，高光越窄，外观越光滑。</p>
+<h3 class="subheading" id="section-8">透视矫正插值</h3>
+<p>屏幕重心坐标为 <span class="math inline unit">\alpha,\beta,\gamma</span>。设各顶点齐次第四分量为 <span class="math inline unit">w_a,w_b,w_c</span>，则</p>
+<div class="math equation">f=\frac{\alpha f_a/w_a+\beta f_b/w_b+\gamma f_c/w_c}
+{\alpha/w_a+\beta/w_b+\gamma/w_c}.</div><p>令 <span class="math inline unit">f_i=z_i,w_i=z_i</span>，分子为 <span class="math inline unit">\alpha+\beta+\gamma=1</span>。得到相机空间深度插值公式</p>
+<div class="math equation">\frac1z=\frac\alpha{z_a}+\frac\beta{z_b}+\frac\gamma{z_c}.</div><div class="table"><table>
+<thead>
+<tr>
+<th>方法</th>
+<th>着色频率</th>
+<th>关键量</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Flat</td>
+<td data-col="着色频率">逐三角形</td>
+<td data-col="关键量">面法向与单个面颜色</td>
+</tr>
+<tr>
+<td>Gouraud</td>
+<td data-col="着色频率">逐顶点</td>
+<td data-col="关键量">用顶点法向计算光照，再插值颜色，容易丢失面内高光</td>
+</tr>
+<tr>
+<td>Phong</td>
+<td data-col="着色频率">逐像素或片段</td>
+<td data-col="关键量">透视矫正插值法向、重新归一化，再计算光照</td>
+</tr>
+<tr>
+<td>Gooch</td>
+<td data-col="着色频率">冷暖着色</td>
+<td data-col="关键量">通过冷暖变化表现体积感，可再量化为阶梯</td>
+</tr>
+</tbody>
+</table></div>
+<p>手稿的 Gooch 公式为</p>
+<div class="math equation">k=\frac{1+\mathbf l\cdot\mathbf n}2k_{\rm cool}
++\frac{1-\mathbf l\cdot\mathbf n}2k_{\rm warm}.</div><h3 class="subheading" id="section-9">反走样与 Mipmap</h3>
+<p>把 <span class="math inline unit">u,v</span> 换算成纹素单位，近似屏幕到纹理空间的放大倍数，</p>
+<div class="math equation" data-narrow="\begin{gathered}\rho_x=\sqrt{u_x^2+v_x^2},\\\rho_y=\sqrt{u_y^2+v_y^2},\end{gathered}">\rho_x=\sqrt{u_x^2+v_x^2},\qquad
+\rho_y=\sqrt{u_y^2+v_y^2},</div><p>其中 <span class="math inline unit">u_x=\partial u/\partial x</span>，其余类似。层级为 <span class="math inline unit">d=\log_2\max(\rho_x,\rho_y)</span>，按需要限制范围、取整或在两层间插值。笔记中的轴向各向异性 Mipmap 分别确定两个层级。</p>
+<h3 class="subheading" id="section-10">SAH 估计代价</h3>
+<p>BVH 将图元分为 <span class="math inline unit">a,b</span> 个，当前父盒为 <span class="math inline unit">C</span>。以表面积 <span class="math inline unit">S</span> 的比值近似命中条件概率，每图元求交代价归一为 1，</p>
+<div class="math equation">C(A,B)=\frac{S(A)}{S(C)}a+\frac{S(B)}{S(C)}b+0.125.</div><p><span class="math inline unit">0.125</span> 是这组参数中的遍历代价 <span class="math inline unit">t_{\rm trav}</span>。KD 树允许空子区域奖励 <span class="math inline unit">b_e</span>，将两侧期望代价合并为</p>
+<div class="math equation" data-small="\small \begin{aligned}
+T_X&amp;=\sum_{i\in X}t(i),\\
+C(A,B)&amp;=t_{\rm trav}+(1-b_e)\big[p(A)T_A+p(B)T_B\big].
+\end{aligned}">\begin{aligned}
+T_X&amp;=\sum_{i\in X}t(i),\\
+C(A,B)&amp;=t_{\rm trav}+(1-b_e)\big[p(A)T_A+p(B)T_B\big].
+\end{aligned}</div>
+</section><a class="continue" href="#transport">光传输与物理仿真 →</a></section><section aria-label="光传输与物理仿真" class="chapter" id="transport"><h2 class="part-label">光传输与物理仿真</h2><section class="topic" data-num="02" id="page-2"><h2 data-num="02" id="section-11"><span>BRDF、BTDF、BSDF、BSSRDF、LTE 与 SPH</span></h2>
+<h3 class="subheading" id="section-12">双向反射分布函数 BRDF</h3>
+<p>在表面点 <span class="math inline unit">p</span>，<span class="math inline unit">\omega_i</span> 指向入射光来源，<span class="math inline unit">\omega_o</span> 指向出射方向。令 <span class="math inline unit">\theta_i</span> 为 <span class="math inline unit">\omega_i</span> 与法向的夹角。入射半球内，微小立体角的光贡献</p>
+<div class="math equation">dE(p,\omega_i)=L_i(p,\omega_i)\cos\theta_i\,d\omega_i.</div><p>Bidirectional Reflectance Distribution Function 描述这部分入射辐照度在给定观察方向产生多少反射辐亮度，</p>
+<div class="math equation">\begin{aligned}
+f_r(p,\omega_o,\omega_i)
+&amp;=\frac{dL_o(p,\omega_o)}{dE(p,\omega_i)}\\
+&amp;=\frac{dL_o(p,\omega_o)}
+{L_i(p,\omega_i)\cos\theta_i\,d\omega_i}.
+\end{aligned}</div><p>其单位为 <span class="math inline unit">\mathrm{sr}^{-1}</span>。理想漫反射若反照率为 <span class="math inline unit">\rho</span>，则 <span class="math inline unit">f_r=\rho/\pi</span>。因为半球上的投影立体角积分为 <span class="math inline unit">\pi</span>，反射出射度恰是 <span class="math inline unit">\rho E</span>。</p>
+<h3 class="subheading" id="section-13">双向透射与散射</h3>
+<h3 id="section-14">BTDF · 折射率与方向交换</h3>
+<p>Bidirectional Transmittance Distribution Function 描述不同半球间的透射。设入射侧、出射侧介质折射率分别为 <span class="math inline unit">\eta_i,\eta_o</span>。为消除方向参数顺序的歧义，先以 <span class="math inline unit">g_t(i,o)</span> 表示从 <span class="math inline unit">i</span> 到 <span class="math inline unit">o</span> 的辐亮度传输。</p>
+<p>透射关系包含折射率平方因子，</p>
+<div class="math equation">\frac{g_t(i,o)}{\eta_o^2}=\frac{g_t(o,i)}{\eta_i^2}.</div><p>若用入射方向在前的记法，等价于手稿中交换方向的形式</p>
+<div class="math equation">\eta_o^2 g_t(o,i)=\eta_i^2 g_t(i,o).</div><p>两侧均为透射函数。若继续沿用上节出射在前的 <span class="math inline unit">f_t(p,\omega_o,\omega_i)</span>，它对应左边第一式的 <span class="math inline unit">g_t(i,o)</span>。折射率不同时，直接交换两个方向会丢掉这个因子。参见 <a href="https://www.cs.cornell.edu/~srm/publications/EGSR07-btdf.pdf#page=5">Walter 等，式 18 之后的关系</a>。</p>
+<h3 id="section-15">BSDF · 同一位置上的方向积分</h3>
+<p>Bidirectional Scattering Distribution Function 统一反射与透射。积分域扩展到整个方向球面 <span class="math inline unit">\mathbb S^2</span>，余弦取绝对值。令 <span class="math inline unit">f=f(p,\omega_o,\omega_i)</span>，</p>
+<div class="math equation">dL_s(p,\omega_o)=fL_i(p,\omega_i)|\cos\theta_i|\,d\omega_i,</div><div class="math equation">L_s(p,\omega_o)=
+\int_{\mathbb S^2}fL_i(p,\omega_i)|\cos\theta_i|\,d\omega_i.</div><p>若表面只反射，透射半球上的 <span class="math inline unit">f</span> 为 0，积分可缩回反射半球。</p>
+<h3 id="section-16">BSSRDF · 不同位置之间的散射</h3>
+<p>当光从表面一点进入材质、传播一段距离后从另一点离开，需区分入射点 <span class="math inline unit">p_i</span> 与出射点 <span class="math inline unit">p_o</span>。Bidirectional Surface Scattering Reflectance Distribution Function 定义为</p>
+<div class="math equation">S(p_o,\omega_o,p_i,\omega_i)
+=\frac{dL_o(p_o,\omega_o)}{d\Phi_i(p_i,\omega_i)}.</div><p>其中 <span class="math inline">d\Phi_i=L_i(p_i,\omega_i)|\cos\theta_i|d\omega_i\,dA_i</span>。因此散射贡献需同时对入射位置和方向积分，</p>
+<div class="math equation">\begin{aligned}
+L_s(p_o,\omega_o)
+&amp;=\int_A\int_{H^2(p_i)}S(p_o,\omega_o,p_i,\omega_i)\\
+&amp;\quad\cdot L_i(p_i,\omega_i)|\cos\theta_i|\,d\omega_i\,dA_i.
+\end{aligned}</div><h3 class="subheading" id="section-17">光传输方程 Light Transport Equation</h3>
+<h3 id="section-18">方向积分形式</h3>
+<p>在不含参与介质的场景中，令 <span class="math inline unit">t(p,\omega_i)</span> 返回从 <span class="math inline unit">p</span> 沿 <span class="math inline unit">\omega_i</span> 的首个交点。该点沿 <span class="math inline unit">-\omega_i</span> 射出的辐亮度就是 <span class="math inline unit">p</span> 接收到的入射辐亮度。把自发光项 <span class="math inline unit">L_e</span> 补回，</p>
+<div class="math equation">\begin{aligned}
+L(p,\omega_o)={}&amp;L_e(p,\omega_o)\\
+&amp;+\int_{\mathbb S^2} f(p,\omega_o,\omega_i)\\
+&amp;\quad\cdot L(t(p,\omega_i),-\omega_i)\\
+&amp;\quad\cdot|\cos\theta_i|\,d\omega_i .
+\end{aligned}</div><p>未命中几何体的方向由环境辐亮度处理。方程右端仍有未知的 <span class="math inline unit">L</span>，这就是多次反射路径产生递归的原因。</p>
+<h3 id="section-19">面积积分形式</h3>
+<p>记 <span class="math inline unit">p''\to p'\to p</span> 为一段光路，<span class="math inline unit">r=\Vert p''-p'\Vert</span>，<span class="math inline unit">V(p',p'')</span> 为两点可见性，<span class="math inline unit">\theta',\theta''</span> 是连线分别与两端法线的夹角。由立体角与投影面积的关系，</p>
+<div class="math equation">d\omega=\frac{|\cos\theta''|}{r^2}\,dA(p'').</div><p>带入原积分，把两处余弦、距离和可见性并成几何项</p>
+<div class="math equation">G(p'\leftrightarrow p'')=
+V(p',p'')\frac{|\cos\theta'\cos\theta''|}{r^2}.</div><p>于是有限表面之间的传输写为</p>
+<div class="math equation">\begin{aligned}
+L(p'\to p)={}&amp;L_e(p'\to p)\\
+&amp;+\int_A f(p''\to p'\to p)\\
+&amp;\quad\cdot L(p''\to p')\\
+&amp;\quad\cdot G(p'\leftrightarrow p'')\,dA(p'').
+\end{aligned}</div><p>与<a href="https://www.pbr-book.org/4ed/Light_Transport_I_Surface_Reflection/The_Light_Transport_Equation">PBRT 的 LTE</a> 对照时，注意面积形式中的几何项已经包含了余弦与距离因子。</p>
+<div class="front">
+<div class="text">
+<h3 id="section-20">两个面元的几何项</h3>
+<p>取两个可见的面元，面积不变时把距离加倍，几何项降为原来的 <span class="math inline unit">1/4</span>。两端法线相对连线各偏转 <span class="math inline unit">60^\circ</span>，两个余弦的乘积也为 <span class="math inline unit">1/4</span>。若中间存在遮挡，<span class="math inline unit">V=0</span>，当前连接没有贡献。</p>
+</div>
+<div class="sketch" data-args="" data-panel="transportG"></div>
+</div>
+<h3 id="section-21">双向路径追踪 BDPT</h3>
+<p>Bidirectional Path Tracing 分别从相机与光源构造子路径，尝试连接两侧可见顶点，估计整条路径的贡献。普通相机路径追踪较难命中的某些路径，从光源侧采样更容易得到。不同构造方式一般通过 Multiple Importance Sampling 合并。</p>
+<h3 class="subheading" id="section-22">弹簧质点系统</h3>
+<ol class="route"><li>空间离散化</li><li>时间离散化</li><li>数值求解</li></ol>
+<p>质点满足 Newton 第二定律 <span class="math inline unit">\mathbf f=m\ddot{\mathbf x}</span>。以二维、竖直向下为正，只有重力时</p>
+<div class="math equation" data-narrow="\begin{gathered}\mathbf f=\begin{bmatrix}0\\mg\end{bmatrix},\\\ddot{\mathbf x}=\begin{bmatrix}0\\g\end{bmatrix}.\end{gathered}">\mathbf f=\begin{bmatrix}0\\mg\end{bmatrix},\qquad
+\ddot{\mathbf x}=\begin{bmatrix}0\\g\end{bmatrix}.</div><p>若质点 <span class="math inline unit">i,j</span> 由原长 <span class="math inline unit">\ell_0</span>、刚度 <span class="math inline unit">k</span> 的弹簧相连，记 <span class="math inline unit">\mathbf d=\mathbf x_j-\mathbf x_i</span>，<span class="math inline unit">\ell=\Vert \mathbf d\Vert &gt;0</span>。弹簧对 <span class="math inline unit">i</span> 的力为 <span class="math inline unit">k(\ell-\ell_0)\mathbf d/\ell</span>，对 <span class="math inline unit">j</span> 的力方向相反。先累加各项力，除以质量得到加速度，再进行时间积分。</p>
+<h3 class="subheading" id="section-23">Navier–Stokes 方程</h3>
+<p>手稿采用常动力黏度 <span class="math inline unit">\mu</span>、体加速度 <span class="math inline unit">\mathbf g</span> 的形式，</p>
+<div class="math equation">\rho\frac{D\mathbf v}{Dt}
+=-\nabla p+\rho\mathbf g+\mu\nabla^2\mathbf v.</div><p>物质导数 <span class="math inline">D\mathbf v/Dt=\partial_t\mathbf v+(\mathbf v\cdot\nabla)\mathbf v</span> 沿流体质点计算。右端分别为压力梯度、体力和黏性扩散。对不可压缩流还要求 <span class="math inline unit">\nabla\cdot\mathbf v=0</span>。</p>
+<h3 id="section-24">SPH · Smoothed Particle Hydrodynamics</h3>
+<p><strong>① 重力预测。</strong> 先用重力更新速度，再用新速度预测位置，</p>
+<div class="math equation" data-narrow="\begin{gathered}\mathbf v_i^*=\mathbf v_i+\Delta t\,\mathbf g,\\\mathbf x_i^*=\mathbf x_i+\Delta t\,\mathbf v_i^*.\end{gathered}">\mathbf v_i^*=\mathbf v_i+\Delta t\,\mathbf g,\qquad
+\mathbf x_i^*=\mathbf x_i+\Delta t\,\mathbf v_i^*.</div><p>手稿将重力写成 <span class="math inline unit">m_i\mathbf g</span>。它表示力，更新速度时需先除以 <span class="math inline unit">m_i</span>。</p>
+<p><strong>② 核密度估计。</strong> 用平滑核 <span class="math inline unit">W</span> 按距离分配邻近粒子的质量，</p>
+<div class="math equation" data-narrow="\begin{gathered}\rho(\mathbf x)=\sum_jm_jW(\Vert \mathbf x-\mathbf x_j^*\Vert ,h),\\\rho_i=\rho(\mathbf x_i^*).\end{gathered}">\rho(\mathbf x)=\sum_jm_jW(\Vert \mathbf x-\mathbf x_j^*\Vert ,h),\quad
+\rho_i=\rho(\mathbf x_i^*).</div><p><span class="math inline unit">h</span> 控制核的支撑范围。距离超出支撑的粒子不贡献密度。</p>
+<p><strong>③ 状态方程。</strong> 讲义写成 <span class="math inline unit">p_i=k(\rho_i-\rho_0)^\gamma</span>。<span class="math inline unit">\rho_0</span> 为静止密度，<span class="math inline unit">k</span> 控制刚度。常见线性形式取 <span class="math inline unit">\gamma=1</span>。若选用非整数指数，必须考虑低于参考密度时的定义域。</p>
+<p><strong>压力梯度与修正。</strong> 由连续方程，压力从高压指向低压。把手稿中的 <span class="math inline unit">m_i\nabla p/\rho_i</span> 看作梯度项的大小与方向因子，实际压力力和加速度为</p>
+<div class="math equation" data-narrow="\begin{gathered}\mathbf f_i^p=-\frac{m_i}{\rho_i}\nabla p(\mathbf x_i^*),\\\mathbf a_i^p=\frac{\mathbf f_i^p}{m_i}.\end{gathered}">\mathbf f_i^p=-\frac{m_i}{\rho_i}\nabla p(\mathbf x_i^*),\qquad
+\mathbf a_i^p=\frac{\mathbf f_i^p}{m_i}.</div><p>对应手稿最后的两次修正，若采用先更新速度再更新位置的格式，</p>
+<div class="math equation">\begin{aligned}
+\mathbf v_i^{n+1}&amp;=\mathbf v_i^*+\Delta t\,\mathbf a_i^p,\\
+\mathbf x_i^{n+1}&amp;=\mathbf x_i^*+(\Delta t)^2\mathbf a_i^p.
+\end{aligned}</div><p>第二行来自将速度修正再乘一次 <span class="math inline unit">\Delta t</span>。完整实现还可加入黏性和边界条件。参见 <a href="https://matthias-research.github.io/pages/publications/sca03.pdf">Müller 等的 SPH 流体模拟</a>。</p>
+<div class="front">
+<div class="text">
+<h3 id="section-25">核支撑范围与密度</h3>
+<p>一维截面用单位质量粒子，取归一化三角核</p>
+<div class="math equation">W(r,h)=\frac1h\max(0,1-r/h).</div><p>上图画各粒子贡献，下图画叠加后的密度。改变查询位置会改变有贡献的邻居，改变 <span class="math inline unit">h</span> 则同时影响邻域大小和核峰值。</p>
+</div>
+<div class="sketch" data-args="" data-panel="sphKernels"></div>
+</div>
+<h3 class="subheading" id="section-26">Lab 3</h3>
+<ol class="route"><li>Phong 光照模型</li><li>立方体贴图与环境映射</li><li>风格化渲染</li><li>阴影贴图</li><li>光线追踪</li></ol>
+</section><a class="continue" href="#lab-three">Lab 3 →</a></section><section aria-label="Lab 3" class="chapter" id="lab-three"><h2 class="part-label">Lab 3</h2><section class="topic" data-num="03" id="page-3"><h2 data-num="03" id="section-27"><span>Phong 光照、立方体贴图、风格化渲染和阴影贴图</span></h2>
+<h3 class="subheading" id="section-28">重点 · Phong 光照模型</h3>
+<p>一般表面同时有漫反射和镜面反射。先取 Lambertian 分量，</p>
+<div class="math equation">L_d=k_d(I_a+I_d\max(0,\mathbf l\cdot\mathbf n)).</div><p><span class="math inline unit">\mathbf l</span> 指向光源，<span class="math inline unit">\mathbf n</span> 为单位法向，所以点积给出 <span class="math inline unit">\cos\theta</span>。将 <span class="math inline unit">\mathbf l</span> 分为平行于 <span class="math inline unit">\mathbf n</span> 与垂直于 <span class="math inline unit">\mathbf n</span> 的两个分量。平行分量保持，垂直分量反向，</p>
+<div class="math equation">\mathbf r=2(\mathbf l\cdot\mathbf n)\mathbf n-\mathbf l.</div><p>GLSL 的 <code>reflect(I, N)</code> 接受沿传播方向入射的向量，因此这里使用 <code>reflect(-lightDir, normal)</code>。设 <span class="math inline unit">\alpha</span> 为 <span class="math inline unit">\mathbf r</span> 与指向相机的 <span class="math inline unit">\mathbf v</span> 的夹角，镜面项为</p>
+<div class="math equation">L_s=k_sI_d\max(0,\mathbf r\cdot\mathbf v)^p.</div><h3 id="section-29">Phong 与 Blinn–Phong</h3>
+<p>为对照手稿中的两行公式，令 <span class="math inline unit">[x]_+=\max(0,x)</span>，二者的环境与漫反射部分相同，</p>
+<div class="math equation">\begin{aligned}
+L_{\rm Phong}={}&amp;k_d(I_a+I_d[\mathbf l\cdot\mathbf n]_+)\\
+&amp;+k_sI_d[\mathbf r\cdot\mathbf v]_+^p,\\
+L_{\rm Blinn}={}&amp;k_d(I_a+I_d[\mathbf l\cdot\mathbf n]_+)\\
+&amp;+k_sI_d[\mathbf n\cdot\mathbf h]_+^p.
+\end{aligned}</div><p>Blinn–Phong 用半程向量 <span class="math inline">\mathbf h=\operatorname{normalize}((\mathbf l+\mathbf v)/2)</span>。在代码中可直接归一化 <span class="math inline unit">\mathbf l+\mathbf v</span>。实现时先排除光源位于背面的直接贡献。</p>
+<pre><code class="language-glsl"><span class="line" style="--hanging:3ch"><span class="type">vec3</span> phongLight(<wbr/><span class="type">vec3</span> normal,<wbr/> <span class="type">vec3</span> lightDir,<wbr/> <span class="type">vec3</span> viewDir,<wbr/></span>
+<span class="line" style="--hanging:14ch">                <span class="type">vec3</span> kd,<wbr/> <span class="type">vec3</span> ks,<wbr/> <span class="type">vec3</span> Ia,<wbr/> <span class="type">vec3</span> Id,<wbr/> <span class="type">float</span> p) {</span>
+<span class="line" style="--hanging:7ch">    <span class="type">vec3</span> n = normalize(<wbr/>normal);</span>
+<span class="line" style="--hanging:7ch">    <span class="type">vec3</span> l = normalize(<wbr/>lightDir);</span>
+<span class="line" style="--hanging:7ch">    <span class="type">vec3</span> v = normalize(<wbr/>viewDir);</span>
+<span class="line" style="--hanging:7ch">    <span class="type">float</span> ndotl = max(<wbr/><span class="number">0.0</span>,<wbr/> dot(<wbr/>n,<wbr/> l));</span>
+<span class="line" style="--hanging:7ch">    <span class="type">vec3</span> color = kd * (<wbr/>Ia + Id * ndotl);</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">if</span> (<wbr/>ndotl &gt; <span class="number">0.0</span>) {</span>
+<span class="line" style="--hanging:11ch">        <span class="type">vec3</span> r = reflect(<wbr/>-l,<wbr/> n);</span>
+<span class="line" style="--hanging:11ch">        color += ks * Id * pow(<wbr/>max(<wbr/><span class="number">0.0</span>,<wbr/> dot(<wbr/>r,<wbr/> v)),<wbr/> p);</span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">return</span> color;</span>
+<span class="line" style="--hanging:3ch">}</span>
+</code></pre>
+<h3 class="subheading" id="section-30">立方体贴图与环境映射</h3>
+<h3 id="section-31">天空盒的渲染</h3>
+<p>天空盒代表极远处的环境。相机旋转会改变所见方向，平移不应让远处背景跟着近景移动。手稿中的做法是保留 View 矩阵左上角的旋转部分，去掉平移。</p>
+<pre><code class="language-glsl"><span class="line" style="--hanging:3ch"><span class="comment">#version 450 core</span></span>
+<span class="line" style="--hanging:3ch"><span class="keyword">layout</span>(<wbr/>location = <span class="number">0</span>) <span class="keyword">in</span> <span class="type">vec3</span> a_position;</span>
+<span class="line" style="--hanging:3ch"><span class="keyword">layout</span>(<wbr/>location = <span class="number">0</span>) <span class="keyword">out</span> <span class="type">vec3</span> direction;</span>
+<span class="line" style="--hanging:3ch"><span class="keyword">uniform</span> <span class="type">mat4</span> u_view;</span>
+<span class="line" style="--hanging:3ch"><span class="keyword">uniform</span> <span class="type">mat4</span> u_projection;</span>
+
+<span class="line" style="--hanging:3ch"><span class="type">void</span> main(<wbr/>) {</span>
+<span class="line" style="--hanging:7ch">    <span class="type">mat4</span> view = <span class="type">mat4</span>(<wbr/><span class="type">mat3</span>(<wbr/>u_view));</span>
+<span class="line" style="--hanging:7ch">    <span class="type">vec4</span> p = u_projection * view * <span class="type">vec4</span>(<wbr/>a_position,<wbr/> <span class="number">1.0</span>);</span>
+<span class="line" style="--hanging:7ch">    <span class="built_in">gl_Position</span> = p.xyww;</span>
+<span class="line" style="--hanging:7ch">    direction = a_position;</span>
+<span class="line" style="--hanging:3ch">}</span>
+</code></pre>
+<p><code>p.xyww</code> 令裁剪空间的 <span class="math inline unit">z=w</span>，透视除法后深度为 1。按常规近小远大的深度约定，可在不透明物体之后用允许相等的深度测试绘制天空盒，并避免覆盖已有的更近片段。</p>
+<h3 id="section-32">使用立方体环境贴图</h3>
+<p>第一步求入射方向 <span class="math inline unit">\mathbf I</span> 和反射方向 <span class="math inline unit">\mathbf R</span>。点的位置、相机位置、法向以及立方体采样方向必须处在一致的坐标系中。这里 <span class="math inline unit">\mathbf I</span> 从相机指向表面，因此与上文的 <span class="math inline unit">\mathbf v</span> 方向相反。</p>
+<p>第二步以 <span class="math inline unit">\mathbf R</span> 为方向从 Cube Map 采样 RGB。</p>
+<pre><code class="language-glsl"><span class="line" style="--hanging:3ch"><span class="comment">#version 450 core</span></span>
+<span class="line" style="--hanging:3ch"><span class="keyword">layout</span>(<wbr/>location = <span class="number">0</span>) <span class="keyword">in</span> <span class="type">vec3</span> Position;</span>
+<span class="line" style="--hanging:3ch"><span class="keyword">layout</span>(<wbr/>location = <span class="number">1</span>) <span class="keyword">in</span> <span class="type">vec3</span> Normal;</span>
+<span class="line" style="--hanging:3ch"><span class="keyword">layout</span>(<wbr/>location = <span class="number">0</span>) <span class="keyword">out</span> <span class="type">vec4</span> FragColor;</span>
+<span class="line" style="--hanging:3ch"><span class="keyword">uniform</span> <span class="type">vec3</span> cameraPosition;</span>
+<span class="line" style="--hanging:3ch"><span class="keyword">uniform</span> <span class="type">samplerCube</span> skybox;</span>
+
+<span class="line" style="--hanging:3ch"><span class="type">void</span> main(<wbr/>) {</span>
+<span class="line" style="--hanging:7ch">    <span class="type">vec3</span> I = normalize(<wbr/>Position - cameraPosition);</span>
+<span class="line" style="--hanging:7ch">    <span class="type">vec3</span> R = reflect(<wbr/>I,<wbr/> normalize(<wbr/>Normal));</span>
+<span class="line" style="--hanging:7ch">    FragColor = <span class="type">vec4</span>(<wbr/>texture(<wbr/>skybox,<wbr/> R).rgb,<wbr/> <span class="number">1.0</span>);</span>
+<span class="line" style="--hanging:3ch">}</span>
+</code></pre>
+<p>这段片段着色器用于被环境反射照亮的物体。天空盒本身则直接用其方向采样。</p>
+<h3 class="subheading" id="section-33">风格化渲染 · 重点 Gooch</h3>
+<p>非真实感渲染（NPR）分开处理线条和艺术化着色。程序化几何法先画扩展后的背面，再绘制正常正面形成轮廓。冷暖色着色按下式混合，</p>
+<div class="math equation">k=\frac{1+\mathbf l\cdot\mathbf n}{2}k_{\rm cool}
++\frac{1-\mathbf l\cdot\mathbf n}{2}k_{\rm warm}.</div><p>定义 <span class="math inline unit">w_1=(1+\mathbf l\cdot\mathbf n)/2</span>、<span class="math inline unit">w_2=1-w_1</span>。手稿列出的阶梯效果可以保留中间色，或将中间区间换成连续插值。</p>
+<pre><code class="language-glsl"><span class="line" style="--hanging:3ch"><span class="type">vec3</span> goochBands(<wbr/><span class="type">float</span> ndotl,<wbr/> <span class="type">vec3</span> cool,<wbr/> <span class="type">vec3</span> warm,<wbr/></span>
+<span class="line" style="--hanging:14ch">                <span class="type">float</span> threshold1,<wbr/> <span class="type">float</span> threshold2) {</span>
+<span class="line" style="--hanging:7ch">    <span class="type">float</span> w1 = clamp(<wbr/>(<wbr/><span class="number">1.0</span> + ndotl) * <span class="number">0.5</span>,<wbr/> <span class="number">0.0</span>,<wbr/> <span class="number">1.0</span>);</span>
+<span class="line" style="--hanging:7ch">    <span class="type">float</span> w2 = <span class="number">1.0</span> - w1;</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">if</span> (<wbr/>w1 &gt; threshold1) <span class="keyword">return</span> cool;</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">if</span> (<wbr/>w2 &gt; threshold2) <span class="keyword">return</span> warm;</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">return</span> <span class="number">0.5</span> * (<wbr/>cool + warm);</span>
+<span class="line" style="--hanging:3ch">}</span>
+</code></pre>
+<div class="front">
+<div class="text">
+<h3 id="section-34">连续混合与阶梯色</h3>
+<p>图中两球采用同一组球面法向，左侧作连续插值，右侧使用相同的两端阈值 <span class="math inline unit">\tau</span> 和中间色。令 <span class="math inline unit">q=\mathbf l\cdot\mathbf n</span>。冷色区满足 <span class="math inline unit">q&gt;2\tau-1</span>，暖色区满足 <span class="math inline unit">q&lt;1-2\tau</span>。增大 <span class="math inline unit">\tau</span> 会扩大中间色区域。</p>
+</div>
+<div class="sketch" data-args="" data-panel="goochPair"></div>
+</div>
+<h3 class="subheading" id="section-35">Shadow Mapping</h3>
+<p>在光源位置假设一台相机，从光源方向拍摄场景。能看到的位置可以得到直接光，处于更近遮挡物之后的位置形成阴影。保存这次渲染的深度作为纹理。</p>
+<p>主相机着色时，先把着色点转换到光源的投影坐标，再比较当前深度与纹理记录的最近深度。若当前点离光源更远，判为阴影。每个需要投影阴影的光源都要有相应的深度贴图。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>光源</th>
+<th>光空间投影</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>平行光</td>
+<td data-col="">正交投影，平行光束共用一个方向</td>
+</tr>
+<tr>
+<td>点光源</td>
+<td data-col="">透视投影。覆盖所有方向时可使用六个朝向的深度立方体贴图</td>
+</tr>
+</tbody>
+</table></div>
+</section><a class="continue" href="#ray-lab">求交与理论提纲 →</a></section><section aria-label="求交与理论提纲" class="chapter" id="ray-lab"><h2 class="part-label">求交与理论提纲</h2><section class="topic" data-num="04" id="page-4"><h2 data-num="04" id="section-36"><span>点光源深度、Möller–Trumbore 与理论复习</span></h2>
+<h3 class="subheading" id="section-37">深度立方体贴图</h3>
+<p>将片段到光源的距离存入立方体贴图。手稿的查询语句为 <code>float closestDepth = texture(depthMap, fragToLight).r;</code>。若写入时按远平面距离归一化，读回时也要乘回同一比例。</p>
+<pre><code class="language-glsl"><span class="line" style="--hanging:3ch"><span class="type">float</span> pointShadow(<wbr/><span class="type">samplerCube</span> depthMap,<wbr/> <span class="type">vec3</span> fragPos,<wbr/></span>
+<span class="line" style="--hanging:14ch">                  <span class="type">vec3</span> lightPos,<wbr/> <span class="type">float</span> farPlane,<wbr/> <span class="type">float</span> bias) {</span>
+<span class="line" style="--hanging:7ch">    <span class="type">vec3</span> fragToLight = fragPos - lightPos;</span>
+<span class="line" style="--hanging:7ch">    <span class="type">float</span> closestDepth = texture(<wbr/>depthMap,<wbr/> fragToLight).r;</span>
+<span class="line" style="--hanging:7ch">    closestDepth *= farPlane;</span>
+<span class="line" style="--hanging:7ch">    <span class="type">float</span> currentDepth = length(<wbr/>fragToLight);</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">return</span> currentDepth &gt; closestDepth + bias ? <span class="number">1.0</span> : <span class="number">0.0</span>;</span>
+<span class="line" style="--hanging:3ch">}</span>
+</code></pre>
+<p>这里假定记录的是线性径向距离除以 <code>farPlane</code>。若存储标准透视深度，不能直接与欧氏距离比较。</p>
+<h3 class="subheading" id="section-38">光线追踪 · 射线与三角形的交点</h3>
+<p>设光线起点 <span class="math inline unit">O</span>，方向 <span class="math inline unit">D</span>。三角形顶点为 <span class="math inline unit">V_0,V_1,V_2</span>，交点满足</p>
+<div class="math equation">O+tD=(1-u-v)V_0+uV_1+vV_2.</div><p>令 <span class="math inline unit">E_1=V_1-V_0</span>，<span class="math inline unit">E_2=V_2-V_0</span>，<span class="math inline unit">T=O-V_0</span>，其中 <span class="math inline unit">T</span> 对应代码中的 <code>ray.origin - V0</code>。移项得</p>
+<div class="math equation">\begin{bmatrix}-D&amp;E_1&amp;E_2\end{bmatrix}
+\begin{bmatrix}t\\u\\v\end{bmatrix}=T.</div><p>Möller–Trumbore Algorithm 重用两个叉积 <span class="math inline unit">P=D\times E_2,Q=T\times E_1</span>，</p>
+<div class="math equation">\begin{bmatrix}t\\u\\v\end{bmatrix}
+=\frac1{P\cdot E_1}
+\begin{bmatrix}Q\cdot E_2\\P\cdot T\\Q\cdot D\end{bmatrix}.</div><p>分母过小时需单独处理。<span class="math inline unit">t\in[0,\infty)</span> 保证交点在射线的前向范围，<span class="math inline unit">u,v\ge0</span> 且 <span class="math inline unit">u+v\in[0,1]</span> 保证在三角形内。</p>
+<div class="front">
+<div class="text">
+<h3 id="section-39">交点与三个重心分量</h3>
+<p>令 <span class="math inline">V_0=(0,0,0),V_1=(1,0,0),V_2=(0,1,0)</span>。从 <span class="math inline unit">(x,y,2)</span> 沿 <span class="math inline unit">(0,0,-1)</span> 发射射线。计算得到 <span class="math inline unit">t=2,u=x,v=y</span>。移动射线起点，观察交点何时落在三角形外。</p>
+<p>即使射线击中所在平面，只要 <span class="math inline unit">1-u-v,u,v</span> 中有一个为负，这次面片测试就不通过。</p>
+</div>
+<div class="sketch" data-args="" data-panel="hitTri"></div>
+</div>
+<h3 id="section-40">Ray Trace 着色</h3>
+<p>取最近有效交点，在交点处用阴影射线检查各光源，再计算局部着色。镜面或透明材质继续发射反射、折射射线，按材质权重累积贡献。若没有命中则采样环境。参见<a href="/post/8ab5b2fd.html#tracing">第十五章的两段伪代码</a>。</p>
+<h3 class="subheading" id="section-41">重要理论 · 三维几何变换</h3>
+<p><strong>Euler Angles。</strong> 对 <span class="math inline unit">ZYX</span> 运动轴序列，当俯仰为 <span class="math inline unit">\pm90^\circ</span> 时，首尾旋转轴共线，出现万向锁。</p>
+<p><strong>Axis–Angle。</strong> 对单位旋转轴 <span class="math inline unit">\mathbf a</span>，记叉积矩阵</p>
+<div class="math equation">\mathbf a^*=\begin{bmatrix}
+0&amp;-a_z&amp;a_y\\a_z&amp;0&amp;-a_x\\-a_y&amp;a_x&amp;0
+\end{bmatrix}.</div><p>轴角形式为</p>
+<div class="math equation">R=\cos\theta\,I+(1-\cos\theta)\mathbf a\mathbf a^\top+
+\sin\theta\,\mathbf a^*.</div><p>平行轴的分量保持不变，垂直分量在正交平面内旋转。</p>
+<p><strong>铰接模型。</strong> 把骨骼组织成树，节点记录相对父级的固定平移与关节旋转。列向量约定下，<span class="math inline">M_{\rm child}^{\rm world}=M_{\rm parent}^{\rm world}M_{\rm child}^{\rm parent}</span>。</p>
+<h3 id="section-42">三维观察模型</h3>
+<p>把物体变换到相机坐标后，再选择正交或透视投影。沿用第 1 页记号，<span class="math inline unit">d_z=F-n</span>，<span class="math inline unit">s_z=F+n</span>，</p>
+<div class="math equation">M_{\rm ortho}=\begin{bmatrix}
+2/d_x&amp;0&amp;0&amp;-s_x/d_x\\
+0&amp;2/d_y&amp;0&amp;-s_y/d_y\\
+0&amp;0&amp;2/d_z&amp;-s_z/d_z\\
+0&amp;0&amp;0&amp;1\end{bmatrix}.</div><p>透视投影在右侧再乘将棱台压成长方体的矩阵，</p>
+<div class="math equation">M_{\rm persp}=M_{\rm ortho}
+\begin{bmatrix}f&amp;0&amp;0&amp;0\\0&amp;f&amp;0&amp;0\\
+0&amp;0&amp;n+F&amp;-nF\\0&amp;0&amp;1&amp;0\end{bmatrix}.</div><h3 class="subheading" id="section-43">点云处理</h3>
+<p><strong>注册。</strong> ICP 先以 PCA 粗对齐，<span class="math inline unit">p_i'=c_T+R(p_i-c_S)</span>。以 <span class="math inline unit">PQ^\top=U\Sigma V^\top</span> 分解中心化点对的互相关矩阵，通常取 <span class="math inline unit">R=VU^\top,t=c_T-Rc_S</span>，并排除反射。</p>
+<p><strong>表面重建。</strong> 平面 Delaunay 三角剖分可用分治递归，排序和各层合并总时间为 <span class="math inline unit">\Theta(n\log n)</span>。Poisson 表面重建从有向点拟合平滑指示场，在边界附近作类似符号距离场的等值判定，然后用 Marching Cubes 提取三角网格。</p>
+<p><strong>模型拟合。</strong> RANSAC 为 Random Sample Consensus，抽样产生候选模型，用一致集筛选，再对内点重估。</p>
+<h3 class="subheading" id="section-44">反射与光栅化</h3>
+<p>将漫反射项记为 <span class="math inline">L_d=k_d(I_a+I_d[\mathbf n\cdot\mathbf l]_+)</span>，直接镜面光强记为 <span class="math inline unit">I_s</span>，</p>
+<div class="math equation">L_{\rm Phong}=L_d+k_sI_s[\mathbf r\cdot\mathbf v]_+^p,</div><div class="math equation">L_{\rm Blinn}=L_d+k_sI_s[\mathbf n\cdot\mathbf h]_+^p.</div><p>深度缓存处理遮挡。面积重心坐标取 <span class="math inline unit">\alpha=A_A/(A_A+A_B+A_C)</span>，<span class="math inline unit">\beta,\gamma</span> 同理。屏幕线性量按 <span class="math inline unit">\alpha f_a+\beta f_b+\gamma f_c</span> 插值，投影前属性则使用</p>
+<div class="math equation">f=\frac{\alpha f_a/w_a+\beta f_b/w_b+\gamma f_c/w_c}
+{\alpha/w_a+\beta/w_b+\gamma/w_c},</div><div class="math equation">\frac1z=\frac{\alpha}{z_a}+\frac{\beta}{z_b}+\frac{\gamma}{z_c}.</div><p>背面剔除可提前去掉闭合物体中确定不可见的背向面片。</p>
+</section><a class="continue" href="#overview">着色、纹理与光追 →</a></section><section aria-label="着色、纹理与光追" class="chapter" id="overview"><h2 class="part-label">着色、纹理与光追</h2><section class="topic" data-num="05" id="page-5"><h2 data-num="05" id="section-45"><span>着色层次、纹理应用和光线追踪加速结构</span></h2>
+<h3 class="subheading" id="section-46">三种着色频率</h3>
+<ol class="route"><li>平面着色 · 面法向</li><li>Gouraud · 顶点颜色</li><li>Phong · 片段法向</li></ol>
+<p>平面着色每个三角形一色，Gouraud 先求顶点光照再插值颜色，Phong 先插值并归一化法向再计算光照。区别在于光照计算发生在插值之前还是之后。</p>
+<h3 id="section-47">风格化渲染与非真实感渲染</h3>
+<p>线条可按法向与视线近乎垂直来判定，也可用程序化几何法扩展背面形成轮廓。艺术化着色中的 Gooch 冷暖色模型为</p>
+<div class="math equation">k=\tfrac{1+\mathbf n\cdot\mathbf l}{2}k_{\rm cool}+
+\tfrac{1-\mathbf n\cdot\mathbf l}{2}k_{\rm warm}.</div><h3 class="subheading" id="section-48">纹理映射</h3>
+<p><strong>展 UV。</strong> 将曲面切成参数片，分别确定纹理坐标，选择需要拆分和缝合的边。共享空间位置的接缝顶点可以具有不同 UV。</p>
+<p><strong>双线性插值。</strong> 从左上起顺时针编号为 <span class="math inline unit">c_0,c_1,c_2,c_3</span>，查询位置的横纵比例为 <span class="math inline unit">s,t</span>，</p>
+<div class="math equation">\begin{aligned}
+c={}&amp;(1-s)(1-t)c_0+s(1-t)c_1\\
+&amp;+stc_2+(1-s)tc_3.
+\end{aligned}</div><p><strong>纹理反走样。</strong> 估计屏幕上的单位位移在纹理空间中覆盖的长度。把 UV 换算为纹素单位后，</p>
+<div class="math equation">\begin{aligned}
+\rho_x&amp;=\sqrt{(\partial_xu)^2+(\partial_xv)^2},\\
+\rho_y&amp;=\sqrt{(\partial_yu)^2+(\partial_yv)^2},\\
+d&amp;=\log_2\max(\rho_x,\rho_y).
+\end{aligned}</div><p>普通 Mipmap 取最大值后确定一个层级。讲义的轴向各向异性 Mipmap 分别估计两个层级。若 <span class="math inline unit">\rho_x=8,\rho_y=2</span>，普通方法取第 3 层，轴向方法可分别取 <span class="math inline unit">3,1</span>，减少短轴上的过度模糊。</p>
+<h3 id="section-49">纹理应用</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>记录或生成的内容</th>
+<th>方式与作用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>表面几何</td>
+<td data-col="">法向贴图和凹凸贴图改变着色法向，位移贴图直接移动几何表面</td>
+</tr>
+<tr>
+<td>光影信息</td>
+<td data-col="">环境贴图记录不同方向的入射光，环境光遮蔽贴图记录局部受遮挡的程度</td>
+</tr>
+<tr>
+<td>可重复图样</td>
+<td data-col="">程序贴图利用周期性边界条件与噪声生成纹理</td>
+</tr>
+<tr>
+<td>光源可见性</td>
+<td data-col="">阴影贴图保存光源视角最近深度，着色时进行深度比较</td>
+</tr>
+</tbody>
+</table></div>
+<h3 class="subheading" id="section-50">光线投射与光线追踪</h3>
+<p>Ray Casting 确定主射线的最近交点，使用 Shadow Ray 检验直接光可见性。Ray Tracing 继续追踪反射与折射分支。</p>
+<h3 id="section-51">射线与几何体相交</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>几何</th>
+<th>计算</th>
+<th>有效性判断</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>球面</td>
+<td data-col="计算">将 <span class="math inline unit">O+tD</span> 代入 <span class="math inline unit">\Vert p-c\Vert ^2=R^2</span> 得到一元二次方程</td>
+<td data-col="有效性判断">先看判别式，再找最小有效非负根</td>
+</tr>
+<tr>
+<td>长方体 AABB</td>
+<td data-col="计算">Slab Method 对每轴分别求参数区间</td>
+<td data-col="有效性判断">取各入口最大值、各出口最小值，检查与射线区间的交集</td>
+</tr>
+<tr>
+<td>三角面片</td>
+<td data-col="计算">Möller–Trumbore 同时解 <span class="math inline unit">t,u,v</span></td>
+<td data-col="有效性判断">分母非零，<span class="math inline unit">t</span> 有效，<span class="math inline unit">u,v\ge0</span> 且 <span class="math inline unit">u+v\le1</span></td>
+</tr>
+</tbody>
+</table></div>
+<h3 class="subheading" id="section-52">三种加速结构</h3>
+<h3 id="section-53">网格化</h3>
+<p>均匀切分体素，给每个体素登记重叠图元。沿射线依次访问。实现简单，对体素大小和场景分布敏感。</p>
+<h3 id="section-54">层次包围盒 BVH</h3>
+<p>叶节点存图元，内部节点存覆盖其后代的包围盒。递归划分图元，尽量减少两个子包围盒的重叠体积。利用表面积启发式（Surface Area Heuristic, SAH）估计划分代价，</p>
+<div class="math equation">C(A,B)=\frac{S(A)}{S(C)}a+\frac{S(B)}{S(C)}b+0.125.</div><p>比值估计子盒命中概率，<span class="math inline unit">a,b</span> 为两侧图元数，常数表示遍历成本。</p>
+<h3 id="section-55">KD 树</h3>
+<p>递归划分空间，跨界图元可存于两侧。构建时考虑空区域奖励，令 <span class="math inline unit">T_X=\sum_{i\in X}t(i)</span>，</p>
+<div class="math equation" data-small="\small C(A,B)=(1-b_e)\big(p(A)T_A+p(B)T_B\big)+t_{\rm trav}.">C(A,B)=(1-b_e)\big(p(A)T_A+p(B)T_B\big)+t_{\rm trav}.</div><p>遍历时先看根包围盒，再比较分割面参数与有效区间，由近及远访问子节点。</p>
+<div class="front">
+<div class="text">
+<h3 id="section-56">KD 树的分割参数</h3>
+<p>设当前节点在 <span class="math inline unit">x\in[1,7]</span>，水平射线从 <span class="math inline unit">x_0</span> 向右。分割面 <span class="math inline unit">x=s</span> 对应 <span class="math inline unit">t_{\rm split}=s-x_0</span>。若射线起点已在分割面右侧，<span class="math inline unit">t_{\rm split}&lt;0</span>，只需访问右子区间。</p>
+<p>图中以非零长度相交为准，边界恰好重合时还需按实现约定检查落在切分面上的图元。</p>
+</div>
+<div class="sketch" data-args="" data-panel="kdVisit"></div>
+</div>
+</section></section></div></article><nav aria-label="前后篇" class="neighbours"><a href="/post/8ab5b2fd.html">← 第 15–16 章</a><a href="/notes/#graphics">可视计算与交互概论目录</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
+<a aria-label="回到开头" class="up" hidden="" href="#top">↑</a>
+<dialog aria-label="查看插图" id="zoom"><div class="zoom-body"><img alt=""/></div><div class="zoom-tools"><button aria-label="上一张" data-move="-1">←</button><span></span><button aria-label="下一张" data-move="1">→</button><button aria-label="切换原尺寸" id="actual">放大</button><button aria-label="关闭插图" id="exit">×</button></div></dialog></body></html>

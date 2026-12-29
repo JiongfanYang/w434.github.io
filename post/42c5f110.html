@@ -1,335 +1,511 @@
-<!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!DOCTYPE html>
+
+<html lang="zh-CN"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
 <title>可视计算与交互概论 notes整理第1-4章 · w434</title>
-<meta name="theme-color" content="#fbf7ef"><link rel="icon" href="/favicon.svg">
-<link rel="stylesheet" href="/design.css?v=18fa3490e7"><script defer src="/site.js?v=57789d0f14"></script><link rel="stylesheet" href="/read.css?v=48001b0671"><script defer src="/read.js?v=ca457b8b08"></script></head>
-<body class="article-page bound"><nav id="top" aria-label="站点"><div><a class="brand" href="/"><svg viewBox="0 0 48 42" width="40" height="35" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"/><path fill="#bc744a" stroke="none" d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0"/></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a href="/notes/" aria-current="page">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a href="/notes/?search" aria-label="搜索笔记" class="find"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.9"/><path d="m16 16 5.2 5.2"/></svg></a></div></div></nav><main id="reader"><article class="study"><h1>可视计算与交互概论 notes整理第1-4章</h1><details class="toc"><summary>目录</summary><a class="main" href="#第一章-引言">第一章 引言</a><a class="sub" href="#计算机图形学的主要研究内容">计算机图形学的主要研究内容</a><a class="sub" href="#可视计算的应用">可视计算的应用</a><a class="main" href="#第二章-颜色">第二章 颜色</a><a class="sub" href="#光的视觉效应">光的视觉效应</a><a class="sub" href="#颜色空间">颜色空间</a><a class="sub" href="#颜色感知">颜色感知</a><a class="main" href="#第三章-显示与交互设备">第三章 显示与交互设备</a><a class="sub" href="#显示设备">显示设备</a><a class="sub" href="#交互设备">交互设备</a><a class="main" href="#第四章-画图">第四章 画图</a><a class="sub" href="#光栅化">光栅化</a><a class="sub" href="#直线">直线</a><a class="sub" href="#多边形">多边形</a><a class="sub" href="#4-4-纹理填充">4.4 纹理填充</a><a class="sub" href="#合成">合成</a></details><h2 id="第一章-引言">第一章 引言</h2><ul>
-<li>可视计算 (visual computing) 是针对视觉内容生成与处理的所有计算机科学分支的总称，是由计算机图形学、计算机视觉等多个学科间越来越广泛的交叉而产生的交叉领域或学科。它涉及到的学科或领域有计算机图形学、图像处理、可视化、计算机视觉、虚拟现实和增强现实以及视频处理。同时，可视计算还包括模式识别、人机交互、机器学习和数字图书馆等方面。</li>
-</ul>
-<h3 id="计算机图形学的主要研究内容">计算机图形学的主要研究内容</h3><ul>
-<li>计算机图形学主要研究三个课题：<ol>
-<li>建模：三维模型建模方法是计算机图形学的重要基础，它研究如何在计算机中表示物体以及如何建立这些表示。在对几何进行表示时，我们可以使用样条函数来表示曲线，用网格、样条函数、细分曲面等来表示表面，用网格 (mesh)、构造实体几何(Constructive Solid Geometry, CSG)、二进制空间划分(Binary SpacePartitioning, BSP) 等来表示立体图形。</li>
-<li>渲染：渲染是在计算机中模拟图像的形成过程。在得到 3D 模型及场景之后，要使其能够被直观地观看，就需要将虚拟的 3D 物体和场景，通过设置虚拟的相机、光照参数等，最终转换为 2D 图片，这一过程便是通过渲染来完成的。渲染过程中通常包含模型变换、视角变换、隐藏表面去除、打光和添加纹理、剪裁等步骤。为了达到更好的光照效果，研究者们还提出了辐射度 (Radiosity)、光线追踪(Ray tracing) 等渲染技术。</li>
-<li>动画：动画是指场景中任何随时间而发生的视觉变化，它通常采用播放图像序列的方式来呈现。计算机动画除了通过平移、旋转来改变对象的位置之外，还可以随时间进展而改变对象的大小、颜色、透明性和表面纹理等。同时，计算机动画还可以由改变相机的参数（如位置、朝向和焦距等）产生，也可以通过改变光照效果和绘制过程来产生。</li>
-</ol>
-</li>
-</ul>
-<h3 id="可视计算的应用">可视计算的应用</h3><ul>
-<li>娱乐、计算机辅助设计、科学可视化、教育、计算艺术</li>
-</ul>
-<hr/>
-<h2 id="第二章-颜色">第二章 颜色</h2><h3 id="光的视觉效应">光的视觉效应</h3><ul>
-<li><p>颜色是一种光的视觉效应．颜色视觉（简称“色觉”）是视觉感知的一部分，是一种用来区分由不同波长的光波组成的光的能力</p>
-</li>
-<li><p>颜色，或称色彩，是眼、脑和我们生活经验对光的类别描述的视觉感知特征。这种对颜色的感知来自于可见光光谱对人眼视锥细胞的刺激。</p>
-</li>
-<li><p>颜色是由光反射所产生的，这种反射是由物体的物理性质决定的，如光的吸收、发射光谱等。在实际中，人眼对颜色的感知不仅取决于光的物理性质，还被心理因素等影响。人类有着一种天然的神经基础，使其对颜色的感知有一种比较通用的划分，即将颜色大致划分为红色、黄色、绿色、蓝色。</p>
-</li>
-<li><p>人眼只能看到波长位于某一范围的光，即可见光。可见光是人眼可以见到的电磁波，其只是电磁波谱上的很窄的一段频谱，一般具有介于 400nm−700nm 之间的波长，可见光是波长比紫外线长、比红外线短的电磁波</p>
-</li>
-<li><p>靠两种细胞来感知光：视锥细胞和视杆细胞</p>
-<ol>
-<li>视锥细胞分布在视网膜的中央，它对光的波长敏感。视锥细胞按照其所敏感的光的波长可以分为三种：长、中、短，分别对红、绿、蓝三种光敏感。视锥细胞可以在较明亮的环境中提供辨别颜色和形成精细视觉的功能</li>
-<li>视杆细胞分散分布在视网膜上，这类细胞不区分光线波长，对光线更为敏感。由于视杆细胞对波长不敏感，它无法感受颜色，但在较弱的光线下可以提供对环境的分辨能力，感知物体的轮廓</li>
-</ol>
-</li>
-</ul>
-<h3 id="颜色空间">颜色空间</h3><ul>
-<li><p>颜色空间：为了表示颜色，人们建立了多种颜色模型，以一维、二维、三维甚至四维空间来表示某一颜色，这种坐标系统所能定义的颜色范围即颜色空间</p>
-</li>
-<li><p>不同的颜色空间所适用的应用背景有所不同，如显示器中采用的 RGB 颜色空间是基于物体发光定义的（R、G、B 刚好对应于光的三原色）；工业印刷中常用的 CMYK 颜色空间是一种减光模式(C、M、Y、K 分别对应青(Cyan)、品红(Magenta)、黄(Yellow) 和黑(Black))；HSV空间是从人的视觉直观反映提出的（H、S、V 分别对应于色调、饱和度和明度）</p>
-</li>
-<li><p>颜色之所以能构成“空间”，是建立在格拉斯曼定律 (Grassmann’s law)的基础上的。格拉斯曼总结出色光混合的四大定律：</p>
-<ol>
-<li>人眼能且仅能感知颜色的三种特征，即：色相、饱和度和亮度</li>
-<li>两种色光，若它们对人眼的色觉刺激相同，则它们在色光混合实验中的表现就完全相同，无论这两种色光的光谱组成如何</li>
-<li>无论两种色光的功率谱如何，只要它们具有相同的色相和饱和度，混合时就会产生另一种具有相同色相和饱和度的色光</li>
-<li>混合色光的亮度等于各组分色光的亮度之和</li>
-</ol>
-</li>
-</ul>
-<h4 id="RGB-颜色空间">RGB 颜色空间</h4><ul>
-<li><p>RGB 颜色空间是工业界的一种颜色标准，通过对红、绿、蓝三原色以不同的比例相加而产生多种多样的颜色</p>
-</li>
-<li><p>当三种原色相加时，形成白色。反之，当所有基色的值都为 0 时，便得到黑色。以 R、G、B 作为坐标系的轴，同时以<br/>每条轴上的分量来代表其对应的原色的比例，使用三个轴上不同分量的组合便可表示不同的颜色，便构成了 rgb 颜色空间。</p>
-</li>
-</ul>
-<h4 id="CMYK-颜色空间">CMYK 颜色空间</h4><ul>
-<li>CMYK 颜色空间是一种减光模型，而且它是一种减色模型。在打印时，我们通常是在白色的纸张上进行打印．纸张呈现白色是因为它反射了照在其表面的光中所有波长的成分．因此，当纸张的一个位置被打印上墨水后，它便不再反射入射光中的所有成分，即吸收了光中大部分的成分，只反射部分光，从而使得该位置呈现出特定的颜色。</li>
-</ul>
-<h4 id="HSV-颜色空间">HSV 颜色空间</h4><ul>
-<li><p>H 表示色相，通常取值范围是[0◦, 360◦], 以红橙黄绿青蓝紫的顺序对应不同的颜色（0◦ 对应红色，120◦ 对应绿色，240◦ 对应蓝色），构成一个首尾相接的色相环</p>
-</li>
-<li><p>S（Saturation）是饱和度，即颜色的纯净程度（颜色被白色稀释的程度）</p>
-</li>
-<li><p>V（Value）表示明度，它决定颜色色空间中颜色的明暗程度。明度的<br/>取值范围为 0% −100%，值越高，表示颜色越明亮，值为 0% 时则表示纯黑色</p>
-</li>
-</ul>
-<h3 id="颜色感知">颜色感知</h3><h4 id="颜色立体视觉">颜色立体视觉</h4><ul>
-<li><p>当光线通过角膜时，会发生轻微衍射．眼睛通常能够将黄色波长的光（598nm）调到最清晰的焦点，从而使得波长较长的红色光波会聚在视网膜后面．波长较短的绿色和蓝色光波会聚在视网膜前面</p>
-</li>
-<li><p>即长波长的光（颜色）会被认为比波长短的光（颜色）来自更近的地方(红近蓝远)</p>
-</li>
-</ul>
-<p><img alt="可视计算与交互概论 notes整理第1-4章 · 1" decoding="async" height="717" loading="lazy" src="/media/dff95c14a3c928afae98.webp" tabindex="0" width="1392"/></p>
-<h4 id="颜色恒常特性">颜色恒常特性</h4><ul>
-<li>颜色恒常特性指的是我们能够在不同的照明条件下保持对颜色的感知较为恒定的能力</li>
-</ul>
-<p><img alt="可视计算与交互概论 notes整理第1-4章 · 2" decoding="async" height="729" loading="lazy" src="/media/bdd0efee7320d7114297.webp" tabindex="0" width="1402"/><span class="scan" hidden="">自动识别，公式以原图为准
-Halogen</span></p>
-<h4 id="边界效应">边界效应</h4><ul>
-<li>当我们观察形状或物体时，它的边界的颜色会影响我们对其内部的颜色的感知</li>
-</ul>
-<p><img alt="可视计算与交互概论 notes整理第1-4章 · 3" decoding="async" height="1044" loading="lazy" src="/media/3aeeed973f1e9f0638e8.webp" tabindex="0" width="1111"/></p>
-<h4 id="同时颜色对比">同时颜色对比</h4><ul>
-<li>将同一种颜色的表面放置在不同颜色的背景中时，它会被感知为不同的颜色</li>
-</ul>
-<p><img alt="可视计算与交互概论 notes整理第1-4章 · 4" decoding="async" height="1095" loading="lazy" src="/media/ec988c9c0523881a0f41.webp" tabindex="0" width="1530"/></p>
-<h4 id="色诱导">色诱导</h4><p>色诱导（color induction）亦称“诱导色觉”：我们对某一物体颜色的感知受到另一物体颜色的影响，使其邻近的灰色变为其补色的现象</p>
-<p><img alt="可视计算与交互概论 notes整理第1-4章 · 5" decoding="async" height="1060" loading="lazy" src="/media/51a214433eaec5b6e4d0.webp" tabindex="0" width="721"/></p>
-<h4 id="动视错觉">动视错觉</h4><ul>
-<li>它使我们在观看静态图片时会产生图片里的内容在运动的错觉</li>
-</ul>
-<p><img alt="可视计算与交互概论 notes整理第1-4章 · 6" decoding="async" height="1023" loading="lazy" src="/media/e5d242f5ddd802880614.webp" tabindex="0" width="975"/></p>
-<h4 id="一些颜色感知缺陷">一些颜色感知缺陷</h4><ul>
-<li><p>当眼睛中只有一种或者没有视锥细胞时，便会造成全色盲(Monochromatism), 即只能感知明暗以及不同程度的灰色</p>
-</li>
-<li><p>当眼睛中只有两种视锥细胞时，会造成三种主要的双色视觉：患有红色盲（Protanopia）的人无法看到红色光，患有绿色盲（Deuteranopia）的人无法看到绿色光，患有黄蓝色盲（Tritanopia）的人无法看到蓝色光</p>
-</li>
-</ul>
-<hr/>
-<h2 id="第三章-显示与交互设备">第三章 显示与交互设备</h2><ul>
-<li>显示设备将数字信号转变为人能观察到的光照、声音、触觉等信号</li>
-</ul>
-<h3 id="显示设备">显示设备</h3><ul>
-<li><p>数字设备里的信息通过显示设备转化成图像、声音乃至体感信息传达给用户</p>
-</li>
-<li><p>显示设备的制造依托于显示基元的选取，常见的显示基元有像素 (pixel) 和矢量 (vector)两种</p>
-<ol>
-<li>基于像素的显示方法以其成本低廉、适用广泛的优势，逐渐成为显示设备的主流</li>
-<li>以矢量作为基元的显示设备以绘图仪为主</li>
-</ol>
-</li>
-<li><p>对于基于像素的显示方式，图形处理器，也即 GPU 的发明大大提升了显示前的处理效率。然而，GPU 的处理单元泛化性弱于 CPU，却具有远多于 CPU 的单元数目</p>
-</li>
-</ul>
-<h4 id="2D显示">2D显示</h4><h5 id="数码管">数码管</h5><ul>
-<li><p>数码管，也称作辉光管，是一种可以显示数字和其他信息的电子设备</p>
-</li>
-<li><p>数码管一般有两种驱动方式，静态显示和动态显示</p>
-<ol>
-<li>静态显示中每一个段都由一个单片机的 I/O 端口驱动，优点是编程简单，显示亮度高，但需要占用较多 I/O 端口</li>
-<li>动态驱动则是通过电路分时轮流控制各个数码管，由于视觉暂留的效果和余辉效应，视觉上不会有闪烁感，这种方式能够节省大量 I/O 端口，且功耗更低</li>
-</ol>
-</li>
-</ul>
-<h5 id="阴极射线显像设备">阴极射线显像设备</h5><ul>
-<li><p>阴极射线管显示器，又叫 CRT(cathode-ray tube) 显示器</p>
-</li>
-<li><p>工作原理：由电子枪发射出的电子束，通过聚焦系统和偏转系统打到涂有荧光层的屏幕上的指定位置</p>
-<ol>
-<li>电子束的强度由控制栅极控制，通过施加负电压，控制发射的电子数量，电子束轰击荧光层会发光，光的强度与轰击的电子数量有关，因此可以通过控制栅极控制显示屏的亮度</li>
-<li>聚焦系统用来控制电子束轰击荧光层时会聚到一个小点</li>
-<li>电子束的偏转受电场或磁场控制，CRT 颈部包括两对线圈，一对实现水平偏转，一对实现垂直偏转，通过调节经过线圈的电流强度，可以得到适当的偏转量</li>
-</ol>
-</li>
-<li><p>刷新式 CRT：电子束轰击在荧光屏上，激活荧光层发光，轰击产生的发光随时间衰减，需要反复发射电子束。在屏幕上画图的频率称为刷新频率．CRT 无重叠显示的最多点数称为分辨率</p>
-</li>
-<li><p>使用 CRT 的普通图形监视器通常是光栅扫描显示器电子束横向扫描屏幕，一次一行，从顶到底依次进行</p>
-</li>
-<li><p>图形定义保存在帧缓存中，保存了一组对应屏幕所有点的强度值</p>
-</li>
-<li><p>在部分光栅扫描系统中，采用了隔行扫描的方式分两次显示每一帧，一次从顶到底，一行隔一行扫描，另一次扫描另一半扫描线。帧率提高一倍</p>
-</li>
-<li><p>CRT 监视器能利用发射不同颜色光的荧光层的组合来显示彩色图形</p>
-<ol>
-<li>电子束穿透法：通过在屏幕上涂上多层不同的荧光粉，发射颜色由电子束在荧光层中的穿透深度决定</li>
-<li>荫罩法：每一个像素位置有三个荧光彩色点，分别能发出红、绿、蓝三种颜色的光，电子枪也有三支，与这些点一一对应，荫罩栅格位于屏幕之后，上面包含了一系列孔，对应屏幕上的像素</li>
-</ol>
-</li>
-</ul>
-<h5 id="液晶显示器">液晶显示器</h5><ul>
-<li><p>液晶显示器(LCD)是一种“非发射型”平板显示器</p>
-</li>
-<li><p>LCD 是一种采用液晶为材料的显示器．液晶 (Liquid Crystal, LC) 是一类介于固态和液态间的有机化合物，加热会变成透明液态，冷却后会变成结晶的混浊固态</p>
-</li>
-<li><p>在电场作用下，液晶分子会发生排列上的变化，从而影响入射光束透过液晶产生方向上的变化</p>
-</li>
-<li><p>液晶材料因为本身并不发光，所以 LCD 通常都需要为显示面板配置额外的光源，主要光源系统称之为背光模组</p>
-<ol>
-<li>侧光式背光模组：手机、笔记本电脑</li>
-<li>直射式背光模组：液晶电视</li>
-</ol>
-</li>
-<li><p>彩色 LCD 的面板中，每一个像素由 3 个液晶单元格构成，每一个单元格前面分别有红色、绿色和蓝色的三色滤光片</p>
-</li>
-<li><p>“视觉残留”现象：高速运动的画面在人脑中会形成短暂的印象</p>
-</li>
-<li><p>响应时间是 LCD 的一个特殊指标。LCD 的响应时间指的是显示器各像素点对输入信号反应的速度，就是液晶由“暗转亮”或由“亮转暗”的反应时间。越小越连贯</p>
-</li>
-</ul>
-<h5 id="OLED-显示器">OLED 显示器</h5><ul>
-<li>有机电致发光器件 (OLED) 是一种低电压式发光器件，具有发光二极管的性质</li>
-</ul>
-<h5 id="显示器颜色指标">显示器颜色指标</h5><ul>
-<li><p>色深：代表画面颜色数量的多少，数值越大色彩过渡越平滑自然</p>
-</li>
-<li><p>色域：指的是屏幕能呈现的色彩范围，色域越广，能呈现的色彩就越丰富</p>
-</li>
-<li><p>高动态范围成像（High Dynamic Range，简称 HDR）是用来实现比普通数位图像技术更大曝光动态范围的技术。和普通的图像相比，它可以提供更多的动态范围和图像细节，与之对应的是标准动态范围成像（Standard Dynamic Range，简称 SDR）</p>
-</li>
-</ul>
-<h4 id="3D显示">3D显示</h4><ul>
-<li>基本原理：利用人眼的双目视差，由于两只眼睛的瞳距和注视角度不同造成左右眼看物体时存在一定程度的水平差异，经过大脑对不同的图像信息进行分析，就能推测物体到眼睛的距离和自身的形状，也就是立体感</li>
-</ul>
-<h5 id="3D眼镜">3D眼镜</h5><ul>
-<li><p>常见的有红蓝眼镜、偏振镜和液晶快门眼镜</p>
-</li>
-<li><p>红蓝眼镜（色分法）是一般左眼红色镜片右眼蓝色，画面也是红蓝错位的，红色镜片只有红光能通过，蓝色镜片只有蓝光能通过。左右眼看到视差画面而产生立体感</p>
-</li>
-<li><p>偏振镜（光分法）是使用 XY 两个偏转方向，也就是通过眼镜上两个不同偏转方向的偏振镜片，让两只眼睛分别只能看到屏幕上叠加的纵向、横向图像中的一个，从而观看到立体效果</p>
-</li>
-<li><p>圆偏振的镜片偏振方式是圆形旋转的，一个向左旋转，一个向右旋转，这样两个不同方向的图像就会被区分开</p>
-</li>
-<li><p>液晶快门眼镜（时分法）通过 3D 眼镜与显示器同步的信号来实现。两幅图像是交替快速闪烁，A 图出现则 B 图消失，B 图出现 A 图则消失．同时液晶快门眼镜会按照影片所给的信号，对应相应的 AB 二图进行同步交替的镜片开关动作</p>
-</li>
-</ul>
-<h5 id="裸眼-3D">裸眼 3D</h5><ul>
-<li><p>光屏障式技术：使用一个开关液晶屏、偏振膜和高分子液晶层，利用液晶层和偏振膜制造出一系列方向为 90 度的垂直条纹。这些条纹宽几十微米，通过它们的光就形成了垂直的细条栅模式，称之为“视差障壁”</p>
-</li>
-<li><p>柱状透镜技术：柱状透镜技术也被称为微柱透镜 3D 技术，使液晶屏的像平面位于透镜<br/>的焦平上，这样在每个柱透镜下面的图像的像素被分成几个子像素，这样透镜就能以不同的方向投影每个子像素。于是双眼从不同的角度观看显示屏，就看到不同的子像素</p>
-</li>
-</ul>
-<h5 id="虚拟现实和增强现实">虚拟现实和增强现实</h5><ul>
-<li><p>虚拟现实（Virtual Reality，简称 VR）技术是利用计算机技术模拟产生一个三维的虚拟世界，提供使用者关于视觉等感官的模拟</p>
-</li>
-<li><p>增强现实（Augmented Reality，简称 AR）技术则是把虚拟的物体“放置”在真实世界中。通过计算机实施模拟仿真处理，将虚拟信息内容叠加在真实世界中</p>
-</li>
-</ul>
-<h5 id="全息摄影">全息摄影</h5><ul>
-<li><p>全息投影技术属于 3D 技术的一种，原指利用干涉和衍射原理记录并再现物体真实的三维图像的技术</p>
-</li>
-<li><p>佩珀尔幻象的原理：来自明亮舞台的入射光线在穿过玻璃射向观众时发生折射，而代表“幻象”的入射光线则被玻璃反射。两个影像都会进入观众视线，从而形成“幻象”在舞台出现的效果</p>
-</li>
-</ul>
-<h5 id="GigaPixel-Display">GigaPixel Display</h5><ul>
-<li>通过围成一圈 2D 显示屏来实现沉浸式3D 体验的方式，这种方式直接通过展示各个方向的视频，来实现 3D 展示的效果</li>
-</ul>
-<h3 id="交互设备">交互设备</h3><ul>
-<li>交互设备也指输入设备，即用户向计算机提供输入信号的设备</li>
-</ul>
-<h4 id="体感交互">体感交互</h4><ul>
-<li>体感交互：通过交互设备理解人体的运动</li>
-</ul>
-<h4 id="手势交互">手势交互</h4><ul>
-<li>手势交互是非接触式用户交互方式的一种，用户可以通过手势与虚拟 3D 对象交互</li>
-</ul>
-<h4 id="动作捕捉">动作捕捉</h4><ul>
-<li>体感交互中就包含了动作捕捉技术。动作捕捉不止能用于肢体动作，也能用于面部表情的捕捉</li>
-</ul>
-<hr/>
-<h2 id="第四章-画图">第四章 画图</h2><h3 id="光栅化">光栅化</h3><ul>
-<li><p>描述形状的时候我们往往使用的是参数化的连续表示</p>
-</li>
-<li><p>将参数表示的图形转换为可显示的点阵图的过程称为光栅化 (Ras-terization)(将连续的几何形状转换为离散的图像表达)</p>
-</li>
-</ul>
-<p><img alt="可视计算与交互概论 notes整理第1-4章 · 7" decoding="async" height="552" loading="lazy" src="/media/d40b2e966f4012190881.webp" tabindex="0" width="1581"/></p>
-<h3 id="直线">直线</h3><ul>
-<li>假设我们有一块 N 行 M 列的屏幕，在屏幕空间里我们建立坐标系，左下角像素中心为零点，右上角像素中心的坐标为 (M - 1, N - 1)，在这个坐标系中我们希望绘制方程为y(x) = mx + b 的直线段，从 (x0, y0) 到 (x1, y1)</li>
-</ul>
-<p><img alt="可视计算与交互概论 notes整理第1-4章 · 8" decoding="async" height="646" loading="lazy" src="/media/4f9e83b0ea8402434dc1.webp" tabindex="0" width="1053"/></p>
-<ul>
-<li>在最简单的想法下，我们可以遍历横坐标从 x0 到 x1，根据方程计算出对应的 y，然后绘制对应像素</li>
-</ul>
-<pre><span class="line"><span class="comment">// 绘制直线的简单算法</span></span><br/><span class="line"><span class="function"><span class="type">void</span> <span class="title">draw_line</span> <span class="params">( <span class="type">int</span> x0 , <span class="type">int</span> x1 , <span class="type">float</span> m, <span class="type">float</span> b)</span></span></span><br/><span class="line"><span class="function"></span>{</span><br/><span class="line">    <span class="type">int</span> x ;</span><br/><span class="line">    <span class="keyword">for</span> ( x=x0 ; x&lt;=x1 ; x++) </span><br/><span class="line">    {</span><br/><span class="line">        <span class="type">float</span> y = m * x + b ;</span><br/><span class="line">        <span class="built_in">draw_pixel</span> (x , <span class="built_in">Round</span>( y ) ) ;</span><br/><span class="line">    }</span><br/><span class="line">}</span><br/></pre>
-<ul>
-<li><p>主要的时间花费为浮点数乘法、加法以及取整运算</p>
-</li>
-<li><p>由于我们是等间隔采样直线上的点，自然想到可以使用累加代替乘法操作</p>
-</li>
-</ul>
-<pre><span class="line"><span class="comment">// 直线绘制的 DDA 算法</span></span><br/><span class="line"><span class="function"><span class="type">void</span> <span class="title">draw_line</span> <span class="params">( <span class="type">int</span> x0 , <span class="type">int</span> y0 , <span class="type">int</span> x1 , <span class="type">int</span> y1 )</span></span></span><br/><span class="line"><span class="function"></span>{</span><br/><span class="line">    <span class="type">float</span> y = y0 ;</span><br/><span class="line">    <span class="type">float</span> m = ( y1 - y0 ) / ( <span class="type">float</span> ) ( x1 - x0 ) ;</span><br/><span class="line">    <span class="type">int</span> x ;</span><br/><span class="line">    <span class="keyword">for</span> ( x=x0 ; x&lt;=x1 ; x++) </span><br/><span class="line">    {</span><br/><span class="line">        <span class="built_in">draw_pixel</span> (x , <span class="built_in">Round</span>( y ) ) ;</span><br/><span class="line">        y += m;</span><br/><span class="line">    }</span><br/><span class="line">}</span><br/></pre>
-<ul>
-<li><p>在 DDA 算法中，我们成功在循环中去掉了浮点数乘法操作，仅保留了加法和取整</p>
-</li>
-<li><p>布雷森汉姆直线算法（Bresenham’sLine Algorithm）能够去掉取整操作。基本思想同 DDA 算法一样也是累加。在整数空间累加的关键在于判断何时在 y 坐标上加 1</p>
-</li>
-<li><p>换言之，假设我们已经在 (x, y) 处（这里 x，y 均为整数）画出了一个像素，算法需要确定下一个像素是画在 (x + 1, y) 处还是 (x + 1, y + 1) 处</p>
-</li>
-</ul>
-<p><img alt="可视计算与交互概论 notes整理第1-4章 · 9" decoding="async" height="516" loading="lazy" src="/media/7f870084871409b2a941.webp" tabindex="0" width="1420"/></p>
-<ul>
-<li><p>布雷森汉姆直线算法为这个判断提出了一个简洁的准则：当点 (x + 1, y + 1/2) 位于直线的上方时，我们应该选择像素点 (x + 1, y)，反之选择 (x + 1, y + 1)．这个选择方式保证了在 0 &lt; m &lt; 1 时，我们所绘制的像素点在 y 方向上与直线最多相差 0.5 个像素单位，于是从 x0 绘制到 x1 就能得到整条直线的光栅化结果</p>
-</li>
-<li><p>判断点在直线的哪一侧可以通过直线的隐式方程得到。定义向量 N 垂直于经过 P0 和 P1 的直线，对于任意一点 P，直线的隐式方程定义为 F(P) := N ·(P − P0)。当 F &lt; 0 时，P 点位于直线上方，当 F &gt; 0 时位于线下方，F = 0 时点 P 在直线上</p>
-</li>
-<li><p>与 DDA算法类似，我们使用累加的方法计算 F(P) 来避免乘法。假设我们已经知道了P = (x, y) 点处的 F(P)，P + ∆ = (x, y) + (1, 1/2) = (x + 1, y + 1/2) 处的值可以表示为：F(P + ∆) = N · (P + ∆ − P0) = N · (P − P0) + N · ∆ = F(P) + N · ∆ 。N · ∆ 是跟坐标无关的定值，这表示我们确实可以通过累加的方法得到 (x +1, y + 1/2) 处的 F</p>
-</li>
-</ul>
-<pre><span class="line"><span class="comment">// 布雷森汉姆直线算法</span></span><br/><span class="line"><span class="function"><span class="type">void</span> <span class="title">draw_line</span> <span class="params">( <span class="type">int</span> x0 , <span class="type">int</span> y0 , <span class="type">int</span> x1 , <span class="type">int</span> y1 )</span> </span></span><br/><span class="line"><span class="function"></span>{</span><br/><span class="line">    <span class="type">int</span> x , y = y0 ;</span><br/><span class="line">    <span class="type">int</span> dx = <span class="number">2</span> ∗ ( x1−x0 ) , dy = <span class="number">2</span> ∗ ( y1−y0 ) ;</span><br/><span class="line">    <span class="type">int</span> dydx = dy − dx , F = dy − dx /<span class="number">2</span>;</span><br/><span class="line">    <span class="keyword">for</span> ( x = x0 ; x &lt;= x1 ; x++) </span><br/><span class="line">    {</span><br/><span class="line">        <span class="built_in">draw_pixel</span> (x , y ) ;</span><br/><span class="line">        <span class="keyword">if</span> (F &lt; <span class="number">0</span>) F += dy ;</span><br/><span class="line">        <span class="keyword">else</span> </span><br/><span class="line">        {</span><br/><span class="line">            y++; F += dydx ; </span><br/><span class="line">        }</span><br/><span class="line">    }</span><br/><span class="line">}</span><br/></pre>
-<ul>
-<li>布雷森汉姆直线算法的推广:圆的隐式函数为 F(P) = |P − P0|² − r²，因此可以尝试用类似布雷森汉姆直线算法中的累加方法绘制圆</li>
-</ul>
-<h3 id="多边形">多边形</h3><ul>
-<li><p>与绘制线不同，绘制多边形需要对多边形的内部进行填充</p>
-</li>
-<li><p>任意一个二维多边形都可以切割成多个三角形的组合，同时三角形也是三维模型的重要组成部分</p>
-</li>
-<li><p>考虑绘制由 P0 = (x0, y1)，P1 = (x1, y1)，P2 = (x2, y2) 三个顶点定义的三角形，三个顶点保证逆时针顺序</p>
-</li>
-<li><p>我们可以判断每个像素是否在三角形内部，如果是就绘制颜色</p>
-</li>
-</ul>
-<pre><span class="line"><span class="comment">// 最简单的三角形绘制算法</span></span><br/><span class="line"><span class="function"><span class="type">void</span> <span class="title">draw_triangle</span> <span class="params">( <span class="type">int</span> x0 , <span class="type">int</span> y0 , <span class="type">int</span> x1 , <span class="type">int</span> y1 , <span class="type">int</span> x2 , <span class="type">int</span> y2 )</span> </span></span><br/><span class="line"><span class="function"></span>{</span><br/><span class="line">    <span class="type">int</span> xmin = <span class="built_in">min</span>( x0 , x1 , x2 ) , xmax = <span class="built_in">max</span>( x0 , x1 , x2 ) ;</span><br/><span class="line">    <span class="type">int</span> ymin = <span class="built_in">min</span>( y0 , y1 , y2 ) , ymax = <span class="built_in">max</span>( y0 , y1 , y2 ) ;</span><br/><span class="line">    <span class="keyword">for</span> ( <span class="type">int</span> x = xmin ; x &lt;= xmax ; ++x ) </span><br/><span class="line">    {</span><br/><span class="line">        <span class="keyword">for</span> ( <span class="type">int</span> y = ymin ; y &lt;= ymax ; ++y ) </span><br/><span class="line">        {</span><br/><span class="line">            <span class="keyword">if</span> (<span class="built_in">inside</span> (x , y , x0 , y0 , x1 , y1 , x2 , y2 ) ) </span><br/><span class="line">                <span class="built_in">draw</span> (x , y ) ;</span><br/><span class="line">        }</span><br/><span class="line">    }</span><br/><span class="line">}</span><br/></pre>
-<p><img alt="可视计算与交互概论 notes整理第1-4章 · 10" decoding="async" height="553" loading="lazy" src="/media/917e25aa1cdee47f2864.webp" tabindex="0" width="796"/></p>
-<ul>
-<li><p>可以借助上面提到的直线的隐式函数判断点是否在三角形内部。我们规定边的方向为逆时针方向，也就是从 Pi 指向 Pi+1（P2 指向 P0），将其逆时针旋转 90 度得到垂直于边的法向 Ni，那么 Ni 一定指向三角形的内部</p>
-</li>
-<li><p>如果点 P位于三条边的法向一侧，也就是代入三条边的隐式方程 Fi(P) 都大于0，那么点 P 就位于三角形内部。反之那么点 P 就位于三角形的外部</p>
-</li>
-<li><p>扫描线算法（Sweep-Line）：绘制直线的 DDA 算法。如果已知三角形在一行中的左边端点 yL 和右边端点 yR，中间的像素其实没有必要进行内外检测，可以直接绘制</p>
-</li>
-</ul>
-<pre><span class="line"><span class="comment">// 扫描线算法</span></span><br/><span class="line"><span class="function"><span class="type">void</span> <span class="title">draw_triangle</span> <span class="params">( Triangle T)</span> </span></span><br/><span class="line"><span class="function"></span>{</span><br/><span class="line">    <span class="keyword">for</span> each edge pair </span><br/><span class="line">    {</span><br/><span class="line">        initialize x_L, x_R;</span><br/><span class="line">        compute dx_L/dy_L , dx_R/dy_R;</span><br/><span class="line">        <span class="keyword">for</span> each scanline at y </span><br/><span class="line">        {</span><br/><span class="line">            <span class="keyword">for</span> ( <span class="type">int</span> x = x_L; x &lt;= x_R; ++x ) </span><br/><span class="line">                <span class="built_in">draw</span> (x , y ) ;</span><br/><span class="line">            x_L += dx_L/dy_L ;</span><br/><span class="line">            x_R += dx_R/dy_R;</span><br/><span class="line">        }</span><br/><span class="line">    }</span><br/><span class="line">}</span><br/></pre>
-<ul>
-<li><p>扫描线算法的想法可以自然拓展到多边形中．我们可以首先对多边形的所有边进行排序，然后用类似方法维护左右交点，从上到下进行扫描线的绘制</p>
-</li>
-<li><p>在面对多边形时，我们还要额外注意多边形非凸的情况。一条扫描线有可能和多边形有不只两个交点。为了处理这种情况，我们可以将所有边与扫描线的交点从左到右排序，可以发现第奇数交点到第偶数交点中间就是需要绘制的像素，而第偶数交点到第奇数交点之间是在多边形外部的区域</p>
-</li>
-</ul>
-<h3 id="4-4-纹理填充">4.4 纹理填充</h3><ul>
-<li><p>纹理（Texture）：填充到多边形中的图片</p>
-</li>
-<li><p>在绘制线段时，假设我们给定了线段两端的颜色，那么中间的部分的颜色可以由线性插值给出</p>
-</li>
-<li><p>具体来说，假设两个顶点 (x0, y0) 和 (x1, y1)的颜色分别为 c0 和 c1，那么 (x, y) 像素点上的颜色为：c = c0 (1 − t) + c1*t, t = (x − x0) / (x1 − x0)</p>
-</li>
-<li><p>通过这种方式线段上的颜色就能从 c0 渐变到 c1</p>
-</li>
-<li><p>在二维情况中，我们可以通过上面介绍的扫描线算法，使用类似的插值策略先得到需要绘制的左端点和右端点，然后水平绘制.我们可以通过线性插值得到左右端点的颜色，然后再在左右端点之间再使用线性插值．这样两次线性插值的方法往往被称为双线性插值（Bi-linear Interpolation）</p>
-</li>
-<li><p>对于图像填充而言，我们的问题不再是如何通过插值得到颜色，而是需要得到需要绘制的像素对应原图像的哪一个点</p>
-</li>
-<li><p>用数学来描述，我们可以为原图像建立一个二维坐标系，一般称之为 UV 坐标（UV Coordinate）.原图像就是从 UV 坐标到颜色的映射</p>
-</li>
-<li><p>在进行顶点拉伸变形中，顶点的 UV 坐标是固定的，我们只需要知道每个像素对应的 UV 坐标，就能通过原图像查找到对应的颜色</p>
-</li>
-<li><p>在图像拉伸中，我们需要插值的不再是颜色，而是每个像素的 UV 坐标．就像上面介绍的颜色插值一样，我们已知了每个顶点的 UV 坐标，在扫描线算法中通过双线性插值的方法可以得到每个像素的 UV 坐标，再在原图像中查找就能得到对应像素的颜色</p>
-</li>
-</ul>
-<p><img alt="可视计算与交互概论 notes整理第1-4章 · 11" decoding="async" height="745" loading="lazy" src="/media/61a904533c71a03e3ae0.webp" tabindex="0" width="1390"/></p>
-<h3 id="合成">合成</h3><ul>
-<li><p>在合成中我们会遇到可见性的问题，也就是谁覆盖谁的问题</p>
-</li>
-<li><p>画家算法（Painter’s Algorithm）：定义深度 z，z 越小表示离我们越近，于是应该被放到前面．那么自然想到，我们可以对所有的图形深度进行排序，然后按照从后向前的顺序依次绘制每个图形</p>
-</li>
-<li><p>深度缓存算法（Z-buffer）：深度缓存算法在每个像素上额外储存了像素的深度值，如果当前绘制的图形的深度小于像素的深度，我们就覆盖像素的颜色，并更新像素的深度</p>
-</li>
-<li><p>相比于画家算法需要 O(n log n) 的时间对所有图形进行排序，深度缓存只需要 O(n) 的复杂度</p>
-</li>
-</ul>
-<hr/>
-</article><nav class="neighbours" aria-label="前后篇"><a href="/notes/#graphics">可视计算与交互概论目录</a><a href="/post/b19143e7.html">第 5–7 章 →</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
- <a class="up" href="#top" hidden aria-label="回到开头">↑</a>
- <dialog id="zoom" aria-label="查看插图"><div class="zoom-body"><img alt=""></div><div class="zoom-tools"><button data-move="-1" aria-label="上一张">←</button><span></span><button data-move="1" aria-label="下一张">→</button><button id="actual" aria-label="切换原尺寸">放大</button><button id="exit" aria-label="关闭插图">×</button></div></dialog></body></html>
+<meta content="#fbf7ef" name="theme-color"/><link href="/favicon.svg" rel="icon"/>
+<link href="/design.css?v=18fa3490e7" rel="stylesheet"/><script defer="" src="/site.js?v=57789d0f14"></script><link href="/read.css?v=48001b0671" rel="stylesheet"/><link href="/math/katex.min.css" rel="stylesheet"/><script defer="" src="/math/katex.min.js"></script><link href="/sketches.css?v=e00c1d3fc5" rel="stylesheet"/><script defer="" src="/draw-graphics.js?v=025e791758"></script><script defer="" src="/notebook.js?v=78896fb0fb"></script><script defer="" src="/read.js?v=ca457b8b08"></script><link href="/lecture.css?v=2f2e0a0f9c" rel="stylesheet"/><link href="/volumes.css?v=e4a6028856" rel="stylesheet"/></head>
+<body class="article-page learn lectures"><nav aria-label="站点" id="top"><div><a class="brand" href="/"><svg aria-hidden="true" fill="none" height="35" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85" viewbox="0 0 48 42" width="40"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"></path><path d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0" fill="#bc744a" stroke="none"></path></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a aria-current="page" href="/notes/">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a aria-label="搜索笔记" class="find" href="/notes/?search"><svg aria-hidden="true" fill="none" height="21" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" viewbox="0 0 24 24" width="21"><circle cx="10.5" cy="10.5" r="6.9"></circle><path d="m16 16 5.2 5.2"></path></svg></a></div></div></nav><main id="reader"><article data-course="graphics" data-slug="42c5f110"><header class="mast"><div><div class="crumb"><a href="/notes/#graphics">← 可视计算与交互概论</a></div><h1>第 1–4 章</h1></div><i aria-hidden="true" class="stamp" style="--x:100%;--y:50%"></i></header><nav aria-label="本篇目录" class="tabs"><div><div class="tablinks"><a href="#introduction">01 引言</a><a href="#color">02 颜色</a><a href="#perception">颜色感知</a><a href="#display">03 显示设备</a><a href="#stereo">立体显示与交互</a><a href="#raster">04 光栅化</a><a href="#polygon">多边形与纹理</a></div><button aria-pressed="false" class="spread" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section aria-label="01 引言" class="chapter" id="introduction"><h2 class="part-label">01 引言</h2><h2 data-outline="" id="第一章-引言">Visual Computing</h2>
+<p>可视计算研究视觉内容的生成与处理。计算机图形学、计算机视觉、图像处理、可视化、虚拟现实与增强现实、视频处理等领域相互交叉，也与模式识别、人机交互、机器学习和数字图书馆有关。</p>
+<h2 data-outline="" id="计算机图形学的主要研究内容"><span class="group-anchor" id="可视计算的应用"></span>计算机图形学的主要研究内容</h2>
+<ol class="route"><li>Modeling</li><li>Rendering</li><li>Animation</li></ol>
+<h3 id="section-3">建模 Modeling</h3>
+<p>建模首先要选择表示物体的方式，再构建相应的数据。样条函数可以表示曲线，网格（mesh）、样条曲面和细分曲面可以描述表面。表示实体时，可以使用闭合网格、构造实体几何（Constructive Solid Geometry, CSG）和二叉空间划分（Binary Space Partitioning, BSP）等方法。</p>
+<h3 id="section-4">渲染 Rendering</h3>
+<p>给定三维模型与场景，指定虚拟相机和光源，在计算机中模拟图像的形成。模型变换、视角变换、裁剪、隐藏表面去除、光照与纹理处理等步骤，将三维场景映射为二维图像。辐射度法（Radiosity）和光线追踪（Ray Tracing）进一步处理光在场景中的传播。</p>
+<h3 id="section-5">动画 Animation</h3>
+<p>动画用图像序列呈现场景中的时间变化。除了物体的平移与旋转，还可以改变尺寸、颜色、透明度与表面纹理。相机的位置、朝向和焦距，光源以及绘制过程的变化也会产生动画。</p>
+<p>这些技术用于娱乐、计算机辅助设计（CAD）、科学可视化、教育与计算艺术。</p>
+<a class="continue" href="#color">02 颜色 →</a></section><section aria-label="02 颜色" class="chapter" id="color"><h2 class="part-label">02 颜色</h2><h2 data-outline="" id="第二章-颜色"><span class="group-anchor" id="光的视觉效应"></span>光的视觉效应</h2>
+<p>色觉是视觉感知的一部分，帮助人区分光谱组成不同的光。可见光位于紫外与红外之间，讲义取约 <span class="math inline unit">400</span> 到 <span class="math inline unit">700\,\mathrm{nm}</span> 作为近似范围。物体对入射光的吸收、反射以及自身的发射光谱共同决定到达眼睛的光。最终颜色还与眼睛、视觉中枢、周围环境和经验有关。红、黄、绿、蓝是常用的知觉类别。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>感光细胞</th>
+<th>分布与敏感性</th>
+<th>视觉功能</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>视锥细胞 Cones</td>
+<td data-col="分布与敏感性">中央凹密度高。L、M、S 三类分别对较长、中等和较短波段相对敏感，响应范围重叠</td>
+<td data-col="视觉功能">明亮环境中的颜色分辨和精细视觉</td>
+</tr>
+<tr>
+<td>视杆细胞 Rods</td>
+<td data-col="分布与敏感性">主要分布在视网膜中央凹以外，对微弱光更敏感</td>
+<td data-col="视觉功能">暗处辨认亮度差异和轮廓。仅靠一类视杆响应难以区分波长与强度的变化</td>
+</tr>
+</tbody>
+</table></div>
+<h2 data-outline="" id="颜色空间">颜色空间 Color Space</h2>
+<p>通过一维、二维、三维或四维的坐标描述颜色，坐标与其可表示范围共同构成具体的颜色空间。显示器常用 RGB，印刷常用 CMYK，交互选色常用 HSV。</p>
+<h3 id="section-8">Grassmann 颜色混合规律</h3>
+<p>在固定观察条件的配色实验中，可以用三个独立量表述颜色匹配。讲义从色相、饱和度和亮度三个知觉属性理解这种三维性。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>性质</th>
+<th>对色光混合的含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>三色性</td>
+<td data-col="">配色可用三个独立分量描述</td>
+</tr>
+<tr>
+<td>同色异谱 Metamerism</td>
+<td data-col="">光谱组成不同的两束光若已匹配，在同样的混合条件下可彼此替代</td>
+</tr>
+<tr>
+<td>同色度相加</td>
+<td data-col="">色相与饱和度相同的光按强度相加，色度不变</td>
+</tr>
+<tr>
+<td>亮度可加</td>
+<td data-col="">对线性光量，混合后的光度亮度为各分量之和，主观明亮感未必线性</td>
+</tr>
+</tbody>
+</table></div>
+<div class="twin">
+<div class="text">
+<h3 id="RGB-颜色空间">RGB · 加色</h3>
+<p>以红、绿、蓝三原色的强度为三条坐标轴。所有分量为 0 时为黑，在约定白点下三分量同时取最大值时为白。调节相对比例获得其他颜色。</p>
+</div>
+<div class="text">
+<h3 id="CMYK-颜色空间">CMYK · 减色</h3>
+<p>白纸能反射多个可见波段，墨水吸收一部分波长，改变剩余的反射光。Cyan、Magenta、Yellow 分别是青、品红、黄，K 表示印刷中的黑色版。</p>
+</div>
+</div>
+<h2 data-outline="" id="HSV-颜色空间">HSV · 色相、饱和度与明度</h2>
+<div class="front">
+<div class="text">
+<p><span class="math inline unit">H</span>（Hue）在色相环上以角度表示。红色为 <span class="math inline unit">0^\circ</span>，绿色为 <span class="math inline unit">120^\circ</span>，蓝色为 <span class="math inline unit">240^\circ</span>，<span class="math inline unit">360^\circ</span> 与起点相同。沿环依次可见红、橙、黄、绿、青、蓝、紫。</p>
+<p><span class="math inline unit">S</span>（Saturation）描述颜色的纯度，固定 <span class="math inline unit">V</span> 时降低饱和度，颜色会趋近同明度的灰色。<span class="math inline unit">V</span>（Value）决定三通道中的最大值。<span class="math inline unit">V=0</span> 时为纯黑，<span class="math inline unit">S=0</span> 时色相不再影响结果。</p>
+</div>
+<div class="sketch" data-args="" data-panel="hsvWheel"></div>
+</div>
+<p>对归一化的 RGB 数值，令 <span class="math inline unit">M=\max(R,G,B)</span>，<span class="math inline unit">m=\min(R,G,B)</span>，则 <span class="math inline unit">V=M</span>。若 <span class="math inline unit">M&gt;0</span>，有 <span class="math inline unit">S=(M-m)/M</span>，否则约定 <span class="math inline unit">S=0</span>。</p>
+<a class="continue" href="#perception">颜色感知 →</a></section><section aria-label="颜色感知" class="chapter" id="perception"><h2 class="part-label">颜色感知</h2><h2 data-outline="" id="颜色感知"><span class="group-anchor" id="颜色立体视觉"></span>颜色立体视觉 Chromostereopsis</h2>
+<p>不同波长经眼的屈光系统后，焦点位置和横向成像位置可能不同。以讲义中取约 <span class="math inline unit">598\,\mathrm{nm}</span> 的黄橙光作为对焦参考，长波红光的焦点可偏后，短波绿、蓝光的焦点可偏前。双眼中不同的横向色差还会引起相对视差，使同一平面上的彩色图案出现深度差。</p>
+<figure class="plate" id="fig-1"><img alt="图 1 · 图 2.6 · “浮动的心”。交换红蓝图形与背景，观察相对深度的变化。" data-index="1" decoding="async" height="717" loading="lazy" src="/media/dff95c14a3c928afae98.webp" tabindex="0" width="1392"/><figcaption id="figures"><em>01</em> 图 2.6 · “浮动的心”。交换红蓝图形与背景，观察相对深度的变化。</figcaption></figure>
+<p>常见体验为“红近蓝远”，方向会随观察条件变化。关于纵向和横向色差各自的作用，可参阅 <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC9907370/">Chromatic Aberration and Visual Performance</a>。</p>
+<div class="twin">
+<div class="text">
+<h3 id="颜色恒常特性">颜色恒常性 Color Constancy</h3>
+<p>同一个物体在不同光源下反射出的光谱不同，视觉系统仍能在一定程度上维持稳定的物体颜色判断。</p>
+<figure class="plate" id="fig-2"><img alt="图 2 · 图 2.8 · 同一物体在 Halogen、Ultralume 和 MB-5000 光照下的成像。" data-index="2" decoding="async" height="729" loading="lazy" src="/media/bdd0efee7320d7114297.webp" tabindex="0" width="1402"/><figcaption><em>02</em> 图 2.8 · 同一物体在 Halogen、Ultralume 和 MB-5000 光照下的成像。</figcaption></figure>
+</div>
+<div class="text">
+<h3 id="边界效应">边界效应</h3>
+<p>轮廓的颜色与强度会改变内部色块的知觉。比较有无深色轮廓时，哪些形状被组织在一起。</p>
+<figure class="plate" id="fig-3"><img alt="图 3 · 图 2.9 · 仅改变图形边缘，比较内部色块的视觉效果。" data-index="3" decoding="async" height="1044" loading="lazy" src="/media/3aeeed973f1e9f0638e8.webp" tabindex="0" width="1111"/><figcaption><em>03</em> 图 2.9 · 仅改变图形边缘，比较内部色块的视觉效果。</figcaption></figure>
+</div>
+</div>
+<h3 id="同时颜色对比">同时颜色对比 Simultaneous Contrast</h3>
+<p>同一颜色置于不同背景中会呈现不同的视觉效果。</p>
+<figure class="plate" id="fig-4"><img alt="图 4 · 图 2.10 · 比较黄色和绿色背景中的两组对角线。" data-index="4" decoding="async" height="1095" loading="lazy" src="/media/ec988c9c0523881a0f41.webp" tabindex="0" width="1530"/><figcaption><em>04</em> 图 2.10 · 比较黄色和绿色背景中的两组对角线。</figcaption></figure>
+<div class="twin">
+<div class="text">
+<h3 id="色诱导">色诱导 Color Induction</h3>
+<p>邻近颜色会改变对目标区域的判断。例如在有色区域旁，灰色可能显现出近似补色的色调。</p>
+<figure class="plate" id="fig-5"><img alt="图 5 · 图 2.11 · 邻近的彩色条纹改变对罐身颜色的感知。" data-index="5" decoding="async" height="1060" loading="lazy" src="/media/51a214433eaec5b6e4d0.webp" tabindex="0" width="721"/><figcaption><em>05</em> 图 2.11 · 邻近的彩色条纹改变对罐身颜色的感知。</figcaption></figure>
+</div>
+<div class="text">
+<h3 id="动视错觉">动视错觉</h3>
+<p>有规律的亮度和颜色排列可以使静止图案呈现出运动感。</p>
+<figure class="plate" id="fig-6"><img alt="图 6 · 图 2.12 · 静态环形图案产生的运动错觉。" data-index="6" decoding="async" height="1023" loading="lazy" src="/media/e5d242f5ddd802880614.webp" tabindex="0" width="975"/><figcaption><em>06</em> 图 2.12 · 静态环形图案产生的运动错觉。</figcaption></figure>
+</div>
+</div>
+<h2 data-outline="" id="一些颜色感知缺陷">颜色辨别差异</h2>
+<p>单色视觉（Monochromatism）中，能提供色彩信息的独立感光通道不足，严重时主要感受明暗。二色视觉（Dichromacy）中，三类视锥机制只有两类正常参与配色。不同类型对应不同的颜色混淆范围。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>类型</th>
+<th>缺少的正常视锥机制</th>
+<th>典型影响</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Protanopia</td>
+<td data-col="缺少的正常视锥机制">L</td>
+<td data-col="典型影响">红绿色区分困难，某些红色较暗</td>
+</tr>
+<tr>
+<td>Deuteranopia</td>
+<td data-col="缺少的正常视锥机制">M</td>
+<td data-col="典型影响">红绿色区分困难</td>
+</tr>
+<tr>
+<td>Tritanopia</td>
+<td data-col="缺少的正常视锥机制">S</td>
+<td data-col="典型影响">蓝与绿、黄与某些浅色易混淆</td>
+</tr>
+</tbody>
+</table></div>
+<p>做可视化时可以同时用明暗、线型或标记形状编码类别。相关分类见 <a href="https://www.nei.nih.gov/eye-health-information/eye-conditions-and-diseases/color-blindness/types-color-vision-deficiency">National Eye Institute · Types of Color Vision Deficiency</a>。</p>
+<a class="continue" href="#display">03 显示设备 →</a></section><section aria-label="03 显示设备" class="chapter" id="display"><h2 class="part-label">03 显示设备</h2><h2 data-outline="" id="第三章-显示与交互设备"><span class="group-anchor" id="显示设备"></span>显示基元</h2>
+<p>显示及其他输出设备把数字信号转变为可感知的图像、声音或触觉信号。图形输出有两类典型基元。像素（pixel）将画面离散为规则阵列，成本和通用性使它成为主流。矢量（vector）输出直接描述路径，绘图仪是典型例子。</p>
+<p>对于以像素为基础的显示，大量相似运算可以并行进行。GPU 以较多的执行单元提高吞吐量，CPU 则更适合复杂的控制流。</p>
+<h2 data-outline="" id="2D显示">2D 显示</h2>
+<h3 id="数码管">数字显示管</h3>
+<p>数码管可用多个可独立控制的段组成数字及其他符号。辉光管也能显示数字，利用气体放电发光，器件结构与分段 LED 有所不同。以下两种驱动方式以分段数码管为例。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>驱动</th>
+<th>原理</th>
+<th>取舍</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>静态</td>
+<td data-col="原理">每一段有独立的 I/O 控制或保持电路</td>
+<td data-col="取舍">编程简单，容易保持亮度，占用较多接口</td>
+</tr>
+<tr>
+<td>动态</td>
+<td data-col="原理">分时轮流选通各位，共用段信号</td>
+<td data-col="取舍">扫描足够快时，由视觉暂留等效应形成连续显示。可节省接口，平均功耗与占空比和驱动电流有关</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="阴极射线显像设备">Cathode-Ray Tube · CRT</h3>
+<ol class="route"><li>电子枪</li><li>控制栅极</li><li>聚焦</li><li>水平、垂直偏转</li><li>荧光屏</li></ol>
+<p>电子枪产生电子束，控制栅极通过负偏压调节通过的电子数量。单位时间内轰击荧光粉的电子越多，发光通常越强。聚焦系统将电子束会聚到小点，偏转系统通过电场或磁场控制落点。磁偏转系统在管颈布置水平、垂直两组线圈，用电流控制偏转量。</p>
+<p>荧光层的亮度随时间衰减，需要反复扫描。单位时间重绘屏幕的次数称为刷新频率（refresh rate）。能分开的最大点数反映空间分辨率（resolution）。</p>
+<p>光栅扫描显示器逐行横向扫描，自上而下读取帧缓存（frame buffer）中各位置的强度。隔行扫描分奇偶两场完成一帧。在一秒传输 60 场的例子里，完整帧为每秒 30 帧，场频是帧频的两倍。</p>
+<div class="twin">
+<div class="text">
+<h3 id="section-23">电子束穿透法</h3>
+<p>屏幕有多层可发出不同颜色光的荧光材料，电子束能量决定穿透深度，进而决定激发哪一层。</p>
+</div>
+<div class="text">
+<h3 id="section-24">荫罩法 Shadow Mask</h3>
+<p>每个像素处布置红、绿、蓝三种荧光点。三支电子枪从不同角度发射电子束，通过荫罩上的孔分别落在对应颜色的荧光点上。</p>
+</div>
+</div>
+<h2 data-outline="" id="液晶显示器">Liquid Crystal Display · LCD</h2>
+<p>液晶处在晶体与各向同性液体之间的有序状态。典型材料升温后可成为透明液体，冷却则可能结晶。电场改变液晶分子的排列，从而改变光的偏振状态。配合偏振片即可控制透射光强。</p>
+<p>LCD 属于非自发光显示。透射式面板使用背光模组，侧入式常用于手机和笔记本电脑，直下式常见于电视。彩色像素一般由带红、绿、蓝滤光片的三个子像素构成，每个单元独立调节透过率。</p>
+<p>高速运动画面会形成短暂视觉印象。液晶在暗亮状态或两个灰阶之间切换也需要时间，这个指标称为响应时间。响应相对帧周期过慢时会出现拖影。例如 60 Hz 时一帧约为 <span class="math inline unit">1000/60=16.67\,\mathrm{ms}</span>。</p>
+<h2 data-outline="" id="OLED-显示器"><span class="group-anchor" id="显示器颜色指标"></span>OLED 与颜色指标</h2>
+<p>有机电致发光器件（Organic Light-Emitting Diode, OLED）具有发光二极管的特性，在低电压驱动下可由像素自行发光。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>指标</th>
+<th>衡量的量</th>
+<th>例子</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>色深 Color Depth</td>
+<td data-col="衡量的量">每个通道能区分的离散等级</td>
+<td data-col="例子">8 bit 每通道有 256 级，10 bit 有 1,024 级。量化更细能减轻色带</td>
+</tr>
+<tr>
+<td>色域 Color Gamut</td>
+<td data-col="衡量的量">给定设备能再现的颜色范围</td>
+<td data-col="例子">扩展色域可覆盖更饱和的颜色</td>
+</tr>
+<tr>
+<td>动态范围 Dynamic Range</td>
+<td data-col="衡量的量">可表达的最亮与最暗信息之间的跨度</td>
+<td data-col="例子">High Dynamic Range（HDR）可保留更宽的明暗层次，常与 Standard Dynamic Range（SDR）对照</td>
+</tr>
+</tbody>
+</table></div>
+<a class="continue" href="#stereo">立体显示与交互 →</a></section><section aria-label="立体显示与交互" class="chapter" id="stereo"><h2 class="part-label">立体显示与交互</h2><h2 data-outline="" id="3D显示">Binocular Disparity</h2>
+<p>两眼之间存在基线距离。同一个物体投射到两眼的图像通常有水平位置差异，大脑结合视差等线索感知距离与形状。立体显示需要生成左右两个视图，并将它们分别送到相应的眼睛。</p>
+<h3 id="3D眼镜">3D 眼镜</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>分离方式</th>
+<th>实现</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>色分法 Anaglyph</td>
+<td data-col="">将错位视图编码在不同色彩通道，通过左红右蓝等滤色镜片分离，色彩再现会受影响</td>
+</tr>
+<tr>
+<td>光分法 Polarization</td>
+<td data-col="">叠加水平和垂直等正交偏振方向的图像，各镜片只透过对应方向。圆偏振系统使用左右旋两种偏振态</td>
+</tr>
+<tr>
+<td>时分法 Active Shutter</td>
+<td data-col="">显示器高速交替展示 A、B 两图，液晶快门同步交替打开左右镜片</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="裸眼-3D">裸眼 3D</h3>
+<p><strong>视差障壁 Parallax Barrier</strong>　开关液晶屏、偏振膜和高分子液晶层等可形成一系列约几十微米宽的垂直条纹。透光的细条栅使不同视点只能看到特定的像素列。</p>
+<p><strong>柱状透镜 Lenticular Lens</strong>　使显示屏的像平面位于微柱透镜阵列的焦平面附近。每个柱透镜下的子像素向不同方向出射，左右眼处于不同角度，便看到不同的子图像。</p>
+<h2 data-outline="" id="虚拟现实和增强现实"><span class="group-anchor" id="GigaPixel-Display"></span><span class="group-anchor" id="全息摄影"></span>沉浸式与空间显示</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>方式</th>
+<th>图像的形成与观看</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Virtual Reality · VR</td>
+<td data-col="">计算机模拟三维环境，提供随使用者状态变化的视觉等感官信息</td>
+</tr>
+<tr>
+<td>Augmented Reality · AR</td>
+<td data-col="">在真实世界的视图中对齐并叠加模拟的虚拟对象与信息</td>
+</tr>
+<tr>
+<td>全息摄影 Holography</td>
+<td data-col="">利用干涉记录物光信息，再借助衍射重建波前</td>
+</tr>
+<tr>
+<td>佩珀尔幻象 Pepper's Ghost</td>
+<td data-col="">观众透过倾斜玻璃看到明亮舞台，同时看到玻璃反射的另一图像，二者重叠成像</td>
+</tr>
+<tr>
+<td>GigaPixel Display</td>
+<td data-col="">高总像素数的显示系统。讲义中的环形拼接屏向各方向展示连续视频，通过大视场增强沉浸感</td>
+</tr>
+</tbody>
+</table></div>
+<h2 data-outline="" id="交互设备"><span class="group-anchor" id="动作捕捉"></span><span class="group-anchor" id="手势交互"></span><span class="group-anchor" id="体感交互"></span>交互设备</h2>
+<p>输入设备把用户动作变为计算机可以处理的信号。体感交互关注对人体运动的理解。手势交互可以非接触地操纵虚拟三维对象。动作捕捉（Motion Capture）能够记录肢体姿态，也可以采集面部表情，用于控制模型和生成动画。</p>
+<a class="continue" href="#raster">04 光栅化 →</a></section><section aria-label="04 光栅化" class="chapter" id="raster"><h2 class="part-label">04 光栅化</h2><h2 data-outline="" id="第四章-画图"><span class="group-anchor" id="光栅化"></span>Rasterization</h2>
+<p>连续的几何形状常用参数方程或隐式方程表示。将这样的图形转换成可在像素阵列中显示的离散图像，就是光栅化。</p>
+<figure class="plate" id="fig-7"><img alt="图 7 · 图 4.1 · 从连续的几何轮廓到由离散像素表示的方块。" data-index="7" decoding="async" height="552" loading="lazy" src="/media/d40b2e966f4012190881.webp" tabindex="0" width="1581"/><figcaption><em>07</em> 图 4.1 · 从连续的几何轮廓到由离散像素表示的方块。</figcaption></figure>
+<h2 data-outline="" id="直线">直线段</h2>
+<p>屏幕有 <span class="math inline unit">N</span> 行、<span class="math inline unit">M</span> 列。以左下角像素中心为原点，右上角像素中心为 <span class="math inline unit">(M-1,N-1)</span>。给定端点 <span class="math inline unit">P_0=(x_0,y_0)</span>、<span class="math inline unit">P_1=(x_1,y_1)</span>，记</p>
+<div class="math equation" data-narrow="\begin{gathered}\Delta x=x_1-x_0,\\\Delta y=y_1-y_0.\end{gathered}">\Delta x=x_1-x_0,\quad\Delta y=y_1-y_0.</div><p>先讨论 <span class="math inline unit">x_1&gt;x_0</span> 且 <span class="math inline unit">0\le m=\Delta y/\Delta x\le1</span> 的情况。直线方程为 <span class="math inline unit">y=mx+b</span>，其中 <span class="math inline unit">b=y_0-mx_0</span>。</p>
+<figure class="plate" id="fig-8"><img alt="图 8 · 图 4.3 · 每个整数横坐标对应一个距离直线最近的像素中心。" data-index="8" decoding="async" height="646" loading="lazy" src="/media/4f9e83b0ea8402434dc1.webp" tabindex="0" width="1053"/><figcaption><em>08</em> 图 4.3 · 每个整数横坐标对应一个距离直线最近的像素中心。</figcaption></figure>
+<p>最直接的方法是从 <span class="math inline unit">x_0</span> 遍历到 <span class="math inline unit">x_1</span>，逐点计算 <span class="math inline unit">y</span> 并取最近的整数。每步涉及浮点乘法、加法和取整。</p>
+<details class="fold"><summary>C++ 公共部分 · 用一个向量收集光栅化结果</summary><div>
+<pre><code class="language-cpp"><span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;algorithm&gt;</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;cmath&gt;</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;utility&gt;</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;vector&gt;</span></span>
+
+<span class="line" style="--hanging:3ch">std::vector&lt;std::pair&lt;<span class="type">int</span>,<wbr/> <span class="type">int</span>&gt;&gt; pixels;</span>
+<span class="line" style="--hanging:3ch"><span class="type">void</span> <span class="type">draw_pixel</span>(<wbr/><span class="type">int</span> x,<wbr/> <span class="type">int</span> y) {</span>
+<span class="line" style="--hanging:7ch">    pixels.emplace_back(<wbr/>x,<wbr/> y);</span>
+<span class="line" style="--hanging:3ch">}</span>
+</code></pre>
+<p>以下函数使用小范围的屏幕整数坐标。独立绘制前可调用 <code>pixels.clear()</code>，实际写入帧缓存前还要裁去屏幕外的坐标。</p>
+</div></details>
+<details class="fold"><summary>直接按直线方程取样</summary><div>
+<pre><code class="language-cpp"><span class="line" style="--hanging:3ch"><span class="comment">// 直接按方程采样。draw_pixel 用于写入画布或收集坐标</span></span>
+<span class="line" style="--hanging:3ch"><span class="type">void</span> <span class="type">draw_line_equation</span>(<wbr/><span class="type">int</span> x0,<wbr/> <span class="type">int</span> x1,<wbr/> <span class="type">double</span> m,<wbr/> <span class="type">double</span> b) {</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">for</span> (<wbr/><span class="type">int</span> x = x0; x &lt;= x1; ++x) {</span>
+<span class="line" style="--hanging:11ch">        <span class="type">double</span> y = m * x + b;</span>
+<span class="line" style="--hanging:11ch">        draw_pixel(<wbr/>x,<wbr/> <span class="keyword">static_cast</span>&lt;<span class="type">int</span>&gt;(<wbr/>std::floor(<wbr/>y + <span class="number">0.5</span>)));</span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:3ch">}</span>
+</code></pre>
+</div></details>
+<h3 id="section-34">Digital Differential Analyzer · DDA</h3>
+<p>因为相邻两次采样的横坐标只相差 1，</p>
+<div class="math equation">y(x+1)=m(x+1)+b=y(x)+m.</div><p>从 <span class="math inline unit">y_0</span> 出发，在循环中只做浮点加法和取整。反复相加可能累积舍入误差。</p>
+<details class="fold"><summary>DDA 的增量计算</summary><div>
+<pre><code class="language-cpp"><span class="line" style="--hanging:3ch"><span class="comment">// DDA，假设 x0 &lt; x1，0 &lt;= y1-y0 &lt;= x1-x0</span></span>
+<span class="line" style="--hanging:3ch"><span class="type">void</span> <span class="type">draw_line_dda</span>(<wbr/><span class="type">int</span> x0,<wbr/> <span class="type">int</span> y0,<wbr/> <span class="type">int</span> x1,<wbr/> <span class="type">int</span> y1) {</span>
+<span class="line" style="--hanging:7ch">    <span class="type">double</span> y = y0;</span>
+<span class="line" style="--hanging:7ch">    <span class="type">double</span> m = (<wbr/>y1 - y0) / <span class="keyword">static_cast</span>&lt;<span class="type">double</span>&gt;(<wbr/>x1 - x0);</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">for</span> (<wbr/><span class="type">int</span> x = x0; x &lt;= x1; ++x) {</span>
+<span class="line" style="--hanging:11ch">        draw_pixel(<wbr/>x,<wbr/> <span class="keyword">static_cast</span>&lt;<span class="type">int</span>&gt;(<wbr/>std::floor(<wbr/>y + <span class="number">0.5</span>)));</span>
+<span class="line" style="--hanging:11ch">        y += m;</span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:3ch">}</span>
+</code></pre>
+</div></details>
+<h2 data-outline="" id="section-35">Bresenham's Line Algorithm</h2>
+<p>从已绘制的像素 <span class="math inline unit">(x,y)</span> 出发，下一个像素只有两个候选点，东侧 <span class="math inline unit">E=(x+1,y)</span> 和东北侧 <span class="math inline unit">NE=(x+1,y+1)</span>。比较直线与两者的中点 <span class="math inline unit">M=(x+1,y+\tfrac12)</span>，即可决定下一步是否让 <span class="math inline unit">y</span> 加一。</p>
+<figure class="plate" id="fig-9"><img alt="图 9 · 图 4.4 · 用有向法线区分直线两侧，右图给出 E、NE 与判定中点的相对位置。" data-index="9" decoding="async" height="516" loading="lazy" src="/media/7f870084871409b2a941.webp" tabindex="0" width="1420"/><figcaption><em>09</em> 图 4.4 · 用有向法线区分直线两侧，右图给出 E、NE 与判定中点的相对位置。</figcaption></figure>
+<p>中点位于直线上方时选 <span class="math inline unit">E</span>，下方时选 <span class="math inline unit">NE</span>。恰好经过中点时二者误差相同，本例约定选 <span class="math inline unit">NE</span>。在 <span class="math inline unit">0\le m\le1</span> 的条件下，每一步纵坐标与理想直线的偏差都不超过半个像素。</p>
+<h3 id="section-36">从隐式方程得到整数判别量</h3>
+<p>取法向量 <span class="math inline unit">\mathbf N=(\Delta y,-\Delta x)</span>。对任意点 <span class="math inline unit">P=(u,v)</span>，</p>
+<div class="math equation">\begin{aligned}
+F(P)&amp;=\mathbf N\cdot(P-P_0)\\
+&amp;=\Delta y(u-x_0)-\Delta x(v-y_0).
+\end{aligned}</div><p>于是 <span class="math inline unit">F&lt;0</span> 为直线上方，<span class="math inline unit">F&gt;0</span> 为下方，<span class="math inline unit">F=0</span> 在直线上。对任何固定位移 <span class="math inline unit">\delta</span>，</p>
+<div class="math equation">F(P+\delta)=F(P)+\mathbf N\cdot\delta.</div><p>从起点到第一个判定中点，位移为 <span class="math inline unit">(1,\tfrac12)</span>。取 <span class="math inline unit">D=2F(M)</span> 消去分母，初值为</p>
+<div class="math equation">D_0=2\Delta y-\Delta x.</div><p>后续两个连续判定中点间的增量只可能是 <span class="math inline unit">(1,0)</span> 或 <span class="math inline unit">(1,1)</span>，所以</p>
+<div class="math equation">D_{\rm next}=\begin{cases}
+D+2\Delta y,&amp;D&lt;0,\\
+D+2(\Delta y-\Delta x),&amp;D\ge0.
+\end{cases}</div>
+<div class="front">
+<div class="text">
+<h3 id="section-37">判断一次，再更新一次</h3>
+<p>以 <span class="math inline unit">\Delta x=12,\Delta y=5</span> 为例，第一个中点处 <span class="math inline unit">D_0=-2</span>，所以先向右。加上 <span class="math inline unit">2\Delta y=10</span>，得到 <span class="math inline unit">D_1=8</span>，下一步向右上。</p>
+<p>图中两处候选像素用空框表示，中间的小点为判定位置。改变终点高度和当前步，查看整数判别量与理想直线的位置关系。</p>
+</div>
+<div class="sketch" data-args="" data-panel="rasterStep"></div>
+</div>
+<details class="fold"><summary>Bresenham · 变量 F 存放的是两倍中点函数值</summary><div>
+<pre><code class="language-cpp"><span class="line" style="--hanging:3ch"><span class="comment">// Bresenham，第一八分区，正好经过中点时选上方像素</span></span>
+<span class="line" style="--hanging:3ch"><span class="type">void</span> <span class="type">draw_line</span>(<wbr/><span class="type">int</span> x0,<wbr/> <span class="type">int</span> y0,<wbr/> <span class="type">int</span> x1,<wbr/> <span class="type">int</span> y1) {</span>
+<span class="line" style="--hanging:7ch">    <span class="type">int</span> y = y0;</span>
+<span class="line" style="--hanging:7ch">    <span class="type">int</span> dx = <span class="number">2</span> * (<wbr/>x1 - x0),<wbr/> dy = <span class="number">2</span> * (<wbr/>y1 - y0);</span>
+<span class="line" style="--hanging:7ch">    <span class="type">int</span> dydx = dy - dx,<wbr/> F = dy - dx / <span class="number">2</span>;</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">for</span> (<wbr/><span class="type">int</span> x = x0; x &lt;= x1; ++x) {</span>
+<span class="line" style="--hanging:11ch">        draw_pixel(<wbr/>x,<wbr/> y);</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">if</span> (<wbr/>F &lt; <span class="number">0</span>) {</span>
+<span class="line" style="--hanging:14ch">            F += dy;</span>
+<span class="line" style="--hanging:11ch">        } <span class="keyword">else</span> {</span>
+<span class="line" style="--hanging:14ch">            ++y;</span>
+<span class="line" style="--hanging:14ch">            F += dydx;</span>
+<span class="line" style="--hanging:11ch">        }</span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:3ch">}</span>
+</code></pre>
+</div></details>
+<p>较陡的直线可交换主轴，负斜率用相应的符号更新，垂直线沿 <span class="math inline unit">y</span> 轴采样。重合端点只写一个像素。</p>
+<h3 id="section-38">向圆推广</h3>
+<p>半径为 <span class="math inline unit">r</span>、圆心为 <span class="math inline unit">P_0</span> 的圆满足 <span class="math inline unit">F(P)=\Vert P-P_0\Vert ^2-r^2=0</span>。平移圆心到原点后，<span class="math inline unit">F(x+1,y)-F(x,y)=2x+1</span>，这个增量每次再加 2。利用圆的对称性，只需在一个八分圆上判断中点，再映射到其余部分。</p>
+<a class="continue" href="#polygon">多边形与纹理 →</a></section><section aria-label="多边形与纹理" class="chapter" id="polygon"><h2 class="part-label">多边形与纹理</h2><h2 data-outline="" id="多边形">三角形填充</h2>
+<p>多边形还需要确定哪些像素属于内部。简单多边形可以剖分为三角形，三维模型表面也常由三角网格表示。</p>
+<p>设三角形顶点 <span class="math inline unit">P_0=(x_0,y_0)</span>、<span class="math inline unit">P_1=(x_1,y_1)</span>、<span class="math inline unit">P_2=(x_2,y_2)</span> 按逆时针排列。先用三个顶点的横纵坐标最小值、最大值确定包围盒，再检测盒内各像素中心。</p>
+<details class="fold"><summary>三角形包围盒、边函数与 inside 检测</summary><div>
+<pre><code class="language-cpp"><span class="line" style="--hanging:3ch"><span class="comment">// 顶点逆时针，非退化三角形。这里只填充严格内部</span></span>
+<span class="line" style="--hanging:3ch"><span class="type">long</span> <span class="type">long</span> <span class="type">edge</span>(<wbr/><span class="type">int</span> ax,<wbr/> <span class="type">int</span> ay,<wbr/> <span class="type">int</span> bx,<wbr/> <span class="type">int</span> by,<wbr/> <span class="type">int</span> x,<wbr/> <span class="type">int</span> y) {</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">return</span> <span class="number">1L</span>L * (<wbr/>bx-ax) * (<wbr/>y-ay) - <span class="number">1L</span>L * (<wbr/>by-ay) * (<wbr/>x-ax);</span>
+<span class="line" style="--hanging:3ch">}</span>
+
+<span class="line" style="--hanging:3ch"><span class="type">bool</span> <span class="type">inside</span>(<wbr/><span class="type">int</span> x,<wbr/> <span class="type">int</span> y,<wbr/> <span class="type">int</span> x0,<wbr/> <span class="type">int</span> y0,<wbr/></span>
+<span class="line" style="--hanging:14ch">            <span class="type">int</span> x1,<wbr/> <span class="type">int</span> y1,<wbr/> <span class="type">int</span> x2,<wbr/> <span class="type">int</span> y2) {</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">return</span> edge(<wbr/>x0,<wbr/>y0,<wbr/>x1,<wbr/>y1,<wbr/>x,<wbr/>y) &gt; <span class="number">0</span></span>
+<span class="line" style="--hanging:11ch">        &amp;&amp; edge(<wbr/>x1,<wbr/>y1,<wbr/>x2,<wbr/>y2,<wbr/>x,<wbr/>y) &gt; <span class="number">0</span></span>
+<span class="line" style="--hanging:11ch">        &amp;&amp; edge(<wbr/>x2,<wbr/>y2,<wbr/>x0,<wbr/>y0,<wbr/>x,<wbr/>y) &gt; <span class="number">0</span>;</span>
+<span class="line" style="--hanging:3ch">}</span>
+
+<span class="line" style="--hanging:3ch"><span class="type">void</span> <span class="type">draw_triangle</span>(<wbr/><span class="type">int</span> x0,<wbr/> <span class="type">int</span> y0,<wbr/> <span class="type">int</span> x1,<wbr/> <span class="type">int</span> y1,<wbr/></span>
+<span class="line" style="--hanging:14ch">                   <span class="type">int</span> x2,<wbr/> <span class="type">int</span> y2) {</span>
+<span class="line" style="--hanging:7ch">    <span class="type">int</span> xmin = std::min(<wbr/>{x0,<wbr/>x1,<wbr/>x2}),<wbr/> xmax = std::max(<wbr/>{x0,<wbr/>x1,<wbr/>x2});</span>
+<span class="line" style="--hanging:7ch">    <span class="type">int</span> ymin = std::min(<wbr/>{y0,<wbr/>y1,<wbr/>y2}),<wbr/> ymax = std::max(<wbr/>{y0,<wbr/>y1,<wbr/>y2});</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">for</span> (<wbr/><span class="type">int</span> x = xmin; x &lt;= xmax; ++x) {</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">for</span> (<wbr/><span class="type">int</span> y = ymin; y &lt;= ymax; ++y) {</span>
+<span class="line" style="--hanging:14ch">            <span class="keyword">if</span> (<wbr/>inside(<wbr/>x,<wbr/>y,<wbr/>x0,<wbr/>y0,<wbr/>x1,<wbr/>y1,<wbr/>x2,<wbr/>y2))</span>
+<span class="line" style="--hanging:14ch">                draw_pixel(<wbr/>x,<wbr/>y);</span>
+<span class="line" style="--hanging:11ch">        }</span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:3ch">}</span>
+</code></pre>
+</div></details>
+<figure class="plate" id="fig-10"><img alt="图 10 · 图 4.6 · 逆时针有向边的左法线指向三角形内部，三个内侧半平面的交集为三角形。" data-index="10" decoding="async" height="553" loading="lazy" src="/media/917e25aa1cdee47f2864.webp" tabindex="0" width="796"/><figcaption><em>10</em> 图 4.6 · 逆时针有向边的左法线指向三角形内部，三个内侧半平面的交集为三角形。</figcaption></figure>
+<h3 id="section-40">Edge Function</h3>
+<p>令 <span class="math inline">\mathbf e_i=P_{(i+1)\bmod3}-P_i=(u_i,v_i)</span>。将有向边逆时针旋转 <span class="math inline unit">90^\circ</span>，得到向内法线 <span class="math inline unit">\mathbf N_i=(-v_i,u_i)</span>。边函数为</p>
+<div class="math equation">\begin{aligned}
+F_i(P)&amp;=\mathbf N_i\cdot(P-P_i)\\
+&amp;=u_i(y-y_i)-v_i(x-x_i).
+\end{aligned}</div><p>三个 <span class="math inline unit">F_i(P)</span> 均大于 0 时为严格内部。存在负值时在外部。其余满足非负但含等号的情形位于边界。共享边的两个三角形应采用一致的半开规则，确保边界像素只属于其中一侧。</p>
+<div class="front">
+<div class="text">
+<h3 id="section-41">边函数与面积坐标</h3>
+<p>每个边函数的值也是对应小三角形有向面积的两倍。除以整个三角形的两倍面积 <span class="math inline unit">D</span> 得</p>
+<div class="math equation" data-narrow="\begin{gathered}\lambda_0=F_1/D,\\\lambda_1=F_2/D,\end{gathered}">\lambda_0=F_1/D,\quad \lambda_1=F_2/D,</div><div class="math equation" data-narrow="\begin{gathered}\lambda_2=F_0/D,\\\sum_i\lambda_i=1.\end{gathered}">\lambda_2=F_0/D,\qquad \sum_i\lambda_i=1.</div><p>移动像素中心，进入外部时至少有一个分量变为负值。这些重心坐标还可以用来插值顶点属性。</p>
+</div>
+<div class="sketch" data-args="" data-panel="edgeTest"></div>
+</div>
+<h2 data-outline="" id="section-42">扫描线算法 Scanline Rasterization</h2>
+<p>固定一行 <span class="math inline unit">y</span>，得到左右交点的横坐标 <span class="math inline unit">x_L,x_R</span> 后，可直接填充中间的像素。沿一条非水平边从 <span class="math inline unit">y</span> 增至 <span class="math inline unit">y+1</span>，</p>
+<div class="math equation">x(y+1)=x(y)+\frac{\Delta x}{\Delta y}.</div><p>按顶点高度排序，在中间顶点处切换短边。每个区间先初始化左右交点和两侧增量，再逐行推进。
+若边从 <span class="math inline unit">(x_0,y_0)</span> 向上指向 <span class="math inline unit">(x_1,y_1)</span>，可将交点表示为</p>
+<div class="math equation">x(y)=\frac{x_0\Delta y+(y-y_0)\Delta x}{\Delta y}.</div><p>每前进一行，分子只需增加 <span class="math inline unit">\Delta x</span>。保持分母不变，到选取像素时再向上取整，可避免逐行浮点累加把整数交点误判到相邻像素。半开区间 <span class="math inline unit">x_L\le x&lt;x_R</span> 中的整数范围为 <span class="math inline">[\lceil x_L\rceil,\lceil x_R\rceil)</span>。</p>
+<details class="fold"><summary>扫描线分段、交点更新与水平填充 · 复用上一段的 edge</summary><div>
+<pre><code class="language-cpp"><span class="line" style="--hanging:3ch"><span class="comment">// 整数顶点，坐标范围取常见屏幕尺寸。只处理 y 方向向上的非水平边</span></span>
+<span class="line" style="--hanging:3ch"><span class="keyword">struct</span> <span class="type">Point</span> { <span class="type">int</span> x,<wbr/> y; };</span>
+
+<span class="line" style="--hanging:3ch"><span class="keyword">struct</span> <span class="type">ActiveEdge</span> {</span>
+<span class="line" style="--hanging:7ch">    <span class="type">long</span> <span class="type">long</span> num,<wbr/> den,<wbr/> dx; <span class="comment">// 交点 x = num / den，den &gt; 0</span></span>
+
+<span class="line" style="--hanging:7ch">    ActiveEdge(<wbr/>Point u,<wbr/> Point v,<wbr/> <span class="type">int</span> y)</span>
+<span class="line" style="--hanging:11ch">        : num(<wbr/><span class="number">1L</span>L*u.x*(<wbr/>v.y-u.y) + <span class="number">1L</span>L*(<wbr/>y-u.y)*(<wbr/>v.x-u.x)),<wbr/></span>
+<span class="line" style="--hanging:13ch">          den(<wbr/>v.y-u.y),<wbr/> dx(<wbr/>v.x-u.x) {}</span>
+
+<span class="line" style="--hanging:7ch">    <span class="type">int</span> ceil_x(<wbr/>) <span class="keyword">const</span> {</span>
+<span class="line" style="--hanging:11ch">        <span class="comment">// C++ 整数除法向零截断，分子为负时已经向上取整</span></span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">return</span> <span class="keyword">static_cast</span>&lt;<span class="type">int</span>&gt;(<wbr/>num / den + (<wbr/>num % den &gt; <span class="number">0</span>));</span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:7ch">    <span class="type">void</span> step(<wbr/>) { num += dx; } <span class="comment">// x += Δx / Δy</span></span>
+<span class="line" style="--hanging:3ch">};</span>
+
+<span class="line" style="--hanging:3ch"><span class="type">void</span> <span class="type">scan_span</span>(<wbr/><span class="type">int</span> y0,<wbr/> <span class="type">int</span> y1,<wbr/> ActiveEdge left,<wbr/> ActiveEdge right) {</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">for</span> (<wbr/><span class="type">int</span> y = y0; y &lt; y1; ++y) {</span>
+<span class="line" style="--hanging:11ch">        <span class="type">int</span> stop = right.ceil_x(<wbr/>);</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">for</span> (<wbr/><span class="type">int</span> x = left.ceil_x(<wbr/>); x &lt; stop; ++x)</span>
+<span class="line" style="--hanging:14ch">            draw_pixel(<wbr/>x,<wbr/>y);</span>
+<span class="line" style="--hanging:11ch">        left.step(<wbr/>);</span>
+<span class="line" style="--hanging:11ch">        right.step(<wbr/>);</span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:3ch">}</span>
+
+<span class="line" style="--hanging:3ch"><span class="comment">// 复用上面的 edge，先按 y 排序后分为两个扫描区间</span></span>
+<span class="line" style="--hanging:3ch"><span class="type">void</span> <span class="type">draw_triangle_scan</span>(<wbr/>Point a,<wbr/> Point b,<wbr/> Point c) {</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">if</span> (<wbr/>a.y &gt; b.y) std::swap(<wbr/>a,<wbr/>b);</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">if</span> (<wbr/>b.y &gt; c.y) std::swap(<wbr/>b,<wbr/>c);</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">if</span> (<wbr/>a.y &gt; b.y) std::swap(<wbr/>a,<wbr/>b);</span>
+<span class="line" style="--hanging:7ch">    <span class="type">long</span> <span class="type">long</span> area = edge(<wbr/>a.x,<wbr/>a.y,<wbr/>b.x,<wbr/>b.y,<wbr/>c.x,<wbr/>c.y);</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">if</span> (<wbr/>area == <span class="number">0</span>) <span class="keyword">return</span>;</span>
+<span class="line" style="--hanging:7ch">    <span class="comment">// area &gt; 0 时，中间顶点 b 位于长边 a→c 的右侧</span></span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">if</span> (<wbr/>a.y &lt; b.y) {</span>
+<span class="line" style="--hanging:11ch">        ActiveEdge ac(<wbr/>a,<wbr/>c,<wbr/>a.y),<wbr/> ab(<wbr/>a,<wbr/>b,<wbr/>a.y);</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">if</span> (<wbr/>area &gt; <span class="number">0</span>) scan_span(<wbr/>a.y,<wbr/>b.y,<wbr/>ac,<wbr/>ab);</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">else</span> scan_span(<wbr/>a.y,<wbr/>b.y,<wbr/>ab,<wbr/>ac);</span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">if</span> (<wbr/>b.y &lt; c.y) {</span>
+<span class="line" style="--hanging:11ch">        ActiveEdge ac(<wbr/>a,<wbr/>c,<wbr/>b.y),<wbr/> bc(<wbr/>b,<wbr/>c,<wbr/>b.y);</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">if</span> (<wbr/>area &gt; <span class="number">0</span>) scan_span(<wbr/>b.y,<wbr/>c.y,<wbr/>ac,<wbr/>bc);</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">else</span> scan_span(<wbr/>b.y,<wbr/>c.y,<wbr/>bc,<wbr/>ac);</span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:3ch">}</span>
+</code></pre>
+</div></details>
+<p>推广到一般多边形，可先按高度排序边，随着扫描线移动维护活跃边与交点。非凸多边形可能有多于两个交点。由左向右排序为 <span class="math inline unit">x_1,x_2,\ldots</span>，按奇偶规则填充 <span class="math inline unit">[x_1,x_2),[x_3,x_4),\ldots</span>。顶点处按一端计入、一端排除的规则避免重复交点，水平边不单独计为穿越。</p>
+<h2 data-outline="" id="4-4-纹理填充">4.4 · 纹理填充 Texture Mapping</h2>
+<p>纹理是填充到多边形表面的图像。先看颜色插值。若线段两端颜色分别为 <span class="math inline unit">c_0,c_1</span>，且 <span class="math inline unit">x_0\ne x_1</span>，令</p>
+<div class="math equation" data-narrow="\begin{gathered}t=\frac{x-x_0}{x_1-x_0},\\c=(1-t)c_0+tc_1.\end{gathered}">t=\frac{x-x_0}{x_1-x_0},\quad c=(1-t)c_0+tc_1.</div><p>各颜色分量分别插值，得到由 <span class="math inline unit">c_0</span> 到 <span class="math inline unit">c_1</span> 的渐变。沿扫描线填充时，先在左右边缘上插值得到 <span class="math inline unit">c_L,c_R</span>，再在这一行中插值。</p>
+<p>对规则矩形中四个角点先沿一个方向、再沿另一个方向线性插值，得到双线性插值（Bilinear Interpolation）。三角形上沿边再沿扫描线的线性插值，对应同一平面内的重心插值。</p>
+<h3 id="section-44">UV Coordinates</h3>
+<p>原图像定义了从 <span class="math inline unit">(u,v)</span> 到颜色的映射 <span class="math inline unit">T(u,v)</span>。拉伸物体时保持顶点 UV 不变，先通过顶点的 UV 坐标求出当前像素对应的纹理位置，再在图中采样颜色。</p>
+<ol class="route"><li>顶点 UV</li><li>插值得到像素 UV</li><li>在纹理图中定位</li><li>采样颜色</li></ol>
+<figure class="plate" id="fig-11"><img alt="图 11 · 图 4.10 · 原图中的同一 UV 坐标，在变形后的图形上对应新的屏幕位置。" data-index="11" decoding="async" height="745" loading="lazy" src="/media/61a904533c71a03e3ae0.webp" tabindex="0" width="1390"/><figcaption><em>11</em> 图 4.10 · 原图中的同一 UV 坐标，在变形后的图形上对应新的屏幕位置。</figcaption></figure>
+<p>在透视投影下还需做透视校正，后续的纹理映射章节会结合齐次坐标讨论。</p>
+<h2 data-outline="" id="合成">图像合成与可见性</h2>
+<p>约定深度 <span class="math inline unit">z</span> 越小越近。对于不透明物体，需要决定每个像素最前方的图元。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>方法</th>
+<th>操作</th>
+<th>成本与适用条件</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>画家算法 Painter's Algorithm</td>
+<td data-col="操作">按深度从远到近排序后依次绘制，后画的覆盖先画的</td>
+<td data-col="成本与适用条件"><span class="math inline unit">n</span> 个图元的比较排序通常为 <span class="math inline unit">O(n\log n)</span>。相交或循环遮挡时，单一顺序可能不足</td>
+</tr>
+<tr>
+<td>深度缓存 Z-buffer</td>
+<td data-col="操作">每个像素保存当前最小深度，新片元更近才更新颜色与深度</td>
+<td data-col="成本与适用条件">每个候选片元一次常数时间比较。若处理 <span class="math inline unit">F</span> 个片元、<span class="math inline unit">P</span> 个像素，含清空缓存的时间为 <span class="math inline unit">O(F+P)</span>，额外空间 <span class="math inline unit">O(P)</span></td>
+</tr>
+</tbody>
+</table></div>
+<p>讲义中线性复杂度所统计的是待比较的片元数。图元数与最终片元数还会受到屏幕覆盖范围、分辨率和重叠情况的影响。</p>
+<div class="related"><a href="/post/b19143e7.html">可视计算与交互概论 · 第 5–7 章 ↗</a><a href="/post/5f62da59.html">可视计算与交互概论 · 第 8–11 章 ↗</a><a href="/post/5c433cb.html">可视计算与交互概论 · 第 12–14 章 ↗</a></div>
+</section></div></article><nav aria-label="前后篇" class="neighbours"><a href="/notes/#graphics">可视计算与交互概论目录</a><a href="/post/b19143e7.html">第 5–7 章 →</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
+<a aria-label="回到开头" class="up" hidden="" href="#top">↑</a>
+<dialog aria-label="查看插图" id="zoom"><div class="zoom-body"><img alt=""/></div><div class="zoom-tools"><button aria-label="上一张" data-move="-1">←</button><span></span><button aria-label="下一张" data-move="1">→</button><button aria-label="切换原尺寸" id="actual">放大</button><button aria-label="关闭插图" id="exit">×</button></div></dialog></body></html>

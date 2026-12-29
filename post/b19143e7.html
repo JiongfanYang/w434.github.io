@@ -1,521 +1,502 @@
-<!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!DOCTYPE html>
+
+<html lang="zh-CN"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
 <title>可视计算与交互概论 notes整理第5-7章 · w434</title>
-<meta name="theme-color" content="#fbf7ef"><link rel="icon" href="/favicon.svg">
-<link rel="stylesheet" href="/design.css?v=18fa3490e7"><script defer src="/site.js?v=57789d0f14"></script><link rel="stylesheet" href="/read.css?v=48001b0671"><script defer src="/read.js?v=ca457b8b08"></script></head>
-<body class="article-page bound"><nav id="top" aria-label="站点"><div><a class="brand" href="/"><svg viewBox="0 0 48 42" width="40" height="35" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"/><path fill="#bc744a" stroke="none" d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0"/></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a href="/notes/" aria-current="page">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a href="/notes/?search" aria-label="搜索笔记" class="find"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.9"/><path d="m16 16 5.2 5.2"/></svg></a></div></div></nav><main id="reader"><article class="study"><h1>可视计算与交互概论 notes整理第5-7章</h1><details class="toc"><summary>目录</summary><a class="main" href="#第五章-反走样">第五章 反走样</a><a class="sub" href="#走样与反走样">走样与反走样</a><a class="sub" href="#信号采样理论">信号采样理论</a><a class="sub" href="#反走样的基本原理">反走样的基本原理</a><a class="main" href="#第六章-曲线">第六章 曲线</a><a class="sub" href="#从一阶曲线到高阶曲线">从一阶曲线到高阶曲线</a><a class="sub" href="#贝塞尔曲线">贝塞尔曲线</a><a class="sub" href="#样条曲线">样条曲线</a><a class="main" href="#第七章-图像表示与处理">第七章 图像表示与处理</a><a class="sub" href="#图像的存储">图像的存储</a><a class="sub" href="#图像抖动">图像抖动</a><a class="sub" href="#点处理与滤波">点处理与滤波</a><a class="sub" href="#泊松图像编辑">泊松图像编辑</a><a class="sub" href="#图像分割与抠图">图像分割与抠图</a></details><h2 id="第五章-反走样">第五章 反走样</h2><h3 id="走样与反走样">走样与反走样</h3><ul>
-<li><p>在屏幕像素密度高的时候，图形整体看起来是连续的；而当屏幕像素比较低，或者对局部进行放大时，我们就能看到大量的影响观感的锯齿</p>
-</li>
-<li><p>走样（Aliasing）现象：锯齿、混淆、摩尔纹的不自然结果</p>
-</li>
-<li><p>在本质上，走样现象是我们用离散的像素近似表示连续的图形、图片时离散精度（采样频率）不够导致的。因此不管我们是在光栅化，还是处理图像，还是进行三维渲染，还是进行其他的离散化，当采样频率不够的时候就可能出现走样现象(离散信号会导致中间变化的缺失)</p>
-</li>
-<li><p>反走样（Anti Aliasing）：为了减轻或避免走样现象的技术</p>
-</li>
-</ul>
-<h3 id="信号采样理论">信号采样理论</h3><ul>
-<li>固定采样的频率（像素密度），逐渐增加连续信号的频率。连续信号的频率越高，离散化信号偏差越高，走样现象发生越严重</li>
-</ul>
-<p><img alt="可视计算与交互概论 notes整理第5-7章 · 1" decoding="async" height="468" loading="lazy" src="/media/ed5cfeb23b3ba99cf4fb.webp" tabindex="0" width="765"/></p>
-<ul>
-<li><p>为了从数学上定义到底什么是走样，我们需要借助信号处理中的频域（Frequency domain）分析理论．频域分析的基础是傅里叶变换（Fourier transform）：是任意一个信号 f(x) 都可以展开成一系列不同频率的余弦函数 cos(2ωπx) 和正弦函数 sin(2ωπx) 的加和.不同频率对应的强度系数由 F(ω)给出</p>
-</li>
-<li><p>可以从时域信号 f(x)得到对应的频谱函数 F(ω)，也可以从频谱函数 F(ω) 得到时域信号 f(x)。通过傅里叶变换我们可以将所有发生在时域空间里的对信号的操作与对频谱函数的操作一一对应起来</p>
-</li>
-<li><p>几个重要的观察和结论</p>
-<ol>
-<li>的非周期信号 f(x)对应频谱函数 F(ω) 在整个频率空间上都有非零值</li>
-<li>越高频的部分贡献越小，也就是 F(ω) 在 |ω| 很大的时候接近于 0。截断频率ω0表示了整个信号的光滑程度，可以想象当整个信号都很光滑时，ω0 比较小，信号波动比较大或有尖锐的突起时 ω0 比较大</li>
-<li>在时域空间对信号进行离散采样，对应在频域对信号进行重复更严格的数学叫法是周期延拓（Periodic Extension）对一个截断频率为 f0 的信号以 fs 的频率采样，那么采样得到的离散信号对应的频谱函数，是将原信号的频谱函数在每隔 fs 的位置进行重复</li>
-</ol>
-</li>
-<li><p>走样现象本质上就是频谱交叠区域引入的不属于原信号的频率特征导致的</p>
-</li>
-</ul>
-<p><img alt="可视计算与交互概论 notes整理第5-7章 · 2" decoding="async" height="715" loading="lazy" src="/media/5724b98995be85c7f04e.webp" tabindex="0" width="1447"/></p>
-<ul>
-<li>如果 fs &gt; 2f0，那么原信号的频谱在采样之后没有发生任何混叠。直接将高频部分的频谱函数进行截断，只保留最中心的原信号的频谱，这样就能无损失地恢复出原信号</li>
-</ul>
-<p><img alt="可视计算与交互概论 notes整理第5-7章 · 3" decoding="async" height="474" loading="lazy" src="/media/bf8e758e9672c0bde68a.webp" tabindex="0" width="1762"/><span class="scan" hidden="">自动识别，公式以原图为准
-Aliasing</span></p>
-<ul>
-<li><p>如果 fs &lt; 2f0，那么重复的原频谱之间就会发生交叠，这时频谱函数就会发生混淆，走样现象发生</p>
-</li>
-<li><p>奈奎斯特-香农采样定理（Nyquist-Shannon sampling theorm）：采样频率 fs 至少是原信号截至频率 f0 的两倍即可避免走样现象的发生</p>
-</li>
-</ul>
-<h3 id="反走样的基本原理">反走样的基本原理</h3><ul>
-<li>反走样的目标：尽可能满足奈奎斯特-香农采样定理的条件<ol>
-<li>增加采样频率 fs</li>
-<li>降低原信号的截止频率 f0</li>
-</ol>
-</li>
-</ul>
-<h5 id="增加fs">增加fs</h5><ul>
-<li><p>增加采样频率的方法就是通过增加每个像素的采样密度</p>
-</li>
-<li><p>超采样反走样（Super Sample Anti Aliasing, SSAA）：可以在每个像素内对称选择多个采样点，比如将像素一分为四，计算每个采样点的颜色然后取平均作为像素的颜色</p>
-</li>
-</ul>
-<h5 id="降低f0-模糊化">降低f0(模糊化)</h5><ul>
-<li><p>降低原信号的截止频率 f0，也就是对原信号进行模糊化</p>
-</li>
-<li><p>可以直接截断高频信号。这样采样之后信号就不会发生混叠，也就不会出现类似摩尔纹的走样现象</p>
-</li>
-<li><p>也可以采用低通滤波反走样</p>
-</li>
-</ul>
-<p><img alt="可视计算与交互概论 notes整理第5-7章 · 4" decoding="async" height="499" loading="lazy" src="/media/2346f349e2df62c3f8f6.webp" tabindex="0" width="1828"/></p>
-<ul>
-<li><p>意模糊化一定要发生在光栅化之前。如果光栅化的走样结果已经产生了，再进行模糊化没有办法去掉这些走样，而且会让画面看起来更糟糕</p>
-</li>
-<li><p>在具体实践中有非常多的反走样算法：多重采样抗锯齿（Multisample Anti Aliasing, MSAA），时间抗锯齿（Temporal Anti Aliasing, TAA）等</p>
-</li>
-</ul>
-<hr/>
-<h2 id="第六章-曲线">第六章 曲线</h2><ul>
-<li><p>理论上说，我们可以用多段直线来近似曲线，但这种近似将会消耗较多的计算和存储资源才能达到相对光滑的视觉效果，并且在进行局部放大时仍然显示出走样</p>
-</li>
-<li><p>可以把曲线或者曲面的表示方式可以分为显式表示和隐式表示两种</p>
-<ol>
-<li>显式表示：通过给出曲线/曲面上的一系列点的坐标的值或函数表达式来表征曲线，较为直接和简单。例如：点集，函数方程，参数化(参数曲线)参数曲线的优点在于可以容易地得到曲线上点的坐标，也容易可视化。可以得到曲线的梯度/切向方向</li>
-<li>隐式表示：一般给出曲线/曲面上的点所满足的性质，隐式函数方程是其中最常用的一类。优点是容易对曲线的内部/外部或左侧/右侧进行区分：若存在点 (x0, y0)，只需将其代入表达式 f(x0, y0) 并考察其正负即可．而缺点在于难以采样，若要从曲线上得到某点的具体坐标需要通过解方程</li>
-</ol>
-</li>
-</ul>
-<h3 id="从一阶曲线到高阶曲线">从一阶曲线到高阶曲线</h3><ul>
-<li><p>直线/线段是一类拥有最简单的数学形式的特殊曲线——一阶曲线，它可以通过在给定的两点间进行线性插值得到，在数学上对应着关于参数坐标 t ∈ [0, 1] 的一阶函数</p>
-</li>
-<li><p>给定两点 P0, P1 后通过插值获得一阶曲线：这条曲线上的任意一点<br/>的坐标可以看成是参数 t 的函数：P(t) = (1 − t)P0 + tP1, t ∈ [0, 1]</p>
-</li>
-<li><p>插值采用的一阶权重函数 w0(t)=1 − t, w1(t) = t 是关于 t 的线性函数，因此这个操作也被称为线性插值，记为 lerp(P0,P1, t) = P(t)</p>
-</li>
-<li><p>一阶曲线的优势在于数学形式简单，但它的缺陷是不够视觉上不够“光滑”</p>
-</li>
-<li><p>G1 光滑：在曲线上任意一点，其两侧曲线的一阶梯度共线且同向</p>
-</li>
-<li><p>C2 光滑：在曲线上任意一点，其两侧曲线的一阶梯度相等</p>
-</li>
-<li><p>由线段连接而成的曲线是分段光滑的，但在连接点处，由于两侧线段不共线，因此它的左侧梯度和右侧梯度不共线，无法满足 G1 光滑的条件。这是一阶插值的固有问题</p>
-</li>
-<li><p>为此我们需要求助于高阶的曲线表示方法。一个最简单的高阶插值方法是拉格朗日插值 (Lagrange interpolation)，它利用高阶多项式对给定的点列进行平滑的连接。但拉格朗日插值有两个缺陷：</p>
-<ol>
-<li>随着点列数量的增加，拉格朗日插值的多项式阶数随之线性增长</li>
-<li>龙格现象(Runge’s phenomenon)：拉格朗日插值拟合出的曲线在边界附近波动较大，微小噪声就有可能造成曲线图像的大幅度改变，曲线两端出现剧烈的抖动</li>
-</ol>
-</li>
-</ul>
-<h3 id="贝塞尔曲线">贝塞尔曲线</h3><ul>
-<li>贝塞尔曲线 (Bézier curve)通过在端点之间额外引入一系列点来达成对曲线形状的控制，这些点 (包括端点) 被统称为控制点。通过对控制点进行调整，我们可以轻松地控制贝塞尔曲线的形状和高阶特征</li>
-</ul>
-<h4 id="数学形式">数学形式</h4><ul>
-<li><p>一条二阶贝塞尔曲线是通过两轮线性插值通过德卡斯特里奥算法 (de Casteljau’s algorithm)得到：</p>
-<ol>
-<li>第一轮，由参数 t 对 P0P1 和 P1P2 分别做线性插值，得到由同一个参数 t 分别在上述两条一阶曲线上对应的点<br/>  Q0 = lerp(P0,P1, t) = (1 - t)P0 + tP1<br/>  Q1 = lerp(P1,P2, t) = (1 - t)P1 + tP2</li>
-<li>第二轮，通过对 Q0Q1 做线性插值得到，得到同一个参数 t 对应的点<br/>  S = lerp(Q0, Q1, t) = (1 - t)Q0 + tQ1</li>
-<li>令 t 遍历 [0, 1] 取值范围，即得到由 P0,P1,P2 控制的二阶贝塞尔曲线</li>
-</ol>
-</li>
-<li><p>进而我们可以将贝塞尔曲线的阶数推广到任意高，n 阶贝塞尔曲线由 n + 1 个控制点给出</p>
-</li>
-<li><p>但贝塞尔曲线每个控制点对曲线的影响不是局部的，因此随着阶数的提高，通过控制点对曲线形状做出有效控制的难度也随之提高</p>
-</li>
-<li><p>n 阶贝塞尔曲线的数学表达式为：</p>
-</li>
-</ul>
-<p><img alt="可视计算与交互概论 notes整理第5-7章 · 5" decoding="async" height="156" loading="lazy" src="/media/dce64156c74c17cf7339.webp" tabindex="0" width="955"/></p>
-<ul>
-<li>n 阶伯恩斯坦多项式 (Bernstein polynomials)：</li>
-</ul>
-<p><img alt="可视计算与交互概论 notes整理第5-7章 · 6" decoding="async" height="121" loading="lazy" src="/media/b3cee3efbf22c28ca925.webp" tabindex="0" width="859"/></p>
-<h4 id="性质">性质</h4><ul>
-<li>贝塞尔曲线的端点：S(0) = P0, S(1) = P1，即，贝塞尔曲线必然经过两端控制点，但一般来说不会经过中间其余控制点</li>
-</ul>
-<p><img alt="可视计算与交互概论 notes整理第5-7章 · 7" decoding="async" height="640" loading="lazy" src="/media/96858b5a2cc3beb8a3a2.webp" tabindex="0" width="1423"/><span class="scan" hidden="">自动识别，公式以原图为准
-故端点处梯度为</span></p>
-<ul>
-<li><p>端点处切线分别沿着 P0P1 连线和  PnPn-1 连线的方向</p>
-</li>
-<li><p>G1 光滑：只需要施加边界条件令它们在公共端点两旁的控制点在同一条直线上即可</p>
-</li>
-<li><p>C1 光滑：还需要令 ||Pn - Pn-1|| = ||Pn+1 - Pn||，即，约束加强为 Pn − Pn−1 = Pn+1 − Pn</p>
-</li>
-<li><p>贝塞尔曲线另一条重要的性质是凸包性质 (convex-hull property):贝塞尔曲线被包围在由它所有控制点组成的最小凸包当中</p>
-</li>
-<li><p>凸包性能帮助我们很好地规划贝塞尔曲线的路径</p>
-</li>
-</ul>
-<h3 id="样条曲线">样条曲线</h3><ul>
-<li><p>样条曲线 (spline curve)不依靠另加约束就可以满足整条曲线的 C1 光滑的性质</p>
-</li>
-<li><p>样条函数作为构成样条曲线的函数基底，具有紧支撑 (compact support) 的特性：每个样条函数只会在一个子区间内取非零值，而在该子区间外取值为 0。因此每个样条函数只会对曲线的某个局部产生影响，这就为对曲线形状进行局部的控制与调整提供了便利</p>
-</li>
-<li><p>样条函数的分类：</p>
-<ol>
-<li>曲线近似的样条 (approximation splines)：不保证拟合出的曲线过每个控制点，但拥有凸包性质，如 B 样条</li>
-<li>曲线插值的样条 (interpolation splines)：保证拟合出的曲线过每个控制点，但不具有凸包性质，如二次样条、三次样条</li>
-</ol>
-</li>
-</ul>
-<h4 id="B-样条">B 样条</h4><ul>
-<li><p>B 样条是样条函数的一种，它是基函数样条 (basis splines) 的简称</p>
-</li>
-<li><p>节点 (knots)：选定参数区间 [a, b] 内一列非减的数列，满足：a = t0 ≤ t1 ≤ ··· ≤ tm = b，这 m + 1个数将参数区间划分成 m 段</p>
-</li>
-<li><p>节点向量 (knot vector)：由这 m + 1 个节点组成的集合</p>
-</li>
-<li><p>一个 n 阶 B 样条是由所有次数不超过 n 的 B 样条基 (B-spline basis functions) 组成的</p>
-</li>
-<li><p>记第 i 个 p 次 B 样条基为 Ni,p(t)，它们是一组根据 Cox de Boor recursion 递归定义的函数：</p>
-</li>
-</ul>
-<p><img alt="可视计算与交互概论 notes整理第5-7章 · 8" decoding="async" height="306" loading="lazy" src="/media/9cff2dbabfb37a15a74a.png" tabindex="0" width="1096"/></p>
-<ul>
-<li>并满足性质：</li>
-</ul>
-<p><img alt="可视计算与交互概论 notes整理第5-7章 · 9" decoding="async" height="163" loading="lazy" src="/media/5cee617fa262f39156a3.webp" tabindex="0" width="577"/></p>
-<ul>
-<li>给定控制点点列 {P0, P1, …, Pm}，那么利用 n 次 B 样条得到的拟合结果即为：</li>
-</ul>
-<p><img alt="可视计算与交互概论 notes整理第5-7章 · 10" decoding="async" height="138" loading="lazy" src="/media/aff2df7272b33cdb7a34.webp" tabindex="0" width="556"/></p>
-<ul>
-<li><p>这个过程既可以看成是以 B 样条基为权重函数对点列 {Pi} 进行拟合，也可以看成是以 {Pi} 为权重对 B 样条基进行线性组合，从而将局部曲线组装成全局曲线</p>
-</li>
-<li><p>当 B 样条的阶数增加时，单个 B 样条基的作用范围也在扩大，每个 p 阶的 B 样条基在 p + 1 个连续子区间上取非零值，也将单个节点的对曲线的影响效果扩展到 p + 1 个附近子区间</p>
-</li>
-<li><p>节点的数值是可以相同的，若存在 ti = ti+1 = ··· = t + i + k − 1,k&gt; 1，则称其为一个重复度为 k 的多重节点 (multiple knot)，否则称其为一个简单节点 (simple knot)</p>
-</li>
-<li><p>重复会降低该节点处的光滑度要求，p 阶 B 样条曲线在重复度为 k 的节点处是 Cp−k 光滑的</p>
-</li>
-<li><p>剪裁 B 样条 (clamped B-splines)：若令两端的节点重复 p+ 1 次，B 样条曲线将会经过两端端点并且两端切线平行于控制点连线</p>
-</li>
-<li><p>闭合 B 样条 (closed B-splines)：重复首尾的节点和控制点</p>
-</li>
-<li><p>若一条剪裁 B 样条曲线除两端端点外剩余内部控制点数为 p − 1，那么它就等价于一条p 阶贝塞尔曲线</p>
-</li>
-<li><p>重要扩展：非均匀有理 B 样条 (non-uniform ration B-splines，简称NURBS)。“非均匀”指的是 B 样条的节点在参数区间内不等距分布，“有理”指的是 B 样条对每个控制点也额外施加了一个权值，当权值均等于 1 时，NURBS 曲线就退化成了普通的 b 样条曲线</p>
-</li>
-<li><p>因此 NURBS 实质上是齐次坐标 (homogeneous coordinate) 思想下的 B 样条，用权值的形式取代了多次重复设置节点这一笨重的操作，一条 NURBS 曲线的数学形式一般为：</p>
-</li>
-</ul>
-<p><img alt="可视计算与交互概论 notes整理第5-7章 · 11" decoding="async" height="136" loading="lazy" src="/media/c097659cd9aeb9006436.webp" tabindex="0" width="961"/></p>
-<h4 id="三次样条">三次样条</h4><ul>
-<li><p>而两点不能唯一决定一条曲线段，因此在进行高阶插值时，需要添加额外的约束来帮助我们决定高阶函数系数，如端点处的导数约束或二阶导数约束，从而作出合理的插值</p>
-</li>
-<li><p>给出点列 {P0, P1, …, Pm}，其中每个点的坐标为 Pi = (xi, yi)T, i = 0,…,m．三次样条曲线假设每个子区间 [xi−1, xi], i = 1,…, m 内的曲线段可以用一个三次函数来刻画：fi(x) = aix3 + bix2 + cix + di，并且满足的如下的连续性要求：</p>
-<ol>
-<li>fi(x) 两端满足插值特性<br/>  fi(xi−1) = yi−1, fi(xi) = yi, i = 1, ··· , m</li>
-<li>公共顶点的一阶导数连续<br/>  fi’ (xi) = fi+1’(xi), i = 1, ··· , m − 1</li>
-<li>公共顶点的二阶导数连续<br/>  fi” (xi) = fi+1”(xi), i = 1, ··· , m − 1</li>
-</ol>
-</li>
-<li><p>对 m + 1 个点做三次样条插值，m 段曲线共包含 4m个待定系数，相应地，需要 4m 个约束来帮助我们确定系数．以上三组连续性要求共ᨀ供了 2m + (m − 1) + (m − 1) = 4m − 2 个约束，剩余两个约束来源于对最两侧的线段端点 (x0, y0) 和 (xm, ym) 的约束</p>
-</li>
-<li><p>边界条件(boundary conditions):额外引入的对最外侧端点的约束:</p>
-<ol>
-<li>给定端点处的一阶导数 f1’(x0), fm’(xm)</li>
-<li>给定端点处的二阶导数 f1” (x0), fm”(xm)，全为 0 时一般称为自然边界条件</li>
-<li>周期性边界条件:若点列中 y0 = ym，另外要求 f1’(x0) = fm’(xm), f1” (x0) = fm”(xm)，则可得到周期性三次样条</li>
-</ol>
-</li>
-<li><p>三次样条曲线是使得泛函 J(f) = 从x0到xm积分(|f”(x)|²dx)值最小的函数，而曲线的二阶导是对曲线曲率的近似刻画</p>
-</li>
-<li><p>三次样条曲线保证了曲线的插值特性，并且满足全局 C2 光滑的特性，即，曲线上一阶、二阶导数处处存在且连续</p>
-</li>
-</ul>
-<h4 id="曲线图形的光栅化">曲线图形的光栅化</h4><ul>
-<li><p>为了将曲线显示在屏幕上，我们同样需要对曲线进行光栅化操作将其转化成位点阵图</p>
-</li>
-<li><p>自适应细分 (adaptive subdivision)根据曲线不同位置的曲率大小动态地调整细分的程度，从而在弯曲程度较大的地方获得更多的细节而在平滑的地方节省算力</p>
-</li>
-<li><p>曲线版本的 DDA 算法：根据参数 t 对曲线进行采样，并将采样对应的像素点绘制在屏幕上．为了提高效率，采样可以通过增量累加的方式进行的</p>
-</li>
-<li><p>用变体的布雷森汉姆算法：曲线的情形下，像素点 (x, y)到曲线的偏差可以定义为 e = F(x, y)，这里 F(x, y) 是曲线转化成对应的隐式方程，当像素点在曲线上时，偏差值为 0。对于曲线F(x, y)=0，首先对曲线进行细分从而保证其分段单调。不妨假设其单增，当我们已绘<br/>制像素点 (x, y)，算法需要从 (x + 1, y), (x, y + 1), (x + 1, y + 1) 中选取下一个需要绘制的点，算法以 (x + 1, y + 1) 的角度考察是否需要在 x 或 y 方向上步进一个像素：分别计算偏差值 ex = F(x, y + 1), ey = F(x+ 1, y), exy = F(x+ 1, y + 1) 若偏差 | exy | &lt; | ex |，则需要在 x 方向上加 1；若偏差 | exy | &lt; | ey |，则需要在 y 方向上加 1。条件等价于：ey +exy &gt; 0及 exy + ex &lt; 0，由此来确定变体布雷森汉姆算法的下一个绘制点</p>
-</li>
-<li><p>对于由曲线组成的图案类似地可以利用扫描线方法绘制：当扫描线与图形产生多个交点时，第奇数交点到第偶数交点的中间线段对应需要绘制的像素，而第偶数交点到第奇数交点间的线段则不需要绘制</p>
-</li>
-<li><p>TTF(truetypefont) 文件格式在渲染字体时将采用了类似的思想：将外部轮廓定义为顺时针环绕而内部轮廓定义为逆时针环绕，从某一像素点 P 向任意方向做射线，当自左向右跨越轮廓边界时将环绕数加 1，自右向左跨越时将环绕数减 1，于是当最终结果非零时则表示点 P 在内部，为零则表示在外部</p>
-</li>
-</ul>
-<hr/>
-<h2 id="第七章-图像表示与处理">第七章 图像表示与处理</h2><ul>
-<li><p>图像是指光的能量在一个二维幕布上的分布，可以表示为 E(x, y, λ,t)，其中 (x, y) 为在幕布上的坐标，λ 为波长 (反应光在紫色、蓝色、绿色黄色、红色等频段的能量)，t 为时间 (在静态图像中，t 是一个固定值，可以被省去)</p>
-</li>
-<li><p>图像处理是指通过数学算法对图像进行修改来达到一定的目标效果</p>
-</li>
-</ul>
-<h3 id="图像的存储">图像的存储</h3><h4 id="矢量图与光栅图">矢量图与光栅图</h4><ul>
-<li>在计算机中，主要有两种存储图像的方式<ol>
-<li>矢量图：用一个端点序列来表达图像，它来源于老式基于电子束的显示设备，电子束打在屏幕上会留下一系列线段，通过控制电子束的强度决定留在屏幕上的图案</li>
-<li>光栅图：将连续的图像离散化成一个二维的网格，每个格点叫做一个像素点，在计算机中用一个二维数组存储每个像素点的颜色亮度、透明度等信息；阴极射线显像设备显示光栅图时会以一个固定的模式扫描屏幕</li>
-</ol>
-</li>
-</ul>
-<h4 id="光栅图的存储">光栅图的存储</h4><ul>
-<li><p>每个像素点的颜色都可以使用一个三维向量 (R, G, B) 表达，三个分量分别表示红色、绿色和蓝色的亮度</p>
-</li>
-<li><p>如果每个像素点有 24 比特的存储空间，那么我们会采用 3 个 8 比特的整数分别表示该像素点的红色、绿色以及蓝色分量.在这种表达中，每个分量有 0 到 255 共 256 种亮度，总共可以表达 2^24 ≈ 1.6 × 107 种颜色</p>
-</li>
-<li><p>对于一些很轻量的存储方式，例如每个像素点只有 8 比特的空间，一张图片最多只能有 256 种颜色，我们可以采用查找表 (Look Up Table, LUT) 的方式构建一个颜色映射(colormap)</p>
-</li>
-<li><p>颜色映射可以应用于灰度图像，或者是提前选好的一些颜色，又或者是对于一张图片自适应地选择一些颜色以节省空间</p>
-</li>
-</ul>
-<h4 id="一些图像文件格式">一些图像文件格式</h4><ul>
-<li>一些常见的图像格式有：<ol>
-<li>JPEG: Joint Photographic Experts Group Format</li>
-<li>TIFF: Tagged-Image File Format</li>
-<li>GIF: CompuServe Graphics Interchange Format</li>
-<li>PPM: Portable PixMap Format (ASCII or binary)</li>
-<li>EPS: Encapsulated PostScript Format (ASCII)</li>
-</ol>
-</li>
-</ul>
-<h4 id="更深的帧缓冲区">更深的帧缓冲区</h4><ul>
-<li><p>96 比特像素的存储结构:24 比特存储像素点的颜色；然后使用 8 比特存储像素点的透明度，这部分空间又叫做 alpha 通道 (alpha channel)；另外还需要 16 比特来表示这个像素点的“深度”，这部分空间又叫做 Z-缓冲区 (Z-buffer)；最后，我们采取了双缓冲技术 (double buffering)，导致存储空间翻倍</p>
-</li>
-<li><p>Alpha 通道:有些图片是由多个图层混合在一起而形成的，需要额外存储每个像素点的透明度(alpha 值)。透明度表示该像素点的权重，α = 0 表示完全透明 (该像素点不会对最终图像产生任何影响)，α = 1 表示完全不透明 (该像素点就是最终图像显示出的结果)</p>
-</li>
-<li><p>设当前图片透明度场为 α，背景图片为 B，那么将当前图片作为前景 F 叠加到背景上就是进行如下操作：C = (1 − α) · B + α · F</p>
-</li>
-<li><p>Z-缓冲区：绘制的物体会有不同的遮挡关系，可以给每个像素加一个数字表示深度，从而让显示器能够方便地处理遮挡关系以正确显示图像。把深度方向设为 z 轴，所以这部分空间就叫做 Z-缓冲区</p>
-</li>
-<li><p>双缓冲技术：在显示的过程中，我们需要存储两份帧缓冲区，每个时刻只有其中一份是真正用于显示的，另外一份则用于绘图软件进行修改。这个技术允许在显示的同时进行下一帧的绘图操作，可以有效地避免显示的抖动</p>
-</li>
-</ul>
-<h3 id="图像抖动">图像抖动</h3><ul>
-<li><p>量化：指将连续的信号值离散化到有限值域上的过程，在图像处理中就是连续的颜色场用计算机中有限的颜色种类尽可能接近原图地表示出来</p>
-</li>
-<li><p>抖动 (dithering)：在数字信号处理领域的中一项用于降低量化误差的技术。透过在较低比特中加入噪声，借此破坏谐波的排序，使谐波的影响受到压制，并减少量化误差在低频的影响</p>
-</li>
-<li><p>图像抖动的目的：为了消除颜色带现象，让量化后的图片视觉上更加接近原图</p>
-</li>
-</ul>
-<h4 id="问题设置">问题设置</h4><ul>
-<li><p>一张灰度图，其每个像素的亮度值可视为 [0, 1] 范围内的一个实数，现在要将其显示在一个老式显示设备上，每个像素只能取 0 或 1 的亮度值，如何才能让显示的图像在视觉上尽可能接近原图？</p>
-</li>
-<li><p>最朴素的解决办法：将亮度小于等于 0.5 的像素显示成黑色，否则显示成白色</p>
-</li>
-</ul>
-<h4 id="有序抖动">有序抖动</h4><ul>
-<li><p>假设显示器的分辨率高于图像，原图的每个像素点可以用显示器上相邻的 3 × 3 = 9 个像素点来显示。由此，我们可以定义一个 3 × 3 的抖动矩阵 (dithering matrix) M，每个元素对应于显示器上 3 × 3 区域中的一个像素点，若原图相应像素的亮度值大于 Mij/9 (i, j ∈ {0, 1, 2}，下同) 则 3 × 3 区域中第 i 行第 j 列的像素点亮度设为 1，否则为 0</p>
-</li>
-<li><p>由此可见，M 的每个元素定义了一个亮度的阈值，将 [0, 1] 的亮度值拆分成了 10 个集合：{0},(0, 1/9],(1/9, 2/9], · · · ,(8/9, 1]，分别对应于 10 种新的亮度</p>
-</li>
-</ul>
-<p><img alt="可视计算与交互概论 notes整理第5-7章 · 12" decoding="async" height="247" loading="lazy" src="/media/613ce9c123212a1cd944.webp" tabindex="0" width="1009"/></p>
-<ul>
-<li><p>本质：借用了一种超采样的办法减少信息的丢失，如果我们要求显示器分辨率与图像一致，这个方法就不奏效了</p>
-</li>
-<li><p>有序抖动(ordered dithering) 算法：将原图也划分成紧密排列的 3 × 3 的小区域，每个小区域中第 i 行第 j 列像素的亮度若大于等于 Mij/9 则将其设为 1，否则设为 0</p>
-</li>
-<li><p>可以将这个算法理解为给整张图片加上了一个以 3 × 3 为周期的噪声，然后再进行二值化处理</p>
-</li>
-</ul>
-<h4 id="基于噪声的抖动">基于噪声的抖动</h4><ul>
-<li><p>可以将加上的噪声换成另外一些随机生成的噪声，就得到了基于噪声的抖动 (dithering with noise)</p>
-</li>
-<li><p>噪声的作用：虽然噪声的引入让部分像素点与原始图片的差别更大，但在平均意义下误差变小了，这也是为什么从“整体”上来看，加入噪声反而让量化效果更好</p>
-</li>
-</ul>
-<h5 id="白噪声">白噪声</h5><ul>
-<li><p>白噪声抖动算法 (white noise dithering)：对原始图片的每个像素点都加上一个在 [−0.5, 0.5] 中均匀取值的随机干扰，然后再以 0.5 为阈值进行二值化</p>
-</li>
-<li><p>相比于直接二值化，这个结果能看出灰度的渐变，但总体效果不如有序抖动方法，我们会感觉图片的噪声十分“刺眼”</p>
-</li>
-</ul>
-<h5 id="蓝噪声">蓝噪声</h5><ul>
-<li><p>蓝噪声抖动算法 (blue noise dithering) ：果不仅能看出灰度的渐变，而且相比白噪声抖动而言，我们对图片上噪声的感觉没有那么明显</p>
-</li>
-<li><p>原因：白噪声的能量在各个频率上接近均匀分布，而蓝噪声的能量则主要集中在高频部分。人类的眼睛对低频信号较为敏感，高频信号则更难被察觉．我们能够明显地察觉到白噪声，但却很难发现蓝噪声的存在</p>
-</li>
-<li><p>在采样点数目相同的情况下，蓝噪声采样会比白噪声采样看上去更接近原图</p>
-</li>
-</ul>
-<h4 id="基于误差扩散的抖动">基于误差扩散的抖动</h4><ul>
-<li><p>弗洛伊德-斯坦伯格抖动算法 (Floyd-Steinberg Dithering)：思想是将单个像素的量化误差传递到其他像素，从而保证总误差接近于 0</p>
-</li>
-<li><p>弗洛伊德-斯坦伯格抖动算法的流程是：从左到右、从上到下依次处理每一个像素点，将当前像素点的亮度以 0.5 为阈值进行二值化，将二值化前的亮度减去二值化后的亮度作为误差值，然后将误差值分成占比分别为 7/16, 3/16, 5/16, 1/16 的四个部分，并分别加到右方、左下方、下方、右下方四个像素的亮度值，已处理好的像素点不受影响</p>
-</li>
-<li><p>弗洛伊德-斯坦伯格抖动算法的优缺点</p>
-<ol>
-<li>优点：效果与蓝噪声抖动相当，同时又不会出现有序抖动的规则性斑点</li>
-<li>缺点：由于它需要不断地扩散误差，所以它的计算速度会更慢</li>
-</ol>
-</li>
-</ul>
-<h3 id="点处理与滤波">点处理与滤波</h3><ul>
-<li>相当一部分传统的图像处理算法可以被分为两类：<ol>
-<li>点处理：把每个像素独立地进行处理，即每个像素修改后的值是关于它本身的一个函数</li>
-<li>滤波：综合考虑图像的一个区域 (通常是一个小邻域) 来修改一个像素的值，即每个像素修改后的值是关于它邻域内所有像素值的函数</li>
-</ol>
-</li>
-</ul>
-<h4 id="点处理">点处理</h4><ul>
-<li><p>形式化地描述点处理算法：(x, y) 处的像素为 a[x, y]，输出图片中(x, y) 处的像素为 b[x, y]，其中 a[x, y] 和 b[x, y] 可以表示像素的任一种属性 (例如灰度、某个颜色的亮度或透明度)，则点处理实现了一个函数 f，将原图的单个像素转换为输出图片的对应像素，即 b[x, y] = f(a[x, y])</p>
-</li>
-<li><p>不同形式的 f 对应于不同的点处理算法</p>
-<ol>
-<li>f(v) = v．恒等变换，原样输出</li>
-<li>f(v) = 1 − v．反色，即白变黑、黑变白</li>
-<li>f(v) = v^p(p &lt; 1)．将图片变亮</li>
-<li>f(v) = v^p(p &gt; 1)．将图片变暗</li>
-</ol>
-</li>
-<li><p>对于彩色图片的处理则是对红、绿、蓝三个通道的亮度分别进行 f(v) 的变换</p>
-</li>
-<li><p>伽玛校正 (Gamma correction) :上述第3条中 p = 1/2.2 的情形，伽玛校正的主要目的是为了抵消显示器输出对实际亮度的改变，使得校正之后的颜色在视觉上看起来和实际更加相符</p>
-</li>
-</ul>
-<h4 id="滤波">滤波</h4><ul>
-<li><p>滤波的每个输出依赖于输入中的多个输入，即输出图片的一个像素是输入图片中多个像素的函数，可以写为 b[x, y] = f(a[x1, y1], a[x2, y2], · · ·)</p>
-</li>
-<li><p>线性移不变滤波 (linear shift-invariant filtering):“线性”是指输出信号的值是输入信号值的线性组合；“移不变”是指对于输出信号的每一位，其输入信号的线性权重都是一致的，不随坐标变化</p>
-</li>
-<li><p>一维滤波，其形式化的定义如下：其中 x, t 仅取整数值，a[x] 为输入信号，b[x] 为输出信号，h[x] 为滤波器 (filter)</p>
-</li>
-</ul>
-<p><img alt="可视计算与交互概论 notes整理第5-7章 · 13" decoding="async" height="144" loading="lazy" src="/media/58bd8ab4d78ef0aa56d7.webp" tabindex="0" width="613"/></p>
-<ul>
-<li><p>所谓的滤波器就是一组权重，而整个滤波算法就是将输入信号和这一组权重进行卷积:b = a ⊗ h 。卷积满足交换律，即 a ⊗ h = h ⊗ a</p>
-</li>
-<li><p>二维滤波类似地定义如下：</p>
-</li>
-</ul>
-<p><img alt="可视计算与交互概论 notes整理第5-7章 · 14" decoding="async" height="154" loading="lazy" src="/media/a85066cac64ae831b885.png" tabindex="0" width="1113"/></p>
-<h5 id="模糊滤镜-blurring-filter">模糊滤镜 (blurring filter)</h5><p><img alt="可视计算与交互概论 notes整理第5-7章 · 15" decoding="async" height="234" loading="lazy" src="/media/aa26e6d2bb7ae9af3a2a.png" tabindex="0" width="1128"/></p>
-<ul>
-<li>更一般地，对于 (2k + 1) × (2k + 1) 的模糊滤波器，h 的取值为</li>
-</ul>
-<p><img alt="可视计算与交互概论 notes整理第5-7章 · 16" decoding="async" height="391" loading="lazy" src="/media/1564df47157a7ccee47d.png" tabindex="0" width="1519"/></p>
-<h5 id="边缘滤波器-edge-filter">边缘滤波器 (edge filter)</h5><ul>
-<li><p>作用：提取出图片中的边缘，输出图片只会保留输入图片中的边界部分。所谓“边界”，就是指图像中一个颜色块过渡到另一个颜色块的交界处，所以边界上的颜色变化比较大，换言之，梯度较大</p>
-</li>
-<li><p>∂/∂x 和 ∂/∂y 对应于矩阵</p>
-</li>
-</ul>
-<p><img alt="可视计算与交互概论 notes整理第5-7章 · 17" decoding="async" height="235" loading="lazy" src="/media/fa347d43d2738da0d260.webp" tabindex="0" width="799"/></p>
-<p><img alt="可视计算与交互概论 notes整理第5-7章 · 18" decoding="async" height="247" loading="lazy" src="/media/87bb8337a9c1799ec525.webp" tabindex="0" width="895"/></p>
-<ul>
-<li><p>将图片的一个 3 × 3 区域与 Gx 点乘 (即每个位置上的元素对应相乘) 可以得到该区域中心点在 x 方向上导数的近似，与 Gy 点乘则是在 y 方向上导数的近似</p>
-</li>
-<li><p>将矩阵 Gx 和 Gy 绕中心元素旋转 180◦ 可得相应的滤波器，需要旋转是因为滤波进行的是卷积运算，而矩阵则是用于点乘运算</p>
-</li>
-<li><p>这两种滤波器要么只对垂直方向的边界敏感，要么只对水平方向的边界敏感，如果想要检测到各个方向的边界，我们需要计算出梯度的模长</p>
-</li>
-</ul>
-<p><img alt="可视计算与交互概论 notes整理第5-7章 · 19" decoding="async" height="174" loading="lazy" src="/media/4c82775d286430ad537d.webp" tabindex="0" width="1057"/></p>
-<h3 id="泊松图像编辑">泊松图像编辑</h3><ul>
-<li>泊松图像编辑 (Poisson editing):<ol>
-<li>图像缺失部分的补充(inpainting)使用泊松图像编辑可以很方便地得到一个最自然的填充方式，省去了手动涂色的工作</li>
-<li>无缝的图像融合 (seamless cloning)使用泊松图像编辑完成这个任务只需要原图中大致圈出树干的区域即可。直接将截取的部分贴到目标图像中，并进行简单的颜色调整</li>
-</ol>
-</li>
-</ul>
-<h4 id="图像补全">图像补全</h4><ul>
-<li><p>在图像补全任务中，我们需要对图像缺失的部分进行填充，并确保填充后的结果尽可能合理。“合理”是指尽可能平滑</p>
-<ol>
-<li>空间局部性 (spatial locality)：图像中同一个物体上相邻的部分应该相似</li>
-<li>奥卡姆剃须刀原则 (Occam’s razor)：被填补的区域不应该存在任何多余的东西，即无法从非填充区域推理得出的东西</li>
-</ol>
-</li>
-<li><p>数学中，平滑的意思就是让图片亮度的梯度尽可能小，表达为如下最优化问题：找到一个颜色场 f 使得内部的梯度尽可能小，同时边界上能够无缝衔接</p>
-</li>
-</ul>
-<p><img alt="可视计算与交互概论 notes整理第5-7章 · 20" decoding="async" height="144" loading="lazy" src="/media/fbbfcb48abc19a406e57.webp" tabindex="0" width="1074"/></p>
-<h4 id="无缝图像融合">无缝图像融合</h4><ul>
-<li>图像补全的任务只能为图像填上一部分“空白”，如果我们希望填补上用户指定的内容，这个问题就变成了无缝图像融合任务</li>
-</ul>
-<p>与图像补全任务不同的是，我们需要在图像融合的过程中保留源图像的纹理信息，也就是要尽可能地保留源图像的梯度，即优化：让填补部分 f 的梯度与 g 的梯度尽可能接近，同时保证边界上无缝衔接</p>
-<p><img alt="可视计算与交互概论 notes整理第5-7章 · 21" decoding="async" height="126" loading="lazy" src="/media/3f3f6590a7ad166f4f7b.webp" tabindex="0" width="1021"/></p>
-<h4 id="计算问题解决">计算问题解决</h4><ul>
-<li>借助欧拉-拉格朗日方程，优化目标取极值当且仅当 f 满足如下狄利克雷边界条件的泊松方程</li>
-</ul>
-<p><img alt="可视计算与交互概论 notes整理第5-7章 · 22" decoding="async" height="129" loading="lazy" src="/media/8d2ce54f00f2a707829e.png" tabindex="0" width="741"/></p>
-<ul>
-<li>为求解 f 我们首先需要估计拉普拉斯算子，这可以通过滤波器来实现</li>
-</ul>
-<p><img alt="可视计算与交互概论 notes整理第5-7章 · 23" decoding="async" height="238" loading="lazy" src="/media/679f296f76dc7b06c4c9.png" tabindex="0" width="1282"/></p>
-<ul>
-<li><p>其中 a 表示像素块的边长，其余的 h[x, y] 取 0．至此我们已经可以借助这个滤波器计算出∇²g(x, y), ∀(x, y) ∈ Ω</p>
-</li>
-<li><p>接下来，将这个滤波器作用在图片上，我们可以写出离散拉普拉斯的表达式：</p>
-</li>
-</ul>
-<p><img alt="可视计算与交互概论 notes整理第5-7章 · 24" decoding="async" height="112" loading="lazy" src="/media/00aeb5212a04800c81b1.png" tabindex="0" width="1468"/></p>
-<ul>
-<li><p>对于大多数 Ω 内的像素点都是成立的，但是对于在边界上的像素点 (和 ∂Ω 相邻的像素点)，其四个相邻的像素点不全在 Ω 中，此时我们就需要借助边界条件，把相应的邻居项换成 f∗ 的取值</p>
-</li>
-<li><p>这样，我们就得到了一个含有 |Ω| 个方程、关于 f(x, y), ∀(x, y) ∈ Ω 的线性方程组．方程与未知数个数相等，求解线性方程组可以得到唯一解</p>
-</li>
-<li><p>可以进一步将所有的 f(x, y) 排成一个向量 f，并将这个线性方程组写成 Lf = b 的形式。系数矩阵 L 是一个拉普拉斯矩阵，具有性质：</p>
-<ol>
-<li>稀疏性：由于每个方程只与至多 5 个未知数相关，L 是一个稀疏矩阵</li>
-<li>对称性：在 Ω 内，如果 (x1, y1) 与 (x2, y2) 相邻，则 ∇²f(x1, y1) 中 f(x2, y2) 一项的系数为 1，且 ∇²f(x2, y2) 中 f(x1, y1) 一项的系数也为 1，否则都为 0，所以这两个系数永远相等</li>
-<li>主对角占优：L 的对角项为 −4，每一行除对角项外至多还有 4 个 1 (因为至多 4个未知的邻居)，非对角项绝对值加起来不超过对角项绝对值</li>
-</ol>
-</li>
-<li><p>求解方法</p>
-<ol>
-<li>直接求解法：如 LU 分解</li>
-<li>迭代法：如雅克比 (Jacobi) 迭代、高斯-赛德尔(Gauss-Seidel) 迭代、逐次超松弛(SOR) 迭代</li>
-<li>多重网格法</li>
-</ol>
-</li>
-</ul>
-<h4 id="梯度混合">梯度混合</h4><ul>
-<li>为保留墙壁上凹凸不平的纹理，可以令：</li>
-</ul>
-<p><img alt="可视计算与交互概论 notes整理第5-7章 · 25" decoding="async" height="184" loading="lazy" src="/media/6457db119344fc57e715.webp" tabindex="0" width="1294"/><span class="scan" hidden="">自动识别，公式以原图为准
-otherwise</span></p>
-<ul>
-<li>其中 f∗(x, y) 指的是背景图的颜色场。要求 f 的梯度尽可能接近源图像和背景图梯度的较大值，这样就可以避免过度平滑的问题了</li>
-</ul>
-<h4 id="纹理抹平与去除">纹理抹平与去除</h4><ul>
-<li>有时希望将图像的一些纹理抹平，将 v 设为 ∇g，并把其中梯度模长在一个阈值以下的部分修改为 0，即可得到这个效果</li>
-</ul>
-<h3 id="图像分割与抠图">图像分割与抠图</h3><ul>
-<li>大多数的图片都会有前景与背景，但是图片本身只有每个像素点的颜色信息。为了从颜色信息还原出前景与背景信息，就需要用到图像分割或者是抠图技术<ol>
-<li>图像分割：对于一些前景背景界限分明的图像，每个像素要么只属于前景，要么只属于背景，从这种图像中恢复前景、背景的任务叫做图像分割 (image segmentation)；即，求出一个与原图分辨率一致的二值图片，值为 0 的像素点属于背景，值为1 属于前景</li>
-<li>前景与背景会有一定程度的混合，此时我们要求的对象就变成了一张透明度图像，每个像素点的值 (0 到 1 的实数) 反映的是前景颜色的占比，这个任务叫做抠图 (image matting)</li>
-</ol>
-</li>
-</ul>
-<h4 id="问题描述">问题描述</h4><ul>
-<li><p>令 C 表示输入的图像，F 表示前景图，B 表示背景图，这些图都是 RGB 图像，α 表示透明度 (或前景图的占比)，则它们之间的关系如下式：C = αF + (1 − α)B</p>
-</li>
-<li><p>对于某一个像素点 i，就是要解如下方程：</p>
-</li>
-</ul>
-<p><img alt="可视计算与交互概论 notes整理第5-7章 · 26" decoding="async" height="397" loading="lazy" src="/media/fce4d78b8cede2259100.webp" tabindex="0" width="1777"/><span class="scan" hidden="">自动识别，公式以原图为准
-程，有无穷多组解.</span></p>
-<h4 id="传统的解决方法">传统的解决方法</h4><ul>
-<li>思路:<ol>
-<li>蓝 (绿) 幕抠图 [blue (green) screen matting]：减少未知量个数</li>
-<li>triangulation matting：增加方程数</li>
-</ol>
-</li>
-</ul>
-<h5 id="蓝-绿-幕抠图">蓝 (绿) 幕抠图</h5><ul>
-<li>拍摄时用一片蓝幕作为背景板，那么在处理时就可以假设背景图只有蓝色分量，另外还要假设前景图没有蓝色分量。并且我们还能够知道背景的蓝色分量的值，于是未知量只剩下 3 个：</li>
-</ul>
-<p><img alt="可视计算与交互概论 notes整理第5-7章 · 27" decoding="async" height="268" loading="lazy" src="/media/5e6e5cee3ec977791f16.webp" tabindex="0" width="1002"/></p>
-<ul>
-<li>缺陷：<ol>
-<li>前景中不可以有蓝色，否则前景的某些区域也会被当成背景从而丢失。这也意味着蓝幕抠图不能应用到透明物体上</li>
-<li>蓝色背景所反射的光可能会打到前景图上，造成扣取出的前景图边缘偏蓝</li>
-</ol>
-</li>
-</ul>
-<h5 id="Triangulation-Matting">Triangulation Matting</h5><ul>
-<li>通过对同样的前景物体配上两组不同的、已知的背景图分别拍摄以弥补这个不足。记另外一张背景图为 Bˆ，其与前景一起拍摄得到的图片为 Cˆ，则方程组变为：</li>
-</ul>
-<p><img alt="可视计算与交互概论 notes整理第5-7章 · 28" decoding="async" height="619" loading="lazy" src="/media/7be3a0c13d19542060a3.webp" tabindex="0" width="2260"/><span class="scan" hidden="">自动识别，公式以原图为准
-线性方程组，可以使用最小二乘法求解.</span></p>
-<ul>
-<li>优缺点：不再要求前景物体不能包含蓝色分量，不要求背景必须是蓝色，也可以处理透明物体，但是它要求拍摄两张图片的时候前景物体相对相机的位置必须保持一致</li>
-</ul>
-<hr/>
-</article><nav class="neighbours" aria-label="前后篇"><a href="/post/42c5f110.html">← 第 1–4 章</a><a href="/post/5f62da59.html">第 8–11 章 →</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
- <a class="up" href="#top" hidden aria-label="回到开头">↑</a>
- <dialog id="zoom" aria-label="查看插图"><div class="zoom-body"><img alt=""></div><div class="zoom-tools"><button data-move="-1" aria-label="上一张">←</button><span></span><button data-move="1" aria-label="下一张">→</button><button id="actual" aria-label="切换原尺寸">放大</button><button id="exit" aria-label="关闭插图">×</button></div></dialog></body></html>
+<meta content="#fbf7ef" name="theme-color"/><link href="/favicon.svg" rel="icon"/>
+<link href="/design.css?v=18fa3490e7" rel="stylesheet"/><script defer="" src="/site.js?v=57789d0f14"></script><link href="/read.css?v=48001b0671" rel="stylesheet"/><link href="/math/katex.min.css" rel="stylesheet"/><script defer="" src="/math/katex.min.js"></script><link href="/sketches.css?v=e00c1d3fc5" rel="stylesheet"/><script defer="" src="/draw-graphics.js?v=025e791758"></script><script defer="" src="/notebook.js?v=78896fb0fb"></script><script defer="" src="/read.js?v=ca457b8b08"></script><link href="/lecture.css?v=2f2e0a0f9c" rel="stylesheet"/><link href="/volumes.css?v=e4a6028856" rel="stylesheet"/></head>
+<body class="article-page learn lectures"><nav aria-label="站点" id="top"><div><a class="brand" href="/"><svg aria-hidden="true" fill="none" height="35" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85" viewbox="0 0 48 42" width="40"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"></path><path d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0" fill="#bc744a" stroke="none"></path></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a aria-current="page" href="/notes/">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a aria-label="搜索笔记" class="find" href="/notes/?search"><svg aria-hidden="true" fill="none" height="21" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" viewbox="0 0 24 24" width="21"><circle cx="10.5" cy="10.5" r="6.9"></circle><path d="m16 16 5.2 5.2"></path></svg></a></div></div></nav><main id="reader"><article data-course="graphics" data-slug="b19143e7"><header class="mast"><div><div class="crumb"><a href="/notes/#graphics">← 可视计算与交互概论</a></div><h1>第 5–7 章</h1></div><i aria-hidden="true" class="stamp" style="--x:100%;--y:50%"></i></header><nav aria-label="本篇目录" class="tabs"><div><div class="tablinks"><a href="#sampling">05 反走样</a><a href="#curves">06 曲线</a><a href="#bezier">Bézier 曲线</a><a href="#splines">样条曲线</a><a href="#image">07 图像表示</a><a href="#filtering">点处理与滤波</a><a href="#poisson">泊松编辑</a><a href="#matting">分割与抠图</a></div><button aria-pressed="false" class="spread" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section aria-label="05 反走样" class="chapter" id="sampling"><h2 class="part-label">05 反走样</h2><h2 data-outline="" id="第五章-反走样"><span class="group-anchor" id="走样与反走样"></span>Aliasing 与 Anti-Aliasing</h2>
+<p>像素足够密集时，图形在正常观看距离下近似连续。降低像素密度或放大局部，可以看到斜边的阶梯、细线的混淆与重复纹理产生的摩尔纹（Moiré Pattern）。</p>
+<p>连续信号离散化时，采样点之间的变化可能无法从样本恢复。光栅化、图像处理和三维渲染中都会遇到这种走样（aliasing）。减轻或避免走样的一类技术统称为反走样。</p>
+<h2 data-outline="" id="信号采样理论">信号采样</h2>
+<p>固定像素密度，逐渐增大连续信号的频率。相邻采样点之间可能已经历多次振荡，但只观察离散样本时，会把原信号解释成另一个低频信号。</p>
+<figure class="plate" id="fig-1"><img alt="图 1 · 相同采样位置下的不同频率信号。黑点表示样本，虚线连接离散观测。" data-index="1" decoding="async" height="468" loading="lazy" src="/media/ed5cfeb23b3ba99cf4fb.webp" tabindex="0" width="765"/><figcaption id="figures"><em>01</em> 相同采样位置下的不同频率信号。黑点表示样本，虚线连接离散观测。</figcaption></figure>
+<h3 id="section-3">Frequency Domain</h3>
+<p>傅里叶变换（Fourier Transform）把信号分解为频率不同的正弦与余弦分量。采用每单位长度的周数作为频率 <span class="math inline unit">\omega</span>，对应基函数为 <span class="math inline unit">\cos(2\pi\omega x)</span> 与 <span class="math inline unit">\sin(2\pi\omega x)</span>。在通常的可逆条件下，</p>
+<div class="math equation">F(\omega)=\int_{-\infty}^{\infty}f(x)e^{-2\pi i\omega x}\,dx,</div><div class="math equation">f(x)=\int_{-\infty}^{\infty}F(\omega)e^{2\pi i\omega x}\,d\omega.</div><p><span class="math inline unit">F(\omega)</span> 给出幅度和相位信息。通过变换与逆变换，可以在时域或空间域分析信号，也可以在频域分析同一操作。</p>
+<p>许多实际的非周期信号有分布很广的连续频谱。对可积信号，<span class="math inline unit">|\omega|</span> 增大时 <span class="math inline unit">F(\omega)</span> 趋于 0。忽略很小的高频尾部后，可用有效截止频率 <span class="math inline unit">f_0</span> 表示所需带宽。平滑信号常需要较低的截止频率，尖锐边缘和快速波动则需要保留更多高频。</p>
+<h3 id="section-4">采样对应频谱的周期复制</h3>
+<p>采样间距为 <span class="math inline unit">T_s</span>，频率 <span class="math inline unit">f_s=1/T_s</span>。在原信号上乘以间距 <span class="math inline unit">T_s</span> 的冲激列，相当于将频谱按 <span class="math inline unit">f_s</span> 间隔复制并叠加，</p>
+<div class="math equation">F_s(\omega)=f_s\sum_{k\in\mathbb Z}F(\omega-kf_s).</div><p>这就是讲义中的周期延拓（Periodic Extension）。相邻频谱发生交叠时，不同频率分量在样本中失去可区分性。</p>
+<figure class="plate" id="fig-2"><img alt="图 2 · 连续信号及其频谱、冲激采样与按采样频率平移的频谱副本。" data-index="2" decoding="async" height="715" loading="lazy" src="/media/5724b98995be85c7f04e.webp" tabindex="0" width="1447"/><figcaption><em>02</em> 连续信号及其频谱、冲激采样与按采样频率平移的频谱副本。</figcaption></figure>
+<p>若 <span class="math inline unit">F</span> 的支撑包含于 <span class="math inline unit">[-f_0,f_0]</span>，相邻副本间的净间距为 <span class="math inline unit">f_s-2f_0</span>。当 <span class="math inline unit">f_s&gt;2f_0</span> 时，用理想低通滤波器提取中央频谱并恢复尺度，即可重建原信号。<span class="math inline unit">f_s&lt;2f_0</span> 时，副本可能交叠，产生混叠。</p>
+<figure class="plate" id="fig-3"><img alt="图 3 · 图 5.7 · 左图为频谱交叠，右图保留了频谱副本之间的间隙。" data-index="3" decoding="async" height="474" loading="lazy" src="/media/bf8e758e9672c0bde68a.webp" tabindex="0" width="1762"/><figcaption><em>03</em> 图 5.7 · 左图为频谱交叠，右图保留了频谱副本之间的间隙。</figcaption></figure>
+<div class="front">
+<div class="text">
+<h3 id="section-5">Nyquist–Shannon Sampling Theorem</h3>
+<p>两倍最高频率 <span class="math inline unit">2f_0</span> 称为 Nyquist rate。讲义用“至少两倍”记忆这个边界。为避免恰在边界上的正弦分量因采样相位丢失，这里取严格大于。</p>
+<p>对整数 <span class="math inline unit">k</span>，频率 <span class="math inline unit">f</span> 和 <span class="math inline unit">f-kf_s</span> 在 <span class="math inline unit">t=j/f_s</span> 处的复指数相同。图中实余弦的折叠频率取离 <span class="math inline unit">f</span> 最近的采样频率整数倍之差的绝对值。</p>
+</div>
+<div class="sketch" data-args="" data-panel="aliasFold"></div>
+</div>
+<h2 data-outline="" id="反走样的基本原理">反走样的两种途径</h2>
+<div class="twin">
+<div class="text">
+<h3 id="增加fs">提高采样频率</h3>
+<p>超采样反走样（Super-Sampling Anti-Aliasing, SSAA）提高每个像素内部的采样密度。将像素分为 4 个子区域，在对称位置分别求颜色，再取平均。边缘像素因部分覆盖而获得中间颜色。</p>
+</div>
+<div class="text">
+<h3 id="降低f0-模糊化">降低截止频率</h3>
+<p>在采样前去掉超过可表示带宽的成分。可在理想模型中直接截断高频，实际常用低通滤波近似。低通会让边缘变缓，也能减少细密纹理出现的摩尔纹。</p>
+</div>
+</div>
+<figure class="plate" id="fig-4"><img alt="图 4 · 图 5.9 · 先限制信号带宽，再以较低频率采样。" data-index="4" decoding="async" height="499" loading="lazy" src="/media/2346f349e2df62c3f8f6.webp" tabindex="0" width="1828"/><figcaption><em>04</em> 图 5.9 · 先限制信号带宽，再以较低频率采样。</figcaption></figure>
+<p>先按目标分辨率直接取样、再模糊已经走样的图像，通常无法恢复原频谱。SSAA 也遵循同样次序，先在高分辨率下取得信息，低通后再降到最终像素网格。</p>
+<p>多重采样抗锯齿（MSAA）可以让多个覆盖样本共享部分着色计算。时间抗锯齿（TAA）利用多帧抖动采样与历史信息，需处理运动重投影和历史失效。</p>
+<a class="continue" href="#curves">06 曲线 →</a></section><section aria-label="06 曲线" class="chapter" id="curves"><h2 class="part-label">06 曲线</h2><h2 data-outline="" id="第六章-曲线">显式与隐式表示</h2>
+<p>多段折线能近似曲线，但要获得平滑外观，常需大量线段、计算和存储。局部放大还能显露折点，光栅化时也可能出现走样。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>表示</th>
+<th>求点或判定的方法</th>
+<th>典型用途</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>显式与参数表示</td>
+<td data-col="求点或判定的方法">直接给出点列、<span class="math inline unit">y=f(x)</span> 或 <span class="math inline unit">P(t)=(x(t),y(t))</span></td>
+<td data-col="典型用途">取样和可视化方便，参数微分 <span class="math inline unit">P'(t)</span> 在正则点给出切向</td>
+</tr>
+<tr>
+<td>隐式表示</td>
+<td data-col="求点或判定的方法">给出点满足的条件，如 <span class="math inline unit">F(x,y)=0</span></td>
+<td data-col="典型用途">代入测试点，利用符号区分内外或左右。要取得曲线上的具体点，通常需求解方程</td>
+</tr>
+</tbody>
+</table></div>
+<h2 data-outline="" id="从一阶曲线到高阶曲线">从一阶曲线到高阶曲线</h2>
+<p>线段是最简单的一阶参数曲线。在两个点之间进行线性插值（Linear Interpolation），</p>
+<div class="math equation">\begin{aligned}
+P(t)&amp;=\operatorname{lerp}(P_0,P_1,t)\\
+&amp;=(1-t)P_0+tP_1,\quad 0\le t\le1.
+\end{aligned}</div><p>权重 <span class="math inline unit">w_0=1-t,w_1=t</span> 都是一次函数，且 <span class="math inline unit">w_0+w_1=1</span>。单个线段处处平滑，折线在非共线的接点处切向会突然改变。</p>
+<h3 id="section-11">连接点的光滑性</h3>
+<p>假设两段曲线已在位置上连续，接点处左右切向量均非零。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>条件</th>
+<th>几何与参数要求</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><span class="math inline unit">G^1</span> 几何连续</td>
+<td data-col="">一阶导数共线且同向，长度可以不同</td>
+</tr>
+<tr>
+<td><span class="math inline unit">C^1</span> 一阶连续</td>
+<td data-col="">在同一参数尺度下，一阶导数向量相等</td>
+</tr>
+<tr>
+<td><span class="math inline unit">C^2</span> 二阶连续</td>
+<td data-col="">一阶和二阶导数分别相等</td>
+</tr>
+</tbody>
+</table></div>
+<p>两侧一阶导数相等对应 <span class="math inline unit">C^1</span>。判断 <span class="math inline unit">C^2</span> 时，还要检验二阶导数。</p>
+<h3 id="section-12">Lagrange Interpolation</h3>
+<p>对互异节点 <span class="math inline unit">x_i</span> 和取值 <span class="math inline unit">y_i</span>，可用通过全部给定点的多项式</p>
+<div class="math equation">p(x)=\sum_{i=0}^m y_i\prod_{j\ne i}\frac{x-x_j}{x_i-x_j}.</div><p>随着节点数量增加，所需多项式的最高次数线性增长。高阶插值在等距节点下还可能产生 Runge 现象，靠近区间边界出现明显振荡，节点噪声也可能被放大。</p>
+<a class="continue" href="#bezier">Bézier 曲线 →</a></section><section aria-label="Bézier 曲线" class="chapter" id="bezier"><h2 class="part-label">Bézier 曲线</h2><h2 data-outline="" id="贝塞尔曲线">控制点与 de Casteljau 算法</h2>
+<p>Bézier 曲线通过端点以及额外的控制点调整曲线形状。二次曲线有三个控制点 <span class="math inline unit">P_0,P_1,P_2</span>。给定同一个 <span class="math inline unit">t\in[0,1]</span>，连续进行两轮线性插值。</p>
+<div class="front">
+<div class="text">
+<h3 id="section-14">第一轮 · 从三点得到两点</h3>
+<div class="math equation">Q_0=(1-t)P_0+tP_1,</div><div class="math equation">Q_1=(1-t)P_1+tP_2.</div><h3 id="section-15">第二轮 · 得到曲线上一点</h3>
+<div class="math equation">S(t)=(1-t)Q_0+tQ_1.</div><p><span class="math inline unit">t</span> 从 0 变化到 1，<span class="math inline unit">S(t)</span> 描出完整的二次 Bézier 曲线。中间线段 <span class="math inline unit">Q_0Q_1</span> 的方向与曲线在这一点的切向一致。</p>
+</div>
+<div class="sketch" data-args="" data-panel="casteljau2"></div>
+</div>
+<p>代入第一轮的结果，按控制点收集系数，</p>
+<div class="math equation">S(t)=(1-t)^2P_0+2t(1-t)P_1+t^2P_2.</div><h2 data-outline="" id="数学形式">一般形式与 Bernstein Polynomials</h2>
+<p><span class="math inline unit">n</span> 次 Bézier 曲线有 <span class="math inline unit">n+1</span> 个控制点。重复相邻点之间的线性插值，一共需要 <span class="math inline unit">n</span> 轮。其显式展开为</p>
+<div class="math equation">S(t)=\sum_{k=0}^n\binom nk(1-t)^{n-k}t^kP_k.</div>
+<figure class="plate source-eq" id="fig-5"><img alt="图 5 · n 次 Bézier 曲线的组合数表示。" data-index="5" decoding="async" height="156" loading="lazy" src="/media/dce64156c74c17cf7339.webp" tabindex="0" width="955"/><figcaption><em>05</em> n 次 Bézier 曲线的组合数表示。</figcaption></figure>
+<p>记第 <span class="math inline unit">k</span> 个 Bernstein 基函数为</p>
+<div class="math equation" data-narrow="\begin{gathered}B_{n,k}(t)=\binom nk(1-t)^{n-k}t^k,\\0\le k\le n.\end{gathered}">B_{n,k}(t)=\binom nk(1-t)^{n-k}t^k,\quad 0\le k\le n.</div>
+<figure class="plate source-eq" id="fig-6"><img alt="图 6 · Bernstein 基函数的定义。" data-index="6" decoding="async" height="121" loading="lazy" src="/media/b3cee3efbf22c28ca925.webp" tabindex="0" width="859"/><figcaption><em>06</em> Bernstein 基函数的定义。</figcaption></figure>
+<p>在 <span class="math inline unit">0&lt;t&lt;1</span> 时，各权重均为正。移动一个控制点会影响整个参数区间内部，次数提高后局部调整就更困难。</p>
+<h2 data-outline="" id="性质">端点与导数</h2>
+<p>由基函数端点值可知 <span class="math inline unit">S(0)=P_0,\ S(1)=P_n</span>。曲线通过首尾控制点，通常不通过中间控制点。利用</p>
+<div class="math equation">B'_{n,k}=n(B_{n-1,k-1}-B_{n-1,k})</div><p>并约定越界下标对应 0，将导数中的两项错位合并，得到</p>
+<div class="math equation">S'(t)=n\sum_{k=0}^{n-1} B_{n-1,k}(t)(P_{k+1}-P_k).</div><p>故</p>
+<div class="math equation" data-narrow="\begin{gathered}S'(0)=n(P_1-P_0),\\S'(1)=n(P_n-P_{n-1}).\end{gathered}">S'(0)=n(P_1-P_0),\quad S'(1)=n(P_n-P_{n-1}).</div>
+<figure class="plate source-eq" id="fig-7"><img alt="图 7 · 对 Bernstein 展开求导，端点处仅保留一项。" data-index="7" decoding="async" height="640" loading="lazy" src="/media/96858b5a2cc3beb8a3a2.webp" tabindex="0" width="1423"/><figcaption><em>07</em> 对 Bernstein 展开求导，端点处仅保留一项。</figcaption></figure>
+<h3 id="section-18">两段曲线的拼接</h3>
+<p>相邻两段在 <span class="math inline unit">P_n</span> 相接。若接点两侧的控制边 <span class="math inline unit">P_n-P_{n-1}</span> 与 <span class="math inline unit">P_{n+1}-P_n</span> 共线且同向，满足 <span class="math inline unit">G^1</span>。当两段次数和参数区间长度都相同时，再令两条控制边等长，即</p>
+<div class="math equation">P_n-P_{n-1}=P_{n+1}-P_n,</div><p>就满足 <span class="math inline unit">C^1</span>。次数或时间跨度不同则应比较各自换算后的端点速度。</p>
+<h3 id="section-19">凸包性质 Convex-Hull Property</h3>
+<p>所有 <span class="math inline unit">B_{n,k}(t)</span> 非负，且</p>
+<div class="math equation">\sum_{k=0}^nB_{n,k}(t)=((1-t)+t)^n=1.</div><p>因此 <span class="math inline unit">S(t)</span> 为控制点的凸组合，整段曲线位于控制点的最小凸包内。只要控制点均在某个凸区域中，就能保证曲线路径留在该区域内。</p>
+<a class="continue" href="#splines">样条曲线 →</a></section><section aria-label="样条曲线" class="chapter" id="splines"><h2 class="part-label">样条曲线</h2><h2 data-outline="" id="样条曲线">Spline Curve</h2>
+<p>样条把多段低次曲线组合成一条整体曲线，通过基函数和节点选择来保证所需光滑度。紧支撑（compact support）指某个基函数只在局部区间非零。这使局部控制成为可能。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>类型</th>
+<th>是否经过数据点</th>
+<th>特点</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>逼近样条 Approximation Spline</td>
+<td data-col="是否经过数据点">通常不经过全部控制点</td>
+<td data-col="特点">普通 B 样条具有局部凸包性质</td>
+</tr>
+<tr>
+<td>插值样条 Interpolation Spline</td>
+<td data-col="是否经过数据点">经过给定插值点</td>
+<td data-col="特点">二次、三次插值样条可能超出数据点的凸包</td>
+</tr>
+</tbody>
+</table></div>
+<h2 data-outline="" id="B-样条">B-Spline</h2>
+<p>B 样条即 Basis Spline。节点决定分段位置，控制点配合基函数决定各段形状。</p>
+<h3 id="section-22">Knot Vector 与 Cox–de Boor Recursion</h3>
+<p>节点（knots）为非减数列 <span class="math inline unit">a=t_0\le t_1\le\cdots\le t_m=b</span>，整体称为节点向量。相邻两项给出一个区间，重复节点之间的区间长度为 0。用 <span class="math inline unit">p</span> 表示次数，<span class="math inline unit">N_{i,p}</span> 为第 <span class="math inline unit">i</span> 个 <span class="math inline unit">p</span> 次 B 样条基。</p>
+<p>先定义分段常数，</p>
+<div class="math equation">N_{i,0}(t)=\begin{cases}1,&amp;t_i\le t&lt;t_{i+1},\\0,&amp;\text{其他}.\end{cases}</div><p>再逐次递推，</p>
+<div class="math equation">\begin{aligned}
+N_{i,p}(t)={}&amp;\frac{t-t_i}{t_{i+p}-t_i}N_{i,p-1}(t)\\
+&amp;+\frac{t_{i+p+1}-t}{t_{i+p+1}-t_{i+1}}N_{i+1,p-1}(t).
+\end{aligned}</div><p>若分母为 0，将对应整项约定为 0。闭区间最右端取左极限。</p>
+<figure class="plate source-eq" id="fig-8"><img alt="图 8 · Cox–de Boor 递推的初始条件与两项权重。" data-index="8" decoding="async" height="306" loading="lazy" src="/media/9cff2dbabfb37a15a74a.png" tabindex="0" width="1096"/><figcaption><em>08</em> Cox–de Boor 递推的初始条件与两项权重。</figcaption></figure>
+<p>在有效参数区间内，所有基函数非负且构成单位分解（partition of unity），</p>
+<div class="math equation">\sum_i N_{i,p}(t)=1.</div>
+<figure class="plate source-eq" id="fig-9"><img alt="图 9 · 在有效区间归一化到 0 至 1 后的单位分解。" data-index="9" decoding="async" height="163" loading="lazy" src="/media/5cee617fa262f39156a3.webp" tabindex="0" width="577"/><figcaption><em>09</em> 在有效区间归一化到 0 至 1 后的单位分解。</figcaption></figure>
+<h3 id="section-23">从局部基函数组装全局曲线</h3>
+<p>设控制点为 <span class="math inline unit">P_0,\ldots,P_q</span>，则节点与次数满足 <span class="math inline unit">m=q+p+1</span>，有效参数区间为 <span class="math inline unit">[t_p,t_{q+1}]</span>。样条曲线写作</p>
+<div class="math equation">b(t)=\sum_{i=0}^q N_{i,p}(t)P_i.</div>
+<figure class="plate source-eq" id="fig-10"><img alt="图 10 · 用控制点作为系数，对 B 样条基做线性组合。" data-index="10" decoding="async" height="138" loading="lazy" src="/media/aff2df7272b33cdb7a34.webp" tabindex="0" width="556"/><figcaption><em>10</em> 用控制点作为系数，对 B 样条基做线性组合。</figcaption></figure>
+<p>既可以理解为用基函数对控制点加权，也可以理解为用控制点组合各局部函数。<span class="math inline unit">N_{i,p}</span> 的支撑包含在 <span class="math inline unit">[t_i,t_{i+p+1}]</span> 中，最多跨 <span class="math inline unit">p+1</span> 个相邻节点区间。</p>
+<div class="front">
+<div class="text">
+<h3 id="section-24">局部控制</h3>
+<p>图中有 6 个控制点，端点采用夹持节点。改变次数与参数 <span class="math inline unit">t</span>，选中任意一个基函数。上图标出相应控制点和曲线上的当前位置，下图给出全部基函数。所选权重为 0 的位置不受该控制点移动的影响。</p>
+</div>
+<div class="sketch" data-args="" data-panel="splineBasis"></div>
+</div>
+<h3 id="section-25">节点重复度与边界</h3>
+<p>若 <span class="math inline unit">t_i=\cdots=t_{i+k-1}</span> 共连续出现 <span class="math inline unit">k</span> 次，则称该节点的重数为 <span class="math inline unit">k</span>。<span class="math inline unit">k=1</span> 为简单节点，<span class="math inline unit">k&gt;1</span> 为多重节点。对内部节点，<span class="math inline unit">1\le k\le p</span> 时一般保证 <span class="math inline unit">C^{p-k}</span> 连续性。增加重数会放松光滑性要求。</p>
+<p><strong>夹持 B 样条（Clamped B-Spline）</strong>　首尾节点各重复 <span class="math inline unit">p+1</span> 次时，曲线经过两端控制点，端点切向平行于相邻控制边。若除两个端点外只剩 <span class="math inline unit">p-1</span> 个内部控制点，就得到一段 <span class="math inline unit">p</span> 次 Bézier 曲线。</p>
+<p><strong>闭合 B 样条（Closed B-Spline）</strong>　使用周期延拓的节点与重复的首尾控制点，使曲线在接缝处闭合，并保持相应连续性。</p>
+<h2 data-outline="" id="section-26">NURBS</h2>
+<p>Non-Uniform Rational B-Spline 允许节点非等距分布，并为控制点设置权重 <span class="math inline unit">w_i</span>。先在齐次坐标中用 <span class="math inline unit">(w_iP_i,w_i)</span> 组合，再除以最后一个分量，</p>
+<div class="math equation">S(t)=\frac{\sum_{i=0}^q N_{i,p}(t)w_iP_i}{\sum_{i=0}^q N_{i,p}(t)w_i}.</div>
+<figure class="plate source-eq" id="fig-11"><img alt="图 11 · 非均匀有理 B 样条的分子、分母。" data-index="11" decoding="async" height="136" loading="lazy" src="/media/c097659cd9aeb9006436.webp" tabindex="0" width="961"/><figcaption><em>11</em> 非均匀有理 B 样条的分子、分母。</figcaption></figure>
+<p>权值全部为 1 时由单位分解恢复普通 B 样条。提高某个正权值会增强相应控制点在其支撑上的影响，不必为调节吸引程度反复插入节点。权值改变与节点重数改变对连续性的作用需要区分。可查阅 <a href="https://pages.mtu.edu/~shene/COURSES/cs3621/NOTES/spline/B-spline/bspline-basis.html">Michigan Tech · B-Spline Basis Functions</a>。</p>
+<h2 data-outline="" id="三次样条">Cubic Spline Interpolation</h2>
+<p>给定点列 <span class="math inline unit">P_i=(x_i,y_i)^\top,\ i=0,\ldots,m</span>，其中 <span class="math inline unit">x_0&lt;\cdots&lt;x_m</span>。在 <span class="math inline unit">[x_{i-1},x_i]</span> 上用三次多项式</p>
+<div class="math equation">f_i(x)=a_ix^3+b_ix^2+c_ix+d_i.</div><p>两个端点无法唯一确定四个系数，还要利用各段连接处的光滑性与边界条件。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>约束</th>
+<th>方程</th>
+<th>个数</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>每段两端插值</td>
+<td data-col="方程"><span class="math inline">f_i(x_{i-1})=y_{i-1},\ f_i(x_i)=y_i</span></td>
+<td data-col="个数"><span class="math inline unit">2m</span></td>
+</tr>
+<tr>
+<td>内部一阶连续</td>
+<td data-col="方程"><span class="math inline unit">f_i'(x_i)=f_{i+1}'(x_i)</span></td>
+<td data-col="个数"><span class="math inline unit">m-1</span></td>
+</tr>
+<tr>
+<td>内部二阶连续</td>
+<td data-col="方程"><span class="math inline unit">f_i''(x_i)=f_{i+1}''(x_i)</span></td>
+<td data-col="个数"><span class="math inline unit">m-1</span></td>
+</tr>
+</tbody>
+</table></div>
+<p>共 <span class="math inline unit">4m</span> 个未知数，上述条件只提供 <span class="math inline unit">2m+(m-1)+(m-1)=4m-2</span> 个方程。还需两个边界条件。</p>
+<h3 id="section-28">Boundary Conditions</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>类型</th>
+<th>额外的两个约束</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>指定一阶导数</td>
+<td data-col="">给定 <span class="math inline unit">f_1'(x_0),f_m'(x_m)</span></td>
+</tr>
+<tr>
+<td>指定二阶导数</td>
+<td data-col="">给定 <span class="math inline unit">f_1''(x_0),f_m''(x_m)</span>。均为 0 时称自然边界条件</td>
+</tr>
+<tr>
+<td>周期条件</td>
+<td data-col="">当 <span class="math inline unit">y_0=y_m</span>，要求 <span class="math inline unit">f_1'(x_0)=f_m'(x_m)</span> 与 <span class="math inline unit">f_1''(x_0)=f_m''(x_m)</span></td>
+</tr>
+</tbody>
+</table></div>
+<p>三次插值样条通过所有给定点并满足全局 <span class="math inline unit">C^2</span> 连续。在可行插值函数中，自然三次样条使弯曲能量</p>
+<div class="math equation">J(f)=\int_{x_0}^{x_m}|f''(x)|^2\,dx</div><p>取最小值。平面函数图像的曲率为 <span class="math inline unit">|f''|/(1+f'^2)^{3/2}</span>，当斜率较小时，可用 <span class="math inline unit">|f''|</span> 近似刻画曲率大小。</p>
+<h2 data-outline="" id="曲线图形的光栅化">曲线图形的光栅化</h2>
+<p>自适应细分（Adaptive Subdivision）在曲率较大或屏幕空间偏差较大的区间增加采样，在接近直线的部分减少细分。曲线版 DDA 则按参数 <span class="math inline unit">t</span> 取样，用有限差分等增量方法推进坐标，逐个写入像素。</p>
+<h3 id="section-30">隐式曲线的增量选择</h3>
+<p>先将 <span class="math inline unit">F(x,y)=0</span> 分成单调段。以向右上延伸的一段为例，从 <span class="math inline unit">(x,y)</span> 可前进到东、北或东北三个像素之一。沿用讲义下标，设</p>
+<div class="math equation">\begin{aligned}
+e_x&amp;=F(x,y+1),\\
+e_y&amp;=F(x+1,y),\\
+e_{xy}&amp;=F(x+1,y+1).
+\end{aligned}</div><p>若 <span class="math inline unit">|e_{xy}|&lt;|e_x|</span>，从北侧候选向右增加一步有利。若 <span class="math inline unit">|e_{xy}|&lt;|e_y|</span>，从东侧候选向上增加一步有利。对局部随 <span class="math inline unit">x</span> 增大而增、随 <span class="math inline unit">y</span> 增大而减的符号约定，前者等价于 <span class="math inline unit">e_{xy}+e_x&lt;0</span>，后者等价于 <span class="math inline unit">e_{xy}+e_y&gt;0</span>。这是利用平方差的两个因子中一个符号已知的结果，反转隐式方程的符号时，判别方向也要调整。</p>
+<h3 id="section-31">扫描线与环绕数</h3>
+<p>曲线围成的图形同样可按扫描线交点排序，奇数交点到下一偶数交点之间填充。在 TrueType Font（TTF）的有向轮廓中，还可用非零环绕规则处理孔洞。按外轮廓顺时针、内轮廓逆时针的约定，从测试点 <span class="math inline unit">P</span> 作射线，按穿越边界的方向分别加 1 或减 1。最终环绕数非零表示内部，为 0 表示外部。</p>
+<a class="continue" href="#image">07 图像表示 →</a></section><section aria-label="07 图像表示" class="chapter" id="image"><h2 class="part-label">07 图像表示</h2><h2 data-outline="" id="第七章-图像表示与处理"><span class="group-anchor" id="图像的存储"></span>从光能分布到图像存储</h2>
+<p>图像可以视为光能在二维幕布上的分布 <span class="math inline unit">E(x,y,\lambda,t)</span>。<span class="math inline unit">(x,y)</span> 是位置，<span class="math inline unit">\lambda</span> 标记波长，<span class="math inline unit">t</span> 标记时间。静态图像取定一个时刻后即可省去 <span class="math inline unit">t</span>。图像处理利用数学算法修改这种表示，获得所需效果。</p>
+<div class="twin">
+<div class="text">
+<h3 id="矢量图与光栅图">Vector Image</h3>
+<p>记录端点序列、路径和绘制属性等。早期矢量显示器让电子束沿给定线段运动，通过控制束强形成图案。几何描述可在输出时按目标尺度光栅化。</p>
+</div>
+<div class="text">
+<h3 id="section-34">Raster Image</h3>
+<p>把连续图像离散成像素网格，用二维数组保存亮度、颜色和透明度等。光栅式 CRT 按固定扫描模式显示这组像素。</p>
+</div>
+</div>
+<h2 data-outline="" id="光栅图的存储"><span class="group-anchor" id="一些图像文件格式"></span>光栅图存储</h2>
+<p>每个像素可用 <span class="math inline unit">(R,G,B)</span> 表示。若使用 24 bit，每个分量占 8 bit，取值 <span class="math inline unit">0,\ldots,255</span>，共可编码</p>
+<div class="math equation">256^3=2^{24}=16\,777\,216</div><p>种 RGB 组合。若每个像素只有 8 bit，可以将 256 种值作为调色板索引，使用查找表（Look-Up Table, LUT）获取实际颜色。颜色映射（colormap）可以是灰阶、预选色表，或根据图像内容自适应选择的颜色集合。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>格式</th>
+<th>全称与表示</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>JPEG</td>
+<td data-col="">Joint Photographic Experts Group，常用有损照片编码</td>
+</tr>
+<tr>
+<td>TIFF</td>
+<td data-col="">Tagged Image File Format，标签组织图像数据</td>
+</tr>
+<tr>
+<td>GIF</td>
+<td data-col="">CompuServe Graphics Interchange Format，使用索引色</td>
+</tr>
+<tr>
+<td>PPM</td>
+<td data-col="">Portable Pixmap，支持 ASCII 或二进制编码</td>
+</tr>
+<tr>
+<td>EPS</td>
+<td data-col="">Encapsulated PostScript，可用文本描述绘制指令并包含图像</td>
+</tr>
+</tbody>
+</table></div>
+<h2 data-outline="" id="更深的帧缓冲区">更深的帧缓冲区</h2>
+<p>讲义给出一个 96 bit 的配置。每像素用 24 bit 保存 RGB，8 bit 保存 alpha，16 bit 保存深度。若对这 48 bit 整体做双缓冲，合计 <span class="math inline unit">(24+8+16)\times2=96</span> bit，即 12 B。实际系统的深度缓冲也可能独立配置。</p>
+<h3 id="section-37">Alpha Channel</h3>
+<p><span class="math inline unit">\alpha</span> 表示前景颜色的贡献。<span class="math inline unit">\alpha=0</span> 为完全透明，<span class="math inline unit">\alpha=1</span> 为完全不透明。若背景 <span class="math inline unit">B</span> 不透明，前景 <span class="math inline unit">F</span> 使用非预乘颜色，则</p>
+<div class="math equation">C=(1-\alpha)B+\alpha F.</div><p>这个等式逐个通道成立。对物理光强做混合时应先换到线性颜色表示。</p>
+<h3 id="section-38">Z-buffer 与 Double Buffering</h3>
+<p>深度缓冲保存当前可见表面的深度，用于遮挡判断。前缓冲区用于显示，后缓冲区用于绘制下一帧。完成后按显示时序交换，避免绘制到一半的状态直接出现在屏幕上。</p>
+<h2 data-outline="" id="图像抖动"><span class="group-anchor" id="问题设置"></span>图像抖动 Dithering</h2>
+<p>量化（quantization）把连续的颜色值映射到有限等级。直接舍入会使相近的值落在同一等级，形成色带。抖动通过周期阈值、噪声或误差扩散改变误差的空间分布，削弱规则的低频量化痕迹。</p>
+<p>设灰度 <span class="math inline unit">v\in[0,1]</span>，设备只能显示 0 与 1。最朴素的做法是 <span class="math inline unit">v\le0.5</span> 输出 0，否则输出 1。这样一条连续的灰度渐变只剩两个大块。</p>
+<h3 id="有序抖动">Ordered Dithering</h3>
+<p>若显示器分辨率较高，可让每个原像素对应一块 <span class="math inline unit">3\times3</span> 的显示区域。取讲义的阈值矩阵</p>
+<div class="math equation">M=\begin{bmatrix}6&amp;8&amp;4\\1&amp;0&amp;3\\5&amp;2&amp;7\end{bmatrix}.</div>
+<figure class="plate source-eq" id="fig-12"><img alt="图 12 · 原有序抖动矩阵。矩阵内的 0 到 8 指定九个位置被点亮的次序。" data-index="12" decoding="async" height="247" loading="lazy" src="/media/613ce9c123212a1cd944.webp" tabindex="0" width="1009"/><figcaption><em>12</em> 原有序抖动矩阵。矩阵内的 0 到 8 指定九个位置被点亮的次序。</figcaption></figure>
+<p>若 <span class="math inline unit">v&gt;M_{ij}/9</span> 就点亮第 <span class="math inline unit">(i,j)</span> 格。灰度区间 <span class="math inline unit">\{0\},(0,1/9],\ldots,(8/9,1]</span> 分别对应点亮 0 至 9 个子像素，平均亮度有 10 级。这种做法将更高的空间分辨率用于表现灰度。</p>
+<p>当屏幕与原图分辨率相同时，在原图上平铺 <span class="math inline unit">3\times3</span> 的阈值矩阵。像素 <span class="math inline unit">(x,y)</span> 使用下标 <span class="math inline unit">(y\bmod3,x\bmod3)</span>。这等效于叠加一个有周期的阈值偏移后再二值化。若采用“大于等于”的判定，要注意阈值恰为 0 时纯黑也会点亮一个格子。图中沿用严格大于的约定。</p>
+<h3 id="基于噪声的抖动"><span class="group-anchor" id="蓝噪声"></span><span class="group-anchor" id="白噪声"></span>Dithering with Noise</h3>
+<p>令 <span class="math inline unit">u</span> 在 <span class="math inline unit">[-0.5,0.5]</span> 上均匀分布。把 <span class="math inline unit">v+u</span> 与 0.5 比较，得到白噪声抖动。输出 <span class="math inline unit">B</span> 的期望为</p>
+<div class="math equation">\mathbb E[B]=P(u&gt;0.5-v)=v.</div><p>因此平均亮度可以接近原图，即使某个像素与原值相差更大。白噪声的功率近似均匀地分布在各频率，低频聚集容易形成明显斑点。蓝噪声（Blue Noise）削弱低频，把能量更多地集中到高频，在常见观看条件下会显得更细密，相同采样数时通常更接近原来的灰度感。</p>
+<h3 id="基于误差扩散的抖动">Floyd–Steinberg Dithering</h3>
+<p>按从左到右、从上到下的次序扫描。当前像素经前面传来的误差修正后为 <span class="math inline unit">v'</span>，将其二值化为 <span class="math inline unit">q</span>，以 <span class="math inline unit">e=v'-q</span> 表示量化误差。只向尚未处理的邻居传播，</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>左侧</th>
+<th>当前列</th>
+<th>右侧</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>已处理</td>
+<td data-col="当前列">当前像素</td>
+<td data-col="右侧"><span class="math inline unit">7e/16</span></td>
+</tr>
+<tr>
+<td><span class="math inline unit">3e/16</span></td>
+<td data-col="当前列"><span class="math inline unit">5e/16</span></td>
+<td data-col="右侧"><span class="math inline unit">e/16</span></td>
+</tr>
+</tbody>
+</table></div>
+<p>四个权重相加为 1，除边界丢失等情况外，误差会转移到后续像素。可避免有序抖动的规则斑点，视觉效果常接近蓝噪声。由于当前像素依赖此前的处理，直接并行和提速较困难。</p>
+<div class="front">
+<div class="text">
+<h3 id="section-43">固定同一灰度场进行比较</h3>
+<p>上方显示原灰度，下方为只能输出两级的网格。先取均匀灰度，比较亮点比例与输入，再加入水平渐变。白噪声使用固定随机序列，便于重复观察。</p>
+</div>
+<div class="sketch" data-args="" data-panel="ditherGrid"></div>
+</div><a class="continue" href="#filtering">点处理与滤波 →</a></section><section aria-label="点处理与滤波" class="chapter" id="filtering"><h2 class="part-label">点处理与滤波</h2><h2 data-outline="" id="点处理与滤波"><span class="group-anchor" id="点处理"></span>Point Processing</h2>
+<p>点处理对每个像素独立使用同一个函数。<span class="math inline unit">a[x,y]</span> 可表示灰度、某个颜色通道或透明度，输出 <span class="math inline unit">b[x,y]=f(a[x,y])</span>。彩色图像可逐通道处理。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>函数</th>
+<th>对归一化输入 <span class="math inline unit">0\le v\le1</span> 的作用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><span class="math inline unit">f(v)=v</span></td>
+<td data-col="">恒等变换</td>
+</tr>
+<tr>
+<td><span class="math inline unit">f(v)=1-v</span></td>
+<td data-col="">反色，交换黑白</td>
+</tr>
+<tr>
+<td><span class="math inline unit">f(v)=v^p,\ 0&lt;p&lt;1</span></td>
+<td data-col="">提亮中间调</td>
+</tr>
+<tr>
+<td><span class="math inline unit">f(v)=v^p,\ p&gt;1</span></td>
+<td data-col="">压暗中间调</td>
+</tr>
+</tbody>
+</table></div>
+<p>Gamma Correction 的简单模型是显示器的实际亮度近似为输入值的 <span class="math inline unit">2.2</span> 次方，预先编码成 <span class="math inline unit">v^{1/2.2}</span> 即可抵消。具体颜色空间还可能有分段的传递函数。</p>
+<h2 data-outline="" id="滤波">Linear Shift-Invariant Filtering</h2>
+<p>滤波把多个输入位置的值组合成一个输出，如 <span class="math inline">b[x,y]=f(a[x_1,y_1],a[x_2,y_2],\ldots)</span>。若输出是输入的线性组合，且权重只依赖相对位移，就称为线性移不变滤波。</p>
+<p>一维离散滤波器 <span class="math inline unit">h</span> 与信号 <span class="math inline unit">a</span> 做卷积，</p>
+<div class="math equation">b[x]=\sum_{t=-\infty}^\infty a[t]h[x-t].</div>
+<figure class="plate source-eq" id="fig-13"><img alt="图 13 · 一维卷积中，滤波器的下标由输出位置减去输入位置得到。" data-index="13" decoding="async" height="144" loading="lazy" src="/media/58bd8ab4d78ef0aa56d7.webp" tabindex="0" width="613"/><figcaption><em>13</em> 一维卷积中，滤波器的下标由输出位置减去输入位置得到。</figcaption></figure>
+<p>通过替换求和变量可以得到交换律 <span class="math inline unit">b=a\otimes h=h\otimes a</span>。二维形式为</p>
+<div class="math equation">b[x,y]=\sum_{u,v\in\mathbb Z}a[u,v]h[x-u,y-v].</div>
+<figure class="plate source-eq" id="fig-14"><img alt="图 14 · 二维卷积将一维的平移和反转推广到两个坐标方向。" data-index="14" decoding="async" height="154" loading="lazy" src="/media/a85066cac64ae831b885.png" tabindex="0" width="1113"/><figcaption><em>14</em> 二维卷积将一维的平移和反转推广到两个坐标方向。</figcaption></figure>
+<h3 id="模糊滤镜-blurring-filter">Blurring Filter</h3>
+<p>将当前像素与周围 8 个像素取平均，对应</p>
+<div class="math equation">h=\frac19\begin{bmatrix}1&amp;1&amp;1\\1&amp;1&amp;1\\1&amp;1&amp;1\end{bmatrix}.</div>
+<figure class="plate source-eq" id="fig-15"><img alt="图 15 · 从 −1 至 1 的邻域下标及 3 × 3 均值核。" data-index="15" decoding="async" height="234" loading="lazy" src="/media/aa26e6d2bb7ae9af3a2a.png" tabindex="0" width="1128"/><figcaption><em>15</em> 从 −1 至 1 的邻域下标及 3 × 3 均值核。</figcaption></figure>
+<p>推广到边长为 <span class="math inline unit">2k+1</span> 的方形窗口，在 <span class="math inline unit">|u|,|v|\le k</span> 内令</p>
+<div class="math equation">h[u,v]=\frac1{(2k+1)^2},</div><p>窗外为 0，所有权重之和为 1。均匀亮度区域在完整窗口内滤波后保持不变。</p>
+<figure class="plate source-eq" id="fig-16"><img alt="图 16 · 一般方形均值滤波器的下标范围与归一化系数。" data-index="16" decoding="async" height="391" loading="lazy" src="/media/1564df47157a7ccee47d.png" tabindex="0" width="1519"/><figcaption><em>16</em> 一般方形均值滤波器的下标范围与归一化系数。</figcaption></figure>
+<h3 id="边缘滤波器-edge-filter">Edge Filter</h3>
+<p>两个色块的交界处亮度变化往往较大，可用梯度来检测。沿用原图上方为正 <span class="math inline unit">y</span> 方向的约定，用 Sobel 模板与 <span class="math inline unit">3\times3</span> 图像块逐元素相乘并求和，</p>
+<div class="math equation">G_x=\begin{bmatrix}-1&amp;0&amp;1\\-2&amp;0&amp;2\\-1&amp;0&amp;1\end{bmatrix},</div>
+<figure class="plate source-eq" id="fig-17"><img alt="图 17 · 左右作差，另一个方向按 1、2、1 平滑，响应垂直边缘。" data-index="17" decoding="async" height="235" loading="lazy" src="/media/fa347d43d2738da0d260.webp" tabindex="0" width="799"/><figcaption><em>17</em> 左右作差，另一个方向按 1、2、1 平滑，响应垂直边缘。</figcaption></figure>
+<div class="math equation">G_y=\begin{bmatrix}1&amp;2&amp;1\\0&amp;0&amp;0\\-1&amp;-2&amp;-1\end{bmatrix}.</div>
+<figure class="plate source-eq" id="fig-18"><img alt="图 18 · 上下作差，响应水平边缘。" data-index="18" decoding="async" height="247" loading="lazy" src="/media/87bb8337a9c1799ec525.webp" tabindex="0" width="895"/><figcaption><em>18</em> 上下作差，响应水平边缘。</figcaption></figure>
+<p>由上述直接点乘得到的是相关运算。若接口实际执行数学卷积，应先将模板绕中心旋转 <span class="math inline unit">180^\circ</span>，抵消卷积中的反转。两方向的导数近似合并为</p>
+<div class="math equation">\Vert \nabla a\Vert =\sqrt{\left(\frac{\partial a}{\partial x}\right)^2+\left(\frac{\partial a}{\partial y}\right)^2}.</div>
+<figure class="plate source-eq" id="fig-19"><img alt="图 19 · 梯度模长同时考虑两个方向的变化。" data-index="19" decoding="async" height="174" loading="lazy" src="/media/4c82775d286430ad537d.webp" tabindex="0" width="1057"/><figcaption><em>19</em> 梯度模长同时考虑两个方向的变化。</figcaption></figure><a class="continue" href="#poisson">泊松编辑 →</a></section><section aria-label="泊松编辑" class="chapter" id="poisson"><h2 class="part-label">泊松编辑</h2><h2 data-outline="" id="泊松图像编辑"><span class="group-anchor" id="图像补全"></span>图像补全 Inpainting</h2>
+<p>给定缺失区域 <span class="math inline unit">\Omega</span>，令 <span class="math inline unit">f</span> 为待求颜色场，<span class="math inline unit">f^*</span> 为已知图像。空间局部性（spatial locality）说明同一物体的邻近区域通常相似。依照 Occam's Razor，不凭空添加边界无法支持的结构。最简单的模型将“平滑”写成梯度能量尽可能小，</p>
+<div class="math equation">\min_f\int_\Omega\Vert \nabla f\Vert ^2\,dx\,dy,</div><div class="math equation">f|_{\partial\Omega}=f^*|_{\partial\Omega}.</div>
+<figure class="plate source-eq" id="fig-20"><img alt="图 20 · 图像补全的能量函数及固定边界条件。" data-index="20" decoding="async" height="144" loading="lazy" src="/media/fbbfcb48abc19a406e57.webp" tabindex="0" width="1074"/><figcaption><em>20</em> 图像补全的能量函数及固定边界条件。</figcaption></figure>
+<h2 data-outline="" id="无缝图像融合">无缝图像融合 Seamless Cloning</h2>
+<p>若希望填入指定内容，例如把源图的树干放进目标图，直接裁剪粘贴容易在轮廓上出现亮度跳变。可以大致圈出区域，要求结果保留源图 <span class="math inline unit">g</span> 的纹理变化，同时与目标边界衔接，</p>
+<div class="math equation">\min_f\int_\Omega\Vert \nabla f-\nabla g\Vert ^2\,dx\,dy,</div><div class="math equation">f|_{\partial\Omega}=f^*|_{\partial\Omega}.</div>
+<figure class="plate source-eq" id="fig-21"><img alt="图 21 · 无缝融合对齐的是梯度场，边界仍由目标图像提供。" data-index="21" decoding="async" height="126" loading="lazy" src="/media/3f3f6590a7ad166f4f7b.webp" tabindex="0" width="1021"/><figcaption><em>21</em> 无缝融合对齐的是梯度场，边界仍由目标图像提供。</figcaption></figure>
+<h2 data-outline="" id="计算问题解决">从变分问题到 Poisson Equation</h2>
+<p>把要接近的向量场统记为 <span class="math inline unit">\mathbf v</span>。图像补全取 <span class="math inline unit">\mathbf v=0</span>，源图融合取 <span class="math inline unit">\mathbf v=\nabla g</span>。任取边界上为零的微小扰动 <span class="math inline unit">\eta</span>，能量在最优点的一阶变分应为 0，</p>
+<div class="math equation">\int_\Omega(\nabla f-\mathbf v)\cdot\nabla\eta\,dA=0.</div><p>分部积分后，边界项因 <span class="math inline unit">\eta=0</span> 消失，得到</p>
+<div class="math equation">\nabla^2f=\nabla\cdot\mathbf v.</div><p>因此源图融合对应带 Dirichlet 边界条件的泊松方程，</p>
+<div class="math equation" data-narrow="\begin{gathered}\nabla^2 f=\nabla^2 g,\\f|_{\partial\Omega}=f^*|_{\partial\Omega}.\end{gathered}">\nabla^2 f=\nabla^2 g,\quad f|_{\partial\Omega}=f^*|_{\partial\Omega}.</div>
+<figure class="plate source-eq" id="fig-22"><img alt="图 22 · 由 Euler–Lagrange 方程得到的偏微分方程与边界条件。" data-index="22" decoding="async" height="129" loading="lazy" src="/media/8d2ce54f00f2a707829e.png" tabindex="0" width="741"/><figcaption><em>22</em> 由 Euler–Lagrange 方程得到的偏微分方程与边界条件。</figcaption></figure>
+<p>设像素间距为 <span class="math inline unit">a</span>。分别对横、纵坐标做中心二阶差分，得到滤波核</p>
+<div class="math equation">h=\frac1{a^2}\begin{bmatrix}0&amp;1&amp;0\\1&amp;-4&amp;1\\0&amp;1&amp;0\end{bmatrix},</div><p>其余位置取 0。先对已知源图 <span class="math inline unit">g</span> 滤波，得到 <span class="math inline unit">\Omega</span> 内每个位置的右端项。</p>
+<figure class="plate source-eq" id="fig-23"><img alt="图 23 · 五点 Laplacian 的离散模板。" data-index="23" decoding="async" height="238" loading="lazy" src="/media/679f296f76dc7b06c4c9.png" tabindex="0" width="1282"/><figcaption><em>23</em> 五点 Laplacian 的离散模板。</figcaption></figure>
+<h3 id="section-51">离散方程与已知边界</h3>
+<div class="math equation">\begin{aligned}
+a^2\nabla^2 f(x,y)\approx{}&amp;f(x+1,y)+f(x-1,y)\\
+&amp;+f(x,y+1)+f(x,y-1)\\
+&amp;-4f(x,y).
+\end{aligned}</div>
+<figure class="plate source-eq" id="fig-24"><img alt="图 24 · 四邻域差分。坐标下标每增加 1 表示移动一个像素。" data-index="24" decoding="async" height="112" loading="lazy" src="/media/00aeb5212a04800c81b1.png" tabindex="0" width="1468"/><figcaption><em>24</em> 四邻域差分。坐标下标每增加 1 表示移动一个像素。</figcaption></figure>
+<p>对像素 <span class="math inline unit">p</span>，记四邻居为 <span class="math inline unit">\mathcal N_p</span>。令 <span class="math inline unit">b_p</span> 为已乘 <span class="math inline unit">a^2</span> 的离散散度。将已知边界邻居移到右端，</p>
+<div class="math equation">\begin{aligned}
+-4f_p+\sum_{q\in\mathcal N_p\cap\Omega}f_q
+=b_p-\sum_{q\in\mathcal N_p\setminus\Omega}f_q^*.
+\end{aligned}</div><p>把所有未知像素排成列向量，得到 <span class="math inline unit">|\Omega|</span> 个方程与 <span class="math inline unit">|\Omega|</span> 个未知数，记为 <span class="math inline unit">L\mathbf f=\mathbf b</span>。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>矩阵性质</th>
+<th>来自像素邻接关系的解释</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>稀疏</td>
+<td data-col="">每行至多有中心和四个邻居，共五个非零项</td>
+</tr>
+<tr>
+<td>对称</td>
+<td data-col="">若 <span class="math inline unit">p,q</span> 是内部邻居，<span class="math inline unit">L_{pq}=L_{qp}=1</span>，否则相应的非对角项都为 0</td>
+</tr>
+<tr>
+<td>弱对角占优</td>
+<td data-col="">对角值为 <span class="math inline unit">-4</span>，每行非对角绝对值之和至多为 4。与已知边界相邻的行严格占优</td>
+</tr>
+</tbody>
+</table></div>
+<p>每个连通分量都接触固定边界时，常数偏移被边界消除，方程有唯一解。仅凭方程数与未知数相等无法推出唯一性。</p>
+<h3 id="section-52">线性系统求解</h3>
+<p>可以直接做 LU 分解，也可采用 Jacobi、Gauss–Seidel、逐次超松弛（SOR）等迭代法，或用多重网格法加速不同尺度误差的消除。</p>
+<div class="front">
+<div class="text">
+<h3 id="section-53">Jacobi Iteration</h3>
+<p>对离散式移项，固定边界且令 <span class="math inline unit">a=1</span>，可得</p>
+<div class="math equation">f_p^{(k+1)}=\frac{\sum_{q\in\mathcal N_p}f_q^{(k)}-b_p}{4}.</div><p>图中内部初值为 0，边框是已知灰度。补全时每一步取四邻居平均，融合时还要减去源图的离散 Laplacian。图中报告的是更新后的方程残差。</p>
+</div>
+<div class="sketch" data-args="" data-panel="poissonGrid"></div>
+</div>
+<h3 id="梯度混合">梯度混合 Mixed Gradients</h3>
+<p>若背景是纹理明显的墙壁，完全采用源图梯度可能抹掉背景凹凸。选择局部模长更大的那个梯度向量，</p>
+<div class="math equation">\mathbf v=\begin{cases}
+\nabla f^*,&amp;\Vert \nabla f^*\Vert &gt;\Vert \nabla g\Vert ,\\
+\nabla g,&amp;\text{其他}.
+\end{cases}</div>
+<figure class="plate source-eq" id="fig-25"><img alt="图 25 · 较强的梯度保留方向与大小，作为求解时的目标向量场。" data-index="25" decoding="async" height="184" loading="lazy" src="/media/6457db119344fc57e715.webp" tabindex="0" width="1294"/><figcaption><em>25</em> 较强的梯度保留方向与大小，作为求解时的目标向量场。</figcaption></figure>
+<h3 id="纹理抹平与去除">纹理抹平</h3>
+<p>从 <span class="math inline unit">\mathbf v=\nabla g</span> 出发，将梯度模长低于阈值处的向量置零，只保留强边缘，再解同一边值问题。详见 <a href="https://www.cs.jhu.edu/~misha/Fall07/Papers/Perez03.pdf">Pérez、Gangnet 与 Blake · Poisson Image Editing</a> 和 <a href="https://www.ipol.im/pub/art/2016/163/">IPOL 的离散实现</a>。</p>
+<a class="continue" href="#matting">分割与抠图 →</a></section><section aria-label="分割与抠图" class="chapter" id="matting"><h2 class="part-label">分割与抠图</h2><h2 data-outline="" id="图像分割与抠图">Image Segmentation 与 Image Matting</h2>
+<p>输入图像只直接提供像素颜色。若前景和背景界限分明，二值分割输出同分辨率的掩码，0 为背景，1 为前景。若一个像素包含两者的混合，抠图要恢复连续的 <span class="math inline unit">\alpha\in[0,1]</span>。</p>
+<h3 id="问题描述">单个像素的未知量</h3>
+<p>给定 RGB 观测 <span class="math inline unit">C_i</span>，前景 <span class="math inline unit">F_i</span>、背景 <span class="math inline unit">B_i</span> 与混合比例 <span class="math inline unit">\alpha_i</span> 满足</p>
+<div class="math equation">C_i=\alpha_i F_i+(1-\alpha_i)B_i.</div><p>即对 <span class="math inline unit">c\in\{R,G,B\}</span> 各有</p>
+<div class="math equation">C_i^c=\alpha_i F_i^c+(1-\alpha_i)B_i^c.</div>
+<figure class="plate source-eq" id="fig-26"><img alt="图 26 · 式 7.19 · 三个颜色通道共用一个 alpha。" data-index="26" decoding="async" height="397" loading="lazy" src="/media/fce4d78b8cede2259100.webp" tabindex="0" width="1777"/><figcaption><em>26</em> 式 7.19 · 三个颜色通道共用一个 alpha。</figcaption></figure>
+<p>三个通道只给出三个方程，未知量有前景三个分量、背景三个分量和一个 <span class="math inline unit">\alpha_i</span>，总计七个。传统方法或减少未知量，或增加观测方程。</p>
+<h2 data-outline="" id="传统的解决方法"><span class="group-anchor" id="蓝-绿-幕抠图"></span>Blue / Green Screen Matting</h2>
+<p>采用理想蓝幕，假设已知背景 <span class="math inline unit">B=(0,0,B^B)</span>，其中 <span class="math inline unit">B^B&gt;0</span>，且前景 <span class="math inline unit">F^B=0</span>。于是</p>
+<div class="math equation">\begin{aligned}
+C^R&amp;=\alpha F^R,\qquad C^G=\alpha F^G,\\
+C^B&amp;=(1-\alpha)B^B.
+\end{aligned}</div>
+<figure class="plate source-eq" id="fig-27"><img alt="图 27 · 蓝幕假设下，三个方程的未知量为 alpha、前景红色和绿色分量。" data-index="27" decoding="async" height="268" loading="lazy" src="/media/5e6e5cee3ec977791f16.webp" tabindex="0" width="1002"/><figcaption><em>27</em> 蓝幕假设下，三个方程的未知量为 alpha、前景红色和绿色分量。</figcaption></figure>
+<p>可先求 <span class="math inline unit">\alpha=1-C^B/B^B</span>。若 <span class="math inline unit">\alpha&gt;0</span>，再用 <span class="math inline unit">C^R/\alpha,C^G/\alpha</span> 恢复前景分量。绿幕相应交换通道。</p>
+<p>如果前景自身含蓝色，蓝色可能被误判为背景并丢失。透明或折射物体也很难符合这些假设。幕布反射的蓝光还可能照亮前景边缘，造成溢色（color spill）。</p>
+<h2 data-outline="" id="Triangulation-Matting">Triangulation Matting</h2>
+<p>保持前景物体、相机位置与成像条件不变，用两个不同且已知的背景 <span class="math inline unit">B,\widehat B</span> 分别拍摄，得到</p>
+<div class="math equation">\begin{aligned}
+C&amp;=\alpha F+(1-\alpha)B,\\
+\widehat C&amp;=\alpha F+(1-\alpha)\widehat B.
+\end{aligned}</div>
+<figure class="plate source-eq" id="fig-28"><img alt="图 28 · 式 7.21 · 两次 RGB 观测提供六个标量方程，前景和 alpha 在两次拍摄间共享。" data-index="28" decoding="async" height="619" loading="lazy" src="/media/7be3a0c13d19542060a3.webp" tabindex="0" width="2260"/><figcaption><em>28</em> 式 7.21 · 两次 RGB 观测提供六个标量方程，前景和 alpha 在两次拍摄间共享。</figcaption></figure>
+<p>将两式相减消去预乘前景 <span class="math inline unit">\alpha F</span>。记 <span class="math inline">\Delta C=C-\widehat C,\Delta B=B-\widehat B</span>，当 <span class="math inline unit">\Delta B\ne0</span>，最小二乘估计为</p>
+<div class="math equation">\Delta C=(1-\alpha)\Delta B,</div><div class="math equation">\alpha=1-\frac{\Delta C^\top\Delta B}{\Vert \Delta B\Vert ^2}.</div><p>这样不需要限定前景和幕布的颜色，也能处理符合线性混合模型的半透明区域。两次拍摄若未对齐，差分中就会混入前景变化。背景颜色过于接近时，分母很小，估计会对噪声敏感。</p>
+<div class="related"><a href="/post/42c5f110.html">可视计算与交互概论 · 第 1–4 章 ↗</a><a href="/post/5f62da59.html">可视计算与交互概论 · 第 8–11 章 ↗</a><a href="/post/204c5630.html">计算机视觉 · 图像处理与滤波 ↗</a></div></section></div></article><nav aria-label="前后篇" class="neighbours"><a href="/post/42c5f110.html">← 第 1–4 章</a><a href="/post/5f62da59.html">第 8–11 章 →</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
+<a aria-label="回到开头" class="up" hidden="" href="#top">↑</a>
+<dialog aria-label="查看插图" id="zoom"><div class="zoom-body"><img alt=""/></div><div class="zoom-tools"><button aria-label="上一张" data-move="-1">←</button><span></span><button aria-label="下一张" data-move="1">→</button><button aria-label="切换原尺寸" id="actual">放大</button><button aria-label="关闭插图" id="exit">×</button></div></dialog></body></html>
