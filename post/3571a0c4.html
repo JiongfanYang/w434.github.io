@@ -1,197 +1,573 @@
-<!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!DOCTYPE html>
+
+<html lang="zh-CN"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
 <title>数据结构与算法A 第四章字符串 · w434</title>
-<meta name="theme-color" content="#fbf7ef"><link rel="icon" href="/favicon.svg">
-<link rel="stylesheet" href="/design.css?v=18fa3490e7"><script defer src="/site.js?v=57789d0f14"></script><link rel="stylesheet" href="/read.css?v=48001b0671"><script defer src="/read.js?v=ca457b8b08"></script></head>
-<body class="article-page bound"><nav id="top" aria-label="站点"><div><a class="brand" href="/"><svg viewBox="0 0 48 42" width="40" height="35" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"/><path fill="#bc744a" stroke="none" d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0"/></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a href="/notes/" aria-current="page">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a href="/notes/?search" aria-label="搜索笔记" class="find"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.9"/><path d="m16 16 5.2 5.2"/></svg></a></div></div></nav><main id="reader"><article class="study"><h1>数据结构与算法A 第四章字符串</h1><details class="toc"><summary>目录</summary><a class="main" href="#字符串的基本概念">字符串的基本概念</a><a class="sub" href="#字符编码">字符编码</a><a class="sub" href="#字符的编码顺序">字符的编码顺序</a><a class="sub" href="#字符串ADT">字符串ADT</a><a class="main" href="#字符串的存储结构和实现">字符串的存储结构和实现</a><a class="sub" href="#字符串的顺序存储">字符串的顺序存储</a><a class="sub" href="#字符串类class-String的存储结构">字符串类class String的存储结构</a><a class="sub" href="#字符串运算的实现">字符串运算的实现</a><a class="main" href="#4-3-字符串的模式匹配">4.3 字符串的模式匹配</a><a class="main" href="#第四章-字符串-OJ作业">第四章 字符串 OJ作业</a><a class="sub" href="#1-全在其中">1:全在其中</a><a class="sub" href="#2-字符串乘方">2:字符串乘方</a><a class="sub" href="#3-合格的字符串">3:合格的字符串</a></details><h2 id="字符串的基本概念">字符串的基本概念</h2><ul>
-<li><p>字符串是组成元素(结点)为单个字符(数字、文本字符或特定的符号)的线性表，简称“串”</p>
-</li>
-<li><p>字符串所包含的字符个数成为串的长度。空串：长度为零的串“”；空格串：“ ”</p>
-</li>
-<li><p>字符串的逻辑结构和线性表逻辑结构的区别：</p>
-<ol>
-<li>字符串的数据对象约束为字符集</li>
-<li>字符串的基本操作通常以“串的整体”为操作对象</li>
-</ol>
-</li>
-<li><p>字符串常数：用一对双撇号“xxxx”作为左右括号，中间字符个数有限</p>
-</li>
-</ul>
-<h3 id="字符编码">字符编码</h3><ul>
-<li><p>字符类型是单字节（8 bits）类型</p>
-</li>
-<li><p>采用ASCII码对128个符号（字符集charset）进行编码 </p>
-</li>
-<li><p>通用文字符号编码标准UNICODE</p>
-</li>
-</ul>
-<h3 id="字符的编码顺序">字符的编码顺序</h3><ul>
-<li><p>字符编码表一般遵循“偏序编码规则”：根据字符的自然含义编码，使字符集中的编码顺序和其自然次序一致</p>
-</li>
-<li><p>字符偏序：根据字符的自然含义，某些字符间两两可以比较次序</p>
-</li>
-<li><p>encode()是符号的ASCII编码(序号)的映射函数</p>
-</li>
-<li><p>对于字母而言，大小次序就是按照字典编目次序。e.g. “monday”&lt;”sunday”&lt;”tuesday”.”123”&lt;”1234”&lt;”23”</p>
-</li>
-</ul>
-<h3 id="字符串ADT">字符串ADT</h3><ul>
-<li><p>子串：s1 = a0a1a2…an-1和s2 = b0b1b2…bm-1，（0 ≤ m  ≤ n）若存在整数i (0 ≤ i  ≤n-m)，使得bj = ai+j,  j = 0,1,…,m-1同时成立，则称串s2是串s1的子串，或称s1包含串s2</p>
-</li>
-<li><p>真子串：子串非空且不是自身</p>
-</li>
-</ul>
-<pre><span class="line"><span class="keyword">class</span> <span class="title class_">string</span>  </span><br/><span class="line">{ </span><br/><span class="line"><span class="keyword">private</span>: 	 	<span class="comment">// 字符串的存储结构在具体实现时定义</span></span><br/><span class="line">    <span class="type">char</span> *str		<span class="comment">// 字符串的数据表示</span></span><br/><span class="line">    <span class="type">int</span> size			<span class="comment">// 串的当前长度</span></span><br/><span class="line"><span class="keyword">public</span>: 			<span class="comment">// 字符串的运算集</span></span><br/><span class="line">    <span class="built_in">string</span>(<span class="type">char</span> *s = <span class="string">""</span>); 	<span class="comment">// 创建一个空字符串</span></span><br/><span class="line">    <span class="built_in">string</span>(<span class="type">char</span> *s);		<span class="comment">// 创建一个初值为s的字符串</span></span><br/><span class="line">    ~<span class="built_in">string</span> ();  		<span class="comment">// 消除该串实例</span></span><br/><span class="line">    <span class="function"><span class="type">int</span> <span class="title">length</span><span class="params">()</span></span>;		<span class="comment">// 返回串的长度</span></span><br/><span class="line">    <span class="function"><span class="type">int</span> <span class="title">isEmpty</span><span class="params">()</span></span>;		<span class="comment">// 判断串是否为空串</span></span><br/><span class="line">    <span class="function"><span class="type">void</span> <span class="title">clear</span><span class="params">()</span></span>;			<span class="comment">// 把串清空</span></span><br/><span class="line">    <span class="function">string <span class="title">append</span><span class="params">(<span class="type">char</span> c)</span></span>;		<span class="comment">// 在串尾添加字符</span></span><br/><span class="line">    <span class="function">string <span class="title">concatenate</span><span class="params">(<span class="type">char</span> *s)</span></span>;	<span class="comment">// 把串s连接在本串后面</span></span><br/><span class="line">    <span class="function">string <span class="title">copy</span><span class="params">(<span class="type">char</span>*s)</span></span>; 		<span class="comment">// 将一个串s拷贝到本串</span></span><br/><span class="line">    <span class="function">string <span class="title">insert</span><span class="params">(<span class="type">char</span> c, <span class="type">int</span> index)</span></span>;	<span class="comment">// 往串中给定位置插字符</span></span><br/><span class="line">    <span class="comment">// 从位置start开始搜索串寻找一个给定字符</span></span><br/><span class="line">    <span class="function"><span class="type">int</span> <span class="title">find</span><span class="params">(<span class="type">char</span> c, <span class="type">int</span> start)</span></span>;		</span><br/><span class="line">    <span class="comment">// 从位置s开始提取一个长度为len的子串</span></span><br/><span class="line">    <span class="function">string <span class="title">substr</span><span class="params">(<span class="type">int</span> s, <span class="type">int</span> len)</span></span>;     	</span><br/><span class="line">}</span><br/></pre>
-<h2 id="字符串的存储结构和实现">字符串的存储结构和实现</h2><h3 id="字符串的顺序存储">字符串的顺序存储</h3><ul>
-<li><p>顺序存储：C++标准字符串。采用char S[M]的形式定义字符串变量，M是常量保持不变</p>
-</li>
-<li><p>串的结束标记：’\0’，长度为M的字符串实际最大容量的为(M-1)</p>
-</li>
-<li><p>标准字符串函数</p>
-<ol>
-<li>串长函数：返回字符串的长度。int strlen(char *s);	</li>
-<li>串复制：将s2值复制给s1，返回指针指向s1。char *strcpy(char *s1, char *s2);</li>
-<li>串拼接：将串s2拼接到s1的尾部。char *strcat(char *s1, char *s2); </li>
-<li>串比较：int strcmp(char *s1, char *s2);（= ，&gt;，&lt;）</li>
-<li>(左)定位函数：c在s中第一次出现的位置。char *strchr(char *s, char c);  </li>
-<li>右定位函数：c在s中最后一次出现的位置。char *strrchr(char *s, char c);</li>
-</ol>
-</li>
-</ul>
-<h3 id="字符串类class-String的存储结构">字符串类class String的存储结构</h3><ul>
-<li><p>字符串的长度动态变化，不适合采用动态链表形式</p>
-</li>
-<li><p>不再以字符数组char S[M]的形式出现，而采用一种动态变长的存储结构</p>
-</li>
-<li><p>String类部分算子列表</p>
-</li>
-</ul>
-<p><img alt="数据结构与算法A 第四章字符串 · 1" decoding="async" height="705" loading="lazy" src="/media/b88abd4eca8e93dd033f.png" tabindex="0" width="1089"/><span class="scan" hidden="">自动识别，公式以原图为准
-操作类别
-拷贝/交换
-插入/追加
-替换/清除
-将一个串拷贝到另一个串中
-把一个串、一个字符、一个子串赋值给另一个串
-把一个串或一个字符赋值给另一个串中
-在给定位置插入一个字符、多个字符或串
-将一个字符或串追加到另一个串后
-将一个或多个字符、或串追加在另一个串后
-通过将一个串放置在另一个串后面来构建新串
-找到并返回一个子序列的开始位置
-替换一个指定字符或一个串的字串
-清除串中的所有字符
-返回串中字符的数目
-返回串允许的最大长度</span></p>
-<ul>
-<li>s2的长度&gt;s1,将s2赋值给s1时，必须释放s1原有空间delete[] s1.str，然后在动态存储区开辟新的存储数组，再把s2的内容复制到新数组中</li>
-</ul>
-<h3 id="字符串运算的实现">字符串运算的实现</h3><h4 id="C-标准串运算的实现">C++标准串运算的实现</h4><ul>
-<li>字符串的比较strcmp</li>
-</ul>
-<pre><span class="line"><span class="function"><span class="type">int</span> <span class="title">strcmp</span><span class="params">(<span class="type">char</span> *d,<span class="type">char</span> *s)</span> </span></span><br/><span class="line"><span class="function"></span>{</span><br/><span class="line">    <span class="type">int</span> i = <span class="number">0</span>;</span><br/><span class="line">    <span class="keyword">while</span> (s[i] != <span class="string">'\0'</span> &amp;&amp; d[i] != <span class="string">'\0'</span> )   </span><br/><span class="line">    {</span><br/><span class="line">        <span class="keyword">if</span> (d[i] &gt; s[i])</span><br/><span class="line">            <span class="keyword">return</span> <span class="number">1</span>;</span><br/><span class="line">        <span class="keyword">else</span> <span class="keyword">if</span> (d[i] &lt; s[i])</span><br/><span class="line">            <span class="keyword">return</span> <span class="number">-1</span>;</span><br/><span class="line">         i ++;</span><br/><span class="line">    }</span><br/><span class="line">    <span class="keyword">if</span>(d[i] == <span class="string">'\0'</span> &amp;&amp; s[i] != <span class="string">'\0'</span>)</span><br/><span class="line">        <span class="keyword">return</span> <span class="number">-1</span>;</span><br/><span class="line">    <span class="keyword">else</span> <span class="keyword">if</span> (s[i] == <span class="string">'\0 '</span>&amp;&amp; d[i] != <span class="string">'\0'</span>)</span><br/><span class="line">        <span class="keyword">return</span> <span class="number">1</span>;</span><br/><span class="line">    <span class="keyword">return</span> <span class="number">0</span>;</span><br/><span class="line">}</span><br/></pre>
-<ul>
-<li>正向寻找字符</li>
-</ul>
-<pre><span class="line"><span class="function"><span class="type">char</span> *<span class="title">strchr</span><span class="params">(<span class="type">char</span> *d,<span class="type">char</span> ch)</span> <span class="comment">//查找ch在d中第一次出现的位置</span></span></span><br/><span class="line"><span class="function"></span>{ </span><br/><span class="line">    i = <span class="number">0</span>;</span><br/><span class="line">    <span class="keyword">while</span> (d[i] != <span class="string">'\0'</span> &amp;&amp; d[i] != ch)  </span><br/><span class="line">        i++;   <span class="comment">//跳过不是ch的字符</span></span><br/><span class="line">    <span class="keyword">if</span> (d[i] == <span class="string">'\0'</span>)</span><br/><span class="line">        <span class="keyword">return</span> <span class="string">'\0'</span>;   				 <span class="comment">//表示失败</span></span><br/><span class="line">    <span class="keyword">else</span>  </span><br/><span class="line">        <span class="keyword">return</span> &amp;d[i];</span><br/><span class="line">} </span><br/></pre>
-<ul>
-<li>反向寻找字符</li>
-</ul>
-<pre><span class="line"><span class="function"><span class="type">char</span> *<span class="title">strrchr</span><span class="params">(<span class="type">char</span> *d,<span class="type">char</span> ch)</span></span></span><br/><span class="line"><span class="function"></span>{</span><br/><span class="line">    i = <span class="number">0</span>;</span><br/><span class="line">    <span class="keyword">while</span> (d[i] != <span class="string">'\0'</span>)  </span><br/><span class="line">        i++;                       <span class="comment">//找串尾</span></span><br/><span class="line">    <span class="keyword">while</span> (i &gt;= <span class="number">0</span> &amp;&amp; d[i] != ch) </span><br/><span class="line">        i-- ;        <span class="comment">//跳过不是ch的字符</span></span><br/><span class="line">    <span class="keyword">if</span> (i &lt; <span class="number">0</span>) </span><br/><span class="line">        <span class="keyword">return</span> <span class="string">'\0'</span>  </span><br/><span class="line">    <span class="keyword">else</span>  </span><br/><span class="line">        <span class="keyword">return</span> &amp;d[i]; </span><br/><span class="line">}</span><br/></pre>
-<h4 id="String串运算的实现">String串运算的实现</h4><ul>
-<li>String串运算的实现</li>
-</ul>
-<pre><span class="line">String::<span class="built_in">String</span>(<span class="type">char</span> *s)</span><br/><span class="line">{    </span><br/><span class="line"><span class="comment">//先要确定新创建字符串实际需要的存储空间，s的类型为(char *)，作为新创字符串的初值。</span></span><br/><span class="line"><span class="comment">//确定s的长度，用标准字符串函数strlen(s)计算长度</span></span><br/><span class="line">  size = <span class="built_in">strlen</span>(s) ;  </span><br/><span class="line">      <span class="comment">//然后在动态存储区开辟一块空间存储初值s，把结束字符也包括进来;</span></span><br/><span class="line">  str = <span class="keyword">new</span> <span class="type">char</span>[size＋<span class="number">1</span>];</span><br/><span class="line">      <span class="comment">//开辟空间不成功时，运行异常，退出</span></span><br/><span class="line">  <span class="built_in">assert</span>(str != <span class="literal">NULL</span>); </span><br/><span class="line">      <span class="comment">//用标准字符串函数strcpy，将s完全复制到指针str所指的存储空间</span></span><br/><span class="line">  <span class="built_in">strcpy</span>(str, s);</span><br/><span class="line">}</span><br/></pre>
-<ul>
-<li>拼接算子</li>
-</ul>
-<pre><span class="line">String String::<span class="keyword">operator</span>+(String&amp; s)</span><br/><span class="line">{   </span><br/><span class="line">  <span class="comment">//把字符串s和本实例拼接成为一个长串返回</span></span><br/><span class="line">    String temp;    		<span class="comment">//创建一个串temp</span></span><br/><span class="line">    <span class="type">int</span> len;</span><br/><span class="line">    len = size + s.size; 		<span class="comment">//准备工作，计算拼接后的长串的长度</span></span><br/><span class="line">    temp.str= <span class="keyword">new</span> <span class="type">char</span>[len<span class="number">+1</span>];    <span class="comment">//准备工作，开辟空间，为存放长串之用</span></span><br/><span class="line">    <span class="built_in">assert</span>(temp.str!= <span class="literal">NULL</span>)；	<span class="comment">//若开辟动态存储空间不成功，则退出</span></span><br/><span class="line">    temp.size= len;</span><br/><span class="line">    <span class="built_in">strcpy</span>(temp.str,str); 		<span class="comment">//字符串str（以’\0’结尾）存到temp</span></span><br/><span class="line">    <span class="built_in">strcat</span>(temp.str,s.str); 		<span class="comment">//再把参数s的str和本实例的str拼接为长串</span></span><br/><span class="line">    <span class="keyword">return</span> temp;</span><br/><span class="line">}</span><br/></pre>
-<ul>
-<li>赋值算子</li>
-</ul>
-<pre><span class="line">String String::<span class="keyword">operator</span>=(String&amp; s)</span><br/><span class="line">{    </span><br/><span class="line"><span class="comment">//参数s将被赋值到本串,若本串的串长和s的串长不同，则应该释放本串的str存储空间，并开辟新的空间</span></span><br/><span class="line">    <span class="keyword">if</span>(size != s.size)</span><br/><span class="line">    {</span><br/><span class="line">        <span class="keyword">delete</span> [] str ;  <span class="comment">//释放原存储空间</span></span><br/><span class="line">        str = <span class="keyword">new</span> <span class="type">char</span>[s.size<span class="number">+1</span>];</span><br/><span class="line">        <span class="built_in">assert</span>(str != <span class="literal">NULL</span>)； <span class="comment">//若开辟动态存储空间失败，则退出正常运行</span></span><br/><span class="line">        size = s.size;</span><br/><span class="line">    }</span><br/><span class="line">    <span class="built_in">strcpy</span>(str,s.str);</span><br/><span class="line">    <span class="keyword">return</span> *<span class="keyword">this</span>; <span class="comment">//返回本实例，作为String类的一个实例</span></span><br/><span class="line">}  </span><br/></pre>
-<ul>
-<li>抽取子串函数</li>
-</ul>
-<pre><span class="line"><span class="function">String <span class="title">String::Substr</span><span class="params">(<span class="type">int</span> index,<span class="type">int</span> count)</span></span></span><br/><span class="line"><span class="function"></span>{    </span><br/><span class="line">    <span class="comment">//取出一个子串返回，自下标index开始，长度为count </span></span><br/><span class="line">    <span class="type">int</span> i;</span><br/><span class="line">    <span class="comment">//本串自下标index开始向右数直到串尾，长度为left</span></span><br/><span class="line">    <span class="type">int</span> left = size – index; 	</span><br/><span class="line">    <span class="comment">//自index到串尾的有效长度；</span></span><br/><span class="line">    String temp;</span><br/><span class="line">    <span class="type">char</span> *p, *q;</span><br/><span class="line">    <span class="comment">//若下标index值太大，超过本串实际串长，则返回空串</span></span><br/><span class="line">    <span class="keyword">if</span>(index &gt;= size)     </span><br/><span class="line">        <span class="comment">// 注意不是index &gt;= size - 1</span></span><br/><span class="line">        <span class="keyword">return</span> temp; </span><br/><span class="line">    <span class="keyword">if</span>(count &gt; left) </span><br/><span class="line">    <span class="comment">//若count超过自index以右的实际子串长度，则count变小</span></span><br/><span class="line">        count = left;</span><br/><span class="line">    temp.str = <span class="keyword">new</span> <span class="type">char</span>[count<span class="number">+1</span>];     </span><br/><span class="line">    p = temp.str;  </span><br/><span class="line">    <span class="comment">//p的内容是指针，指向目前暂无内容的字符数组首字符处</span></span><br/><span class="line">    q = &amp;str[index]; </span><br/><span class="line">    <span class="comment">//q的内容是一指针，指向本实例串的str数组的下标index</span></span><br/><span class="line">    <span class="comment">//q取出所指内容后，指针加1，用p所指的字符单元接受拷贝，指针加1</span></span><br/><span class="line">    <span class="keyword">for</span> (i = <span class="number">0</span>; i &lt; count; i++)</span><br/><span class="line">        *p++ = *q++; </span><br/><span class="line">    *p = <span class="string">'\0'</span>; 	</span><br/><span class="line">    <span class="comment">//循环结束后，让temp.str的结尾为’\0’</span></span><br/><span class="line">    temp.size = count;</span><br/><span class="line">    <span class="keyword">return</span> temp;</span><br/><span class="line">}</span><br/></pre>
-<h2 id="4-3-字符串的模式匹配">4.3 字符串的模式匹配</h2><ul>
-<li><p>字符串的模式匹配：在文本(T)中寻找一个给定的模式(P)</p>
-</li>
-<li><p>任务：用给定的模板P，在目标字符串T中搜索与模板P全相同的一个子串，并返回P 和T匹配的第一个子串的首字符位置</p>
-</li>
-<li><p>模式匹配的分类：</p>
-<ol>
-<li>精确匹配：如果在目标T中至少一处存在模式P，则称为匹配成功，否则失败</li>
-</ol>
-<ul>
-<li>模式中的?为通配符</li>
-</ul>
-<ol start="2">
-<li>近似匹配：如果模式P与目标T（或其子串）存在某种程度相似，则认为匹配成功</li>
-</ol>
-<ul>
-<li>常用衡量字符串相似度的方法是根据一个串转换成另一个串所需的基本操作数目来确定。（编辑距离 Edit Distance）</li>
-<li>基本操作由字符串的插入、删除和替换三种操作来组成</li>
-</ul>
-</li>
-</ul>
-<h4 id="朴素的模式匹配算法">朴素的模式匹配算法</h4><ul>
-<li><p>从主串T的第一个字符起和模式串P的第一个字符进行比较。若相等，则继续比较T和P的后续字符，否则，从主串S的第“2”个字符起再重新和模式P的第“1”个字符进行比较</p>
-</li>
-<li><p>最佳情况：在目标的前M个位置上找到模式，时间复杂度O(M)</p>
-</li>
-<li><p>最差情况：模式与目标的每一个长度为M的子串进行比较。目标形如an, 模式形如am-1b。总比较次数：M(N-M+1)。时间复杂度：O(M*N)</p>
-</li>
-</ul>
-<pre><span class="line"><span class="meta">#<span class="keyword">include</span> <span class="string">"String.h"</span></span></span><br/><span class="line"><span class="meta">#<span class="keyword">include</span> <span class="string">&lt;assert.h&gt;</span></span></span><br/><span class="line"><span class="function"><span class="type">int</span> <span class="title">NaiveStrMatching</span> <span class="params">(<span class="type">const</span> String &amp; T,<span class="type">const</span> String &amp; P)</span></span></span><br/><span class="line"><span class="function"></span>{</span><br/><span class="line">    <span class="type">int</span> i = <span class="number">0</span>;                  <span class="comment">// 模式的下标变量</span></span><br/><span class="line">    <span class="type">int</span> j = <span class="number">0</span>;                  <span class="comment">// 目标的下标变量</span></span><br/><span class="line">    <span class="type">int</span> pLen = P.<span class="built_in">length</span>()       <span class="comment">// 模式的长度</span></span><br/><span class="line">    <span class="type">int</span> tLen = T.<span class="built_in">length</span>()       <span class="comment">// 目标的长度</span></span><br/><span class="line">    <span class="keyword">if</span> (tLen &lt; pLen)            <span class="comment">// 如果目标比模式短，匹配无法成功</span></span><br/><span class="line">    {</span><br/><span class="line">        <span class="keyword">return</span> <span class="number">-1</span>;</span><br/><span class="line">    }</span><br/><span class="line">    <span class="keyword">while</span> (i &lt; pLen &amp;&amp; j &lt; tLen)    <span class="comment">// 反复比较对应字符来开始匹配</span></span><br/><span class="line">    {</span><br/><span class="line">        <span class="keyword">if</span>(T[j] == P[i])</span><br/><span class="line">        {</span><br/><span class="line">            i++;</span><br/><span class="line">            j++;</span><br/><span class="line">        }</span><br/><span class="line">        <span class="keyword">else</span></span><br/><span class="line">        {</span><br/><span class="line">            j = j - i + <span class="number">1</span>;</span><br/><span class="line">            i = <span class="number">0</span>;</span><br/><span class="line">        }</span><br/><span class="line">    }</span><br/><span class="line">    <span class="keyword">if</span> (i &gt;= pLen)</span><br/><span class="line">    {</span><br/><span class="line">        <span class="keyword">return</span> (j - pLen + <span class="number">1</span>);</span><br/><span class="line">    }</span><br/><span class="line">    <span class="keyword">else</span></span><br/><span class="line">    {</span><br/><span class="line">        <span class="keyword">return</span> <span class="number">-1</span>;</span><br/><span class="line">    }</span><br/><span class="line">}</span><br/></pre>
-<h4 id="字符串的特征向量KMP算法">字符串的特征向量KMP算法</h4><ul>
-<li><p>P中每个字符对应一个移位值k，该值仅依赖于模式P本身，与目标T无关</p>
-</li>
-<li><p>当某次比较出现Pi != Tj时，意味着满足：P(0…i-1)=T(j-i…j-1)成立</p>
-<ol>
-<li>如果P(0…i-2) = P(1…i-1)成立，即模式后移一位后P(0…i-2)=T(j-i+1…j-1)。</li>
-<li>如果不满足可依据需查找P(0…i-3)与P(2…i-1)是否相等</li>
-<li>以此类推必然可以找到某个值k使得P(0…i-k-1) = P(k…i-1)成立，此时把模式右移k位开始下一次匹配</li>
-</ol>
-</li>
-<li><p>P的前缀子串(“首串”)：P的前K个字符组成的子串P(0…k-1)。i位置的后缀子串(“尾串”)：P在i之前的k个字符组成的子串P(i-k…i-1)</p>
-</li>
-<li><p>对于Pi而言，一旦与目标Tj失配时，模式的下标从位置i移动到位置k，Pk直接与Tj比较，而跳过了P(0…k-1)。如果把目标Tj看做是不动的，则模式向右滑动了i-k位</p>
-</li>
-<li><p>把对应模式中每个字符Pi的这个k值称其为特征数ni，即P(0…i-1)中最大相同前缀子串和后缀子串。所有特征数组成了模式的一个特征向量，next数组。</p>
-</li>
-<li><p>特征向量 N 用来表示模板 P 的字符分布特征，简称 N 向量和 P 同长，由m个特征数n0 …nm-1非负整数组成，记为N = n0n1n2n3……nm-1。k就是要求的特征数ni</p>
-</li>
-<li><p>特征数ni (-1 ≤ ni ≤ i )是递归定义的，定义如下：</p>
-<ol>
-<li>n0 ←-1，对于i &gt; 0的ni ，假定已知前一位置的特征数 ni-1 ，并且ni-1 = k ；</li>
-<li>如果pi = pk ，则ni ← k＋1 ；</li>
-<li>当pi ≠ pk 且 k ≠ 0时，则 令k ← nk ; 循环直到条件不满足；</li>
-<li>当pi ≠ pk 且 k = 0时，则 ni = 0;</li>
-</ol>
-</li>
-<li><p>个人理解求next数组方法：</p>
-<ol>
-<li>第零和一位：next[0] = -1 ;next[1] = 0</li>
-<li>非第零和一位：看第0位开始的k个数和从前一位往回数k个数是否相同。找出最大的k</li>
-<li>如果找不到，k = 0</li>
-</ol>
-</li>
-</ul>
-<p><img alt="数据结构与算法A 第四章字符串 · 2" decoding="async" height="196" loading="lazy" src="/media/d9c11e5846876eec4ccb.png" tabindex="0" width="1162"/></p>
-<pre><span class="line"><span class="function"><span class="type">int</span>* <span class="title">findNext</span> <span class="params">(string P)</span></span></span><br/><span class="line"><span class="function"></span>{</span><br/><span class="line">    <span class="type">int</span> i,k;</span><br/><span class="line">    <span class="type">int</span> m = P.<span class="built_in">length</span>();             <span class="comment">// m为模板P的长度</span></span><br/><span class="line">    <span class="type">int</span>* next = <span class="keyword">new</span> <span class="type">int</span>[m];         <span class="comment">// 动态存储区开辟整数数组</span></span><br/><span class="line">    next[<span class="number">0</span>] = <span class="number">-1</span>;</span><br/><span class="line">    i = <span class="number">0</span>;</span><br/><span class="line">    k = <span class="number">-1</span>;</span><br/><span class="line">    <span class="keyword">while</span> (i &lt; m - <span class="number">1</span>)               <span class="comment">// 若写成i &lt; m会越界</span></span><br/><span class="line">    {</span><br/><span class="line">        <span class="comment">// 如果不等，采用KMP方法找首尾子串</span></span><br/><span class="line">        <span class="keyword">while</span> (K &gt;= <span class="number">0</span> &amp;&amp; p[k] != p[i])</span><br/><span class="line">        {</span><br/><span class="line">            k = next[k];            <span class="comment">// k递归的向前找</span></span><br/><span class="line">        }</span><br/><span class="line">        i++;</span><br/><span class="line">        k++;</span><br/><span class="line">        next[i] = k;</span><br/><span class="line">    }</span><br/><span class="line">    <span class="keyword">return</span> next;</span><br/><span class="line">}</span><br/></pre>
-<ul>
-<li>求出的next数组还可以进一步优化。若求出next[i]=k，当匹配时发现Pi!=Tj时，按照特征向量的意义，该把模式右移i-k位，用Pk与Tj比较。如果Pi!=Pk，则Tj!=Pk，还需再右移，用Pnext[k]来与Tj比较</li>
-</ul>
-<pre><span class="line"><span class="function"><span class="type">int</span>* <span class="title">findNext</span><span class="params">(string P)</span></span></span><br/><span class="line"><span class="function"></span>{</span><br/><span class="line">    <span class="type">int</span> i = <span class="number">0</span>;</span><br/><span class="line">    <span class="type">int</span> k = <span class="number">-1</span>;</span><br/><span class="line">    <span class="type">int</span> m = P.<span class="built_in">length</span>();                 <span class="comment">// m为字符串P的长度</span></span><br/><span class="line">    <span class="built_in">assert</span>(m &gt; <span class="number">0</span>);                      <span class="comment">// m=0退出</span></span><br/><span class="line">    <span class="type">int</span> * next = <span class="keyword">new</span> <span class="type">int</span>[m];            <span class="comment">// 动态存储区开辟整数数组</span></span><br/><span class="line">    <span class="built_in">assert</span>(next != <span class="number">0</span>)                   <span class="comment">// 若开辟存储区域失败，退出</span></span><br/><span class="line">    next[<span class="number">0</span>] = <span class="number">-1</span>;</span><br/><span class="line">    <span class="keyword">while</span> (i &lt; m)</span><br/><span class="line">    {   <span class="comment">//计算i=1...m-1的next值</span></span><br/><span class="line">        <span class="keyword">while</span> (k &gt;= <span class="number">0</span> &amp;&amp; p[i] != p[k])  <span class="comment">// 求最大首尾子串</span></span><br/><span class="line">        {</span><br/><span class="line">            k = next[k];</span><br/><span class="line">        }</span><br/><span class="line">        i++;</span><br/><span class="line">        k++;</span><br/><span class="line">        <span class="keyword">if</span> (i == m)</span><br/><span class="line">        {</span><br/><span class="line">            <span class="keyword">break</span>;</span><br/><span class="line">        }</span><br/><span class="line">        <span class="keyword">if</span> (p[i] == p[k])</span><br/><span class="line">        {</span><br/><span class="line">            next[i] = next[k];          <span class="comment">// p[i]和p[k]相等，优化</span></span><br/><span class="line">        }</span><br/><span class="line">        <span class="keyword">else</span></span><br/><span class="line">        {</span><br/><span class="line">            next[i] = k;                <span class="comment">// 不需要优化，就是位置i的首尾子串长度</span></span><br/><span class="line">        }</span><br/><span class="line">    }</span><br/><span class="line">    <span class="keyword">return</span> next;</span><br/><span class="line">}</span><br/></pre>
-<h4 id="KMP模式匹配算法">KMP模式匹配算法</h4><ul>
-<li>KMP的算法的时间复杂性为O(N)。求next数组的时间为O(m)。因此，KMP算法的时间为Ｏ(n+m)。</li>
-</ul>
-<pre><span class="line"><span class="function"><span class="type">int</span> <span class="title">KMPStrMatching</span> <span class="params">(<span class="type">const</span> String &amp; T,<span class="type">const</span> String &amp; P,<span class="type">int</span> * N)</span></span></span><br/><span class="line"><span class="function"></span>{</span><br/><span class="line">    <span class="type">int</span> i = <span class="number">0</span>;</span><br/><span class="line">    <span class="type">int</span> j = <span class="number">0</span>;</span><br/><span class="line">    <span class="type">int</span> pLen = P.<span class="built_in">length</span>();</span><br/><span class="line">    <span class="type">int</span> tLen = T.<span class="built_in">length</span>();</span><br/><span class="line">    <span class="keyword">if</span> (tLen &lt; pLen)</span><br/><span class="line">    {</span><br/><span class="line">        <span class="keyword">return</span> <span class="number">-1</span>;</span><br/><span class="line">    }</span><br/><span class="line">    <span class="keyword">while</span> (i &lt; pLen &amp;&amp; j &lt; tLen)</span><br/><span class="line">    {</span><br/><span class="line">        <span class="keyword">if</span> (i == <span class="number">-1</span> || T[j] == P[j])</span><br/><span class="line">        {</span><br/><span class="line">            i++;</span><br/><span class="line">            j++;</span><br/><span class="line">        }</span><br/><span class="line">        <span class="keyword">else</span></span><br/><span class="line">        {</span><br/><span class="line">            i = N[i];</span><br/><span class="line">        }</span><br/><span class="line">    }</span><br/><span class="line">    <span class="keyword">if</span> (i &gt;= pLen)</span><br/><span class="line">    {</span><br/><span class="line">        <span class="keyword">return</span> j - pLen + <span class="number">1</span>;</span><br/><span class="line">    }</span><br/><span class="line">    <span class="keyword">else</span></span><br/><span class="line">    {</span><br/><span class="line">        <span class="keyword">return</span> <span class="number">-1</span>;</span><br/><span class="line">    }</span><br/><span class="line">}</span><br/></pre>
-<p></p>
-<hr/>
-<h2 id="第四章-字符串-OJ作业">第四章 字符串 OJ作业</h2><h3 id="1-全在其中">1:全在其中</h3><pre><span class="line"><span class="comment">/*描述</span></span><br/><span class="line"><span class="comment">你设计了一个新的加密技术，可以用一种聪明的方式在一个字符串的字符间插入随机的字符串从而对信息进行编码。</span></span><br/><span class="line"><span class="comment">由于专利问题，我们将不会详细讨论如何在原有信息中产生和插入字符串。不过，为了验证你的方法，有必要写一个程序来验证原来的信息是否全在最后的字符串之中。</span></span><br/><span class="line"><span class="comment">给定两个字符串s和t，你需要判断s是否是t的“子列”。也就是说，如果你去掉t中的某些字符，剩下字符将连接而成为s。</span></span><br/><span class="line"><span class="comment">输入</span></span><br/><span class="line"><span class="comment">输入包括多个测试样例。每一个都是由空格分隔的由字母数字ASCII字符组成的两个特定的字符串s和t。s和t的长度不超过100000。</span></span><br/><span class="line"><span class="comment">输出</span></span><br/><span class="line"><span class="comment">对于每个测试样例，如果s是t的“子列”，则输出”Yes”，否则输出”No”</span></span><br/><span class="line"><span class="comment">样例输入</span></span><br/><span class="line"><span class="comment">sequence subsequence</span></span><br/><span class="line"><span class="comment">person compression</span></span><br/><span class="line"><span class="comment">VERDI vivaVittorioEmanueleReDiItalia</span></span><br/><span class="line"><span class="comment">caseDoesMatter CaseDoesMatter</span></span><br/><span class="line"><span class="comment">样例输出</span></span><br/><span class="line"><span class="comment">Yes</span></span><br/><span class="line"><span class="comment">No</span></span><br/><span class="line"><span class="comment">Yes</span></span><br/><span class="line"><span class="comment">No</span></span><br/><span class="line"><span class="comment">*/</span></span><br/><span class="line"><span class="meta">#<span class="keyword">include</span> <span class="string">&lt;iostream&gt;</span></span></span><br/><span class="line"><span class="meta">#<span class="keyword">include</span> <span class="string">&lt;string&gt;</span></span></span><br/><span class="line"><span class="meta">#<span class="keyword">include</span> <span class="string">&lt;cstring&gt;</span></span></span><br/><span class="line"><span class="meta">#<span class="keyword">include</span> <span class="string">&lt;algorithm&gt;</span></span></span><br/><span class="line"><span class="keyword">using</span> <span class="keyword">namespace</span> std;</span><br/><span class="line"></span><br/><span class="line"><span class="function"><span class="type">bool</span> <span class="title">f</span><span class="params">(string s, string t, <span class="type">int</span> ls, <span class="type">int</span> lt)</span></span></span><br/><span class="line"><span class="function"></span>{</span><br/><span class="line">    <span class="keyword">if</span> (s.<span class="built_in">empty</span>())</span><br/><span class="line">    {</span><br/><span class="line">        <span class="keyword">return</span> <span class="literal">true</span>;</span><br/><span class="line">    }</span><br/><span class="line">    <span class="keyword">if</span> (t.<span class="built_in">empty</span>())</span><br/><span class="line">    {</span><br/><span class="line">        <span class="keyword">return</span> <span class="literal">false</span>;</span><br/><span class="line">    }</span><br/><span class="line">    <span class="type">int</span> i = <span class="number">0</span>;</span><br/><span class="line">    <span class="type">int</span> j = <span class="number">0</span>;</span><br/><span class="line">    <span class="keyword">while</span> (i &lt; ls &amp;&amp; j &lt; lt)</span><br/><span class="line">    {</span><br/><span class="line">        <span class="keyword">if</span> (s[i] == t[j])</span><br/><span class="line">        {</span><br/><span class="line">            i++;</span><br/><span class="line">        }</span><br/><span class="line">        j++;</span><br/><span class="line">    }</span><br/><span class="line">    <span class="keyword">return</span> (i == ls);</span><br/><span class="line">}</span><br/><span class="line"></span><br/><span class="line"><span class="function"><span class="type">int</span> <span class="title">main</span><span class="params">()</span></span></span><br/><span class="line"><span class="function"></span>{</span><br/><span class="line">    string result1 = <span class="string">"Yes"</span>;</span><br/><span class="line">    string result2 = <span class="string">"No"</span>;</span><br/><span class="line">    string s, t;</span><br/><span class="line">    <span class="keyword">while</span> (cin &gt;&gt; s &gt;&gt; t)</span><br/><span class="line">    {</span><br/><span class="line">        <span class="type">int</span> ls, lt;</span><br/><span class="line">        ls = s.<span class="built_in">length</span>();</span><br/><span class="line">        lt = t.<span class="built_in">length</span>();</span><br/><span class="line">        <span class="keyword">if</span> (<span class="built_in">f</span>(s, t, ls, lt) == <span class="literal">true</span>)</span><br/><span class="line">        {</span><br/><span class="line">            cout &lt;&lt; result1 &lt;&lt; endl;</span><br/><span class="line">        }</span><br/><span class="line">        <span class="keyword">else</span></span><br/><span class="line">        {</span><br/><span class="line">            cout &lt;&lt; result2 &lt;&lt; endl;</span><br/><span class="line">        }</span><br/><span class="line">    }</span><br/><span class="line">    <span class="keyword">return</span> <span class="number">0</span>;</span><br/><span class="line">}</span><br/></pre>
-<h3 id="2-字符串乘方">2:字符串乘方</h3><pre><span class="line"><span class="comment">/*描述</span></span><br/><span class="line"><span class="comment">给定两个字符串a和b,我们定义a*b为他们的连接。例如，如果a=”abc” 而b=”def”， 则a*b=”abcdef”。 如果我们将连接考虑成乘法，</span></span><br/><span class="line"><span class="comment">一个非负整数的乘方将用一种通常的方式定义：a^0=””(空字符串)，a^(n+1)=a*(a^n)。</span></span><br/><span class="line"><span class="comment">输入</span></span><br/><span class="line"><span class="comment">每一个测试样例是一行可打印的字符作为输入，用s表示。s的长度至少为1，且不会超过一百万。最后的测试样例后面将是一个点号作为一行。</span></span><br/><span class="line"><span class="comment">输出</span></span><br/><span class="line"><span class="comment">对于每一个s，你应该打印最大的n，使得存在一个a，让s=a^n</span></span><br/><span class="line"><span class="comment">样例输入</span></span><br/><span class="line"><span class="comment">abcd</span></span><br/><span class="line"><span class="comment">aaaa</span></span><br/><span class="line"><span class="comment">ababab</span></span><br/><span class="line"><span class="comment">.</span></span><br/><span class="line"><span class="comment">样例输出</span></span><br/><span class="line"><span class="comment">1</span></span><br/><span class="line"><span class="comment">4</span></span><br/><span class="line"><span class="comment">3</span></span><br/><span class="line"><span class="comment">提示</span></span><br/><span class="line"><span class="comment">本问题输入量很大，请用scanf代替cin，从而避免超时。*/</span></span><br/><span class="line"><span class="meta">#<span class="keyword">include</span> <span class="string">&lt;iostream&gt;</span></span></span><br/><span class="line"><span class="meta">#<span class="keyword">include</span> <span class="string">&lt;string&gt;</span></span></span><br/><span class="line"><span class="meta">#<span class="keyword">include</span> <span class="string">&lt;cstring&gt;</span></span></span><br/><span class="line"><span class="meta">#<span class="keyword">include</span> <span class="string">&lt;algorithm&gt;</span></span></span><br/><span class="line"><span class="meta">#<span class="keyword">include</span> <span class="string">&lt;vector&gt;</span></span></span><br/><span class="line"><span class="keyword">using</span> <span class="keyword">namespace</span> std;</span><br/><span class="line"></span><br/><span class="line"><span class="function"><span class="type">int</span> <span class="title">f</span><span class="params">(string s)</span></span></span><br/><span class="line"><span class="function"></span>{</span><br/><span class="line">    <span class="type">int</span> l = s.<span class="built_in">length</span>();</span><br/><span class="line">    <span class="keyword">for</span> (<span class="type">int</span> a = <span class="number">1</span>; a &lt;= l; a++)</span><br/><span class="line">    {</span><br/><span class="line">        <span class="keyword">if</span> (l % a == <span class="number">0</span>)</span><br/><span class="line">        {</span><br/><span class="line">            <span class="type">bool</span> isValid = <span class="literal">true</span>;</span><br/><span class="line">            <span class="keyword">for</span> (<span class="type">int</span> i = a; i &lt; l; i++)</span><br/><span class="line">            {</span><br/><span class="line">                <span class="keyword">if</span> (s[i] != s[i % a])</span><br/><span class="line">                {</span><br/><span class="line">                    isValid = <span class="literal">false</span>;</span><br/><span class="line">                    <span class="keyword">break</span>;</span><br/><span class="line">                }</span><br/><span class="line">            }</span><br/><span class="line">            <span class="keyword">if</span> (isValid)</span><br/><span class="line">            {</span><br/><span class="line">                <span class="keyword">return</span> l / a;</span><br/><span class="line">            }</span><br/><span class="line">        }</span><br/><span class="line">    }</span><br/><span class="line"></span><br/><span class="line">    <span class="keyword">return</span> <span class="number">1</span>;</span><br/><span class="line">}</span><br/><span class="line"></span><br/><span class="line"><span class="function"><span class="type">int</span> <span class="title">main</span><span class="params">()</span></span></span><br/><span class="line"><span class="function"></span>{</span><br/><span class="line">    <span class="type">char</span> s[<span class="number">1000005</span>];</span><br/><span class="line">    <span class="keyword">while</span> (<span class="built_in">scanf</span>(<span class="string">"%s"</span>, s) &amp;&amp; s[<span class="number">0</span>] != <span class="string">'.'</span>) </span><br/><span class="line">    {</span><br/><span class="line">        cout &lt;&lt; <span class="built_in">f</span>(s) &lt;&lt; endl;</span><br/><span class="line">    }</span><br/><span class="line">    <span class="keyword">return</span> <span class="number">0</span>;</span><br/><span class="line">}</span><br/></pre>
-<h3 id="3-合格的字符串">3:合格的字符串</h3><pre><span class="line"><span class="comment">/*描述</span></span><br/><span class="line"><span class="comment">老师给小学生门布置了一些作业，让它们按照一个模版写一些字符串交上来，</span></span><br/><span class="line"><span class="comment">同学们把作业交上来了，问题来了，这么多的作业老师批改不过来，现在请你帮老师</span></span><br/><span class="line"><span class="comment">写一个程序，帮助老师确定各个字符串是否合格。</span></span><br/><span class="line"><span class="comment">首先老师有一个匹配模版，比如是“aa[123]bb”这一个字符串，同学们交的各种</span></span><br/><span class="line"><span class="comment">作业字符串如aa1bb、aa2bb、aa3bb都算是正确匹配看，而aacbb就是错误的字符串。</span></span><br/><span class="line"><span class="comment">（即待查字符串对应于模版方括号内的部分，应该为方括号内字符串的一个子字符）。</span></span><br/><span class="line"><span class="comment">我们需要做的就是按照模版，找出正确的字符串和所在的行。</span></span><br/><span class="line"><span class="comment">输入</span></span><br/><span class="line"><span class="comment">输入的第一行为一个整数n，表示有多少个学生的作业，即有多少行需要检查的字符串。（1&lt;=n&lt;=50)</span></span><br/><span class="line"><span class="comment">中间为n行字符串，代表着n个学生们写的作业。每个字符串长度小于50。</span></span><br/><span class="line"><span class="comment">最后一行为1行字符串，代表着老师给的匹配模板。</span></span><br/><span class="line"><span class="comment">输出</span></span><br/><span class="line"><span class="comment">输出合格的字符串的行号和该字符串。（中间以空格隔开）</span></span><br/><span class="line"><span class="comment">样例输入</span></span><br/><span class="line"><span class="comment">4</span></span><br/><span class="line"><span class="comment">Aab</span></span><br/><span class="line"><span class="comment">a2B</span></span><br/><span class="line"><span class="comment">ab</span></span><br/><span class="line"><span class="comment">ABB</span></span><br/><span class="line"><span class="comment">a[a2b]b</span></span><br/><span class="line"><span class="comment">样例输出</span></span><br/><span class="line"><span class="comment">1 Aab</span></span><br/><span class="line"><span class="comment">2 a2B</span></span><br/><span class="line"><span class="comment">4 ABB</span></span><br/><span class="line"><span class="comment">提示</span></span><br/><span class="line"><span class="comment">被检测的字符串中只有数字和字母。*/</span></span><br/><span class="line"><span class="meta">#<span class="keyword">include</span> <span class="string">&lt;iostream&gt;</span></span></span><br/><span class="line"><span class="meta">#<span class="keyword">include</span> <span class="string">&lt;string&gt;</span></span></span><br/><span class="line"><span class="keyword">using</span> <span class="keyword">namespace</span> std;</span><br/><span class="line"></span><br/><span class="line"><span class="function"><span class="type">bool</span> <span class="title">f</span><span class="params">(<span class="type">const</span> string answer, string pattern)</span></span></span><br/><span class="line"><span class="function"></span>{</span><br/><span class="line">    <span class="type">int</span> l1 = answer.<span class="built_in">length</span>();</span><br/><span class="line">    <span class="type">int</span> l2 = pattern.<span class="built_in">length</span>();</span><br/><span class="line">    <span class="type">int</span> i = <span class="number">0</span>, j = <span class="number">0</span>;</span><br/><span class="line">    <span class="keyword">while</span> (i &lt; l1 &amp;&amp; j &lt; l2)</span><br/><span class="line">    {</span><br/><span class="line">        <span class="keyword">if</span> (pattern[j] != <span class="string">'['</span>) <span class="comment">// 非方括号直接匹配</span></span><br/><span class="line">        {</span><br/><span class="line">            <span class="keyword">if</span> (answer[i] != pattern[j])</span><br/><span class="line">            {</span><br/><span class="line">                <span class="keyword">return</span> <span class="literal">false</span>; <span class="comment">// 不匹配直接返回false</span></span><br/><span class="line">            }</span><br/><span class="line">            i++;</span><br/><span class="line">            j++;</span><br/><span class="line">        }</span><br/><span class="line">        <span class="keyword">else</span></span><br/><span class="line">        {</span><br/><span class="line">            <span class="comment">// 处理方括号内的字符集</span></span><br/><span class="line">            j++; <span class="comment">// 跳过'['</span></span><br/><span class="line">            <span class="type">bool</span> matched = <span class="literal">false</span>;</span><br/><span class="line">            <span class="keyword">while</span> (pattern[j] != <span class="string">']'</span>) <span class="comment">// 直到找到']'</span></span><br/><span class="line">            {</span><br/><span class="line">                <span class="keyword">if</span> (answer[i] == pattern[j]) <span class="comment">// 找到匹配的字符</span></span><br/><span class="line">                {</span><br/><span class="line">                    matched = <span class="literal">true</span>;</span><br/><span class="line">                }</span><br/><span class="line">                j++;</span><br/><span class="line">            }</span><br/><span class="line">            <span class="keyword">if</span> (!matched)</span><br/><span class="line">            {</span><br/><span class="line">                <span class="keyword">return</span> <span class="literal">false</span>; <span class="comment">// 没有找到匹配的字符，返回false</span></span><br/><span class="line">            }</span><br/><span class="line">            i++;</span><br/><span class="line">            j++;</span><br/><span class="line">        }</span><br/><span class="line">    }</span><br/><span class="line">    <span class="keyword">return</span> i == l1 &amp;&amp; j == l2; <span class="comment">// 确保字符串都匹配完</span></span><br/><span class="line">}</span><br/><span class="line"></span><br/><span class="line"><span class="function"><span class="type">int</span> <span class="title">main</span><span class="params">()</span></span></span><br/><span class="line"><span class="function"></span>{</span><br/><span class="line">    <span class="type">int</span> n;</span><br/><span class="line">    cin &gt;&gt; n;</span><br/><span class="line">    string answer[<span class="number">51</span>];</span><br/><span class="line">    <span class="keyword">for</span> (<span class="type">int</span> i = <span class="number">0</span>; i &lt; n; i++)</span><br/><span class="line">    {</span><br/><span class="line">        cin &gt;&gt; answer[i];</span><br/><span class="line">    }</span><br/><span class="line">    string pattern;</span><br/><span class="line">    cin &gt;&gt; pattern;</span><br/><span class="line">    <span class="keyword">for</span> (<span class="type">int</span> i = <span class="number">1</span>; i &lt;= n; i++)</span><br/><span class="line">    {</span><br/><span class="line">        <span class="keyword">if</span> (<span class="built_in">f</span>(answer[i - <span class="number">1</span>], pattern))</span><br/><span class="line">        {</span><br/><span class="line">            cout &lt;&lt; i &lt;&lt; <span class="string">" "</span> &lt;&lt; answer[i - <span class="number">1</span>] &lt;&lt; endl;</span><br/><span class="line">        }</span><br/><span class="line">    }</span><br/><span class="line">    <span class="keyword">return</span> <span class="number">0</span>;</span><br/><span class="line">}</span><br/></pre></article><nav class="neighbours" aria-label="前后篇"><a href="/post/5990a231.html">← 第三章栈与队列</a><a href="/post/ef4da500.html">第五章二叉树 →</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
- <a class="up" href="#top" hidden aria-label="回到开头">↑</a>
- <dialog id="zoom" aria-label="查看插图"><div class="zoom-body"><img alt=""></div><div class="zoom-tools"><button data-move="-1" aria-label="上一张">←</button><span></span><button data-move="1" aria-label="下一张">→</button><button id="actual" aria-label="切换原尺寸">放大</button><button id="exit" aria-label="关闭插图">×</button></div></dialog></body></html>
+<meta content="#fbf7ef" name="theme-color"/><link href="/favicon.svg" rel="icon"/>
+<link href="/design.css?v=18fa3490e7" rel="stylesheet"/><script defer="" src="/site.js?v=57789d0f14"></script><link href="/read.css?v=48001b0671" rel="stylesheet"/><link href="/math/katex.min.css" rel="stylesheet"/><script defer="" src="/math/katex.min.js"></script><link href="/sketches.css?v=e00c1d3fc5" rel="stylesheet"/><script defer="" src="/draw-structures.js?v=f901183085"></script><script defer="" src="/notebook.js?v=78896fb0fb"></script><script defer="" src="/read.js?v=ca457b8b08"></script><link href="/lecture.css?v=2f2e0a0f9c" rel="stylesheet"/><link href="/volumes.css?v=e4a6028856" rel="stylesheet"/></head>
+<body class="article-page learn lectures"><nav aria-label="站点" id="top"><div><a class="brand" href="/"><svg aria-hidden="true" fill="none" height="35" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85" viewbox="0 0 48 42" width="40"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"></path><path d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0" fill="#bc744a" stroke="none"></path></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a aria-current="page" href="/notes/">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a aria-label="搜索笔记" class="find" href="/notes/?search"><svg aria-hidden="true" fill="none" height="21" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" viewbox="0 0 24 24" width="21"><circle cx="10.5" cy="10.5" r="6.9"></circle><path d="m16 16 5.2 5.2"></path></svg></a></div></div></nav><main id="reader"><article data-course="structures" data-slug="3571a0c4"><header class="mast"><div><div class="crumb"><a href="/notes/#structures">← 数据结构与算法 A</a></div><h1>第四章字符串</h1></div><i aria-hidden="true" class="stamp" style="--x:25%;--y:75%"></i></header><nav aria-label="本篇目录" class="tabs"><div><div class="tablinks"><a href="#strings">字符串的基本概念</a><a href="#storage">字符串的存储结构和实现</a><a href="#matching">4.3 字符串的模式匹配</a><a href="#kmp">KMP 特征向量</a><a href="#practice">第四章 · 字符串 OJ 作业</a></div><button aria-pressed="false" class="spread" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section aria-label="字符串的基本概念" class="chapter" id="strings"><h2 class="part-label">字符串的基本概念</h2><h2 data-outline="" id="字符串的基本概念">字符串与线性表</h2>
+<p>字符串（String，简称串）是元素为单个字符的有限线性表。字符可以是数字、文字或特殊符号。串长是所含字符个数。<code>""</code> 是长度为零的空串，<code>" "</code> 是含一个空格的串，二者不同。</p>
+<p>与一般线性表相比，串的数据对象限定在字符集上，许多基本操作以整个串为单位。字符串常量用双引号括起有限个字符，例如 <code>"xxxx"</code>。</p>
+<h2 data-outline="" id="字符编码">字符编码</h2>
+<p>本章程序以单字节字符为单位，通常一个 <code>char</code> 占 8 bits。ASCII 用 7 位为 128 个字符编码。Unicode 为更多书写系统统一分配码点，UTF-8 等编码再把码点表示为字节序列。以下按字节计算的长度与下标，对 UTF-8 中文不一定对应可见文字的个数。</p>
+<h2 data-outline="" id="字符的编码顺序">字符的编码顺序</h2>
+<p>字符按自然含义有时能比较先后，形成局部的次序。编码表通常尽量在特定分组中保留这种次序，例如 ASCII 数字从 0 到 9、小写字母从 a 到 z 依次递增。记 <code>encode(c)</code> 为字符对应的编码。计算机可按编码比较字符，而不同语言的自然编目规则可能需要单独定义。</p>
+<p>字典序从左向右比较第一对不同字符。如果没有不同字符且一个串是另一个串的前缀，则较短者在前。因此 <code>"monday" &lt; "sunday" &lt; "tuesday"</code>，也有 <code>"123" &lt; "1234" &lt; "23"</code>。后者按字符比较，和十进制整数的大小不同。</p>
+<h2 data-outline="" id="字符串ADT">字符串 ADT</h2>
+<p>设 <span class="math inline unit">s_1=a_0a_1\cdots a_{n-1}</span>，<span class="math inline unit">s_2=b_0b_1\cdots b_{m-1}</span>，其中 <span class="math inline unit">0\le m\le n</span>。若存在整数 <span class="math inline unit">0\le i\le n-m</span>，满足</p>
+<div class="math equation" data-narrow="\begin{gathered}b_j=a_{i+j},\\0\le j&lt;m,\end{gathered}">b_j=a_{i+j},\qquad 0\le j&lt;m,</div><p>则 <span class="math inline unit">s_2</span> 是 <span class="math inline unit">s_1</span> 的子串（Substring）。本章把非空且不等于原串的子串称为真子串。子串要求连续，子序列只要求相对次序不变。</p>
+<p>以下沿用讲义的动态字符数组，名称统一为 <code>String</code>。接口包括构造、析构、长度、判空、清空、插入、追加、拼接、复制、字符查找和抽取子串。所有输入 C 串均须有效且以空字符结尾，类内不保存内嵌的空字符。后续各成员函数可以按顺序拼接使用。</p>
+<details class="fold"><summary>String 类 · 所有权、基本接口与辅助构造函数</summary><div>
+<pre><code class="language-cpp"><span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;algorithm&gt;</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;cstring&gt;</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;limits&gt;</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;stdexcept&gt;</span></span>
+
+<span class="line" style="--hanging:3ch"><span class="keyword">class</span> <span class="type">String</span> {</span>
+<span class="line" style="--hanging:7ch">    <span class="type">char</span>* str;</span>
+<span class="line" style="--hanging:7ch">    <span class="type">int</span> size;</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">static</span> <span class="type">int</span> <span class="type">checked</span>(<wbr/>std::<span class="type">size_t</span> n) {</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">if</span> (<wbr/>n &gt;= <span class="keyword">static_cast</span>&lt;std::<span class="type">size_t</span>&gt;(<wbr/>std::numeric_limits&lt;<span class="type">int</span>&gt;::max(<wbr/>)))</span>
+<span class="line" style="--hanging:14ch">            <span class="keyword">throw</span> std::length_error(<wbr/><span class="string">"</span><span class="string">String too long</span><span class="string">"</span>);</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">return</span> <span class="keyword">static_cast</span>&lt;<span class="type">int</span>&gt;(<wbr/>n);</span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:7ch">    <span class="comment">// 先分配，再交给结果对象。count 不含结尾的空字符。</span></span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">struct</span> <span class="type">Space</span> {};</span>
+<span class="line" style="--hanging:7ch">    String(<wbr/><span class="type">int</span> count,<wbr/> Space) : str(<wbr/><span class="keyword">new</span> <span class="type">char</span>[count + <span class="number">1</span>]{}),<wbr/> size(<wbr/>count) {}</span>
+<span class="line" style="--hanging:3ch"><span class="keyword">public</span>:</span>
+<span class="line" style="--hanging:7ch">    String(<wbr/><span class="keyword">const</span> <span class="type">char</span>* s = <span class="string">"</span><span class="string">"</span>);</span>
+<span class="line" style="--hanging:7ch">    String(<wbr/><span class="keyword">const</span> String&amp; s) : String(<wbr/>s.str) {}</span>
+<span class="line" style="--hanging:7ch">    ~String(<wbr/>) { <span class="keyword">delete</span>[] str; }</span>
+<span class="line" style="--hanging:7ch">    <span class="type">int</span> length(<wbr/>) <span class="keyword">const</span> { <span class="keyword">return</span> size; }</span>
+<span class="line" style="--hanging:7ch">    <span class="type">bool</span> isEmpty(<wbr/>) <span class="keyword">const</span> { <span class="keyword">return</span> size == <span class="number">0</span>; }</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">const</span> <span class="type">char</span>* c_str(<wbr/>) <span class="keyword">const</span> { <span class="keyword">return</span> str; }</span>
+<span class="line" style="--hanging:7ch">    <span class="type">char</span> <span class="keyword">operator</span>[](<wbr/><span class="type">int</span> i) <span class="keyword">const</span> { <span class="keyword">return</span> str[i]; }</span>
+<span class="line" style="--hanging:7ch">    <span class="type">void</span> clear(<wbr/>) { size = <span class="number">0</span>; str[<span class="number">0</span>] = <span class="string">'</span><span class="string">\0</span><span class="string">'</span>; }</span>
+<span class="line" style="--hanging:7ch">    String <span class="keyword">operator</span>+(<wbr/><span class="keyword">const</span> String&amp; s) <span class="keyword">const</span>;</span>
+<span class="line" style="--hanging:7ch">    String&amp; <span class="keyword">operator</span>=(<wbr/><span class="keyword">const</span> String&amp; s);</span>
+<span class="line" style="--hanging:7ch">    String <span class="type">Substr</span>(<wbr/><span class="type">int</span> index,<wbr/> <span class="type">int</span> count) <span class="keyword">const</span>;</span>
+<span class="line" style="--hanging:7ch">    String&amp; <span class="type">append</span>(<wbr/><span class="type">char</span> ch) { <span class="keyword">return</span> insert(<wbr/>ch,<wbr/> size); }</span>
+<span class="line" style="--hanging:7ch">    String&amp; <span class="type">concatenate</span>(<wbr/><span class="keyword">const</span> <span class="type">char</span>* s) { <span class="keyword">return</span> *<span class="keyword">this</span> = *<span class="keyword">this</span> + String(<wbr/>s); }</span>
+<span class="line" style="--hanging:7ch">    String&amp; <span class="type">copy</span>(<wbr/><span class="keyword">const</span> <span class="type">char</span>* s) { <span class="keyword">return</span> *<span class="keyword">this</span> = String(<wbr/>s); }</span>
+<span class="line" style="--hanging:7ch">    <span class="type">int</span> <span class="type">find</span>(<wbr/><span class="type">char</span> ch,<wbr/> <span class="type">int</span> start = <span class="number">0</span>) <span class="keyword">const</span> {</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">if</span> (<wbr/>start &lt; <span class="number">0</span>) <span class="keyword">return</span> <span class="number">-1</span>;</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">for</span> (<wbr/><span class="type">int</span> i = start; i &lt; size; ++i)</span>
+<span class="line" style="--hanging:14ch">            <span class="keyword">if</span> (<wbr/>str[i] == ch) <span class="keyword">return</span> i;</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">return</span> <span class="number">-1</span>;</span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:7ch">    String&amp; <span class="type">insert</span>(<wbr/><span class="type">char</span> ch,<wbr/> <span class="type">int</span> i) {</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">if</span> (<wbr/>i &lt; <span class="number">0</span> || i &gt; size) <span class="keyword">throw</span> std::out_of_range(<wbr/><span class="string">"</span><span class="string">insert</span><span class="string">"</span>);</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">if</span> (<wbr/>!ch) <span class="keyword">throw</span> std::invalid_argument(<wbr/><span class="string">"</span><span class="string">embedded NUL</span><span class="string">"</span>);</span>
+<span class="line" style="--hanging:11ch">        <span class="type">char</span> letter[] = {ch,<wbr/> <span class="string">'</span><span class="string">\0</span><span class="string">'</span>};</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">return</span> *<span class="keyword">this</span> = Substr(<wbr/><span class="number">0</span>,<wbr/> i) + String(<wbr/>letter) + Substr(<wbr/>i,<wbr/> size - i);</span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:3ch">};</span>
+</code></pre>
+</div></details><a class="continue" href="#storage">字符串的存储结构和实现 →</a></section><section aria-label="字符串的存储结构和实现" class="chapter" id="storage"><h2 class="part-label">字符串的存储结构和实现</h2><h2 data-outline="" id="字符串的存储结构和实现"><span class="group-anchor" id="字符串的顺序存储"></span>字符串的顺序存储</h2>
+<p>C 风格字符串可用 <code>char S[M]</code> 表示，数组容量 <span class="math inline unit">M</span> 固定。结束标记 <code>'\0'</code> 占一个位置，故最多保存 <span class="math inline unit">M-1</span> 个有效字符。结束标记和字符 <code>'0'</code> 的编码不同。C++ 的 <code>std::string</code> 则单独维护长度，可以动态调整容量。</p>
+<h3 data-outline="" id="section-6">标准字符串函数</h3>
+<p>以下简写 <code>&lt;cstring&gt;</code> 中常用的调用形式。<code>s1</code> 作为目的地址时必须有足够的可写空间，并满足源与目的不重叠等前提。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>函数</th>
+<th>返回值和作用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>std::strlen(s)</code></td>
+<td data-col="">返回有效字节数，类型为 <code>std::size_t</code>，不含尾零</td>
+</tr>
+<tr>
+<td><code>std::strcpy(s1,s2)</code></td>
+<td data-col="">复制 <code>s2</code>，包括尾零，返回 <code>s1</code></td>
+</tr>
+<tr>
+<td><code>std::strcat(s1,s2)</code></td>
+<td data-col="">从 <code>s1</code> 原尾零处开始追加 <code>s2</code>，返回 <code>s1</code></td>
+</tr>
+<tr>
+<td><code>std::strcmp(s1,s2)</code></td>
+<td data-col="">按字典序返回负值、0 或正值</td>
+</tr>
+<tr>
+<td><code>std::strchr(s,c)</code></td>
+<td data-col="">首次出现的地址，未找到时返回空指针</td>
+</tr>
+<tr>
+<td><code>std::strrchr(s,c)</code></td>
+<td data-col="">最后出现的地址，未找到时返回空指针</td>
+</tr>
+</tbody>
+</table></div>
+<h2 data-outline="" id="字符串类class-String的存储结构">字符串类 String 的存储结构</h2>
+<p>串长动态变化，逐字符分配链表结点会引入较大的链接开销，也使按位置访问变慢。可以保留连续存储的特点，根据所需长度在动态存储区申请字符数组。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>操作</th>
+<th>常用成员或运算符</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>子串、交换、复制</td>
+<td data-col=""><code>substr</code>、<code>swap</code>、<code>copy</code></td>
+</tr>
+<tr>
+<td>赋值</td>
+<td data-col=""><code>assign</code>、<code>=</code></td>
+</tr>
+<tr>
+<td>插入、追加与拼接</td>
+<td data-col=""><code>insert</code>、<code>+=</code>、<code>append</code>、<code>+</code></td>
+</tr>
+<tr>
+<td>查找、替换与清除</td>
+<td data-col=""><code>find</code>、<code>replace</code>、<code>clear</code></td>
+</tr>
+<tr>
+<td>长度与允许的最大长度</td>
+<td data-col=""><code>size</code>、<code>length</code>、<code>max_size</code></td>
+</tr>
+</tbody>
+</table></div>
+<figure class="plate source-eq" id="fig-1"><img alt="图 1 · 标准字符串的部分操作。标准库的 copy 把指定字符复制到目标缓冲区，不会自动写入结束标记。" data-index="1" decoding="async" height="705" loading="lazy" src="/media/b88abd4eca8e93dd033f.png" tabindex="0" width="1089"/><figcaption id="figures"><em>01</em> 标准字符串的部分操作。标准库的 copy 把指定字符复制到目标缓冲区，不会自动写入结束标记。</figcaption></figure>
+<p>若 <span class="math inline unit">s_2</span> 长于 <span class="math inline unit">s_1</span> 且原空间不足，将 <span class="math inline unit">s_2</span> 赋给 <span class="math inline unit">s_1</span> 时必须重新分配。先取得新空间，成功后再释放旧数组，可以避免分配异常使原对象丢失有效存储。</p>
+<h2 data-outline="" id="字符串运算的实现">字符串运算的实现</h2>
+<h3 data-outline="" id="C-标准串运算的实现">C 风格标准串运算</h3>
+<p>字符串比较时，依次跳过相同的非零字符，按首个不等位置的无符号字节决定结果。若一个串先结束，尾零也参与这一次比较。以下函数改用独立名字，以免与标准库声明冲突。</p>
+<details class="fold"><summary>compareText · 模拟 strcmp</summary><div>
+<pre><code class="language-cpp"><span class="line" style="--hanging:3ch"><span class="type">int</span> <span class="type">compareText</span>(<wbr/><span class="keyword">const</span> <span class="type">char</span>* d,<wbr/> <span class="keyword">const</span> <span class="type">char</span>* s) {</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">while</span> (<wbr/>*d &amp;&amp; *d == *s) {</span>
+<span class="line" style="--hanging:11ch">        ++d;</span>
+<span class="line" style="--hanging:11ch">        ++s;</span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:7ch">    <span class="type">unsigned</span> <span class="type">char</span> a = <span class="keyword">static_cast</span>&lt;<span class="type">unsigned</span> <span class="type">char</span>&gt;(<wbr/>*d);</span>
+<span class="line" style="--hanging:7ch">    <span class="type">unsigned</span> <span class="type">char</span> b = <span class="keyword">static_cast</span>&lt;<span class="type">unsigned</span> <span class="type">char</span>&gt;(<wbr/>*s);</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">return</span> (<wbr/>a &gt; b) - (<wbr/>a &lt; b);</span>
+<span class="line" style="--hanging:3ch">}</span>
+</code></pre>
+</div></details>
+<p>正向查找跳过不相等的字符。反向查找先定位尾零，再向前搜索，包括下标 0。查找 <code>'\0'</code> 本身时，两个函数都应返回尾零的地址。</p>
+<details class="fold"><summary>findFirst · 正向寻找字符</summary><div>
+<pre><code class="language-cpp"><span class="line" style="--hanging:3ch"><span class="keyword">const</span> <span class="type">char</span>* <span class="type">findFirst</span>(<wbr/><span class="keyword">const</span> <span class="type">char</span>* d,<wbr/> <span class="type">char</span> ch) {</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">while</span> (<wbr/>*d &amp;&amp; *d != ch) ++d;</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">return</span> *d == ch ? d : <span class="built_in">nullptr</span>;</span>
+<span class="line" style="--hanging:3ch">}</span>
+</code></pre>
+</div></details>
+<details class="fold"><summary>findLast · 反向寻找字符</summary><div>
+<pre><code class="language-cpp"><span class="line" style="--hanging:3ch"><span class="keyword">const</span> <span class="type">char</span>* <span class="type">findLast</span>(<wbr/><span class="keyword">const</span> <span class="type">char</span>* d,<wbr/> <span class="type">char</span> ch) {</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">const</span> <span class="type">char</span>* p = d + std::strlen(<wbr/>d);</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">for</span> (<wbr/>;;) {</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">if</span> (<wbr/>*p == ch) <span class="keyword">return</span> p;</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">if</span> (<wbr/>p == d) <span class="keyword">return</span> <span class="built_in">nullptr</span>;</span>
+<span class="line" style="--hanging:11ch">        --p;</span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:3ch">}</span>
+</code></pre>
+</div></details>
+<h3 data-outline="" id="String串运算的实现">String 串运算</h3>
+<p>构造时用 <code>strlen</code> 确定长度，按长度加一申请空间，再以 <code>strcpy</code> 复制。普通 <code>new[]</code> 失败时会抛出异常。类同时定义了复制构造、复制赋值和析构，避免两个独立对象错误地释放同一块空间。</p>
+<details class="fold"><summary>按实际长度构造与复制初值</summary><div>
+<pre><code class="language-cpp"><span class="line" style="--hanging:3ch">String::String(<wbr/><span class="keyword">const</span> <span class="type">char</span>* s)</span>
+<span class="line" style="--hanging:7ch">    : String(<wbr/>checked(<wbr/>std::strlen(<wbr/>s)),<wbr/> Space{}) {</span>
+<span class="line" style="--hanging:7ch">    std::strcpy(<wbr/>str,<wbr/> s);</span>
+<span class="line" style="--hanging:3ch">}</span>
+</code></pre>
+</div></details>
+<p>拼接创建独立结果对象，先复制左串再追加右串，长度为两者之和。为尾零预留一格即可。</p>
+<details class="fold"><summary>拼接算子 operator+</summary><div>
+<pre><code class="language-cpp"><span class="line" style="--hanging:3ch">String String::<span class="keyword">operator</span>+(<wbr/><span class="keyword">const</span> String&amp; s) <span class="keyword">const</span> {</span>
+<span class="line" style="--hanging:7ch">    <span class="type">int</span> n = checked(<wbr/><span class="keyword">static_cast</span>&lt;std::<span class="type">size_t</span>&gt;(<wbr/>size) + s.size);</span>
+<span class="line" style="--hanging:7ch">    String <span class="type">temp</span>(<wbr/>n,<wbr/> Space{});</span>
+<span class="line" style="--hanging:7ch">    std::strcpy(<wbr/>temp.str,<wbr/> str);</span>
+<span class="line" style="--hanging:7ch">    std::strcat(<wbr/>temp.str,<wbr/> s.str);</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">return</span> temp;</span>
+<span class="line" style="--hanging:3ch">}</span>
+</code></pre>
+</div></details>
+<p>赋值先检查是否为自赋值。长度相同时可复用现有空间，否则更换缓冲区，最后返回当前对象的引用。</p>
+<details class="fold"><summary>赋值算子 operator=</summary><div>
+<pre><code class="language-cpp"><span class="line" style="--hanging:3ch">String&amp; String::<span class="keyword">operator</span>=(<wbr/><span class="keyword">const</span> String&amp; s) {</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">if</span> (<wbr/><span class="keyword">this</span> == &amp;s) <span class="keyword">return</span> *<span class="keyword">this</span>;</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">if</span> (<wbr/>size != s.size) {</span>
+<span class="line" style="--hanging:11ch">        <span class="type">char</span>* fresh = <span class="keyword">new</span> <span class="type">char</span>[s.size + <span class="number">1</span>];</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">delete</span>[] str;</span>
+<span class="line" style="--hanging:11ch">        str = fresh;</span>
+<span class="line" style="--hanging:11ch">        size = s.size;</span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:7ch">    std::strcpy(<wbr/>str,<wbr/> s.str);</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">return</span> *<span class="keyword">this</span>;</span>
+<span class="line" style="--hanging:3ch">}</span>
+</code></pre>
+</div></details>
+<p>抽取子串时，合法的最后一个起点是 <code>size-1</code>。从 <code>index</code> 起最多剩 <code>size-index</code> 个字符，所取长度与该余量取小。拷贝过程中两个指针同步向后移动，最后补上尾零。本例对非法起点返回空串。</p>
+<details class="fold"><summary>从给定下标开始抽取子串</summary><div>
+<pre><code class="language-cpp"><span class="line" style="--hanging:3ch">String <span class="type">String::Substr</span>(<wbr/><span class="type">int</span> index,<wbr/> <span class="type">int</span> count) <span class="keyword">const</span> {</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">if</span> (<wbr/>index &lt; <span class="number">0</span> || index &gt;= size || count &lt;= <span class="number">0</span>) <span class="keyword">return</span> String(<wbr/>);</span>
+<span class="line" style="--hanging:7ch">    count = std::min(<wbr/>count,<wbr/> size - index);</span>
+<span class="line" style="--hanging:7ch">    String temp(<wbr/>count,<wbr/> Space{});</span>
+<span class="line" style="--hanging:7ch">    <span class="type">char</span>* p = temp.str;</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">const</span> <span class="type">char</span>* q = str + index;</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">for</span> (<wbr/><span class="type">int</span> i = <span class="number">0</span>; i &lt; count; ++i) *p++ = *q++;</span>
+<span class="line" style="--hanging:7ch">    *p = <span class="string">'</span><span class="string">\0</span><span class="string">'</span>;</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">return</span> temp;</span>
+<span class="line" style="--hanging:3ch">}</span>
+</code></pre>
+</div></details><a class="continue" href="#matching">4.3 字符串的模式匹配 →</a></section><section aria-label="4.3 字符串的模式匹配" class="chapter" id="matching"><h2 class="part-label">4.3 字符串的模式匹配</h2><h2 data-outline="" id="4-3-字符串的模式匹配">匹配的任务与分类</h2>
+<p>给定目标文本 <span class="math inline unit">T</span> 与模式 <span class="math inline unit">P</span>，长度分别为 <span class="math inline unit">n,m</span>。基本任务是在 <span class="math inline unit">T</span> 中找到与 <span class="math inline unit">P</span> 完全相同的第一个子串，并返回其起始位置。以下算法内部下标从 0 开始，沿用讲义对外的返回约定，第一位记为 1，失败返回 <span class="math inline unit">-1</span>，空模式在第一位匹配。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>模式</th>
+<th>判定条件</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>精确匹配</td>
+<td data-col="">目标中至少存在一段连续字符与模式全部相等</td>
+</tr>
+<tr>
+<td>通配符匹配</td>
+<td data-col="">在模式中约定 <code>?</code> 可代替任意一个字符</td>
+</tr>
+<tr>
+<td>近似匹配</td>
+<td data-col="">模式与目标或其子串的差异不超过给定限度</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Edit Distance</strong> 用一个串变成另一个串所需的最少基本操作数衡量差异。允许的操作是插入、删除和替换。设 <span class="math inline unit">D_{ij}</span> 为两个长度为 <span class="math inline unit">i,j</span> 的前缀之间的编辑距离，边界 <span class="math inline unit">D_{i0}=i,\ D_{0j}=j</span>。末步分别取删除、插入、匹配或替换，</p>
+<div class="math equation">D_{ij}=\min\begin{cases}
+D_{i-1,j}+1,\\
+D_{i,j-1}+1,\\
+D_{i-1,j-1}+[a_{i-1}\ne b_{j-1}].
+\end{cases}</div><h2 data-outline="" id="朴素的模式匹配算法">朴素的模式匹配算法</h2>
+<p>从 <span class="math inline unit">T</span> 的第一个字符起与 <span class="math inline unit">P</span> 逐个比较。若失败，将本轮起点右移一格，重新从模式首字符开始。记 <span class="math inline unit">i</span> 为模式下标，<span class="math inline unit">j</span> 为文本下标，当前起点为 <span class="math inline unit">j-i</span>。失配后执行 <span class="math inline unit">j\gets j-i+1,\ i\gets0</span>。</p>
+<details class="fold"><summary>NaiveStrMatching · 只尝试剩余长度足够的起点</summary><div>
+<pre><code class="language-cpp"><span class="line" style="--hanging:3ch"><span class="comment">// 成功时返回从 1 起算的位置，失败返回 -1</span></span>
+<span class="line" style="--hanging:3ch"><span class="type">int</span> <span class="type">NaiveStrMatching</span>(<wbr/><span class="keyword">const</span> String&amp; T,<wbr/> <span class="keyword">const</span> String&amp; P) {</span>
+<span class="line" style="--hanging:7ch">    <span class="type">int</span> i = <span class="number">0</span>,<wbr/> j = <span class="number">0</span>;</span>
+<span class="line" style="--hanging:7ch">    <span class="type">int</span> m = P.length(<wbr/>),<wbr/> n = T.length(<wbr/>);</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">if</span> (<wbr/>n &lt; m) <span class="keyword">return</span> <span class="number">-1</span>;</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">while</span> (<wbr/>i &lt; m &amp;&amp; j - i &lt;= n - m) {</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">if</span> (<wbr/>T[j] == P[i]) {</span>
+<span class="line" style="--hanging:14ch">            ++i;</span>
+<span class="line" style="--hanging:14ch">            ++j;</span>
+<span class="line" style="--hanging:11ch">        } <span class="keyword">else</span> {</span>
+<span class="line" style="--hanging:14ch">            j = j - i + <span class="number">1</span>;</span>
+<span class="line" style="--hanging:14ch">            i = <span class="number">0</span>;</span>
+<span class="line" style="--hanging:11ch">        }</span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">return</span> i == m ? j - m + <span class="number">1</span> : <span class="number">-1</span>;</span>
+<span class="line" style="--hanging:3ch">}</span>
+</code></pre>
+</div></details>
+<p>若第一个位置就匹配成功，需要 <span class="math inline unit">m</span> 次字符比较。若 <span class="math inline unit">T=a^n</span>、<span class="math inline unit">P=a^{m-1}b</span>，每个可行起点都在最后一次比较时失败，共比较 <span class="math inline unit">m(n-m+1)</span> 次，最坏时间为 <span class="math inline unit">O(mn)</span>。</p>
+<a class="continue" href="#kmp">KMP 特征向量 →</a></section><section aria-label="KMP 特征向量" class="chapter" id="kmp"><h2 class="part-label">KMP 特征向量</h2><h2 data-outline="" id="字符串的特征向量KMP算法">字符串的特征向量</h2>
+<p>出现 <span class="math inline unit">P[i]\ne T[j]</span> 时，已知前面的 <span class="math inline unit">i</span> 个字符全部匹配。用左闭右开区间表示，</p>
+<div class="math equation">P[0:i]=T[j-i:j].</div><p>若模式右移一位，只需考察 <span class="math inline unit">P[0:i-1]</span> 是否等于 <span class="math inline unit">P[1:i]</span>。不相等时，再考察 <span class="math inline unit">P[0:i-2]</span> 与 <span class="math inline unit">P[2:i]</span>。一般地，若右移 <span class="math inline unit">s</span> 位后可以复用已经匹配的字符，则</p>
+<div class="math equation">P[0:i-s]=P[s:i].</div><p>这一条件完全由 <span class="math inline unit">P</span> 决定，和文本中具体的字符无关。因此可以预先算出各失配位置的回退规则。</p>
+<h3 data-outline="" id="section-14">前缀、后缀与 next</h3>
+<p>令 <span class="math inline unit">k=i-s</span>。<span class="math inline unit">P[0:k]</span> 是长度为 <span class="math inline unit">k</span> 的前缀，<span class="math inline unit">P[i-k:i]</span> 是位置 <span class="math inline unit">i</span> 之前长度为 <span class="math inline unit">k</span> 的后缀。选择最大的相同真前后缀长度，就得到最小的有效右移量 <span class="math inline unit">s=i-k</span>。</p>
+<p>讲义中的特征向量 <span class="math inline unit">N=(n_0,\ldots,n_{m-1})</span> 就是 <code>next</code> 数组。<span class="math inline unit">n_0=-1</span> 为哨兵。对 <span class="math inline unit">i&gt;0</span>，有</p>
+<div class="math equation">\begin{aligned}
+S_i&amp;=\{k\mid 0&lt;k&lt;i,\\
+ &amp;\qquad P[0:k]=P[i-k:i]\},\\
+n_i&amp;=\max(S_i\cup\{0\}).
+\end{aligned}</div>
+<figure class="plate source-eq" id="fig-2"><img alt="图 2 · 特征数由当前位置之前的字符决定。不存在非空的相同真前后缀时为 0。" data-index="2" decoding="async" height="196" loading="lazy" src="/media/d9c11e5846876eec4ccb.png" tabindex="0" width="1162"/><figcaption><em>02</em> 特征数由当前位置之前的字符决定。不存在非空的相同真前后缀时为 0。</figcaption></figure>
+<h3 data-outline="" id="section-15">由已知项求下一项</h3>
+<p>沿用原笔记的手算法，先写 <code>next[0] = -1</code>，长度允许时 <code>next[1] = 0</code>。其余位置向前看，不包含当前位置。从 0 开始取 <span class="math inline unit">k</span> 个字符，再从前一位向回数 <span class="math inline unit">k</span> 个字符，比较两段，取相等时最大的 <span class="math inline unit">k</span>。找不到就记 0。</p>
+<p>用递推加速这一过程。已知 <code>next[i] = k</code>，要计算 <code>next[i+1]</code>，应比较新加入的 <span class="math inline unit">P[i]</span> 和 <span class="math inline unit">P[k]</span>。</p>
+<p>若相同，前后缀都可向右延伸，得到 <span class="math inline unit">n_{i+1}=k+1</span>。若不同，令 <span class="math inline unit">k\gets n_k</span>，在原重合部分内部继续找更短的公共前后缀。若最终退到 <span class="math inline unit">-1</span>，则 <span class="math inline unit">n_{i+1}=0</span>。写成求 <span class="math inline unit">n_i</span> 的形式时应比较 <span class="math inline unit">P[i-1]</span> 与 <span class="math inline unit">P[k]</span>，两种下标约定不可混用。</p>
+<details class="fold"><summary>findNext · 边界为 i 小于 m−1</summary><div>
+<pre><code class="language-cpp"><span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;vector&gt;</span></span>
+<span class="line" style="--hanging:3ch">std::vector&lt;<span class="type">int</span>&gt; findNext(<wbr/><span class="keyword">const</span> String&amp; P) {</span>
+<span class="line" style="--hanging:7ch">    <span class="type">int</span> m = P.length(<wbr/>);</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">if</span> (<wbr/>m == <span class="number">0</span>) <span class="keyword">return</span> {};</span>
+<span class="line" style="--hanging:7ch">    std::vector&lt;<span class="type">int</span>&gt; next(<wbr/>m);</span>
+<span class="line" style="--hanging:7ch">    next[<span class="number">0</span>] = <span class="number">-1</span>;</span>
+<span class="line" style="--hanging:7ch">    <span class="type">int</span> i = <span class="number">0</span>,<wbr/> k = <span class="number">-1</span>;</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">while</span> (<wbr/>i &lt; m - <span class="number">1</span>) {</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">while</span> (<wbr/>k &gt;= <span class="number">0</span> &amp;&amp; P[k] != P[i])</span>
+<span class="line" style="--hanging:14ch">            k = next[k];</span>
+<span class="line" style="--hanging:11ch">        ++i;</span>
+<span class="line" style="--hanging:11ch">        ++k;</span>
+<span class="line" style="--hanging:11ch">        next[i] = k;</span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">return</span> next;</span>
+<span class="line" style="--hanging:3ch">}</span>
+</code></pre>
+</div></details>
+<h3 data-outline="" id="section-16">优化特征向量 nextval</h3>
+<p>失配时若 <span class="math inline unit">k=n_i</span> 且 <span class="math inline unit">P[i]=P[k]</span>，已经知道 <span class="math inline unit">T[j]\ne P[i]</span>，故 <span class="math inline unit">T[j]</span> 也不可能等于 <span class="math inline unit">P[k]</span>。可以直接跳至 <span class="math inline unit">k</span> 的优化回退位置。原稿这一步的条件应为两模式字符<strong>相等</strong>。若两者不同，<span class="math inline unit">T[j]</span> 可能匹配 <span class="math inline unit">P[k]</span>，还需比较。</p>
+<details class="fold"><summary>findNextVal · 保留普通 next，生成跳过重复比较的版本</summary><div>
+<pre><code class="language-cpp"><span class="line" style="--hanging:3ch">std::vector&lt;<span class="type">int</span>&gt; findNextVal(<wbr/><span class="keyword">const</span> String&amp; P) {</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">auto</span> next = findNext(<wbr/>P);</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">auto</span> opt = next;</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">for</span> (<wbr/><span class="type">int</span> i = <span class="number">1</span>; i &lt; P.length(<wbr/>); ++i) {</span>
+<span class="line" style="--hanging:11ch">        <span class="type">int</span> k = next[i];</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">if</span> (<wbr/>P[i] == P[k]) opt[i] = opt[k];</span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">return</span> opt;</span>
+<span class="line" style="--hanging:3ch">}</span>
+</code></pre>
+</div></details>
+<h2 data-outline="" id="KMP模式匹配算法">KMP 模式匹配算法</h2>
+<p>若相等，文本和模式下标都前进。若失配，文本 <span class="math inline unit">j</span> 不动，模式下标回到 <span class="math inline unit">n_i</span>。若回退到哨兵 <span class="math inline unit">-1</span>，下次将 <span class="math inline unit">j</span> 加一并令 <span class="math inline unit">i=0</span>。比较时始终写作 <code>T[j] == P[i]</code>。</p>
+<details class="fold"><summary>KMPStrMatching · 支持传入普通或优化后的特征向量</summary><div>
+<pre><code class="language-cpp"><span class="line" style="--hanging:3ch"><span class="type">int</span> <span class="type">KMPStrMatching</span>(<wbr/><span class="keyword">const</span> String&amp; T,<wbr/> <span class="keyword">const</span> String&amp; P,<wbr/></span>
+<span class="line" style="--hanging:14ch">                   <span class="keyword">const</span> std::vector&lt;<span class="type">int</span>&gt;&amp; next) {</span>
+<span class="line" style="--hanging:7ch">    <span class="type">int</span> i = <span class="number">0</span>,<wbr/> j = <span class="number">0</span>,<wbr/> m = P.length(<wbr/>),<wbr/> n = T.length(<wbr/>);</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">if</span> (<wbr/>n &lt; m) <span class="keyword">return</span> <span class="number">-1</span>;</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">if</span> (<wbr/>next.size(<wbr/>) != <span class="keyword">static_cast</span>&lt;std::<span class="type">size_t</span>&gt;(<wbr/>m))</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">throw</span> std::invalid_argument(<wbr/><span class="string">"</span><span class="string">next length</span><span class="string">"</span>);</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">while</span> (<wbr/>i &lt; m &amp;&amp; j &lt; n) {</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">if</span> (<wbr/>i == <span class="number">-1</span> || T[j] == P[i]) {</span>
+<span class="line" style="--hanging:14ch">            ++i;</span>
+<span class="line" style="--hanging:14ch">            ++j;</span>
+<span class="line" style="--hanging:11ch">        } <span class="keyword">else</span> {</span>
+<span class="line" style="--hanging:14ch">            i = next[i];</span>
+<span class="line" style="--hanging:11ch">        }</span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">return</span> i == m ? j - m + <span class="number">1</span> : <span class="number">-1</span>;</span>
+<span class="line" style="--hanging:3ch">}</span>
+</code></pre>
+</div></details>
+<div class="pair">
+<div class="text">
+<h3 data-outline="" id="section-18">手算例 · abcdaabcab</h3>
+<p>普通特征向量与优化后的向量依次为</p>
+<div class="math equation">\begin{aligned}
+N&amp;=(-1,0,0,0,0,1,1,2,3,1),\\
+N^*&amp;=(-1,0,0,0,-1,1,0,0,3,0).
+\end{aligned}</div><p>在 <span class="math inline unit">i=6</span> 处，已匹配 <code>abcdaa</code>。其最长相同真前后缀为 <code>a</code>，故 <span class="math inline unit">n_6=1</span>，模式右移 <span class="math inline unit">6-1=5</span> 位。此时 <span class="math inline unit">P[6]=P[1]=</span> <code>b</code>，既然原比较已经失败，可直接采用 <span class="math inline unit">n_1^*=0</span>。这正是图中从 6 跳到 1 再跳到 0 的过程。</p>
+</div>
+<div class="sketch" data-args="" data-art-from="3" data-panel="stKmp" id="fig-3"></div>
+</div>
+<p>预处理时，<span class="math inline unit">k</span> 的每次增长只有一格，回退则严格变小，总回退次数为 <span class="math inline unit">O(m)</span>。匹配中 <span class="math inline unit">j</span> 从不后退，<span class="math inline unit">i</span> 的累计增加和回退都是 <span class="math inline unit">O(n)</span>。总时间为 <span class="math inline unit">O(n+m)</span>，额外存储为 <span class="math inline unit">O(m)</span>。</p>
+<a class="continue" href="#practice">第四章 · 字符串 OJ 作业 →</a></section><section aria-label="第四章 · 字符串 OJ 作业" class="chapter" id="practice"><h2 class="part-label">第四章 · 字符串 OJ 作业</h2><h2 data-outline="" id="第四章-字符串-OJ作业"><span class="group-anchor" id="1-全在其中"></span>1 · 全在其中</h2>
+<p>判定 <span class="math inline unit">s</span> 是否为 <span class="math inline unit">t</span> 的子序列。按原有次序保留字符，可以跳过中间字符，大小写有区别。两个下标都从 0 开始。扫描 <span class="math inline unit">t</span>，若当前字符匹配就同时推进 <span class="math inline unit">s</span>，否则只推进 <span class="math inline unit">t</span>。尽早使用一个可匹配字符会给后续留出最长的可用后缀。最终 <span class="math inline unit">s</span> 被完全读完即为成功。</p>
+<details class="fold"><summary>题面与双指针扫描</summary><div>
+<pre><code class="language-cpp"><span class="line" style="--hanging:3ch"><span class="comment">/*描述</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">你设计了一个新的加密技术，可以用一种聪明的方式在一个字符串的字符间插入随机的字符串从而对信息进行编码。</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">由于专利问题，我们将不会详细讨论如何在原有信息中产生和插入字符串。不过，为了验证你的方法，有必要写一个程序来验证原来的信息是否全在最后的字符串之中。</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">给定两个字符串s和t，你需要判断s是否是t的“子列”。也就是说，如果你去掉t中的某些字符，剩下字符将连接而成为s。</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">输入</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">输入包括多个测试样例。每一个都是由空格分隔的由字母数字ASCII字符组成的两个特定的字符串s和t。s和t的长度不超过100000。</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">输出</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">对于每个测试样例，如果s是t的“子列”，则输出”Yes”，否则输出”No”</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">样例输入</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">sequence subsequence</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">person compression</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">VERDI vivaVittorioEmanueleReDiItalia</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">caseDoesMatter CaseDoesMatter</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">样例输出</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">Yes</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">No</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">Yes</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">No</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">*/</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;iostream&gt;</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;string&gt;</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;cstring&gt;</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;algorithm&gt;</span></span>
+<span class="line" style="--hanging:3ch"><span class="keyword">using</span> <span class="keyword">namespace</span> std;</span>
+
+<span class="line" style="--hanging:3ch"><span class="type">bool</span> <span class="type">f</span>(<wbr/>string s,<wbr/> string t,<wbr/> <span class="type">int</span> ls,<wbr/> <span class="type">int</span> lt)</span>
+<span class="line" style="--hanging:3ch">{</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">if</span> (<wbr/>s.empty(<wbr/>))</span>
+<span class="line" style="--hanging:7ch">    {</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">return</span> <span class="built_in">true</span>;</span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">if</span> (<wbr/>t.empty(<wbr/>))</span>
+<span class="line" style="--hanging:7ch">    {</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">return</span> <span class="built_in">false</span>;</span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:7ch">    <span class="type">int</span> i = <span class="number">0</span>;</span>
+<span class="line" style="--hanging:7ch">    <span class="type">int</span> j = <span class="number">0</span>;</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">while</span> (<wbr/>i &lt; ls &amp;&amp; j &lt; lt)</span>
+<span class="line" style="--hanging:7ch">    {</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">if</span> (<wbr/>s[i] == t[j])</span>
+<span class="line" style="--hanging:11ch">        {</span>
+<span class="line" style="--hanging:14ch">            i++;</span>
+<span class="line" style="--hanging:11ch">        }</span>
+<span class="line" style="--hanging:11ch">        j++;</span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">return</span> (<wbr/>i == ls);</span>
+<span class="line" style="--hanging:3ch">}</span>
+
+<span class="line" style="--hanging:3ch"><span class="type">int</span> <span class="type">main</span>(<wbr/>)</span>
+<span class="line" style="--hanging:3ch">{</span>
+<span class="line" style="--hanging:7ch">    string result1 = <span class="string">"</span><span class="string">Yes</span><span class="string">"</span>;</span>
+<span class="line" style="--hanging:7ch">    string result2 = <span class="string">"</span><span class="string">No</span><span class="string">"</span>;</span>
+<span class="line" style="--hanging:7ch">    string s,<wbr/> t;</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">while</span> (<wbr/>cin &gt;&gt; s &gt;&gt; t)</span>
+<span class="line" style="--hanging:7ch">    {</span>
+<span class="line" style="--hanging:11ch">        <span class="type">int</span> ls,<wbr/> lt;</span>
+<span class="line" style="--hanging:11ch">        ls = s.length(<wbr/>);</span>
+<span class="line" style="--hanging:11ch">        lt = t.length(<wbr/>);</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">if</span> (<wbr/>f(<wbr/>s,<wbr/> t,<wbr/> ls,<wbr/> lt) == <span class="built_in">true</span>)</span>
+<span class="line" style="--hanging:11ch">        {</span>
+<span class="line" style="--hanging:14ch">            cout &lt;&lt; result1 &lt;&lt; endl;</span>
+<span class="line" style="--hanging:11ch">        }</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">else</span></span>
+<span class="line" style="--hanging:11ch">        {</span>
+<span class="line" style="--hanging:14ch">            cout &lt;&lt; result2 &lt;&lt; endl;</span>
+<span class="line" style="--hanging:11ch">        }</span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">return</span> <span class="number">0</span>;</span>
+<span class="line" style="--hanging:3ch">}</span>
+</code></pre>
+</div></details>
+<h2 data-outline="" id="2-字符串乘方">2 · 字符串乘方</h2>
+<p>若乘法代表字符串连接，则 <span class="math inline unit">a^0</span> 为空串，<span class="math inline unit">a^{k+1}=a\,a^k</span>。求最大的 <span class="math inline unit">k</span> 使 <span class="math inline unit">s=a^k</span>。原算法从小到大枚举能整除 <span class="math inline unit">n</span> 的长度 <span class="math inline unit">p</span>，逐一检验 <span class="math inline unit">s[i]=s[i\bmod p]</span>。</p>
+<p>用前缀函数可将时间降到 <span class="math inline unit">O(n)</span>。记 <span class="math inline unit">\pi[i]</span> 为包含第 <span class="math inline unit">i</span> 个字符的前缀的最长相同真前后缀长度。与本章约定的关系是 <span class="math inline unit">\pi[i]=\mathrm{next}[i+1]</span>，末项需要多计算一次。最短周期为 <span class="math inline unit">p=n-\pi[n-1]</span>。若 <span class="math inline unit">p</span> 整除 <span class="math inline unit">n</span>，答案为 <span class="math inline unit">n/p</span>，否则只有一次完整重复。</p>
+<p>例如 <code>ababab</code> 的最长真前后缀为 <code>abab</code>，周期为 2，答案为 3。<code>ababa</code> 同样有周期 2，却不能完整分组，答案为 1。输入以单独一行的点号结束。</p>
+<details class="fold"><summary>保留因子枚举法，并加入前缀函数做法</summary><div>
+<pre><code class="language-cpp"><span class="line" style="--hanging:3ch"><span class="comment">/*描述</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">给定两个字符串a和b,我们定义a*b为他们的连接。例如，如果a=”abc” 而b=”def”， 则a*b=”abcdef”。 如果我们将连接考虑成乘法，</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">一个非负整数的乘方将用一种通常的方式定义：a^0=””(空字符串)，a^(n+1)=a*(a^n)。</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">输入</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">每一个测试样例是一行可打印的字符作为输入，用s表示。s的长度至少为1，且不会超过一百万。最后的测试样例后面将是一个点号作为一行。</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">输出</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">对于每一个s，你应该打印最大的n，使得存在一个a，让s=a^n</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">样例输入</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">abcd</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">aaaa</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">ababab</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">.</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">样例输出</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">1</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">4</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">3</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">提示</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">本问题输入量很大，请用scanf代替cin，从而避免超时。</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">*/</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;iostream&gt;</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;string&gt;</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;vector&gt;</span></span>
+<span class="line" style="--hanging:3ch"><span class="keyword">using</span> <span class="keyword">namespace</span> std;</span>
+
+<span class="line" style="--hanging:3ch"><span class="comment">// 讲义的枚举法，只检查可以整除总长度的周期。</span></span>
+<span class="line" style="--hanging:3ch"><span class="type">int</span> <span class="type">powerByDivisors</span>(<wbr/><span class="keyword">const</span> string&amp; s) {</span>
+<span class="line" style="--hanging:7ch">    <span class="type">int</span> n = <span class="keyword">static_cast</span>&lt;<span class="type">int</span>&gt;(<wbr/>s.size(<wbr/>));</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">for</span> (<wbr/><span class="type">int</span> a = <span class="number">1</span>; a &lt;= n; ++a) {</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">if</span> (<wbr/>n % a != <span class="number">0</span>) <span class="keyword">continue</span>;</span>
+<span class="line" style="--hanging:11ch">        <span class="type">int</span> i = a;</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">while</span> (<wbr/>i &lt; n &amp;&amp; s[i] == s[i % a]) ++i;</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">if</span> (<wbr/>i == n) <span class="keyword">return</span> n / a;</span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">return</span> <span class="number">0</span>;</span>
+<span class="line" style="--hanging:3ch">}</span>
+
+<span class="line" style="--hanging:3ch"><span class="comment">// 以非空字符串为输入，线性时间求最长真前后缀。</span></span>
+<span class="line" style="--hanging:3ch"><span class="type">int</span> <span class="type">powerByPrefix</span>(<wbr/><span class="keyword">const</span> string&amp; s) {</span>
+<span class="line" style="--hanging:7ch">    <span class="type">int</span> n = <span class="keyword">static_cast</span>&lt;<span class="type">int</span>&gt;(<wbr/>s.size(<wbr/>));</span>
+<span class="line" style="--hanging:7ch">    vector&lt;<span class="type">int</span>&gt; pi(<wbr/>n);</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">for</span> (<wbr/><span class="type">int</span> i = <span class="number">1</span>; i &lt; n; ++i) {</span>
+<span class="line" style="--hanging:11ch">        <span class="type">int</span> k = pi[i - <span class="number">1</span>];</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">while</span> (<wbr/>k &gt; <span class="number">0</span> &amp;&amp; s[k] != s[i]) k = pi[k - <span class="number">1</span>];</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">if</span> (<wbr/>s[k] == s[i]) ++k;</span>
+<span class="line" style="--hanging:11ch">        pi[i] = k;</span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:7ch">    <span class="type">int</span> p = n - pi.back(<wbr/>);</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">return</span> n % p == <span class="number">0</span> ? n / p : <span class="number">1</span>;</span>
+<span class="line" style="--hanging:3ch">}</span>
+
+<span class="line" style="--hanging:3ch"><span class="type">int</span> <span class="type">main</span>(<wbr/>) {</span>
+<span class="line" style="--hanging:7ch">    ios::sync_with_stdio(<wbr/><span class="built_in">false</span>);</span>
+<span class="line" style="--hanging:7ch">    cin.tie(<wbr/><span class="built_in">nullptr</span>);</span>
+<span class="line" style="--hanging:7ch">    string s;</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">while</span> (<wbr/>getline(<wbr/>cin,<wbr/> s)) {</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">if</span> (<wbr/>!s.empty(<wbr/>) &amp;&amp; s.back(<wbr/>) == <span class="string">'</span><span class="string">\r</span><span class="string">'</span>) s.pop_back(<wbr/>);</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">if</span> (<wbr/>s == <span class="string">"</span><span class="string">.</span><span class="string">"</span>) <span class="keyword">break</span>;</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">if</span> (<wbr/>!s.empty(<wbr/>)) cout &lt;&lt; powerByPrefix(<wbr/>s) &lt;&lt; <span class="string">'</span><span class="string">\n</span><span class="string">'</span>;</span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:3ch">}</span>
+</code></pre>
+</div></details>
+<h2 data-outline="" id="3-合格的字符串">3 · 合格的字符串</h2>
+<p>模板 <code>aa[123]bb</code> 的中间位置只接受 1、2、3 中的一个字符。普通字符逐个匹配。遇到左方括号，扫描对应的字符集合，命中后也要走到右括号，答案串只消耗一个字符。两串必须同时结束。</p>
+<p>按题面样例，<code>a[a2b]b</code> 匹配 <code>Aab</code>、<code>a2B</code> 和 <code>ABB</code>，所以比较时忽略英文字母大小写，输出保留原大小写与从 1 开始的行号。代码还检查了缺失右括号的边界。</p>
+<details class="fold"><summary>字符集合、大小写与完整匹配</summary><div>
+<pre><code class="language-cpp"><span class="line" style="--hanging:3ch"><span class="comment">/*描述</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">老师给小学生门布置了一些作业，让它们按照一个模版写一些字符串交上来，</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">同学们把作业交上来了，问题来了，这么多的作业老师批改不过来，现在请你帮老师</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">写一个程序，帮助老师确定各个字符串是否合格。</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">首先老师有一个匹配模版，比如是“aa[123]bb”这一个字符串，同学们交的各种</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">作业字符串如aa1bb、aa2bb、aa3bb都算是正确匹配看，而aacbb就是错误的字符串。</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">（即待查字符串对应于模版方括号内的部分，应该为方括号内字符串的一个子字符）。</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">我们需要做的就是按照模版，找出正确的字符串和所在的行。</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">输入</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">输入的第一行为一个整数n，表示有多少个学生的作业，即有多少行需要检查的字符串。（1&lt;=n&lt;=50)</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">中间为n行字符串，代表着n个学生们写的作业。每个字符串长度小于50。</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">最后一行为1行字符串，代表着老师给的匹配模板。</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">输出</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">输出合格的字符串的行号和该字符串。（中间以空格隔开）</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">样例输入</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">4</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">Aab</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">a2B</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">ab</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">ABB</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">a[a2b]b</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">样例输出</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">1 Aab</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">2 a2B</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">4 ABB</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">提示</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">被检测的字符串中只有数字和字母。</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">*/</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;cctype&gt;</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;iostream&gt;</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;string&gt;</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;vector&gt;</span></span>
+<span class="line" style="--hanging:3ch"><span class="keyword">using</span> <span class="keyword">namespace</span> std;</span>
+
+<span class="line" style="--hanging:3ch"><span class="type">bool</span> <span class="type">same</span>(<wbr/><span class="type">char</span> a,<wbr/> <span class="type">char</span> b) {</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">return</span> tolower(<wbr/><span class="keyword">static_cast</span>&lt;<span class="type">unsigned</span> <span class="type">char</span>&gt;(<wbr/>a))</span>
+<span class="line" style="--hanging:11ch">        == tolower(<wbr/><span class="keyword">static_cast</span>&lt;<span class="type">unsigned</span> <span class="type">char</span>&gt;(<wbr/>b));</span>
+<span class="line" style="--hanging:3ch">}</span>
+
+<span class="line" style="--hanging:3ch"><span class="type">bool</span> <span class="type">f</span>(<wbr/><span class="keyword">const</span> string&amp; answer,<wbr/> <span class="keyword">const</span> string&amp; pattern) {</span>
+<span class="line" style="--hanging:7ch">    <span class="type">size_t</span> i = <span class="number">0</span>,<wbr/> j = <span class="number">0</span>;</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">while</span> (<wbr/>i &lt; answer.size(<wbr/>) &amp;&amp; j &lt; pattern.size(<wbr/>)) {</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">if</span> (<wbr/>pattern[j] != <span class="string">'</span><span class="string">[</span><span class="string">'</span>) {</span>
+<span class="line" style="--hanging:14ch">            <span class="keyword">if</span> (<wbr/>!same(<wbr/>answer[i],<wbr/> pattern[j])) <span class="keyword">return</span> <span class="built_in">false</span>;</span>
+<span class="line" style="--hanging:11ch">        } <span class="keyword">else</span> {</span>
+<span class="line" style="--hanging:14ch">            ++j;</span>
+<span class="line" style="--hanging:14ch">            <span class="type">bool</span> matched = <span class="built_in">false</span>;</span>
+<span class="line" style="--hanging:14ch">            <span class="keyword">while</span> (<wbr/>j &lt; pattern.size(<wbr/>) &amp;&amp; pattern[j] != <span class="string">'</span><span class="string">]</span><span class="string">'</span>) {</span>
+<span class="line" style="--hanging:14ch">                <span class="keyword">if</span> (<wbr/>same(<wbr/>answer[i],<wbr/> pattern[j])) matched = <span class="built_in">true</span>;</span>
+<span class="line" style="--hanging:14ch">                ++j;</span>
+<span class="line" style="--hanging:14ch">            }</span>
+<span class="line" style="--hanging:14ch">            <span class="keyword">if</span> (<wbr/>j == pattern.size(<wbr/>) || !matched) <span class="keyword">return</span> <span class="built_in">false</span>;</span>
+<span class="line" style="--hanging:11ch">        }</span>
+<span class="line" style="--hanging:11ch">        ++i;</span>
+<span class="line" style="--hanging:11ch">        ++j;</span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">return</span> i == answer.size(<wbr/>) &amp;&amp; j == pattern.size(<wbr/>);</span>
+<span class="line" style="--hanging:3ch">}</span>
+
+<span class="line" style="--hanging:3ch"><span class="type">int</span> <span class="type">main</span>(<wbr/>) {</span>
+<span class="line" style="--hanging:7ch">    <span class="type">int</span> n;</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">if</span> (<wbr/>!(<wbr/>cin &gt;&gt; n)) <span class="keyword">return</span> <span class="number">0</span>;</span>
+<span class="line" style="--hanging:7ch">    vector&lt;string&gt; answers(<wbr/>n);</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">for</span> (<wbr/><span class="keyword">auto</span>&amp; a : answers) cin &gt;&gt; a;</span>
+<span class="line" style="--hanging:7ch">    string pattern;</span>
+<span class="line" style="--hanging:7ch">    cin &gt;&gt; pattern;</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">for</span> (<wbr/><span class="type">int</span> i = <span class="number">0</span>; i &lt; n; ++i)</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">if</span> (<wbr/>f(<wbr/>answers[i],<wbr/> pattern))</span>
+<span class="line" style="--hanging:14ch">            cout &lt;&lt; i + <span class="number">1</span> &lt;&lt; <span class="string">'</span><span class="string"> </span><span class="string">'</span> &lt;&lt; answers[i] &lt;&lt; <span class="string">'</span><span class="string">\n</span><span class="string">'</span>;</span>
+<span class="line" style="--hanging:3ch">}</span>
+</code></pre>
+</div></details>
+<div class="related"><a href="/post/5990a231.html">数据结构与算法 A · 第三章栈与队列 ↗</a><a href="/post/19d14fb4.html">数据结构与算法 A · 上机考试重点复习 ↗</a></div>
+</section></div></article><nav aria-label="前后篇" class="neighbours"><a href="/post/5990a231.html">← 第三章栈与队列</a><a href="/post/ef4da500.html">第五章二叉树 →</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
+<a aria-label="回到开头" class="up" hidden="" href="#top">↑</a>
+<dialog aria-label="查看插图" id="zoom"><div class="zoom-body"><img alt=""/></div><div class="zoom-tools"><button aria-label="上一张" data-move="-1">←</button><span></span><button aria-label="下一张" data-move="1">→</button><button aria-label="切换原尺寸" id="actual">放大</button><button aria-label="关闭插图" id="exit">×</button></div></dialog></body></html>

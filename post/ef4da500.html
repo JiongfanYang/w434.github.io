@@ -1,426 +1,999 @@
-<!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!DOCTYPE html>
+
+<html lang="zh-CN"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
 <title>数据结构与算法A 第五章二叉树 · w434</title>
-<meta name="theme-color" content="#fbf7ef"><link rel="icon" href="/favicon.svg">
-<link rel="stylesheet" href="/design.css?v=18fa3490e7"><script defer src="/site.js?v=57789d0f14"></script><link rel="stylesheet" href="/read.css?v=48001b0671"><script defer src="/read.js?v=ca457b8b08"></script></head>
-<body class="article-page bound"><nav id="top" aria-label="站点"><div><a class="brand" href="/"><svg viewBox="0 0 48 42" width="40" height="35" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"/><path fill="#bc744a" stroke="none" d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0"/></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a href="/notes/" aria-current="page">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a href="/notes/?search" aria-label="搜索笔记" class="find"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.9"/><path d="m16 16 5.2 5.2"/></svg></a></div></div></nav><main id="reader"><article class="study"><h1>数据结构与算法A 第五章二叉树</h1><details class="toc"><summary>目录</summary><a class="main" href="#二叉树的概念">二叉树的概念</a><a class="sub" href="#二叉树的定义和基本术语">二叉树的定义和基本术语</a><a class="sub" href="#满二叉树、完全二叉树、扩充二叉树">满二叉树、完全二叉树、扩充二叉树</a><a class="sub" href="#二叉树的主要性质">二叉树的主要性质</a><a class="main" href="#二叉树的周游">二叉树的周游</a><a class="sub" href="#二叉树的ADT">二叉树的ADT</a><a class="sub" href="#深度优先周游二叉树">深度优先周游二叉树</a><a class="sub" href="#广度优先周游二叉树">广度优先周游二叉树</a><a class="main" href="#二叉树的存储结构">二叉树的存储结构</a><a class="sub" href="#二叉树的链式存储结构-用指针实现">二叉树的链式存储结构(用指针实现)</a><a class="sub" href="#完全二叉树的顺序存储结构">完全二叉树的顺序存储结构</a><a class="main" href="#二叉搜索树">二叉搜索树</a><a class="sub" href="#二叉搜索树的检索">二叉搜索树的检索</a><a class="sub" href="#二叉搜索树的插入">二叉搜索树的插入</a><a class="sub" href="#二叉搜索树的删除">二叉搜索树的删除</a><a class="main" href="#堆与优先队列">堆与优先队列</a><a class="sub" href="#堆的定义及其实现">堆的定义及其实现</a><a class="sub" href="#优先队列">优先队列</a><a class="main" href="#Huffman树及其应用">Huffman树及其应用</a><a class="sub" href="#Huffman树">Huffman树</a><a class="sub" href="#Huffman编码">Huffman编码</a><a class="main" href="#第五章-二叉树-OJ作业">第五章 二叉树 OJ作业</a><a class="sub" href="#1-Huffman编码树">1:Huffman编码树</a><a class="sub" href="#2-Pre-Post-erous">2:Pre-Post-erous!</a><a class="sub" href="#3-由中根序列和后根序列重建二叉树">3:由中根序列和后根序列重建二叉树</a></details><h2 id="二叉树的概念">二叉树的概念</h2><h3 id="二叉树的定义和基本术语">二叉树的定义和基本术语</h3><ul>
-<li><p>二叉树：二叉树由结点的有限集合构成这个有限集合或者为空集 (empty)或者为由一个根结点 (root) 及两棵互不相交、分别称作这个根的左子树 (left subtree) 和右子树 (right subtree) 的二叉树组成的集合</p>
-</li>
-<li><p>注意：每个结点至多两棵子树，且有左右之分，不能随意交换</p>
-</li>
-<li><p>二叉树的五种基本形态：二叉树可以为空，结点的左、右子树也可空</p>
-<ol>
-<li>空</li>
-<li>独根</li>
-<li>空左</li>
-<li>空右</li>
-<li>左右都不空</li>
-</ol>
-</li>
-</ul>
-<p><img alt="数据结构与算法A 第五章二叉树 · 1" decoding="async" height="565" loading="lazy" src="/media/88d7bba50f5d1fd01205.webp" tabindex="0" width="1783"/></p>
-<ul>
-<li><p>根：引出二叉树结点的起始结点</p>
-</li>
-<li><p>父结点：任何非根结点的前驱结点</p>
-</li>
-<li><p>子结点：左子结点(左孩子，左子女)。右子结点(右孩子，右子女)</p>
-</li>
-<li><p>兄弟结点：具有相同的父结点</p>
-</li>
-<li><p>叶结点：没有子结点的结点</p>
-</li>
-<li><p>度：一个结点子树数目</p>
-</li>
-<li><p>内部结点(分支结点)：除叶结点外非终端结点</p>
-</li>
-<li><p>边：父结点k与子结点k’之间的有向连线&lt;k，k’&gt;</p>
-</li>
-<li><p>路径：从结点k0到结点ks存在一些边相连</p>
-</li>
-</ul>
-<h3 id="满二叉树、完全二叉树、扩充二叉树">满二叉树、完全二叉树、扩充二叉树</h3><ul>
-<li><p>满二叉树：一棵二叉树的任何结点，或是树叶，或者左右结点均非空(没有度为1的情况)</p>
-</li>
-<li><p>完全二叉树：一棵二叉树最多只有最下面的两层结点度数可以&lt;2，并且最下面一层的结点都集中在该层最左边的连续位置上(其叶结点只可能在层次最大的两层出现)</p>
-</li>
-<li><p>完全二叉树中由根结点到各个节点的路径长度总和在具有同样结点个数的二叉树中达到了最小</p>
-</li>
-<li><p>扩充二叉树：在二叉树中出现空子树的位置增加空树叶(度数为1的分支下面增加空树叶，度为0的分支下增加两个空树叶)</p>
-</li>
-<li><p>扩充二叉树是满二叉树，新增空树叶(外部结点)的个数等于原二叉树的结点个数(内部结点)+1</p>
-</li>
-<li><p>扩充二叉树外部路径长度 E 和内部路径长度 I 满足：E = I + 2n (n 是内部结点个数)</p>
-</li>
-</ul>
-<h3 id="二叉树的主要性质">二叉树的主要性质</h3><ul>
-<li><p>在二叉树中，第i层上最多有2^i哥结点(i &gt;= 0)</p>
-</li>
-<li><p>深度为k的二叉树至多有2^(k+1) - 1个结点</p>
-</li>
-<li><p>任何一个二叉树，若其终端结点数为n0(度为0的结点)，度为2的结点数为n2，则n0 = n2 + 1</p>
-</li>
-<li><p>满二叉树定理：非空满二叉树树叶数目等于其分支结点数+1</p>
-</li>
-<li><p>满二叉树定理推论：一个非空二叉树的空子树数目等于其节点数+1</p>
-</li>
-<li><p>n个结点的完全二叉树的高度为[log2(n+1)]，深度为[log2(n+1)]-1，其中高度定义为二叉树中层数最大的叶结点层数+1</p>
-</li>
-<li><p>对于具有n个结点的完全二叉树，有</p>
-<ol>
-<li>如果i=0.结点i是二叉树的根结点；若i&gt;0则其父结点编号为[(i-1)/2]</li>
-<li>当2i+1&lt;=n-1时，结点i的左子结点是2i+1，否则i没有左子结点；当2i+2&lt;=n-1时，结点i的右子结点是2i+2，否则i没有右子结点；</li>
-<li>i为偶数且0&lt;i&lt;n时，结点i的左兄弟结点是结点i-1，否则没有左兄弟结点；i为奇数且i+1&lt;n时，结点i的右兄弟结点是结点i+1，否则没有左兄弟结点</li>
-</ol>
-</li>
-</ul>
-<h2 id="二叉树的周游">二叉树的周游</h2><h3 id="二叉树的ADT">二叉树的ADT</h3><ul>
-<li>对二叉树的操作和运算主要在访问二叉树的结点信息上</li>
-</ul>
-<pre><span class="line"><span class="comment">// 二叉树结点的ADT</span></span><br/><span class="line"><span class="keyword">template</span> &lt;<span class="keyword">class</span> <span class="title class_">T</span>&gt;</span><br/><span class="line"><span class="keyword">class</span> <span class="title class_">BinaryTreeNode</span> {</span><br/><span class="line"><span class="keyword">friend</span> <span class="keyword">class</span> <span class="title class_">BinaryTree</span>&lt;T&gt;; <span class="comment">// 声明二叉树类为友元类</span></span><br/><span class="line"><span class="keyword">private</span>:</span><br/><span class="line">    T info; <span class="comment">// 二叉树结点数据域</span></span><br/><span class="line"><span class="keyword">public</span>:</span><br/><span class="line">    <span class="built_in">BinaryTreeNode</span>(); <span class="comment">// 缺省构造函数</span></span><br/><span class="line">    <span class="built_in">BinaryTreeNode</span>(<span class="type">const</span> T&amp; ele); <span class="comment">// 给定数据的构造</span></span><br/><span class="line">    <span class="built_in">BinaryTreeNode</span>(<span class="type">const</span> T&amp; ele, BinaryTreeNode&lt;T&gt; *l,BinaryTreeNode&lt;T&gt; *r); <span class="comment">// 子树构造结点</span></span><br/><span class="line">    <span class="function">T <span class="title">value</span><span class="params">()</span> <span class="type">const</span></span>; <span class="comment">// 返回当前结点数据</span></span><br/><span class="line">    <span class="function">BinaryTreeNode&lt;T&gt;* <span class="title">leftchild</span><span class="params">()</span> <span class="type">const</span></span>; <span class="comment">// 返回左子树</span></span><br/><span class="line">    <span class="function">BinaryTreeNode&lt;T&gt;* <span class="title">rightchild</span><span class="params">()</span> <span class="type">const</span></span>; <span class="comment">// 返回右子树</span></span><br/><span class="line">    <span class="function">BinaryTreeNode&lt;T&gt;* <span class="title">Parent</span><span class="params">()</span></span>; <span class="comment">// 返回父结点</span></span><br/><span class="line">    <span class="function">BinaryTreeNode&lt;T&gt;* <span class="title">LeftSibling</span><span class="params">()</span></span>; <span class="comment">// 返回左兄结点</span></span><br/><span class="line">    <span class="function">BinaryTreeNode&lt;T&gt;* <span class="title">RightSibling</span><span class="params">()</span></span>; <span class="comment">// 返回右兄结点</span></span><br/><span class="line">    BinaryTreeNode&lt;T&gt;&amp; <span class="keyword">operator</span> = (<span class="type">const</span> BinaryTreeNode&lt;T&gt;&amp; Node);</span><br/><span class="line">    <span class="function"><span class="type">bool</span> <span class="title">isLeaf</span><span class="params">()</span> <span class="type">const</span></span>; <span class="comment">// 判断是否为叶结点</span></span><br/><span class="line">    <span class="function"><span class="type">void</span> <span class="title">setLeftchild</span><span class="params">(BinaryTreeNode&lt;T&gt;*)</span></span>; <span class="comment">// 设置左子树</span></span><br/><span class="line">    <span class="function"><span class="type">void</span> <span class="title">setRightchild</span><span class="params">(BinaryTreeNode&lt;T&gt;*)</span></span>;<span class="comment">// 设置右子树</span></span><br/><span class="line">    <span class="function"><span class="type">void</span> <span class="title">setValue</span><span class="params">(<span class="type">const</span> T&amp; val)</span></span>; <span class="comment">// 设置数据域</span></span><br/><span class="line">};</span><br/></pre>
-<pre><span class="line"><span class="keyword">template</span> &lt;<span class="keyword">class</span> <span class="title class_">T</span>&gt; <span class="keyword">class</span> <span class="title class_">BinaryTree</span> {</span><br/><span class="line"><span class="keyword">private</span>:</span><br/><span class="line">    BinaryTreeNode&lt;T&gt;* root; <span class="comment">// 二叉树根结点</span></span><br/><span class="line"><span class="keyword">public</span>:</span><br/><span class="line">    <span class="built_in">BinaryTree</span>() {root = <span class="literal">NULL</span>;}; <span class="comment">// 构造函数</span></span><br/><span class="line">    ~<span class="built_in">BinaryTree</span>() {<span class="built_in">DeleteBinaryTree</span>(root);}; <span class="comment">// 析构函数</span></span><br/><span class="line">    <span class="function"><span class="type">bool</span> <span class="title">isEmpty</span><span class="params">()</span> <span class="type">const</span></span>; <span class="comment">// 判定二叉树是否为空树</span></span><br/><span class="line">    <span class="function">BinaryTreeNode&lt;T&gt;* <span class="title">Root</span><span class="params">()</span> </span>{<span class="keyword">return</span> root;} <span class="comment">// 返回根结点</span></span><br/><span class="line">    <span class="function"><span class="type">void</span> <span class="title">CreateTree</span><span class="params">(<span class="type">const</span> T&amp; info,</span></span></span><br/><span class="line"><span class="params"><span class="function">    BinaryTree&lt;T&gt;&amp; leftTree, BinaryTree&lt;T&gt;&amp; rightTree)</span></span>; <span class="comment">// 构造新树</span></span><br/><span class="line">    <span class="function"><span class="type">void</span> <span class="title">PreOrder</span><span class="params">(BinaryTreeNode&lt;T&gt; *root)</span></span>; <span class="comment">// 前序遍历二叉树或其子树</span></span><br/><span class="line">    <span class="function"><span class="type">void</span> <span class="title">InOrder</span><span class="params">(BinaryTreeNode&lt;T&gt; *root)</span></span>; <span class="comment">// 中序遍历二叉树或其子树</span></span><br/><span class="line">    <span class="function"><span class="type">void</span> <span class="title">PostOrder</span><span class="params">(BinaryTreeNode&lt;T&gt; *root)</span></span>; <span class="comment">// 后序遍历二叉树或其子树</span></span><br/><span class="line">    <span class="function"><span class="type">void</span> <span class="title">LevelOrder</span><span class="params">(BinaryTreeNode&lt;T&gt; *root)</span></span>; <span class="comment">// 按层次遍历二叉树或其子树</span></span><br/><span class="line">    <span class="function"><span class="type">void</span> <span class="title">DeleteBinaryTree</span><span class="params">(BinaryTreeNode&lt;T&gt; *root)</span></span>; <span class="comment">// 删除二叉树或其子树</span></span><br/><span class="line">};</span><br/></pre>
-<ul>
-<li><p>二叉树的周游(遍历)：按照一定顺序依次访问(操作)树中的所有结点</p>
-</li>
-<li><p>二叉树是一种非线性结构，每个结点可以有一个以上的直接后继，因袭需要把二叉树中的结点转化为顺序结构才能周游整个二叉树。周游二叉树的过程实际上就是把二叉树的结点放入一个线性序列的过程，即对二叉树进行线性化</p>
-</li>
-<li><p>线性化的方法：</p>
-<ol>
-<li>深度优先周游</li>
-<li>广度优先周游</li>
-</ol>
-</li>
-</ul>
-<h3 id="深度优先周游二叉树">深度优先周游二叉树</h3><ul>
-<li><p>深度优先周游算法的思想：尽可能地沿分支结点向深度方向进行周游。先沿着分支结点向左下降，当左子树为空的时候，返回分支结点再转向右结点</p>
-</li>
-<li><p>二叉树的基本单元组成：根结点，左子树，右子树。用LtR分别表示周游左子树，访问当前结点，周游右子树</p>
-</li>
-<li><p>深度优先周游二叉树的分类：</p>
-<ol>
-<li>前序遍历 (tLR次序, preorder traversal)：<ol>
-<li>访问根结点</li>
-<li>按前序周游左子树</li>
-<li>按前序周游右子树</li>
-</ol>
-</li>
-<li>中序遍历 (LtR次序, inorder traversal)，也称对称序<ol>
-<li>按中序周游左子树</li>
-<li>访问根节点</li>
-<li>按中序周游右子树</li>
-</ol>
-</li>
-<li>后序遍历 (LRt次序, postorder traversal)<ol>
-<li>按后序周游左子树</li>
-<li>按后序周游右子树</li>
-<li>访问根节点</li>
-</ol>
-</li>
-</ol>
-</li>
-</ul>
-<p><img alt="数据结构与算法A 第五章二叉树 · 2" decoding="async" height="574" loading="lazy" src="/media/8eb38a6d5c46d56c6490.webp" tabindex="0" width="2155"/></p>
-<ul>
-<li>二叉树的前序(中序、后序)序列：前序(中序、后序)周游二叉树得到二叉树结点的一个有序序列</li>
-</ul>
-<h4 id="递归算法实现二叉树的深度优先周游">递归算法实现二叉树的深度优先周游</h4><pre><span class="line"><span class="keyword">template</span>&lt;<span class="keyword">class</span> <span class="title class_">T</span>&gt;</span><br/><span class="line"><span class="type">void</span> BinaryTree&lt;T&gt;::<span class="built_in">DepthOrder</span> (BinaryTreeNode&lt;T&gt;* root) </span><br/><span class="line">{</span><br/><span class="line">    <span class="keyword">if</span>(root!=<span class="literal">NULL</span>) </span><br/><span class="line">    {</span><br/><span class="line">        <span class="built_in">Visit</span>(root); <span class="comment">// 前序</span></span><br/><span class="line">        <span class="built_in">DepthOrder</span>(root-&gt;<span class="built_in">leftchild</span>()); <span class="comment">// 递归访问左子树</span></span><br/><span class="line">        <span class="built_in">Visit</span>(root); <span class="comment">// 中序</span></span><br/><span class="line">        <span class="built_in">DepthOrder</span>(root-&gt;<span class="built_in">rightchild</span>()); <span class="comment">// 递归访问右子树</span></span><br/><span class="line">        <span class="built_in">Visit</span>(root); <span class="comment">// 后序</span></span><br/><span class="line">    }</span><br/><span class="line">}</span><br/></pre>
-<h4 id="非递归算法实现二叉树的深度优先周游">非递归算法实现二叉树的深度优先周游</h4><ul>
-<li><p>关键：设置一个栈，记录尚待遍历的结点，以备后续访问</p>
-</li>
-<li><p>非递归前序遍历二叉树的思想：</p>
-<ol>
-<li>遇到一个结点，访问之，并将其非空右子结点压栈；</li>
-<li>下降去前序遍历其左子树；</li>
-<li>按前序方式遍历完左子树后，从栈顶弹出一个结点，访问之，并继续按前序方式遍历其右子树</li>
-<li>最开始压入一个空指针作为监视哨，当这个空指针被弹出来，周游结束</li>
-</ol>
-</li>
-</ul>
-<pre><span class="line"><span class="comment">// 非递归前序遍历二叉树</span></span><br/><span class="line"><span class="keyword">template</span>&lt;<span class="keyword">class</span> <span class="title class_">T</span>&gt; <span class="type">void</span> BinaryTree&lt;T&gt;::<span class="built_in">PreOrderWithoutRecursion</span>(BinaryTreeNode&lt;T&gt; *root) </span><br/><span class="line">{</span><br/><span class="line">    <span class="keyword">using</span> std::stack; <span class="comment">// 使用STL中的栈</span></span><br/><span class="line">    stack&lt;BinaryTreeNode&lt;T&gt;* &gt; aStack; </span><br/><span class="line">    BinaryTreeNode&lt;T&gt; *pointer = root; </span><br/><span class="line">    aStack.<span class="built_in">push</span>(<span class="literal">NULL</span>); <span class="comment">// 栈底监视哨</span></span><br/><span class="line">    <span class="keyword">while</span> (pointer) </span><br/><span class="line">    { <span class="comment">// 或者!aStack.empty()</span></span><br/><span class="line">        <span class="built_in">Visit</span>(pointer-&gt;<span class="built_in">value</span>()); <span class="comment">// 访问当前结点</span></span><br/><span class="line">        <span class="keyword">if</span> (pointer-&gt;<span class="built_in">rightchild</span>() != <span class="literal">NULL</span>) <span class="comment">// 非空右子入栈</span></span><br/><span class="line">            aStack.<span class="built_in">push</span>(pointer-&gt;<span class="built_in">rightchild</span>());</span><br/><span class="line">        <span class="keyword">if</span> (pointer-&gt;<span class="built_in">leftchild</span>() != <span class="literal">NULL</span>)</span><br/><span class="line">            pointer = pointer-&gt;<span class="built_in">leftchild</span>(); <span class="comment">// 左路下降</span></span><br/><span class="line">        <span class="keyword">else</span> </span><br/><span class="line">        { <span class="comment">// 左子树访问完毕，转向访问右子树</span></span><br/><span class="line">            pointer = aStack.<span class="built_in">top</span>(); <span class="comment">// 获得栈顶元素</span></span><br/><span class="line">            aStack.<span class="built_in">pop</span>(); <span class="comment">// 栈顶元素退栈</span></span><br/><span class="line">        }</span><br/><span class="line">    } </span><br/><span class="line">}</span><br/></pre>
-<ul>
-<li>非递归中序遍历二叉树思想：<ol>
-<li>遇到一个结点，将其压栈后，遍历其左子树</li>
-<li>遍历完左子树后，从栈顶弹出该结点并访问之</li>
-<li>然后下降到其右子树再去遍历其右子树</li>
-</ol>
-</li>
-</ul>
-<pre><span class="line"><span class="keyword">template</span>&lt;<span class="keyword">class</span> <span class="title class_">T</span>&gt; <span class="type">void</span></span><br/><span class="line">BinaryTree&lt;T&gt;::<span class="built_in">InOrderWithoutRecusion</span>(BinaryTreeNode&lt;T&gt;* </span><br/><span class="line">root) </span><br/><span class="line">{</span><br/><span class="line">    <span class="keyword">using</span> std::stack; <span class="comment">// 使用STL中的stack</span></span><br/><span class="line">    stack&lt;BinaryTreeNode&lt;T&gt;* &gt; aStack;</span><br/><span class="line">    BinaryTreeNode&lt;T&gt;* pointer = root;</span><br/><span class="line">    <span class="keyword">while</span> (!aStack.<span class="built_in">empty</span>() || pointer) </span><br/><span class="line">    {</span><br/><span class="line">        <span class="keyword">if</span> (pointer ) </span><br/><span class="line">        {</span><br/><span class="line">        <span class="comment">// Visit(pointer-&gt;value()); // 前序访问点</span></span><br/><span class="line">        aStack.<span class="built_in">push</span>(pointer); <span class="comment">// 当前结点地址入栈</span></span><br/><span class="line">        <span class="comment">// 当前链接结构指向左孩子</span></span><br/><span class="line">        pointer = pointer-&gt;<span class="built_in">leftchild</span>();</span><br/><span class="line">        } <span class="comment">//end if</span></span><br/><span class="line">        <span class="keyword">else</span> </span><br/><span class="line">        { <span class="comment">//左子树访问完毕，转向访问右子树</span></span><br/><span class="line">        pointer = aStack.<span class="built_in">top</span>();</span><br/><span class="line">        aStack.<span class="built_in">pop</span>(); <span class="comment">//栈顶元素退栈</span></span><br/><span class="line">        <span class="built_in">Visit</span>(pointer-&gt;<span class="built_in">value</span>()); <span class="comment">//访问当前结点</span></span><br/><span class="line">        <span class="comment">//当前链接结构指向右孩子</span></span><br/><span class="line">        pointer=pointer-&gt;<span class="built_in">rightchild</span>();</span><br/><span class="line">        } <span class="comment">//end else</span></span><br/><span class="line">    } <span class="comment">//end while</span></span><br/><span class="line">}</span><br/></pre>
-<ul>
-<li>非递归后序遍历二叉树思想：<ol>
-<li>遇到一个结点，将其压栈，遍历其左子树</li>
-<li>遍历结束后，尚不能马上访问处于栈顶的该结点，须向右下降去遍历其右子树</li>
-<li>遍历完右子树后方可从访问栈顶元素并弹出4</li>
-<li>栈中的元素增加一个特征位，以区别栈顶弹出结点时是从其左子树（仍需遍历右子树），还是从右子树返回。L 表示进入左子树并从其返回。R 表示进入右子树并从其返回</li>
-</ol>
-</li>
-</ul>
-<pre><span class="line"><span class="keyword">enum</span> <span class="title class_">Tags</span>{Left,Right}; <span class="comment">// 定义枚举类型标志位</span></span><br/><span class="line"><span class="keyword">template</span> &lt;<span class="keyword">class</span> <span class="title class_">T</span>&gt;</span><br/><span class="line"><span class="keyword">class</span> <span class="title class_">StackElement</span> { <span class="comment">// 栈元素的定义</span></span><br/><span class="line"><span class="keyword">public</span>:</span><br/><span class="line">    BinaryTreeNode&lt;T&gt;* pointer; <span class="comment">// 指向二叉树结点的指针</span></span><br/><span class="line">    Tags tag; <span class="comment">// 标志位</span></span><br/><span class="line">};</span><br/><span class="line"><span class="keyword">template</span>&lt;<span class="keyword">class</span> <span class="title class_">T</span>&gt;</span><br/><span class="line"><span class="type">void</span> BinaryTree&lt;T&gt;::<span class="built_in">PostOrderWithoutRecursion</span>(BinaryTreeNode&lt;T&gt;* root) </span><br/><span class="line">{</span><br/><span class="line">    <span class="keyword">using</span> std::stack; <span class="comment">// 使用STL的栈</span></span><br/><span class="line">    StackElement&lt;T&gt; element;</span><br/><span class="line">    stack&lt;StackElement&lt;T &gt; &gt; aStack;</span><br/><span class="line">    BinaryTreeNode&lt;T&gt;* pointer;</span><br/><span class="line">    pointer = root;</span><br/><span class="line">    <span class="keyword">while</span> (!aStack.<span class="built_in">empty</span>() || pointer) </span><br/><span class="line">    {</span><br/><span class="line">        <span class="keyword">while</span> (pointer != <span class="literal">NULL</span>) </span><br/><span class="line">        { <span class="comment">// 沿非空指针压栈，并左路下降</span></span><br/><span class="line">            element.pointer = pointer; element.tag = Left;</span><br/><span class="line">            aStack.<span class="built_in">push</span>(element); <span class="comment">// 把标志位为Left的结点压入栈</span></span><br/><span class="line">            pointer = pointer-&gt;<span class="built_in">leftchild</span>();</span><br/><span class="line">        }</span><br/><span class="line">        element = aStack.<span class="built_in">top</span>(); aStack.<span class="built_in">pop</span>(); <span class="comment">// 获得栈顶元素，并退栈</span></span><br/><span class="line">        pointer = element.pointer;</span><br/><span class="line">        <span class="keyword">if</span> (element.tag == Left) </span><br/><span class="line">        { <span class="comment">// 如果从左子树回来</span></span><br/><span class="line">            element.tag = Right; aStack.<span class="built_in">push</span>(element); <span class="comment">// 置标志位为Right</span></span><br/><span class="line">            pointer = pointer-&gt;<span class="built_in">rightchild</span>();</span><br/><span class="line">        }</span><br/><span class="line">        <span class="keyword">else</span> </span><br/><span class="line">        { <span class="comment">// 如果从右子树回来</span></span><br/><span class="line">            <span class="built_in">Visit</span>(pointer-&gt;<span class="built_in">value</span>()); <span class="comment">// 访问当前结点</span></span><br/><span class="line">            pointer = <span class="literal">NULL</span>; <span class="comment">// 置point指针为空，以继续弹栈</span></span><br/><span class="line">        }</span><br/><span class="line">    }</span><br/><span class="line">}</span><br/></pre>
-<ul>
-<li><p>深度优先遍历二叉树时间代价 : 遍历具有 n 个结点的二叉树 需 O(n)时间</p>
-</li>
-<li><p>深度优先遍历二叉树空间代价 : 遍历过程中栈的最大容量，与树的高度成正比</p>
-<ol>
-<li>最坏情况：高度为 n，所需空间复杂度为O(n)</li>
-<li>最好情况：O(1)</li>
-<li>平均情况：O(log n)</li>
-</ol>
-</li>
-</ul>
-<h3 id="广度优先周游二叉树">广度优先周游二叉树</h3><ul>
-<li><p>过程：从二叉树的第0层（根结点）开始，自上至下逐层遍历；在同一层中，按照从左到右的顺序对结点逐一访问</p>
-</li>
-<li><p>需要使用队列作为辅助的存储结构。在周游开始的时候，首先将根结点放入队列中；然后每次从队列中取出队头元素进行处理，每处理一个结点时，按从左至右的顺序把它所有子结点放入队列</p>
-</li>
-</ul>
-<pre><span class="line"><span class="type">void</span> BinaryTree&lt;T&gt;::<span class="built_in">LevelOrder</span>(BinaryTreeNode&lt;T&gt;* root)</span><br/><span class="line">{</span><br/><span class="line">    <span class="keyword">using</span> std::queue; <span class="comment">// 使用STL的队列</span></span><br/><span class="line">    queue&lt;BinaryTreeNode&lt;T&gt;*&gt; aQueue;</span><br/><span class="line">    BinaryTreeNode&lt;T&gt;* pointer = root; <span class="comment">// 保存输入参数</span></span><br/><span class="line">    <span class="keyword">if</span> (pointer) </span><br/><span class="line">        aQueue.<span class="built_in">push</span>(pointer); <span class="comment">// 根结点入队列</span></span><br/><span class="line">    <span class="keyword">while</span> (!aQueue.<span class="built_in">empty</span>()) </span><br/><span class="line">    { <span class="comment">// 队列非空</span></span><br/><span class="line">        pointer = aQueue.<span class="built_in">front</span>(); <span class="comment">// 取队列首结点</span></span><br/><span class="line">        aQueue.<span class="built_in">pop</span>(); <span class="comment">// 当前结点出队列</span></span><br/><span class="line">        <span class="built_in">Visit</span>(pointer-&gt;<span class="built_in">value</span>()); <span class="comment">// 访问当前结点</span></span><br/><span class="line">        <span class="keyword">if</span>(pointer-&gt;<span class="built_in">leftchild</span>())</span><br/><span class="line">            aQueue.<span class="built_in">push</span>(pointer-&gt;<span class="built_in">leftchild</span>()); <span class="comment">// 左子树进队列</span></span><br/><span class="line">        <span class="keyword">if</span>(pointer-&gt;<span class="built_in">rightchild</span>())</span><br/><span class="line">            aQueue.<span class="built_in">push</span>(pointer-&gt;<span class="built_in">rightchild</span>());<span class="comment">// 右子树进队列</span></span><br/><span class="line">    } </span><br/><span class="line">}</span><br/></pre>
-<ul>
-<li><p>广度优先遍历二叉树时间代价为 O(n)</p>
-</li>
-<li><p>广度优先遍历二叉树空间代价与树的最大宽度相关</p>
-<ol>
-<li>最佳 O(1)</li>
-<li>最坏 O(n)</li>
-</ol>
-</li>
-</ul>
-<h2 id="二叉树的存储结构">二叉树的存储结构</h2><h3 id="二叉树的链式存储结构-用指针实现">二叉树的链式存储结构(用指针实现)</h3><ul>
-<li><p>二叉树是非线性结构，二叉树的各结点随机地存储在内存空间中，结点之间的逻辑关系用指针来链接</p>
-</li>
-<li><p>对于每一个节点，除了存储自身的信息外，还要设置两个指向左右子结点的指针。结点包含三个域：数据域和左、右指针域</p>
-</li>
-<li><p>二叉链表：有两个指针域的结点结构</p>
-</li>
-</ul>
-<p><img alt="数据结构与算法A 第五章二叉树 · 3" decoding="async" height="208" loading="lazy" src="/media/1a8ac7b9a9691f1a810b.webp" tabindex="0" width="1380"/><span class="scan" hidden="">自动识别，公式以原图为准
-left
-info
-right</span></p>
-<pre><span class="line"><span class="comment">// BinaryTreeNode类中增加两个私有数据成员实现二叉链表</span></span><br/><span class="line"><span class="keyword">private</span>:</span><br/><span class="line">    BinaryTreeNode&lt;T&gt; *left; <span class="comment">// 指向左子树的指针</span></span><br/><span class="line">    BinaryTreeNode&lt;T&gt; *right; <span class="comment">// 指向右子树的指针</span></span><br/><span class="line"><span class="keyword">template</span> &lt;<span class="keyword">class</span> <span class="title class_">T</span>&gt; <span class="keyword">class</span> <span class="title class_">BinaryTreeNode</span> </span><br/><span class="line">{</span><br/><span class="line"><span class="keyword">friend</span> <span class="keyword">class</span> <span class="title class_">BinaryTree</span>&lt;T&gt;; <span class="comment">// 声明二叉树类为友元类</span></span><br/><span class="line"><span class="keyword">private</span>:</span><br/><span class="line">    T info; <span class="comment">// 二叉树结点数据域</span></span><br/><span class="line"><span class="keyword">public</span>:</span><br/><span class="line">    <span class="built_in">BinaryTreeNode</span>(); <span class="comment">// 缺省构造函数</span></span><br/><span class="line">    <span class="built_in">BinaryTreeNode</span>(<span class="type">const</span> T&amp; ele); <span class="comment">// 给定数据的构造</span></span><br/><span class="line">    <span class="built_in">BinaryTreeNode</span>(<span class="type">const</span> T&amp; ele, BinaryTreeNode&lt;T&gt; *l, BinaryTreeNode&lt;T&gt; *r);</span><br/><span class="line">    <span class="comment">// 子树构造结点</span></span><br/><span class="line">    ...</span><br/><span class="line">}</span><br/></pre>
-<ul>
-<li>三叉链表：有三个指针域的结点结构，提供“向上”访问的能力,容易查找某个结点的父结点</li>
-</ul>
-<p><img alt="数据结构与算法A 第五章二叉树 · 4" decoding="async" height="276" loading="lazy" src="/media/06aa1a9a3032881a40f1.webp" tabindex="0" width="1413"/><span class="scan" hidden="">自动识别，公式以原图为准
-left
-info
-parent
-right</span></p>
-<ul>
-<li>递归框架寻找父结点——注意返回</li>
-</ul>
-<pre><span class="line"><span class="keyword">template</span>&lt;<span class="keyword">class</span> <span class="title class_">T</span>&gt;</span><br/><span class="line">BinaryTreeNode&lt;T&gt;* BinaryTree&lt;T&gt;::<span class="built_in">Parent</span>(BinaryTreeNode&lt;T&gt; *rt, BinaryTreeNode&lt;T&gt; *current) </span><br/><span class="line">{</span><br/><span class="line">    BinaryTreeNode&lt;T&gt; *tmp;</span><br/><span class="line">    <span class="keyword">if</span> (rt == <span class="literal">NULL</span>) <span class="keyword">return</span>(<span class="literal">NULL</span>);</span><br/><span class="line">    <span class="keyword">if</span> (current == rt -&gt;<span class="built_in">leftchild</span>() || current == rt-&gt;<span class="built_in">rightchild</span>())</span><br/><span class="line">            <span class="keyword">return</span> rt; <span class="comment">// 如果子结点是current则返回parent</span></span><br/><span class="line">    <span class="keyword">if</span> (tmp = <span class="built_in">Parent</span>(rt-&gt;<span class="built_in">leftchild</span>(), current) != <span class="literal">NULL</span>)</span><br/><span class="line">        <span class="keyword">return</span> tmp;</span><br/><span class="line">    <span class="keyword">if</span> (tmp =<span class="built_in">Parent</span>(rt-&gt;<span class="built_in">rightchild</span>(), current) != <span class="literal">NULL</span>)</span><br/><span class="line">        <span class="keyword">return</span> tmp;</span><br/><span class="line">    <span class="keyword">return</span> <span class="literal">NULL</span>;</span><br/><span class="line">}</span><br/></pre>
-<ul>
-<li>非递归框架找父结点</li>
-</ul>
-<pre><span class="line">BinaryTreeNode&lt;T&gt;* BinaryTree&lt;T&gt;::<span class="built_in">Parent</span>(BinaryTreeNode&lt;T&gt; *current) </span><br/><span class="line">{</span><br/><span class="line">    <span class="keyword">using</span> std::stack; <span class="comment">// 使用STL中的栈</span></span><br/><span class="line">    stack&lt;BinaryTreeNode&lt;T&gt;* &gt; aStack;</span><br/><span class="line">    BinaryTreeNode&lt;T&gt; *pointer = root;</span><br/><span class="line">    aStack.<span class="built_in">push</span>(<span class="literal">NULL</span>); <span class="comment">// 栈底监视哨</span></span><br/><span class="line">    <span class="keyword">while</span> (pointer) </span><br/><span class="line">    { <span class="comment">// 或者!aStack.empty()</span></span><br/><span class="line">        <span class="keyword">if</span> (current == pointer-&gt;<span class="built_in">leftchild</span>() || current == pointer-&gt;<span class="built_in">rightchild</span>())</span><br/><span class="line">            <span class="keyword">return</span> pointer; <span class="comment">// 若current为pointer子结点则返回parent</span></span><br/><span class="line">        <span class="keyword">if</span> (pointer-&gt;<span class="built_in">rightchild</span>() != <span class="literal">NULL</span>) <span class="comment">// 非空右子结点入栈</span></span><br/><span class="line">            aStack.<span class="built_in">push</span>(pointer-&gt;<span class="built_in">rightchild</span>());</span><br/><span class="line">        <span class="keyword">if</span> (pointer-&gt;<span class="built_in">leftchild</span>() != <span class="literal">NULL</span>)</span><br/><span class="line">            pointer = pointer-&gt;<span class="built_in">leftchild</span>(); <span class="comment">// 左路下降</span></span><br/><span class="line">        <span class="keyword">else</span> <span class="comment">// 访问完左子转右子</span></span><br/><span class="line">            pointer = aStack.<span class="built_in">top</span>(); aStack.<span class="built_in">pop</span>(); <span class="comment">// 取栈顶并退栈</span></span><br/><span class="line">    }</span><br/><span class="line">}</span><br/></pre>
-<ul>
-<li>穿线二叉树:将空指针穿起来</li>
-</ul>
-<p><img alt="数据结构与算法A 第五章二叉树 · 5" decoding="async" height="850" loading="lazy" src="/media/4f637a97f40b45c605da.png" tabindex="0" width="2230"/></p>
-<ul>
-<li>中序线索化二叉树：递归实现</li>
-</ul>
-<pre><span class="line"><span class="keyword">template</span> &lt;<span class="keyword">class</span> <span class="title class_">T</span>&gt; </span><br/><span class="line"><span class="type">void</span> ThreadBinaryTree&lt;T&gt;::<span class="built_in">InThread</span>(ThreadBinaryTreeNode&lt;T&gt;*root,ThreadBinaryTreeNode&lt;T&gt;* &amp;pre) </span><br/><span class="line">{</span><br/><span class="line">    <span class="keyword">if</span> (root!=<span class="literal">NULL</span>) </span><br/><span class="line">    {</span><br/><span class="line">        <span class="built_in">InThread</span>(root-&gt;<span class="built_in">leftchild</span>(), pre); <span class="comment">//中序线索化左子树</span></span><br/><span class="line">        <span class="keyword">if</span> (root-&gt;<span class="built_in">leftchild</span>() == <span class="literal">NULL</span>) </span><br/><span class="line">        {</span><br/><span class="line">            root-&gt;left=pre; <span class="comment">//建立前驱线索</span></span><br/><span class="line">            <span class="keyword">if</span> (pre != <span class="literal">NULL</span>) </span><br/><span class="line">                root-&gt;lTag=<span class="number">1</span>; </span><br/><span class="line">        }</span><br/><span class="line">        <span class="keyword">if</span> ((pre!=<span class="literal">NULL</span>) &amp;&amp; (pre-&gt;<span class="built_in">rightchild</span>()==<span class="literal">NULL</span>)) </span><br/><span class="line">        { <span class="comment">//建立后继线索</span></span><br/><span class="line">            pre-&gt;right=root; </span><br/><span class="line">            pre-&gt;rTag=<span class="number">1</span>; </span><br/><span class="line">        }<span class="comment">//end if</span></span><br/><span class="line">        pre=root;</span><br/><span class="line">        <span class="built_in">InThread</span>(root-&gt;<span class="built_in">rightchild</span>(),pre); <span class="comment">//中序线索化右子树</span></span><br/><span class="line">    }<span class="comment">//end if</span></span><br/><span class="line">} </span><br/></pre>
-<ul>
-<li><p>穿线二叉树空间代价分析</p>
-<ol>
-<li>总空间 (2p + d)n</li>
-<li>结构性开销 2pn</li>
-</ol>
-</li>
-<li><p>链式存储特点</p>
-<ol>
-<li>优点：运算方便，通过指针可直接访问相关结点</li>
-<li>缺点：根据满二叉树定理：一半的指针是空的。空指针 n+1，存储密度低。结构性开销较大</li>
-</ol>
-</li>
-</ul>
-<h3 id="完全二叉树的顺序存储结构">完全二叉树的顺序存储结构</h3><ul>
-<li><p>二叉树的顺序存储：按照一定次序，用一组地址连续的存储单元存储二叉树上的各个结点</p>
-</li>
-<li><p>完全二叉树的层次序列足以反映其结构。完全二叉树的顺序存储，存储结构上是线性的，但依然完整反映了二叉树的逻辑结构</p>
-</li>
-<li><p>按广度优先周游二叉树形成顺序存储，自上至下，自左至右的对所有结点进行编码，根据结点的存储地址可计算其左、右子结点、父结点、兄弟结点的存储地址</p>
-</li>
-<li><p>顺序结构数组的下标仍能满足完全二叉树的性质</p>
-</li>
-</ul>
-<h2 id="二叉搜索树">二叉搜索树</h2><ul>
-<li><p>二叉搜索树(BST)的属性：</p>
-<ol>
-<li>或为一棵空树</li>
-<li>或任何一个检索码为 K 的结点满足<ol>
-<li>其左子树（若非空）任一结点的检索码均小于 K</li>
-<li>其右子树（若非空）任一结点的检索码均大于或等于 K</li>
-<li>其左、右子树分别为二叉搜索树</li>
-</ol>
-</li>
-</ol>
-</li>
-<li><p>二叉搜索树的特点：中序遍历是正序的（由小到大的排列）</p>
-</li>
-</ul>
-<h3 id="二叉搜索树的检索">二叉搜索树的检索</h3><ul>
-<li><p>BST的检索：从根结点开始，在二叉搜索树中查找检索码为 K 的结点。若根结点检索码为 K，则检索成功并结束</p>
-<ol>
-<li>若 K 小于根结点的值，则只需检索左子树</li>
-<li>若 K 大于根结点的值，只检索右子树</li>
-<li>如此，一直持续到 K 被找到或遇上叶结点仍没发现 K ，则检索失败</li>
-</ol>
-</li>
-<li><p>检索代价：只需检索两个子树之一：每比较1次，待检子树的高度降1，代价为O(h) 树高 h</p>
-</li>
-</ul>
-<h3 id="二叉搜索树的插入">二叉搜索树的插入</h3><ul>
-<li>BST的插入：需要保持BST的性质和性能(中序遍历有序)<ol>
-<li>从根结点开始，若根结点为空，则将 K 结点作为根插入，操作结束</li>
-<li>若 K 小于根结点的值，将其插入左子树</li>
-<li>若 K 大于根结点的值，将其插入右子树</li>
-<li>直到叶结点，确定插入位置，把待插入节点作为一个新叶结点插入到二叉树搜索树中</li>
-</ol>
-</li>
-</ul>
-<pre><span class="line"><span class="comment">// 二叉搜索树的结点插入算法</span></span><br/><span class="line"><span class="keyword">template</span> &lt;<span class="keyword">class</span> <span class="title class_">T</span>&gt;</span><br/><span class="line"><span class="type">void</span> BinarySearchTree&lt;T&gt;::<span class="built_in">InsertNode</span>(BinaryTreeNode&lt;T&gt;* root,BinaryTreeNode&lt;T&gt;* newpointer)</span><br/><span class="line">{</span><br/><span class="line">    BinaryTreeNode&lt;T&gt;* pointer = <span class="literal">NULL</span>;</span><br/><span class="line">    <span class="keyword">if</span> (root == <span class="literal">NULL</span>)               <span class="comment">// 如果是空树</span></span><br/><span class="line">    {</span><br/><span class="line">        <span class="built_in">Initialize</span>(newpointer);     <span class="comment">// 则用指针newpointer作为树根</span></span><br/><span class="line">        <span class="keyword">return</span>;</span><br/><span class="line">    }</span><br/><span class="line">    <span class="keyword">else</span></span><br/><span class="line">    {</span><br/><span class="line">        pointer = root;</span><br/><span class="line">    }</span><br/><span class="line">    <span class="keyword">while</span> (pointer != <span class="literal">NULL</span>)</span><br/><span class="line">    {</span><br/><span class="line">        <span class="keyword">if</span> (newpointer-&gt;<span class="built_in">value</span>() == pointer-&gt;<span class="built_in">value</span>())    <span class="comment">// 如果存在相等的元素就不插入</span></span><br/><span class="line">        {</span><br/><span class="line">            <span class="keyword">return</span>;</span><br/><span class="line">        }</span><br/><span class="line">        <span class="keyword">else</span> <span class="keyword">if</span> (newpointer-&gt;value &lt; pointer-&gt;<span class="built_in">value</span>())  <span class="comment">// 待插入结点小于pointer</span></span><br/><span class="line">        {</span><br/><span class="line">            <span class="keyword">if</span> (pointer-&gt;<span class="built_in">leftchild</span>() == <span class="literal">NULL</span>)           <span class="comment">// 如果pointer没有左孩子</span></span><br/><span class="line">            {</span><br/><span class="line">                pointer-&gt;left = newpointer;             <span class="comment">// newpointer作为左子树</span></span><br/><span class="line">            }</span><br/><span class="line">            <span class="keyword">return</span>;</span><br/><span class="line">            <span class="keyword">else</span></span><br/><span class="line">            {</span><br/><span class="line">                pointer = pointer-&gt;<span class="built_in">leftchild</span>();         <span class="comment">// 向左下降</span></span><br/><span class="line">            }</span><br/><span class="line">        }</span><br/><span class="line">        <span class="keyword">else</span>                                            <span class="comment">// 待插入结点大于pointer</span></span><br/><span class="line">        {</span><br/><span class="line">            <span class="keyword">if</span> (pointer-&gt;rightchild == <span class="literal">NULL</span>)            <span class="comment">// 如果pointer没有右孩子</span></span><br/><span class="line">            {</span><br/><span class="line">                pointer-&gt;right = newpointer;            <span class="comment">// newpointer作为右子树</span></span><br/><span class="line">                <span class="keyword">return</span>;</span><br/><span class="line">            }</span><br/><span class="line">            <span class="keyword">else</span></span><br/><span class="line">            {</span><br/><span class="line">                pointer = pointer-&gt;<span class="built_in">rightchild</span>();        <span class="comment">// 向右下降</span></span><br/><span class="line">            }</span><br/><span class="line">        }</span><br/><span class="line">    }</span><br/><span class="line">}</span><br/></pre>
-<ul>
-<li>时间复杂度与根到插入位置的路径长度相关，O(h)</li>
-</ul>
-<h3 id="二叉搜索树的删除">二叉搜索树的删除</h3><ul>
-<li><p>BST上的删除：删除一个结点后仍能保持BST性质，且树高变化较小</p>
-</li>
-<li><p>改进的BTS删除算法思想：</p>
-<ol>
-<li>若结点pointer没有左子树，则用pointer右子树的根代替被删除节点pointer</li>
-<li>若结点有左子树，则在左子树中找到按中序周游的最后一个节点temppointer(即左子树最大结点)并将其从二叉树中删去。由于temppointer没有右子树，只需用左子树代替temppointer，然后用temppointer代替删除的结点pointer</li>
-</ol>
-</li>
-</ul>
-<pre><span class="line"><span class="keyword">template</span> &lt;<span class="keyword">class</span> <span class="title class_">T</span>&gt; </span><br/><span class="line"><span class="type">void</span> BinarySearchTree&lt;T&gt;::<span class="built_in">DeleteNodeEx</span>(BinaryTreeNode&lt;T&gt;* pointer) </span><br/><span class="line">{</span><br/><span class="line">    <span class="keyword">if</span> ( pointer == <span class="literal">NULL</span> ) </span><br/><span class="line">        <span class="keyword">return</span>; <span class="comment">//若待删除结点不存在，返回</span></span><br/><span class="line">    BinaryTreeNode&lt;T&gt; * temppointer; <span class="comment">//保存替换结点</span></span><br/><span class="line">    BinaryTreeNode&lt;T&gt; * tempparent = <span class="literal">NULL</span>; <span class="comment">//保存替换结点的父结点</span></span><br/><span class="line">    BinaryTreeNode&lt;T&gt; * parent = <span class="built_in">GetParent</span>(root ,pointer ); <span class="comment">//保存待删除结点的父</span></span><br/><span class="line">    <span class="keyword">if</span> (pointer-&gt;<span class="built_in">leftchild</span>() == <span class="literal">NULL</span>) </span><br/><span class="line">    {<span class="comment">//如果待删除结点的左子为空，将其右子树代替</span></span><br/><span class="line">        <span class="keyword">if</span> (parent == <span class="literal">NULL</span>)</span><br/><span class="line">            root = pointer-&gt;<span class="built_in">rightchild</span>();</span><br/><span class="line">        <span class="keyword">else</span> <span class="keyword">if</span> (parent-&gt;<span class="built_in">leftchild</span>() == pointer)</span><br/><span class="line">            parent-&gt;left = pointer-&gt;<span class="built_in">rightchild</span>();</span><br/><span class="line">        <span class="keyword">else</span> </span><br/><span class="line">            parent-&gt;right=pointer-&gt;<span class="built_in">rightchild</span>();</span><br/><span class="line">    <span class="keyword">delete</span> pointer; pointer=<span class="literal">NULL</span>;</span><br/><span class="line">    <span class="keyword">return</span>;</span><br/><span class="line">    }<span class="comment">//end if</span></span><br/><span class="line">    <span class="keyword">else</span> </span><br/><span class="line">    { <span class="comment">//在非空左子树中寻找最大结点替换</span></span><br/><span class="line">    temppointer = pointer-&gt;<span class="built_in">leftchild</span>();</span><br/><span class="line">    <span class="keyword">while</span> (temppointer-&gt;<span class="built_in">rightchild</span>() != <span class="literal">NULL</span> ) </span><br/><span class="line">    {</span><br/><span class="line">        tempparent = temppointer;</span><br/><span class="line">        temppointer = temppointer-&gt;<span class="built_in">rightchild</span>();</span><br/><span class="line">    } <span class="comment">// end of while</span></span><br/><span class="line"><span class="comment">// 替换结点脱链</span></span><br/><span class="line">    <span class="keyword">if</span> (tempparent == <span class="literal">NULL</span>) <span class="comment">//如下图E，第一个左且没有右子</span></span><br/><span class="line">        pointer-&gt;left = temppointer-&gt;<span class="built_in">leftchild</span>();</span><br/><span class="line">    <span class="keyword">else</span> </span><br/><span class="line">        tempparent-&gt;right = temppointer-&gt;<span class="built_in">leftchild</span>();</span><br/><span class="line"><span class="comment">//用替换结点去替代真正的删除结点</span></span><br/><span class="line">    pointer-&gt;info = temppointer-&gt;info;</span><br/><span class="line">    <span class="keyword">delete</span> temppointer; temppointer= <span class="literal">NULL</span>;</span><br/><span class="line">    } <span class="comment">// end of else</span></span><br/><span class="line">}</span><br/></pre>
-<ul>
-<li>树高h，时间代价O(h)</li>
-</ul>
-<h2 id="堆与优先队列">堆与优先队列</h2><ul>
-<li>如果在一组对象中查找最大值或最小值，堆能提供较高的效率</li>
-</ul>
-<h3 id="堆的定义及其实现">堆的定义及其实现</h3><ul>
-<li><p>堆：一个关键码序列{K0, K1, …, Kn-1} 若具有下述特性：</p>
-<ol>
-<li>Ki ≤ K2i+1 / Ki ≥ K2i+1</li>
-<li>Ki ≤ K2i+2 / Ki ≥ K2i+2</li>
-</ol>
-</li>
-<li><p>最小值堆(min-heap)：任一结点的值小于或等于其子结点的值,根结点存储着树中所有结点的最小值,是特殊的完全二叉树</p>
-</li>
-<li><p>堆序只是局部有序，只满足内部结点的值不大于其左右子结点，但是一个结点与兄弟结点之间没有必然联系</p>
-</li>
-<li><p>堆是不唯一的</p>
-</li>
-</ul>
-<h4 id="建堆">建堆</h4><ul>
-<li><p>时间复杂度O(n)</p>
-</li>
-<li><p>将一棵完全二叉树调整成堆，假设根的左、右子树都已是堆，且根为T，思路：</p>
-<ol>
-<li>T 的值小于或等于其两个子结点的值，此时为堆，无须调整</li>
-<li>T 的值大于两个子结点至少一个的值，此时 T 应与两个子结点中较小者交换，若 T 仍大于其新的子结点，需 将 T 继续往下 “筛”（siftdown）</li>
-<li>直至到某一个层使 T 不再大于其子结点，或已为叶结点</li>
-</ol>
-</li>
-<li><p>筛选法建堆：</p>
-<ol>
-<li>将 n 个关键码组织到一维数组中</li>
-<li>以叶结点为根的子树都已满足堆的特性，亦即，当 i ≥ [n/2] 时，以关键码 Ki 为根的子树已为堆</li>
-<li>最后一个分支结点 i = [n/2] - 1 开始，采用 siftdown 从右向左、自底向上将以各个分支结点为根的子树调整成堆，直到树根为止,调整方式如“思路”</li>
-</ol>
-</li>
-<li><p>堆的ADT</p>
-</li>
-</ul>
-<pre><span class="line"><span class="keyword">template</span> &lt;<span class="keyword">class</span> <span class="title class_">T</span>&gt;</span><br/><span class="line"><span class="keyword">class</span> <span class="title class_">MinHeap</span></span><br/><span class="line">{</span><br/><span class="line">    <span class="comment">// 最小堆ADT定义</span></span><br/><span class="line">    T* heapArray; <span class="comment">// 存放堆数据的数组</span></span><br/><span class="line">    <span class="type">int</span> CurrentSize; <span class="comment">// 当前堆中元素数目</span></span><br/><span class="line">    <span class="type">int</span> MaxSize; <span class="comment">// 堆所能容纳的最大元素数目</span></span><br/><span class="line">    <span class="function"><span class="type">void</span> <span class="title">BuildHeap</span><span class="params">()</span></span>; <span class="comment">// 建堆</span></span><br/><span class="line"><span class="keyword">public</span>:</span><br/><span class="line">    <span class="built_in">MinHeap</span>(<span class="type">const</span> <span class="type">int</span> n); <span class="comment">// 构造函数,n为最大元素数目</span></span><br/><span class="line">    <span class="keyword">virtual</span> ~<span class="built_in">MinHeap</span>(){<span class="keyword">delete</span> []heapArray;}; <span class="comment">// 析构函数</span></span><br/><span class="line">    <span class="function"><span class="type">bool</span> <span class="title">isLeaf</span><span class="params">(<span class="type">int</span> pos)</span> <span class="type">const</span></span>; <span class="comment">// 如果是叶结点，返回TRUE</span></span><br/><span class="line">    <span class="function"><span class="type">int</span> <span class="title">leftchild</span><span class="params">(<span class="type">int</span> pos)</span> <span class="type">const</span></span>; <span class="comment">// 返回左孩子位置</span></span><br/><span class="line">    <span class="function"><span class="type">int</span> <span class="title">rightchild</span><span class="params">(<span class="type">int</span> pos)</span> <span class="type">const</span></span>; <span class="comment">// 返回右孩子位置</span></span><br/><span class="line">    <span class="function"><span class="type">int</span> <span class="title">parent</span><span class="params">(<span class="type">int</span> pos)</span> <span class="type">const</span></span>; <span class="comment">// 返回父结点位置</span></span><br/><span class="line">    <span class="function"><span class="type">bool</span> <span class="title">Remove</span><span class="params">(<span class="type">int</span> pos, T&amp; node)</span></span>; <span class="comment">// 删除给定下标的元素</span></span><br/><span class="line">    <span class="function"><span class="type">bool</span> <span class="title">Insert</span><span class="params">(<span class="type">const</span> T&amp; newNode)</span></span>; <span class="comment">// 向堆中插入新元素newNode</span></span><br/><span class="line">    <span class="function">T&amp; <span class="title">RemoveMin</span><span class="params">()</span></span>; <span class="comment">// 从堆顶删除最小值</span></span><br/><span class="line">    <span class="function"><span class="type">void</span> <span class="title">SiftUp</span><span class="params">(<span class="type">int</span> position)</span></span>; <span class="comment">// 从position向上开始调整，使序列成为堆</span></span><br/><span class="line">    <span class="function"><span class="type">void</span> <span class="title">SiftDown</span><span class="params">(<span class="type">int</span> left)</span></span>; <span class="comment">// 筛选法函数，参数left表示开始处理的数组下标</span></span><br/><span class="line">}</span><br/></pre>
-<ul>
-<li>对最小堆用筛选法 SiftDown 调整，时间复杂度O(logn)</li>
-</ul>
-<pre><span class="line"><span class="keyword">template</span> &lt;<span class="keyword">class</span> <span class="title class_">T</span>&gt;</span><br/><span class="line"><span class="type">void</span> MinHeap&lt;T&gt;::<span class="built_in">SiftDown</span>(<span class="type">int</span> position) </span><br/><span class="line">{</span><br/><span class="line">    <span class="type">int</span> i = position; <span class="comment">// 标识父结点</span></span><br/><span class="line">    <span class="type">int</span> j = <span class="number">2</span>*i<span class="number">+1</span>; <span class="comment">// 标识关键值较小的子结点</span></span><br/><span class="line">    T temp = heapArray[i]; <span class="comment">// 保存父结点</span></span><br/><span class="line">    <span class="keyword">while</span> (j &lt; CurrentSize) </span><br/><span class="line">    {</span><br/><span class="line">        <span class="keyword">if</span> ((j &lt; CurrentSize<span class="number">-1</span>) &amp;&amp; (heapArray[j] &gt; heapArray[j<span class="number">+1</span>]))</span><br/><span class="line">            j++; <span class="comment">// j 指向数值较小的子结点</span></span><br/><span class="line">        <span class="keyword">if</span> (temp &gt; heapArray[j]) </span><br/><span class="line">        {<span class="comment">// 判断结点与其子结点关键码大小</span></span><br/><span class="line">            heapArray[i] = heapArray[j];</span><br/><span class="line">            i = j; j = <span class="number">2</span>*j + <span class="number">1</span>; <span class="comment">// 向下继续</span></span><br/><span class="line">        }</span><br/><span class="line">        <span class="keyword">else</span> </span><br/><span class="line">            <span class="keyword">break</span>; <span class="comment">// 调整结束</span></span><br/><span class="line">    }</span><br/><span class="line">    heapArray[i] = temp;</span><br/><span class="line">}</span><br/></pre>
-<ul>
-<li>对最小堆用筛选法 SiftUp 向上调整</li>
-</ul>
-<pre><span class="line"><span class="keyword">template</span>&lt;<span class="keyword">class</span> <span class="title class_">T</span>&gt;</span><br/><span class="line"><span class="type">void</span> MinHeap&lt;T&gt;::<span class="built_in">SiftUp</span>(<span class="type">int</span> position) </span><br/><span class="line">{</span><br/><span class="line">    <span class="comment">// 从position向上开始调整，使序列成为堆</span></span><br/><span class="line">    <span class="type">int</span> temppos=position;</span><br/><span class="line">    <span class="comment">// 不是父子结点直接swap</span></span><br/><span class="line">    T temp=heapArray[temppos];</span><br/><span class="line">    <span class="keyword">while</span>((temppos&gt;<span class="number">0</span>) &amp;&amp; (heapArray[<span class="built_in">parent</span>(temppos)] &gt; temp)) </span><br/><span class="line">    {</span><br/><span class="line">        heapArray[temppos]=heapArray[<span class="built_in">parent</span>(temppos)];</span><br/><span class="line">        temppos=<span class="built_in">parent</span>(temppos);</span><br/><span class="line">    }</span><br/><span class="line">    heapArray[temppos]=temp;<span class="comment">// 找到最终位置</span></span><br/><span class="line">}</span><br/></pre>
-<ul>
-<li>建最小堆</li>
-</ul>
-<pre><span class="line"><span class="keyword">template</span>&lt;<span class="keyword">class</span> <span class="title class_">T</span>&gt;</span><br/><span class="line"><span class="type">void</span> MinHeap&lt;T&gt;::<span class="built_in">BuildHeap</span>()</span><br/><span class="line">{</span><br/><span class="line">    <span class="comment">// 反复调用筛选函数</span></span><br/><span class="line">    <span class="keyword">for</span> (<span class="type">int</span> i=CurrentSize/<span class="number">2</span><span class="number">-1</span>; i&gt;=<span class="number">0</span>; i--)</span><br/><span class="line">        <span class="built_in">SiftDown</span>(i);</span><br/><span class="line">}</span><br/></pre>
-<h4 id="堆的插入算法">堆的插入算法</h4><ul>
-<li>思路：<ol>
-<li>插在堆的最后</li>
-<li>与其父结点比较，若不满足堆的性质则往上“拉” （SiftUp）</li>
-<li>逐步向上，直到与其父结点满足堆的性质</li>
-</ol>
-</li>
-</ul>
-<pre><span class="line"><span class="keyword">template</span> &lt;<span class="keyword">class</span> <span class="title class_">T</span>&gt;</span><br/><span class="line"><span class="type">bool</span> MinHeap&lt;T&gt;::<span class="built_in">Insert</span>(<span class="type">const</span> T&amp; newNode) </span><br/><span class="line">{</span><br/><span class="line">    <span class="comment">// 向堆中插入新元素newNode</span></span><br/><span class="line">    <span class="keyword">if</span> (CurrentSize == MaxSize) <span class="comment">// 堆空间已经满</span></span><br/><span class="line">        <span class="keyword">return</span> <span class="literal">false</span>;</span><br/><span class="line">    heapArray[CurrentSize] = newNode; <span class="comment">// 新元素添加到最后</span></span><br/><span class="line">    <span class="built_in">SiftUp</span>(CurrentSize); <span class="comment">// 向上调整</span></span><br/><span class="line">    CurrentSize++;</span><br/><span class="line">}</span><br/></pre>
-<ul>
-<li>时间复杂度O(logn)</li>
-</ul>
-<h4 id="堆的删除算法">堆的删除算法</h4><ul>
-<li><p>思路：</p>
-<ol>
-<li>删除某个位置的元素后将最末端的结点填入这个位置</li>
-<li>末端元素需要与被删除位置的子结点比较交换，直到过滤到该结点的正确位置位置(siftdown)</li>
-</ol>
-</li>
-<li><p>最小堆的删除操作</p>
-</li>
-</ul>
-<pre><span class="line"><span class="keyword">template</span>&lt;<span class="keyword">class</span> <span class="title class_">T</span>&gt;</span><br/><span class="line"><span class="type">bool</span> MinHeap&lt;T&gt;::<span class="built_in">Remove</span>(<span class="type">int</span> pos, T&amp; node) </span><br/><span class="line">{</span><br/><span class="line">    <span class="keyword">if</span>((pos&lt;<span class="number">0</span>)||(pos&gt;=CurrentSize))</span><br/><span class="line">        <span class="keyword">return</span> <span class="literal">false</span>;</span><br/><span class="line">    T temp=heapArray[pos];</span><br/><span class="line">    heapArray[pos]=heapArray[--CurrentSize];</span><br/><span class="line">    <span class="keyword">if</span> (heapArray[<span class="built_in">parent</span>(pos)]&gt; heapArray[pos])</span><br/><span class="line">        <span class="built_in">SiftUp</span>(pos); <span class="comment">//上升筛</span></span><br/><span class="line">    <span class="keyword">else</span> </span><br/><span class="line">        <span class="built_in">SiftDown</span>(pos); <span class="comment">// 向下筛</span></span><br/><span class="line">    node=temp;</span><br/><span class="line">    <span class="keyword">return</span> <span class="literal">true</span>;</span><br/><span class="line">}</span><br/></pre>
-<ul>
-<li>删除根结点</li>
-</ul>
-<pre><span class="line"><span class="keyword">template</span> &lt;<span class="keyword">class</span> <span class="title class_">T</span>&gt; T MinHeap&lt;T&gt;:: <span class="built_in">RemoveRoot</span>() </span><br/><span class="line">{</span><br/><span class="line">    <span class="keyword">if</span> (CurrentSize == <span class="number">0</span>) <span class="built_in">exit</span>(<span class="number">1</span>);</span><br/><span class="line">    Item tmpItem = heapArray[<span class="number">0</span>];</span><br/><span class="line">    heapArray[<span class="number">0</span>] = heapArray[CurrentSize - <span class="number">1</span>];</span><br/><span class="line">    heapArray[CurrentSize - <span class="number">1</span>] = tmpItem;</span><br/><span class="line">    CurrentSize --;</span><br/><span class="line">    <span class="built_in">SiftDown</span>(<span class="number">0</span>);</span><br/><span class="line">    <span class="keyword">return</span> tmpItem;</span><br/><span class="line">}</span><br/></pre>
-<ul>
-<li>堆删除算法的时间代价O(logn)</li>
-</ul>
-<h3 id="优先队列">优先队列</h3><ul>
-<li><p>根据需要释放具有最小／大值的对象</p>
-</li>
-<li><p>改变已存储于优先队列中对象的优先权</p>
-</li>
-</ul>
-<h2 id="Huffman树及其应用">Huffman树及其应用</h2><h3 id="Huffman树">Huffman树</h3><ul>
-<li><p>一个具有 n 个外部结点的扩充二叉树，每个外部结点 di 有一个与之对应的权 wi，这个扩充二叉树的带权外部路径长度总和最短。</p>
-</li>
-<li><p>权越大的叶结点离根越近</p>
-</li>
-<li><p>建立Huffman树思路：</p>
-<ol>
-<li>按照“权”(诸如，频率) 将字符组成有序序列</li>
-<li>取走当前序列的前两个字符（“权”最小），将其标记为Huffman树的叶结点，并将这两个叶结点作为一个（新生成）分支结点的两个子结点，该分支结点的权为两叶结点的权之和</li>
-<li>将所得子树的“权”放回序列中适当位置，保持“权”的有序性</li>
-<li>重复上述步骤直至序列中只剩一个元素，则Huffman树建立完毕</li>
-</ol>
-</li>
-</ul>
-<h3 id="Huffman编码">Huffman编码</h3><ul>
-<li><p>编码：采用一组无歧义的规则将字符集中每个字符编码为唯一可标识的代码串</p>
-<ol>
-<li>定长编码：所有字符的编码长度均相同，编码一个具有 n 个字符的字符集最少需要 log2n 位</li>
-<li>变长编码：根据字符出现频率编码，高频编码较短，低频字符编码较长</li>
-</ol>
-</li>
-<li><p>待编码的字符集D = {d0，…，dn-1} ，D中各个字符的出现频率为W = {w0，…，wn-1} ，对字符集D进行二进制编码，使得通信编码总长度最短Huffman编码过程如下：</p>
-<ol>
-<li>用d0,…,dn-1作为外部结点构造具有最小带权外部路径长度的扩充二叉树</li>
-<li>把每个结点引向其左子结点的边标0，引向其右子结点的边标1<br/>  3。 从根结点到每个叶结点路径上的编号连接起来就是这个外部节点所代表字符的编码</li>
-</ol>
-</li>
-<li><p>Huffman编码的空间效率：字符的平均编码长度</p>
-<ol>
-<li>各字符的编码长度ci 乘以其出现概率 pi ，即: c0p0 + c1p1 + … + cn-1pn-1</li>
-<li>fi 表示第i个字符的出现频率，fT 表示所有字符出现的总次数(c0f0 + c1f1 + … + cn-1fn-1) / fT</li>
-</ol>
-</li>
-</ul>
-<hr/>
-<h2 id="第五章-二叉树-OJ作业">第五章 二叉树 OJ作业</h2><h3 id="1-Huffman编码树">1:Huffman编码树</h3><pre><span class="line"><span class="comment">/*描述</span></span><br/><span class="line"><span class="comment">构造一个具有n个外部节点的扩充二叉树，每个外部节点Ki有一个Wi对应，作为该外部节点的权。</span></span><br/><span class="line"><span class="comment">使得这个扩充二叉树的叶节点带权外部路径长度总和最小：</span></span><br/><span class="line"><span class="comment">Min( W1 * L1 + W2 * L2 + W3 * L3 + … + Wn * Ln)</span></span><br/><span class="line"><span class="comment">Wi:每个节点的权值。</span></span><br/><span class="line"><span class="comment">Li:根节点到第i个外部叶子节点的距离。</span></span><br/><span class="line"><span class="comment">编程计算最小外部路径长度总和。</span></span><br/><span class="line"><span class="comment">输入</span></span><br/><span class="line"><span class="comment">第一行输入一个整数t，代表测试数据的组数。</span></span><br/><span class="line"><span class="comment">对于每组测试数据，第一行输入一个整数n，外部节点的个数。第二行输入n个整数，</span></span><br/><span class="line"><span class="comment">代表各个外部节点的权值。</span></span><br/><span class="line"><span class="comment">2&lt;=N&lt;=100</span></span><br/><span class="line"><span class="comment">输出</span></span><br/><span class="line"><span class="comment">输出最小外部路径长度总和。</span></span><br/><span class="line"><span class="comment">样例输入</span></span><br/><span class="line"><span class="comment">2</span></span><br/><span class="line"><span class="comment">3</span></span><br/><span class="line"><span class="comment">1 2 3</span></span><br/><span class="line"><span class="comment">4</span></span><br/><span class="line"><span class="comment">1 1 3 5</span></span><br/><span class="line"><span class="comment">样例输出</span></span><br/><span class="line"><span class="comment">9</span></span><br/><span class="line"><span class="comment">17</span></span><br/><span class="line"><span class="comment">提示</span></span><br/><span class="line"><span class="comment">仅考查huffman树的建立，数据范围小，可以不需要使用堆结构.</span></span><br/><span class="line"><span class="comment">不过鼓励使用第一题实现的堆来寻找最小和次小元素。*/</span></span><br/><span class="line"><span class="meta">#<span class="keyword">include</span> <span class="string">&lt;iostream&gt;</span></span></span><br/><span class="line"><span class="meta">#<span class="keyword">include</span> <span class="string">&lt;stack&gt;</span></span></span><br/><span class="line"><span class="meta">#<span class="keyword">include</span> <span class="string">&lt;algorithm&gt;</span></span></span><br/><span class="line"><span class="meta">#<span class="keyword">include</span> <span class="string">&lt;vector&gt;</span></span></span><br/><span class="line"><span class="keyword">using</span> <span class="keyword">namespace</span> std;</span><br/><span class="line"></span><br/><span class="line"><span class="function"><span class="type">int</span> <span class="title">huff</span><span class="params">(<span class="type">int</span> n,<span class="type">int</span> w[])</span></span></span><br/><span class="line"><span class="function"></span>{</span><br/><span class="line">    <span class="type">int</span> depth = n;</span><br/><span class="line">    <span class="function">vector&lt;<span class="type">int</span>&gt; <span class="title">weight</span><span class="params">(w,w + n)</span></span>;</span><br/><span class="line">    <span class="type">int</span> result = <span class="number">0</span>;</span><br/><span class="line">    <span class="keyword">while</span> (weight.<span class="built_in">size</span>() &gt; <span class="number">1</span>)</span><br/><span class="line">    {</span><br/><span class="line">        <span class="built_in">sort</span>(weight.<span class="built_in">begin</span>(),weight.<span class="built_in">end</span>());</span><br/><span class="line">        <span class="type">int</span> newWeight = weight[<span class="number">0</span>] + weight[<span class="number">1</span>];</span><br/><span class="line">        result += newWeight;</span><br/><span class="line">        weight.<span class="built_in">erase</span>(weight.<span class="built_in">begin</span>());</span><br/><span class="line">        weight.<span class="built_in">erase</span>(weight.<span class="built_in">begin</span>());</span><br/><span class="line">        weight.<span class="built_in">push_back</span>(newWeight);</span><br/><span class="line">    }</span><br/><span class="line">    <span class="keyword">return</span> result;</span><br/><span class="line">}</span><br/><span class="line"></span><br/><span class="line"><span class="function"><span class="type">int</span> <span class="title">main</span><span class="params">()</span></span></span><br/><span class="line"><span class="function"></span>{</span><br/><span class="line">    <span class="type">int</span> t;</span><br/><span class="line">    cin &gt;&gt; t;</span><br/><span class="line">    <span class="keyword">while</span> (t--)</span><br/><span class="line">    {</span><br/><span class="line">        <span class="type">int</span> n;</span><br/><span class="line">        cin &gt;&gt; n;</span><br/><span class="line">        <span class="type">int</span> w[<span class="number">100</span>];</span><br/><span class="line">        <span class="keyword">for</span>(<span class="type">int</span> i = <span class="number">0</span>;i &lt; n;i++)</span><br/><span class="line">        {</span><br/><span class="line">            cin &gt;&gt; w[i];</span><br/><span class="line">        }</span><br/><span class="line">        cout &lt;&lt; <span class="built_in">huff</span>(n,w) &lt;&lt; endl;</span><br/><span class="line">    }</span><br/><span class="line">    <span class="keyword">return</span> <span class="number">0</span>;</span><br/><span class="line">}</span><br/></pre>
-<h3 id="2-Pre-Post-erous">2:Pre-Post-erous!</h3><pre><span class="line"><span class="comment">/*描述</span></span><br/><span class="line"><span class="comment">We are all familiar with pre-order, in-order and post-order </span></span><br/><span class="line"><span class="comment">traversals of binary trees. A common problem in data structure </span></span><br/><span class="line"><span class="comment">classes is to find the pre-order traversal of a binary tree when </span></span><br/><span class="line"><span class="comment">given the in-order and post-order traversals. Alternatively, </span></span><br/><span class="line"><span class="comment">you can find the post-order traversal when given the in-order </span></span><br/><span class="line"><span class="comment">and pre-order. However, in general you cannot determine the in-order </span></span><br/><span class="line"><span class="comment">traversal of a tree when given its pre-order and post-order traversals. </span></span><br/><span class="line"><span class="comment">Consider the four binary trees below:</span></span><br/><span class="line"><span class="comment"></span></span><br/><span class="line"><span class="comment">    a   a   a   a</span></span><br/><span class="line"><span class="comment">   /   /     \   \</span></span><br/><span class="line"><span class="comment">  b   b       b   b</span></span><br/><span class="line"><span class="comment"> /     \     /     \</span></span><br/><span class="line"><span class="comment">c       c   c       c</span></span><br/><span class="line"><span class="comment"></span></span><br/><span class="line"><span class="comment">All of these trees have the same pre-order and post-order traversals. </span></span><br/><span class="line"><span class="comment">This phenomenon is not restricted to binary trees, </span></span><br/><span class="line"><span class="comment">but holds for general m-ary trees as well.</span></span><br/><span class="line"><span class="comment">输入</span></span><br/><span class="line"><span class="comment">Input will consist of multiple problem instances. </span></span><br/><span class="line"><span class="comment">Each instance will consist of a line of the form</span></span><br/><span class="line"><span class="comment">m s1 s2</span></span><br/><span class="line"><span class="comment">indicating that the trees are m-ary trees, s1 is the pre-order traversal </span></span><br/><span class="line"><span class="comment">and s2 is the post-order traversal.All traversal strings will </span></span><br/><span class="line"><span class="comment">consist of lowercase alphabetic characters. For all input instances, </span></span><br/><span class="line"><span class="comment">1 &lt;= m &lt;= 20 and the length of s1 and s2 will be between 1 and 26 </span></span><br/><span class="line"><span class="comment">inclusive. If the length of s1 is k (which is the same as the length </span></span><br/><span class="line"><span class="comment">of s2, of course), the first k letters of the alphabet will be used </span></span><br/><span class="line"><span class="comment">in the strings. An input line of 0 will terminate the input.</span></span><br/><span class="line"><span class="comment">输出</span></span><br/><span class="line"><span class="comment">For each problem instance, you should output one line containing the </span></span><br/><span class="line"><span class="comment">number of possible trees which would result in the pre-order and </span></span><br/><span class="line"><span class="comment">post-order traversals for the instance. All output values will be </span></span><br/><span class="line"><span class="comment">within the range of a 32-bit signed integer. For each problem instance, </span></span><br/><span class="line"><span class="comment">you are guaranteed that there is at least one tree with the given </span></span><br/><span class="line"><span class="comment">pre-order and post-order traversals.</span></span><br/><span class="line"><span class="comment">样例输入</span></span><br/><span class="line"><span class="comment">2 abc cba</span></span><br/><span class="line"><span class="comment">2 abc bca</span></span><br/><span class="line"><span class="comment">10 abc bca</span></span><br/><span class="line"><span class="comment">13 abejkcfghid jkebfghicda</span></span><br/><span class="line"><span class="comment">0</span></span><br/><span class="line"><span class="comment">样例输出</span></span><br/><span class="line"><span class="comment">4</span></span><br/><span class="line"><span class="comment">1</span></span><br/><span class="line"><span class="comment">45</span></span><br/><span class="line"><span class="comment">207352860*/</span></span><br/><span class="line"><span class="meta">#<span class="keyword">include</span><span class="string">&lt;iostream&gt;</span></span></span><br/><span class="line"><span class="meta">#<span class="keyword">include</span><span class="string">&lt;cstdio&gt;</span></span></span><br/><span class="line"><span class="meta">#<span class="keyword">include</span><span class="string">&lt;vector&gt;</span></span></span><br/><span class="line"><span class="meta">#<span class="keyword">include</span><span class="string">&lt;cstring&gt;</span></span></span><br/><span class="line"><span class="keyword">using</span> <span class="keyword">namespace</span> std;</span><br/><span class="line"></span><br/><span class="line"><span class="type">const</span> <span class="type">int</span> maxn=<span class="number">35</span>;</span><br/><span class="line"><span class="type">char</span> pre[maxn];</span><br/><span class="line"><span class="type">char</span> post[maxn];</span><br/><span class="line"> </span><br/><span class="line">vector&lt;<span class="type">int</span>&gt;branch;</span><br/><span class="line"> </span><br/><span class="line"><span class="function"><span class="type">void</span> <span class="title">branch_count</span><span class="params">(<span class="type">int</span> pr1,<span class="type">int</span> pr2,<span class="type">int</span> po1,<span class="type">int</span> po2)</span></span></span><br/><span class="line"><span class="function"></span>{</span><br/><span class="line">    <span class="keyword">if</span>(pr1==pr2&amp;&amp;po1==po2){</span><br/><span class="line">        <span class="keyword">return</span> ;</span><br/><span class="line">    }<span class="keyword">else</span>{</span><br/><span class="line">        <span class="type">int</span> a,b,len,branchcnt=<span class="number">0</span>;</span><br/><span class="line">        a=pr1<span class="number">+1</span>;</span><br/><span class="line">        b=po1;</span><br/><span class="line">        len=<span class="number">0</span>;</span><br/><span class="line">        <span class="keyword">while</span>(b&lt;po2){</span><br/><span class="line">            <span class="keyword">while</span>((pre[a]!=post[b+len])&amp;&amp;(b+len&lt;=po2)){</span><br/><span class="line">                len++;</span><br/><span class="line">            }</span><br/><span class="line">            branchcnt++;</span><br/><span class="line">            <span class="built_in">branch_count</span>(a,a+len,b,b+len);</span><br/><span class="line">            a=a+len<span class="number">+1</span>;</span><br/><span class="line">            b=b+len<span class="number">+1</span>;</span><br/><span class="line">            len=<span class="number">0</span>;</span><br/><span class="line">        }</span><br/><span class="line">        branch.<span class="built_in">push_back</span>(branchcnt);</span><br/><span class="line">    }</span><br/><span class="line">}</span><br/><span class="line"></span><br/><span class="line"><span class="function"><span class="type">int</span> <span class="title">cal</span><span class="params">(<span class="type">int</span> n,<span class="type">int</span> m)</span></span></span><br/><span class="line"><span class="function"></span>{</span><br/><span class="line">    <span class="type">int</span> a=n-m<span class="number">+1</span>,ans=<span class="number">1</span>;</span><br/><span class="line">    <span class="keyword">for</span>(<span class="type">int</span> i=<span class="number">1</span>;i&lt;=m;i++){</span><br/><span class="line">        ans*=a++;</span><br/><span class="line">        ans/=i;</span><br/><span class="line">    }</span><br/><span class="line">    <span class="keyword">return</span> ans;</span><br/><span class="line">}</span><br/><span class="line"></span><br/><span class="line"><span class="function"><span class="type">int</span> <span class="title">main</span><span class="params">()</span></span></span><br/><span class="line"><span class="function"></span>{</span><br/><span class="line">    <span class="type">int</span> m;</span><br/><span class="line">    <span class="keyword">while</span>(<span class="built_in">scanf</span>(<span class="string">"%d"</span>,&amp;m)!=EOF&amp;&amp;m){</span><br/><span class="line">        <span class="built_in">scanf</span>(<span class="string">"%s%s"</span>,pre,post);</span><br/><span class="line">        <span class="type">int</span> len=<span class="built_in">strlen</span>(pre);</span><br/><span class="line">        <span class="built_in">branch_count</span>(<span class="number">0</span>,len<span class="number">-1</span>,<span class="number">0</span>,len<span class="number">-1</span>);</span><br/><span class="line">        <span class="type">int</span> ans=<span class="number">1</span>;</span><br/><span class="line">        <span class="type">int</span> len2=branch.<span class="built_in">size</span>();</span><br/><span class="line">        <span class="keyword">for</span>(<span class="type">int</span> i=<span class="number">0</span>;i&lt;len2;i++){</span><br/><span class="line">            ans*=<span class="built_in">cal</span>(m,branch[i]);</span><br/><span class="line">        }</span><br/><span class="line">        <span class="built_in">printf</span>(<span class="string">"%d\n"</span>,ans);</span><br/><span class="line">        branch.<span class="built_in">clear</span>();</span><br/><span class="line">    }</span><br/><span class="line">    <span class="keyword">return</span> <span class="number">0</span>;</span><br/><span class="line">}</span><br/></pre>
-<h3 id="3-由中根序列和后根序列重建二叉树">3:由中根序列和后根序列重建二叉树</h3><pre><span class="line"><span class="comment">/*描述</span></span><br/><span class="line"><span class="comment">我们知道如何按照三种深度优先次序来周游一棵二叉树，来得到中根序列、前根序列和后根序列。</span></span><br/><span class="line"><span class="comment">反过来，如果给定二叉树的中根序列和后根序列，或者给定中根序列和前根序列，可以重建一二叉树。</span></span><br/><span class="line"><span class="comment">本题输入一棵二叉树的中根序列和后根序列，要求在内存中重建二叉树，最后输出这棵二叉树的前根序列。</span></span><br/><span class="line"><span class="comment">用不同的整数来唯一标识二叉树的每一个结点，下面的二叉树</span></span><br/><span class="line"><span class="comment">中根序列是9 5 32 67</span></span><br/><span class="line"><span class="comment">后根序列9 32 67 5</span></span><br/><span class="line"><span class="comment">前根序列5 9 67 32</span></span><br/><span class="line"><span class="comment">输入</span></span><br/><span class="line"><span class="comment">两行。第一行是二叉树的中根序列，第二行是后根序列。每个数字表示的结点之间用空格隔开。结点数字范围0～65535。暂不必考虑不合理的输入数据。</span></span><br/><span class="line"><span class="comment">输出</span></span><br/><span class="line"><span class="comment">一行。由输入中的中根序列和后根序列重建的二叉树的前根序列。每个数字表示的结点之间用空格隔开。</span></span><br/><span class="line"><span class="comment">样例输入</span></span><br/><span class="line"><span class="comment">9 5 32 67</span></span><br/><span class="line"><span class="comment">9 32 67 5</span></span><br/><span class="line"><span class="comment">样例输出</span></span><br/><span class="line"><span class="comment">5 9 67 32*/</span></span><br/><span class="line"><span class="meta">#<span class="keyword">include</span> <span class="string">&lt;iostream&gt;</span></span></span><br/><span class="line"><span class="meta">#<span class="keyword">include</span> <span class="string">&lt;vector&gt;</span></span></span><br/><span class="line"><span class="keyword">using</span> <span class="keyword">namespace</span> std;</span><br/><span class="line"><span class="keyword">struct</span> <span class="title class_">node</span></span><br/><span class="line">{</span><br/><span class="line">    <span class="type">int</span> value;</span><br/><span class="line">    node *left;</span><br/><span class="line">    node *right;</span><br/><span class="line">    <span class="built_in">node</span>(<span class="type">int</span> v) : <span class="built_in">value</span>(v), <span class="built_in">left</span>(<span class="literal">NULL</span>), <span class="built_in">right</span>(<span class="literal">NULL</span>) {}</span><br/><span class="line">};</span><br/><span class="line"></span><br/><span class="line"><span class="function">node *<span class="title">build</span><span class="params">(vector&lt;<span class="type">int</span>&gt; &amp;inorder, <span class="type">int</span> i_start, <span class="type">int</span> i_end, vector&lt;<span class="type">int</span>&gt; &amp;postorder, <span class="type">int</span> p_start, <span class="type">int</span> p_end)</span></span></span><br/><span class="line"><span class="function"></span>{</span><br/><span class="line">    <span class="keyword">if</span> (i_start &gt; i_end || p_start &gt; p_end)</span><br/><span class="line">    {</span><br/><span class="line">        <span class="keyword">return</span> <span class="literal">nullptr</span>;</span><br/><span class="line">    }</span><br/><span class="line"></span><br/><span class="line">    <span class="type">int</span> rootVal = postorder[p_end];</span><br/><span class="line">    node *root = <span class="keyword">new</span> <span class="built_in">node</span>(rootVal);</span><br/><span class="line"></span><br/><span class="line">    <span class="type">int</span> inRoot = i_start;</span><br/><span class="line">    <span class="keyword">for</span> (<span class="type">int</span> i = inRoot; i &lt; i_end; i++)</span><br/><span class="line">    {</span><br/><span class="line">        <span class="keyword">if</span> (inorder[i] == rootVal)</span><br/><span class="line">        {</span><br/><span class="line">            inRoot = i;</span><br/><span class="line">            <span class="keyword">break</span>;</span><br/><span class="line">        }</span><br/><span class="line">    }</span><br/><span class="line"></span><br/><span class="line">    <span class="type">int</span> leftNum = inRoot - i_start;</span><br/><span class="line">    root-&gt;left = <span class="built_in">build</span>(inorder, i_start, inRoot - <span class="number">1</span>, postorder, p_start, p_start + leftNum - <span class="number">1</span>);</span><br/><span class="line">    root-&gt;right = <span class="built_in">build</span>(inorder, inRoot + <span class="number">1</span>, i_end, postorder, p_start + leftNum, p_end - <span class="number">1</span>);</span><br/><span class="line">    <span class="keyword">return</span> root;</span><br/><span class="line">}</span><br/><span class="line"></span><br/><span class="line"><span class="function"><span class="type">void</span> <span class="title">out_preorder</span><span class="params">(node *root)</span></span></span><br/><span class="line"><span class="function"></span>{</span><br/><span class="line">    <span class="keyword">if</span> (root == <span class="literal">nullptr</span>)</span><br/><span class="line">    {</span><br/><span class="line">        <span class="keyword">return</span>;</span><br/><span class="line">    }</span><br/><span class="line">    cout &lt;&lt; root-&gt;value &lt;&lt; <span class="string">" "</span>;</span><br/><span class="line">    <span class="built_in">out_preorder</span>(root-&gt;left);</span><br/><span class="line">    <span class="built_in">out_preorder</span>(root-&gt;right);</span><br/><span class="line">    <span class="keyword">delete</span> root;</span><br/><span class="line">}</span><br/><span class="line"></span><br/><span class="line"><span class="function"><span class="type">int</span> <span class="title">main</span><span class="params">()</span></span></span><br/><span class="line"><span class="function"></span>{</span><br/><span class="line">    vector&lt;<span class="type">int</span>&gt; inorder, postorder;</span><br/><span class="line">    <span class="type">int</span> input;</span><br/><span class="line">    <span class="keyword">while</span> (cin &gt;&gt; input)</span><br/><span class="line">    {</span><br/><span class="line">        inorder.<span class="built_in">push_back</span>(input);</span><br/><span class="line">        <span class="keyword">if</span> (cin.<span class="built_in">peek</span>() == <span class="string">'\n'</span>)</span><br/><span class="line">        {</span><br/><span class="line">            <span class="keyword">break</span>;</span><br/><span class="line">        }</span><br/><span class="line">    }</span><br/><span class="line">    <span class="keyword">while</span> (cin &gt;&gt; input)</span><br/><span class="line">    {</span><br/><span class="line">        postorder.<span class="built_in">push_back</span>(input);</span><br/><span class="line">        <span class="keyword">if</span> (cin.<span class="built_in">peek</span>() == <span class="string">'\n'</span>)</span><br/><span class="line">        {</span><br/><span class="line">            <span class="keyword">break</span>;</span><br/><span class="line">        }</span><br/><span class="line">    }</span><br/><span class="line">    <span class="type">int</span> i_end = inorder.<span class="built_in">size</span>() - <span class="number">1</span>;</span><br/><span class="line">    <span class="type">int</span> p_end = postorder.<span class="built_in">size</span>() - <span class="number">1</span>;</span><br/><span class="line">    node *root = <span class="built_in">build</span>(inorder, <span class="number">0</span>, i_end, postorder, <span class="number">0</span>, p_end);</span><br/><span class="line">    <span class="built_in">out_preorder</span>(root);</span><br/><span class="line">    cout &lt;&lt; endl;</span><br/><span class="line">    <span class="keyword">return</span> <span class="number">0</span>;</span><br/><span class="line">}</span><br/></pre></article><nav class="neighbours" aria-label="前后篇"><a href="/post/3571a0c4.html">← 第四章字符串</a><a href="/post/c353c3c1.html">第六章树 →</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
- <a class="up" href="#top" hidden aria-label="回到开头">↑</a>
- <dialog id="zoom" aria-label="查看插图"><div class="zoom-body"><img alt=""></div><div class="zoom-tools"><button data-move="-1" aria-label="上一张">←</button><span></span><button data-move="1" aria-label="下一张">→</button><button id="actual" aria-label="切换原尺寸">放大</button><button id="exit" aria-label="关闭插图">×</button></div></dialog></body></html>
+<meta content="#fbf7ef" name="theme-color"/><link href="/favicon.svg" rel="icon"/>
+<link href="/design.css?v=18fa3490e7" rel="stylesheet"/><script defer="" src="/site.js?v=57789d0f14"></script><link href="/read.css?v=48001b0671" rel="stylesheet"/><link href="/math/katex.min.css" rel="stylesheet"/><script defer="" src="/math/katex.min.js"></script><link href="/sketches.css?v=e00c1d3fc5" rel="stylesheet"/><script defer="" src="/draw-structures.js?v=f901183085"></script><script defer="" src="/notebook.js?v=78896fb0fb"></script><script defer="" src="/read.js?v=ca457b8b08"></script><link href="/lecture.css?v=2f2e0a0f9c" rel="stylesheet"/><link href="/volumes.css?v=e4a6028856" rel="stylesheet"/></head>
+<body class="article-page learn lectures"><nav aria-label="站点" id="top"><div><a class="brand" href="/"><svg aria-hidden="true" fill="none" height="35" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85" viewbox="0 0 48 42" width="40"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"></path><path d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0" fill="#bc744a" stroke="none"></path></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a aria-current="page" href="/notes/">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a aria-label="搜索笔记" class="find" href="/notes/?search"><svg aria-hidden="true" fill="none" height="21" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" viewbox="0 0 24 24" width="21"><circle cx="10.5" cy="10.5" r="6.9"></circle><path d="m16 16 5.2 5.2"></path></svg></a></div></div></nav><main id="reader"><article data-course="structures" data-slug="ef4da500"><header class="mast"><div><div class="crumb"><a href="/notes/#structures">← 数据结构与算法 A</a></div><h1>第五章二叉树</h1></div><i aria-hidden="true" class="stamp" style="--x:25%;--y:75%"></i></header><nav aria-label="本篇目录" class="tabs"><div><div class="tablinks"><a href="#binary">二叉树的概念</a><a href="#traversal">二叉树的周游</a><a href="#representation">二叉树的存储结构</a><a href="#bst">二叉搜索树</a><a href="#heap">堆与优先队列</a><a href="#huffman">Huffman 树及其应用</a><a href="#exercises">第五章 · OJ 作业</a></div><button aria-pressed="false" class="spread" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section aria-label="二叉树的概念" class="chapter" id="binary"><h2 class="part-label">二叉树的概念</h2><h2 data-outline="" id="二叉树的概念"><span class="group-anchor" id="二叉树的定义和基本术语"></span>二叉树的定义和基本术语</h2>
+<p>二叉树（Binary Tree）是一个有限的结点集合。它或者为空（Empty），或者由一个根结点（Root）和两棵互不相交的二叉树组成，后两者分别称为根的左子树（Left Subtree）与右子树（Right Subtree）。</p>
+<p>每个结点至多有两棵子树，左右有区别，不能随意交换。按根与子树是否为空，得到空树、独根、只有左子树、只有右子树、两侧都非空五种基本形态。</p>
+<figure class="plate" id="fig-1"><img alt="图 1 · 空右表示只有左子树，空左表示只有右子树。即使只有一个孩子，也须指明它的位置。" data-index="1" decoding="async" height="565" loading="lazy" src="/media/88d7bba50f5d1fd01205.webp" tabindex="0" width="1783"/><figcaption id="figures"><em>01</em> 空右表示只有左子树，空左表示只有右子树。即使只有一个孩子，也须指明它的位置。</figcaption></figure>
+<div class="table"><table>
+<thead>
+<tr>
+<th>术语</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>根</td>
+<td data-col="">非空树的起始结点，没有父结点</td>
+</tr>
+<tr>
+<td>父结点与子结点</td>
+<td data-col="">非根结点的直接前驱是父结点。直接后继区分左孩子和右孩子</td>
+</tr>
+<tr>
+<td>兄弟结点</td>
+<td data-col="">具有同一个父结点的不同结点</td>
+</tr>
+<tr>
+<td>度</td>
+<td data-col="">一个结点的非空子树数，二叉树中为 0、1 或 2</td>
+</tr>
+<tr>
+<td>叶结点与内部结点</td>
+<td data-col="">度为 0 的结点是叶结点，其余为内部结点，也称分支结点</td>
+</tr>
+<tr>
+<td>边</td>
+<td data-col="">父结点 <span class="math inline unit">k</span> 指向子结点 <span class="math inline unit">k'</span> 的有向连线 <span class="math inline unit">\langle k,k'\rangle</span></td>
+</tr>
+<tr>
+<td>路径</td>
+<td data-col="">从 <span class="math inline unit">k_0</span> 经连续的边到达 <span class="math inline unit">k_s</span>，路径长为经过的边数 <span class="math inline unit">s</span></td>
+</tr>
+</tbody>
+</table></div>
+<h2 data-outline="" id="满二叉树、完全二叉树、扩充二叉树">满二叉树、完全二叉树与扩充二叉树</h2>
+<p>本章按讲义定义，<strong>满二叉树（Full Binary Tree）</strong> 中每个结点要么是叶结点，要么左右子树都非空，即没有度为 1 的结点。部分教材将所有层都填满的 Perfect Binary Tree 译为“满二叉树”，阅读题目时需先确认约定。</p>
+<p><strong>完全二叉树（Complete Binary Tree）</strong> 除最后一层以外各层填满，最后一层的结点集中在最左边的连续位置上。度小于 2 的结点只可能出现在最下面两层。在结点数相同的树中，它尽量填满浅层，使从根到各结点的路径长度之和达到最小。</p>
+<p><strong>扩充二叉树（Extended Binary Tree）</strong> 在原来每一棵空子树的位置补一个外部结点。度为 1 的结点补一个，原叶结点补两个。原树的 <span class="math inline unit">n</span> 个结点都成为内部结点，新树满足前述满二叉树定义，外部结点共有 <span class="math inline unit">n+1</span> 个。</p>
+<aside class="case"><h3>外部路径长度与内部路径长度</h3>
+<p>令 <span class="math inline unit">E</span> 为所有外部结点深度之和，<span class="math inline unit">I</span> 为所有内部结点深度之和。初始只有一个深度为 0 的外部结点，<span class="math inline unit">E-I=0</span>。每次将深度 <span class="math inline unit">d</span> 的外部结点变成内部结点，并接上两个外部孩子，</p>
+<div class="math equation">\begin{aligned}
+\Delta I&amp;=d,\\
+\Delta E&amp;=2(d+1)-d=d+2,\\
+\Delta(E-I)&amp;=2.
+\end{aligned}</div><p>重复 <span class="math inline unit">n</span> 次可得 <span class="math inline unit">E=I+2n</span>。每次外部结点净增 1，也再次得到外部结点数为 <span class="math inline unit">n+1</span>。</p>
+</aside>
+<h2 data-outline="" id="二叉树的主要性质">二叉树的主要性质</h2>
+<p>根在第 0 层。每个结点最多产生两个孩子，第 <span class="math inline unit">i</span> 层最多有 <span class="math inline unit">2^i</span> 个结点。最大深度为 <span class="math inline unit">k</span> 的二叉树至多有</p>
+<div class="math equation">\sum_{i=0}^k2^i=2^{k+1}-1</div><p>个结点。设 <span class="math inline unit">n_0,n_1,n_2</span> 分别为度为 0、1、2 的结点数。非空树中的每个非根结点都有一条入边，按父结点统计同一批边，</p>
+<div class="math equation" data-small="\small \begin{aligned}
+n-1&amp;=n_1+2n_2,\\
+n&amp;=n_0+n_1+n_2
+\quad\Longrightarrow\quad n_0=n_2+1.
+\end{aligned}">\begin{aligned}
+n-1&amp;=n_1+2n_2,\\
+n&amp;=n_0+n_1+n_2
+\quad\Longrightarrow\quad n_0=n_2+1.
+\end{aligned}</div><p>满二叉树没有度为 1 的结点，故<strong>叶数等于分支结点数加一</strong>。对任意非空二叉树，<span class="math inline unit">2n</span> 个孩子指针中真正使用 <span class="math inline unit">n-1</span> 个，余下 <span class="math inline unit">n+1</span> 个指向空子树。</p>
+<p>高度 <span class="math inline unit">h</span> 定义为最大深度加一。非空完全二叉树满足 <span class="math inline unit">2^{h-1}\le n\le2^h-1</span>，因而</p>
+<div class="math equation">h=\lfloor\log_2 n\rfloor+1=\lceil\log_2(n+1)\rceil.</div><p>最大深度为 <span class="math inline unit">h-1</span>。后一种写法务必向上取整。</p>
+<div class="pair">
+<div class="text">
+<h3 id="section-4">完全二叉树的零起点编号</h3>
+<p>按从上至下、从左至右编号。0 是根。对 <span class="math inline unit">i&gt;0</span>，父下标是 <span class="math inline unit">\lfloor(i-1)/2\rfloor</span>。左、右孩子分别在 <span class="math inline unit">2i+1</span> 与 <span class="math inline unit">2i+2</span>，只有下标小于 <span class="math inline unit">n</span> 才存在。</p>
+<p>若 <span class="math inline unit">i&gt;0</span> 且为偶数，左兄弟是 <span class="math inline unit">i-1</span>。若 <span class="math inline unit">i</span> 为奇数且 <span class="math inline unit">i+1&lt;n</span>，右兄弟是 <span class="math inline unit">i+1</span>。其他情况下没有对应的兄弟。</p>
+</div>
+<div class="sketch" data-args="" data-panel="btIndices"></div>
+</div><a class="continue" href="#traversal">二叉树的周游 →</a></section><section aria-label="二叉树的周游" class="chapter" id="traversal"><h2 class="part-label">二叉树的周游</h2><h2 data-outline="" id="二叉树的周游"><span class="group-anchor" id="二叉树的ADT"></span>二叉树的 ADT</h2>
+<p>结点接口提供数据、左右孩子、叶结点判定和修改操作。未保存父指针时，找父结点与兄弟需要从树根出发，所以这三个查询放在树对象上。以下模板依次组合使用。</p>
+<details class="fold"><summary>BinaryTreeNode&lt;T&gt; · 结点的数据与子树接口</summary><div>
+<pre><code class="language-cpp"><span class="line" style="--hanging:3ch"><span class="keyword">template</span>&lt;<span class="keyword">class</span> <span class="type">T</span>&gt; <span class="keyword">class</span> <span class="type">BinaryTree</span>;</span>
+<span class="line" style="--hanging:3ch"><span class="keyword">template</span>&lt;<span class="keyword">class</span> <span class="type">T</span>&gt; <span class="keyword">class</span> <span class="type">BinarySearchTree</span>;</span>
+
+<span class="line" style="--hanging:3ch"><span class="keyword">template</span>&lt;<span class="keyword">class</span> <span class="type">T</span>&gt;</span>
+<span class="line" style="--hanging:3ch"><span class="keyword">class</span> <span class="type">BinaryTreeNode</span> {</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">friend</span> <span class="keyword">class</span> <span class="type">BinaryTree</span>&lt;T&gt;;</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">friend</span> <span class="keyword">class</span> <span class="type">BinarySearchTree</span>&lt;T&gt;;</span>
+<span class="line" style="--hanging:7ch">    T info{};</span>
+<span class="line" style="--hanging:7ch">    BinaryTreeNode *left = <span class="built_in">nullptr</span>,<wbr/> *right = <span class="built_in">nullptr</span>;</span>
+<span class="line" style="--hanging:3ch"><span class="keyword">public</span>:</span>
+<span class="line" style="--hanging:7ch">    BinaryTreeNode(<wbr/>) = <span class="keyword">default</span>;</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">explicit</span> BinaryTreeNode(<wbr/><span class="keyword">const</span> T&amp; v,<wbr/> BinaryTreeNode* l = <span class="built_in">nullptr</span>,<wbr/></span>
+<span class="line" style="--hanging:14ch">                            BinaryTreeNode* r = <span class="built_in">nullptr</span>)</span>
+<span class="line" style="--hanging:11ch">        : info(<wbr/>v),<wbr/> left(<wbr/>l),<wbr/> right(<wbr/>r) {}</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">const</span> T&amp; value(<wbr/>) <span class="keyword">const</span> { <span class="keyword">return</span> info; }</span>
+<span class="line" style="--hanging:7ch">    BinaryTreeNode* leftchild(<wbr/>) <span class="keyword">const</span> { <span class="keyword">return</span> left; }</span>
+<span class="line" style="--hanging:7ch">    BinaryTreeNode* rightchild(<wbr/>) <span class="keyword">const</span> { <span class="keyword">return</span> right; }</span>
+<span class="line" style="--hanging:7ch">    <span class="type">bool</span> isLeaf(<wbr/>) <span class="keyword">const</span> { <span class="keyword">return</span> !left &amp;&amp; !right; }</span>
+<span class="line" style="--hanging:7ch">    <span class="type">void</span> setValue(<wbr/><span class="keyword">const</span> T&amp; v) { info = v; }</span>
+<span class="line" style="--hanging:7ch">    <span class="type">void</span> setLeftchild(<wbr/>BinaryTreeNode* p) { left = p; }</span>
+<span class="line" style="--hanging:7ch">    <span class="type">void</span> setRightchild(<wbr/>BinaryTreeNode* p) { right = p; }</span>
+<span class="line" style="--hanging:7ch">    <span class="comment">// 赋值只更新数据，不共享子树的所有权。</span></span>
+<span class="line" style="--hanging:7ch">    BinaryTreeNode&amp; <span class="keyword">operator</span>=(<wbr/><span class="keyword">const</span> BinaryTreeNode&amp; n) {</span>
+<span class="line" style="--hanging:11ch">        info = n.info;</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">return</span> *<span class="keyword">this</span>;</span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:3ch">};</span>
+</code></pre>
+</div></details>
+<details class="fold"><summary>BinaryTree&lt;T&gt; · 构造、所有权、父子关系与周游接口</summary><div>
+<pre><code class="language-cpp"><span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;iostream&gt;</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;stack&gt;</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;queue&gt;</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;stdexcept&gt;</span></span>
+<span class="line" style="--hanging:3ch"><span class="keyword">enum</span> <span class="keyword">class</span> <span class="type">Order</span> { Pre,<wbr/> In,<wbr/> Post };</span>
+
+<span class="line" style="--hanging:3ch"><span class="keyword">template</span>&lt;<span class="keyword">class</span> <span class="type">T</span>&gt;</span>
+<span class="line" style="--hanging:3ch"><span class="keyword">class</span> <span class="type">BinaryTree</span> {</span>
+<span class="line" style="--hanging:3ch"><span class="keyword">protected</span>:</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">using</span> Node = BinaryTreeNode&lt;T&gt;;</span>
+<span class="line" style="--hanging:7ch">    Node* root = <span class="built_in">nullptr</span>;</span>
+
+<span class="line" style="--hanging:7ch">    <span class="keyword">static</span> <span class="type">void</span> <span class="type">DeleteBinaryTree</span>(<wbr/>Node* p) {</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">if</span> (<wbr/>!p) <span class="keyword">return</span>;</span>
+<span class="line" style="--hanging:11ch">        DeleteBinaryTree(<wbr/>p-&gt;left);</span>
+<span class="line" style="--hanging:11ch">        DeleteBinaryTree(<wbr/>p-&gt;right);</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">delete</span> p;</span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">static</span> <span class="type">void</span> <span class="type">Visit</span>(<wbr/>Node* p) { std::cout &lt;&lt; p-&gt;value(<wbr/>) &lt;&lt; <span class="string">'</span><span class="string"> </span><span class="string">'</span>; }</span>
+<span class="line" style="--hanging:3ch"><span class="keyword">public</span>:</span>
+<span class="line" style="--hanging:7ch">    <span class="comment">// 构造时接管整棵树，所有非空结点必须可由 delete 释放。</span></span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">explicit</span> BinaryTree(<wbr/>Node* p = <span class="built_in">nullptr</span>) : root(<wbr/>p) {}</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">virtual</span> ~BinaryTree(<wbr/>) { DeleteBinaryTree(<wbr/>root); }</span>
+<span class="line" style="--hanging:7ch">    BinaryTree(<wbr/><span class="keyword">const</span> BinaryTree&amp;) = <span class="keyword">delete</span>;</span>
+<span class="line" style="--hanging:7ch">    BinaryTree&amp; <span class="keyword">operator</span>=(<wbr/><span class="keyword">const</span> BinaryTree&amp;) = <span class="keyword">delete</span>;</span>
+<span class="line" style="--hanging:7ch">    <span class="type">bool</span> <span class="type">isEmpty</span>(<wbr/>) <span class="keyword">const</span> { <span class="keyword">return</span> !root; }</span>
+<span class="line" style="--hanging:7ch">    Node* <span class="type">Root</span>(<wbr/>) <span class="keyword">const</span> { <span class="keyword">return</span> root; }</span>
+<span class="line" style="--hanging:7ch">    <span class="type">void</span> <span class="type">CreateTree</span>(<wbr/><span class="keyword">const</span> T&amp; v,<wbr/> BinaryTree&amp; l,<wbr/> BinaryTree&amp; r) {</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">if</span> (<wbr/>&amp;l == &amp;r || <span class="keyword">this</span> == &amp;l || <span class="keyword">this</span> == &amp;r)</span>
+<span class="line" style="--hanging:14ch">            <span class="keyword">throw</span> std::invalid_argument(<wbr/><span class="string">"</span><span class="string">distinct trees required</span><span class="string">"</span>);</span>
+<span class="line" style="--hanging:11ch">        Node* p = <span class="keyword">new</span> Node(<wbr/>v,<wbr/> l.root,<wbr/> r.root);</span>
+<span class="line" style="--hanging:11ch">        DeleteBinaryTree(<wbr/>root);</span>
+<span class="line" style="--hanging:11ch">        root = p;</span>
+<span class="line" style="--hanging:11ch">        l.root = r.root = <span class="built_in">nullptr</span>;  <span class="comment">// 所有权转移</span></span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:7ch">    <span class="type">void</span> <span class="type">DepthOrder</span>(<wbr/>Node* p,<wbr/> Order order);</span>
+<span class="line" style="--hanging:7ch">    <span class="type">void</span> <span class="type">PreOrder</span>(<wbr/>Node* p) { DepthOrder(<wbr/>p,<wbr/> Order::Pre); }</span>
+<span class="line" style="--hanging:7ch">    <span class="type">void</span> <span class="type">InOrder</span>(<wbr/>Node* p) { DepthOrder(<wbr/>p,<wbr/> Order::In); }</span>
+<span class="line" style="--hanging:7ch">    <span class="type">void</span> <span class="type">PostOrder</span>(<wbr/>Node* p) { DepthOrder(<wbr/>p,<wbr/> Order::Post); }</span>
+<span class="line" style="--hanging:7ch">    <span class="type">void</span> <span class="type">PreOrderWithoutRecursion</span>(<wbr/>Node* p);</span>
+<span class="line" style="--hanging:7ch">    <span class="type">void</span> <span class="type">InOrderWithoutRecursion</span>(<wbr/>Node* p);</span>
+<span class="line" style="--hanging:7ch">    <span class="type">void</span> <span class="type">PostOrderWithoutRecursion</span>(<wbr/>Node* p);</span>
+<span class="line" style="--hanging:7ch">    <span class="type">void</span> <span class="type">LevelOrder</span>(<wbr/>Node* p);</span>
+<span class="line" style="--hanging:7ch">    Node* <span class="type">Parent</span>(<wbr/>Node* p,<wbr/> Node* current) <span class="keyword">const</span>;</span>
+<span class="line" style="--hanging:7ch">    Node* <span class="type">Parent</span>(<wbr/>Node* current) <span class="keyword">const</span>;</span>
+<span class="line" style="--hanging:7ch">    Node* <span class="type">LeftSibling</span>(<wbr/>Node* p) <span class="keyword">const</span> {</span>
+<span class="line" style="--hanging:11ch">        Node* f = Parent(<wbr/>p);</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">return</span> f &amp;&amp; f-&gt;right == p ? f-&gt;left : <span class="built_in">nullptr</span>;</span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:7ch">    Node* <span class="type">RightSibling</span>(<wbr/>Node* p) <span class="keyword">const</span> {</span>
+<span class="line" style="--hanging:11ch">        Node* f = Parent(<wbr/>p);</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">return</span> f &amp;&amp; f-&gt;left == p ? f-&gt;right : <span class="built_in">nullptr</span>;</span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:3ch">};</span>
+</code></pre>
+</div></details>
+<p>周游（Traversal，也称遍历）按指定次序访问所有结点，把非线性的树映为一个线性序列。每个结点有两个潜在后继，必须明确访问它们和当前结点的先后。常用的方法是深度优先与广度优先。</p>
+<h2 data-outline="" id="深度优先周游二叉树">深度优先周游二叉树</h2>
+<p>尽可能沿分支向下，先处理左子树，再转向右子树。令 <span class="math inline unit">L</span>、<span class="math inline unit">R</span> 表示按相同规则周游左右子树，<span class="math inline unit">t</span> 表示访问当前结点。在这三个动作中改变 <span class="math inline unit">t</span> 所处的位置，得到三类深度优先周游。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>类型</th>
+<th>次序</th>
+<th>原图访问序列</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>前序 Preorder</td>
+<td data-col="次序"><span class="math inline unit">tLR</span>，根、左、右</td>
+<td data-col="原图访问序列">A B D E G C F H I</td>
+</tr>
+<tr>
+<td>中序 Inorder，又称对称序</td>
+<td data-col="次序"><span class="math inline unit">LtR</span>，左、根、右</td>
+<td data-col="原图访问序列">D B G E A C H F I</td>
+</tr>
+<tr>
+<td>后序 Postorder</td>
+<td data-col="次序"><span class="math inline unit">LRt</span>，左、右、根</td>
+<td data-col="原图访问序列">D G E B H I F C A</td>
+</tr>
+</tbody>
+</table></div>
+<figure class="plate" id="fig-2"><img alt="图 2 · 同一棵树的三条深度优先序列。E 只有左孩子 G，C 只有右孩子 F。" data-index="2" decoding="async" height="574" loading="lazy" src="/media/8eb38a6d5c46d56c6490.webp" tabindex="0" width="2155"/><figcaption><em>02</em> 同一棵树的三条深度优先序列。E 只有左孩子 G，C 只有右孩子 F。</figcaption></figure>
+<h3 id="递归算法实现二叉树的深度优先周游">递归算法实现深度优先周游</h3>
+<p>空树直接返回。非空时，根在进入左右子树之前、两次递归调用之间、两次调用之后都有访问机会。每次运行只选其中一个点执行 <code>Visit</code>，避免同一结点被输出三次。</p>
+<details class="fold"><summary>DepthOrder · 由 Order 决定访问时机</summary><div>
+<pre><code class="language-cpp"><span class="line" style="--hanging:3ch"><span class="keyword">template</span>&lt;<span class="keyword">class</span> <span class="type">T</span>&gt;</span>
+<span class="line" style="--hanging:3ch"><span class="type">void</span> BinaryTree&lt;T&gt;::DepthOrder(<wbr/>Node* p,<wbr/> Order order) {</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">if</span> (<wbr/>!p) <span class="keyword">return</span>;</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">if</span> (<wbr/>order == Order::Pre) Visit(<wbr/>p);</span>
+<span class="line" style="--hanging:7ch">    DepthOrder(<wbr/>p-&gt;leftchild(<wbr/>),<wbr/> order);</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">if</span> (<wbr/>order == Order::In) Visit(<wbr/>p);</span>
+<span class="line" style="--hanging:7ch">    DepthOrder(<wbr/>p-&gt;rightchild(<wbr/>),<wbr/> order);</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">if</span> (<wbr/>order == Order::Post) Visit(<wbr/>p);</span>
+<span class="line" style="--hanging:3ch">}</span>
+</code></pre>
+</div></details>
+<h3 id="非递归算法实现二叉树的深度优先周游">非递归算法实现深度优先周游</h3>
+<p>把尚未完成的工作存入显式栈，可以替代递归的活动记录。</p>
+<p><strong>前序</strong> 遇到结点先访问，将非空的右孩子压栈，再沿左路下降。左路结束时，从栈中取出下一个待访问的右子树。开始先压入空指针作栈底监视哨，弹出它时遍历结束。</p>
+<details class="fold"><summary>非递归前序 · 只保存待访问的右子树</summary><div>
+<pre><code class="language-cpp"><span class="line" style="--hanging:3ch"><span class="keyword">template</span>&lt;<span class="keyword">class</span> <span class="type">T</span>&gt;</span>
+<span class="line" style="--hanging:3ch"><span class="type">void</span> BinaryTree&lt;T&gt;::PreOrderWithoutRecursion(<wbr/>Node* p) {</span>
+<span class="line" style="--hanging:7ch">    std::stack&lt;Node*&gt; pending;</span>
+<span class="line" style="--hanging:7ch">    pending.push(<wbr/><span class="built_in">nullptr</span>);  <span class="comment">// 栈底监视哨</span></span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">while</span> (<wbr/>p) {</span>
+<span class="line" style="--hanging:11ch">        Visit(<wbr/>p);</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">if</span> (<wbr/>p-&gt;right) pending.push(<wbr/>p-&gt;right);</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">if</span> (<wbr/>p-&gt;left) p = p-&gt;left;</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">else</span> {</span>
+<span class="line" style="--hanging:14ch">            p = pending.top(<wbr/>);</span>
+<span class="line" style="--hanging:14ch">            pending.pop(<wbr/>);</span>
+<span class="line" style="--hanging:11ch">        }</span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:3ch">}</span>
+</code></pre>
+</div></details>
+<p><strong>中序</strong> 遇到结点先将它压栈，沿左路下降。左子树结束后，弹出并访问栈顶，转到它的右子树。循环条件是当前指针非空或者栈非空。</p>
+<details class="fold"><summary>非递归中序 · 暂存还未访问的根</summary><div>
+<pre><code class="language-cpp"><span class="line" style="--hanging:3ch"><span class="keyword">template</span>&lt;<span class="keyword">class</span> <span class="type">T</span>&gt;</span>
+<span class="line" style="--hanging:3ch"><span class="type">void</span> BinaryTree&lt;T&gt;::InOrderWithoutRecursion(<wbr/>Node* p) {</span>
+<span class="line" style="--hanging:7ch">    std::stack&lt;Node*&gt; pending;</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">while</span> (<wbr/>p || !pending.empty(<wbr/>)) {</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">while</span> (<wbr/>p) {</span>
+<span class="line" style="--hanging:14ch">            pending.push(<wbr/>p);</span>
+<span class="line" style="--hanging:14ch">            p = p-&gt;left;</span>
+<span class="line" style="--hanging:11ch">        }</span>
+<span class="line" style="--hanging:11ch">        p = pending.top(<wbr/>);</span>
+<span class="line" style="--hanging:11ch">        pending.pop(<wbr/>);</span>
+<span class="line" style="--hanging:11ch">        Visit(<wbr/>p);</span>
+<span class="line" style="--hanging:11ch">        p = p-&gt;right;</span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:3ch">}</span>
+</code></pre>
+</div></details>
+<p><strong>后序</strong> 从左子树返回时还不能访问根。给栈元素附加状态位。Left 表示左路处理完后还需进入右路，Right 表示右路处理完即可访问根。第一次取出时改标志、再压栈、转向右孩子，第二次取出时才访问。</p>
+<details class="fold"><summary>非递归后序 · 用 Left 和 Right 标记返回方向</summary><div>
+<pre><code class="language-cpp"><span class="line" style="--hanging:3ch"><span class="keyword">template</span>&lt;<span class="keyword">class</span> <span class="type">T</span>&gt;</span>
+<span class="line" style="--hanging:3ch"><span class="type">void</span> BinaryTree&lt;T&gt;::PostOrderWithoutRecursion(<wbr/>Node* p) {</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">enum</span> <span class="type">Tag</span> { Left,<wbr/> Right };</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">struct</span> <span class="type">Element</span> { Node* pointer; Tag tag; };</span>
+<span class="line" style="--hanging:7ch">    std::stack&lt;Element&gt; pending;</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">while</span> (<wbr/>p || !pending.empty(<wbr/>)) {</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">while</span> (<wbr/>p) {</span>
+<span class="line" style="--hanging:14ch">            pending.push(<wbr/>{p,<wbr/> Left});</span>
+<span class="line" style="--hanging:14ch">            p = p-&gt;left;</span>
+<span class="line" style="--hanging:11ch">        }</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">auto</span> e = pending.top(<wbr/>);</span>
+<span class="line" style="--hanging:11ch">        pending.pop(<wbr/>);</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">if</span> (<wbr/>e.tag == Left) {</span>
+<span class="line" style="--hanging:14ch">            pending.push(<wbr/>{e.pointer,<wbr/> Right});</span>
+<span class="line" style="--hanging:14ch">            p = e.pointer-&gt;right;</span>
+<span class="line" style="--hanging:11ch">        } <span class="keyword">else</span> {</span>
+<span class="line" style="--hanging:14ch">            Visit(<wbr/>e.pointer);</span>
+<span class="line" style="--hanging:14ch">            p = <span class="built_in">nullptr</span>;</span>
+<span class="line" style="--hanging:11ch">        }</span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:3ch">}</span>
+</code></pre>
+</div></details>
+<div class="pair">
+<div class="text">
+<h3 id="section-9">同一棵树的四种线性化</h3>
+<p>沿用图 2 的结点和左右关系。在不同次序之间切换，观察 A、E、G 的先后。亮色圆点表示当前被访问的结点，下面按实际输出的顺序排列。层序会先完成同一深度上的所有结点。</p>
+</div>
+<div class="sketch" data-args="" data-panel="btWalk"></div>
+</div>
+<h3 id="section-10">时间与栈空间</h3>
+<p><span class="math inline unit">n</span> 个结点各访问一次，时间为 <span class="math inline unit">O(n)</span>。递归栈深度与树高 <span class="math inline unit">h</span> 成正比，显式栈的额外空间上界同样为 <span class="math inline unit">O(h)</span>。退化为链时，最坏需要 <span class="math inline unit">O(n)</span>。平衡树以及常见的随机插入 BST，高度为或期望为 <span class="math inline unit">O(\log n)</span>。讲义中的最好 <span class="math inline unit">O(1)</span> 可在某些非递归实现和树形下达到，例如前序只压右子树而全树只有左孩子。递归版本仍要保留整条调用路径。</p>
+<h2 data-outline="" id="广度优先周游二叉树">广度优先周游二叉树</h2>
+<p>从第 0 层开始逐层向下，每层由左到右访问。把非空根送入队列，每次取出队首，访问它，再依次把非空的左、右孩子放入队尾。FIFO 保证先发现的浅层结点先被访问。</p>
+<details class="fold"><summary>LevelOrder · 使用队列按层输出</summary><div>
+<pre><code class="language-cpp"><span class="line" style="--hanging:3ch"><span class="keyword">template</span>&lt;<span class="keyword">class</span> <span class="type">T</span>&gt;</span>
+<span class="line" style="--hanging:3ch"><span class="type">void</span> BinaryTree&lt;T&gt;::LevelOrder(<wbr/>Node* p) {</span>
+<span class="line" style="--hanging:7ch">    std::queue&lt;Node*&gt; pending;</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">if</span> (<wbr/>p) pending.push(<wbr/>p);</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">while</span> (<wbr/>!pending.empty(<wbr/>)) {</span>
+<span class="line" style="--hanging:11ch">        p = pending.front(<wbr/>);</span>
+<span class="line" style="--hanging:11ch">        pending.pop(<wbr/>);</span>
+<span class="line" style="--hanging:11ch">        Visit(<wbr/>p);</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">if</span> (<wbr/>p-&gt;left) pending.push(<wbr/>p-&gt;left);</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">if</span> (<wbr/>p-&gt;right) pending.push(<wbr/>p-&gt;right);</span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:3ch">}</span>
+</code></pre>
+</div></details>
+<p>每个结点入队和出队各一次，时间为 <span class="math inline unit">O(n)</span>。额外空间与最大层宽 <span class="math inline unit">w</span> 同阶。链状树只需 <span class="math inline unit">O(1)</span>，最底层含线性数量结点时可达 <span class="math inline unit">O(n)</span>。</p>
+<a class="continue" href="#representation">二叉树的存储结构 →</a></section><section aria-label="二叉树的存储结构" class="chapter" id="representation"><h2 class="part-label">二叉树的存储结构</h2><h2 data-outline="" id="二叉树的存储结构"><span class="group-anchor" id="二叉树的链式存储结构-用指针实现"></span>二叉树的链式存储结构</h2>
+<p>各结点可以分散在内存中，通过指针表示逻辑上的连接关系。二叉链表的每个结点有三个域，分别是左子树指针、数据和右子树指针。</p>
+<figure class="plate" id="fig-3"><img alt="图 3 · left 与 right 分别指向左右孩子，info 是数据域。" data-index="3" decoding="async" height="208" loading="lazy" src="/media/1a8ac7b9a9691f1a810b.webp" tabindex="0" width="1380"/><figcaption><em>03</em> left 与 right 分别指向左右孩子，info 是数据域。</figcaption></figure>
+<details class="fold"><summary>二叉链表与三叉链表的字段对照</summary><div>
+<pre><code class="language-cpp"><span class="line" style="--hanging:3ch"><span class="comment">// 独立表示二叉链表与三叉链表的字段，遍历代码使用前文的 BinaryTreeNode。</span></span>
+<span class="line" style="--hanging:3ch"><span class="keyword">template</span>&lt;<span class="keyword">class</span> <span class="type">T</span>&gt;</span>
+<span class="line" style="--hanging:3ch"><span class="keyword">struct</span> <span class="type">TwoLinks</span> {</span>
+<span class="line" style="--hanging:7ch">    TwoLinks* left = <span class="built_in">nullptr</span>;</span>
+<span class="line" style="--hanging:7ch">    T info{};</span>
+<span class="line" style="--hanging:7ch">    TwoLinks* right = <span class="built_in">nullptr</span>;</span>
+<span class="line" style="--hanging:3ch">};</span>
+<span class="line" style="--hanging:3ch"><span class="keyword">template</span>&lt;<span class="keyword">class</span> <span class="type">T</span>&gt;</span>
+<span class="line" style="--hanging:3ch"><span class="keyword">struct</span> <span class="type">ThreeLinks</span> {</span>
+<span class="line" style="--hanging:7ch">    ThreeLinks* left = <span class="built_in">nullptr</span>;</span>
+<span class="line" style="--hanging:7ch">    T info{};</span>
+<span class="line" style="--hanging:7ch">    ThreeLinks* parent = <span class="built_in">nullptr</span>;</span>
+<span class="line" style="--hanging:7ch">    ThreeLinks* right = <span class="built_in">nullptr</span>;</span>
+<span class="line" style="--hanging:3ch">};</span>
+</code></pre>
+</div></details>
+<p>三叉链表多出一个父指针，便于直接向上访问，代价是每次改动链接也要同步维护父指针。</p>
+<figure class="plate" id="fig-4"><img alt="图 4 · 三叉链表中的 parent 指回父结点，根的 parent 为空。" data-index="4" decoding="async" height="276" loading="lazy" src="/media/06aa1a9a3032881a40f1.webp" tabindex="0" width="1413"/><figcaption><em>04</em> 三叉链表中的 parent 指回父结点，根的 parent 为空。</figcaption></figure>
+<p>在只有两个孩子指针时，可以递归检查每个结点的左右孩子是否为目标。当前层未找到，就把子树查询得到的非空结果<strong>逐层返回</strong>。非递归做法复用前序周游，只将访问动作改为比较两个孩子的地址。两种方法在最坏情况下都要访问整棵树。</p>
+<details class="fold"><summary>递归寻找父结点 · 注意返回子树中的结果</summary><div>
+<pre><code class="language-cpp"><span class="line" style="--hanging:3ch"><span class="keyword">template</span>&lt;<span class="keyword">class</span> <span class="type">T</span>&gt;</span>
+<span class="line" style="--hanging:3ch">BinaryTreeNode&lt;T&gt;* BinaryTree&lt;T&gt;::Parent(<wbr/>Node* p,<wbr/> Node* current) <span class="keyword">const</span> {</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">if</span> (<wbr/>!p || !current || p == current) <span class="keyword">return</span> <span class="built_in">nullptr</span>;</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">if</span> (<wbr/>p-&gt;left == current || p-&gt;right == current) <span class="keyword">return</span> p;</span>
+<span class="line" style="--hanging:7ch">    Node* found = Parent(<wbr/>p-&gt;left,<wbr/> current);</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">if</span> (<wbr/>found) <span class="keyword">return</span> found;</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">return</span> Parent(<wbr/>p-&gt;right,<wbr/> current);</span>
+<span class="line" style="--hanging:3ch">}</span>
+</code></pre>
+</div></details>
+<details class="fold"><summary>非递归寻找父结点 · 目标不存在时返回空指针</summary><div>
+<pre><code class="language-cpp"><span class="line" style="--hanging:3ch"><span class="keyword">template</span>&lt;<span class="keyword">class</span> <span class="type">T</span>&gt;</span>
+<span class="line" style="--hanging:3ch">BinaryTreeNode&lt;T&gt;* BinaryTree&lt;T&gt;::Parent(<wbr/>Node* current) <span class="keyword">const</span> {</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">if</span> (<wbr/>!current || current == root) <span class="keyword">return</span> <span class="built_in">nullptr</span>;</span>
+<span class="line" style="--hanging:7ch">    std::stack&lt;Node*&gt; pending;</span>
+<span class="line" style="--hanging:7ch">    pending.push(<wbr/><span class="built_in">nullptr</span>);</span>
+<span class="line" style="--hanging:7ch">    Node* p = root;</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">while</span> (<wbr/>p) {</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">if</span> (<wbr/>p-&gt;left == current || p-&gt;right == current) <span class="keyword">return</span> p;</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">if</span> (<wbr/>p-&gt;right) pending.push(<wbr/>p-&gt;right);</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">if</span> (<wbr/>p-&gt;left) p = p-&gt;left;</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">else</span> {</span>
+<span class="line" style="--hanging:14ch">            p = pending.top(<wbr/>);</span>
+<span class="line" style="--hanging:14ch">            pending.pop(<wbr/>);</span>
+<span class="line" style="--hanging:11ch">        }</span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">return</span> <span class="built_in">nullptr</span>;</span>
+<span class="line" style="--hanging:3ch">}</span>
+</code></pre>
+</div></details>
+<h3 id="section-13">穿线二叉树 Threaded Binary Tree</h3>
+<p>把空指针用作遍历次序中的前驱或后继线索。中序线索化时用 <code>pre</code> 保存上一个访问的结点。若当前结点无左孩子，把左域指向 <code>pre</code>。若 <code>pre</code> 存在且无右孩子，把它的右域指回当前结点。用 <code>lTag</code>、<code>rTag</code> 区分真实孩子和线索。</p>
+<figure class="plate" id="fig-5"><img alt="图 5 · 实线为父子关系，虚线指向中序前驱或后继。遍历和释放时都不能沿线索递归下降。" data-index="5" decoding="async" height="850" loading="lazy" src="/media/4f637a97f40b45c605da.png" tabindex="0" width="2230"/><figcaption><em>05</em> 实线为父子关系，虚线指向中序前驱或后继。遍历和释放时都不能沿线索递归下降。</figcaption></figure>
+<details class="fold"><summary>InThread · 递归处理左子树、当前结点和右子树</summary><div>
+<pre><code class="language-cpp"><span class="line" style="--hanging:3ch"><span class="keyword">template</span>&lt;<span class="keyword">class</span> <span class="type">T</span>&gt;</span>
+<span class="line" style="--hanging:3ch"><span class="keyword">struct</span> <span class="type">ThreadNode</span> {</span>
+<span class="line" style="--hanging:7ch">    T info;</span>
+<span class="line" style="--hanging:7ch">    ThreadNode *left = <span class="built_in">nullptr</span>,<wbr/> *right = <span class="built_in">nullptr</span>;</span>
+<span class="line" style="--hanging:7ch">    <span class="type">bool</span> lTag = <span class="built_in">false</span>,<wbr/> rTag = <span class="built_in">false</span>;</span>
+<span class="line" style="--hanging:3ch">};</span>
+
+<span class="line" style="--hanging:3ch"><span class="keyword">template</span>&lt;<span class="keyword">class</span> <span class="type">T</span>&gt;</span>
+<span class="line" style="--hanging:3ch"><span class="type">void</span> InThread(<wbr/>ThreadNode&lt;T&gt;* p,<wbr/> ThreadNode&lt;T&gt;*&amp; <span class="keyword">pre</span>) {</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">if</span> (<wbr/>!p) <span class="keyword">return</span>;</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">if</span> (<wbr/>!p-&gt;lTag) InThread(<wbr/>p-&gt;left,<wbr/> <span class="keyword">pre</span>);</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">if</span> (<wbr/>!p-&gt;left) {</span>
+<span class="line" style="--hanging:11ch">        p-&gt;left = <span class="keyword">pre</span>;</span>
+<span class="line" style="--hanging:11ch">        p-&gt;lTag = <span class="built_in">true</span>;   <span class="comment">// 左域是前驱线索</span></span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">if</span> (<wbr/><span class="keyword">pre</span> &amp;&amp; !<span class="keyword">pre</span>-&gt;right) {</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">pre</span>-&gt;right = p;</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">pre</span>-&gt;rTag = <span class="built_in">true</span>; <span class="comment">// 前一结点的右域是后继线索</span></span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">pre</span> = p;</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">if</span> (<wbr/>!p-&gt;rTag) InThread(<wbr/>p-&gt;right,<wbr/> <span class="keyword">pre</span>);</span>
+<span class="line" style="--hanging:3ch">}</span>
+
+<span class="line" style="--hanging:3ch"><span class="keyword">template</span>&lt;<span class="keyword">class</span> <span class="type">T</span>&gt;</span>
+<span class="line" style="--hanging:3ch"><span class="type">void</span> threadTree(<wbr/>ThreadNode&lt;T&gt;* root) {</span>
+<span class="line" style="--hanging:7ch">    ThreadNode&lt;T&gt;* <span class="keyword">pre</span> = <span class="built_in">nullptr</span>;</span>
+<span class="line" style="--hanging:7ch">    InThread(<wbr/>root,<wbr/> <span class="keyword">pre</span>);</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">if</span> (<wbr/><span class="keyword">pre</span>) <span class="keyword">pre</span>-&gt;rTag = <span class="built_in">true</span>; <span class="comment">// 最后一个结点的后继为空</span></span>
+<span class="line" style="--hanging:3ch">}</span>
+</code></pre>
+</div></details>
+<h3 id="section-14">空间代价</h3>
+<p>每个指针占 <span class="math inline unit">p</span> 个单位，数据占 <span class="math inline unit">d</span> 个单位。普通二叉链表总空间约为 <span class="math inline unit">(2p+d)n</span>，其中 <span class="math inline unit">2pn</span> 是结构性开销。真实结点之间可以直接沿指针访问，但 <span class="math inline unit">2n</span> 个指针中有 <span class="math inline unit">n+1</span> 个为空，存储密度较低。线索化复用这些位置，另要考虑标志位与内存对齐。</p>
+<h2 data-outline="" id="完全二叉树的顺序存储结构">完全二叉树的顺序存储结构</h2>
+<p>按广度优先次序连续存放结点。完全二叉树的形状由结点数确定，层序数组及其下标足以恢复父子与兄弟的位置，无须另存指针。对一般二叉树，若直接套用同一套下标公式，必须保留缺失孩子的空位，树越偏斜，空位可能越多。</p>
+<a class="continue" href="#bst">二叉搜索树 →</a></section><section aria-label="二叉搜索树" class="chapter" id="bst"><h2 class="part-label">二叉搜索树</h2><p>二叉搜索树（Binary Search Tree，BST）可以为空。非空时，以检索码 <span class="math inline unit">K</span> 为根的每一棵子树都满足以下条件。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>范围</th>
+<th>检索码约束</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>左子树中的任意结点</td>
+<td data-col="">小于 <span class="math inline unit">K</span></td>
+</tr>
+<tr>
+<td>右子树中的任意结点</td>
+<td data-col="">大于或等于 <span class="math inline unit">K</span></td>
+</tr>
+<tr>
+<td>左右子树内部</td>
+<td data-col="">各自仍为二叉搜索树</td>
+</tr>
+</tbody>
+</table></div>
+<p>中序周游先输出左子树，再输出 <span class="math inline unit">K</span>，最后输出右子树。由子树递归满足同一性质，整条序列必定非降。上表允许重复码落在右侧。下文的集合实现遇到重复码直接返回，左右的大小关系均为严格不等式。</p>
+<h2 data-outline="" id="二叉搜索树"><span class="group-anchor" id="二叉搜索树的检索"></span>二叉搜索树的检索</h2>
+<p>从根开始比较。检索码相等则成功，目标较小就转向左子树，较大就转向右子树。抵达空指针时检索失败。即使在叶结点处也要先比较该结点本身。</p>
+<p>每次只进入一棵子树，待查子树的高度至少减一，故时间上界为 <span class="math inline unit">O(h)</span>。树形近似平衡时为 <span class="math inline unit">O(\log n)</span>。若按递增顺序插入互异检索码，树会退化为右链，最坏时间为 <span class="math inline unit">O(n)</span>。</p>
+<h2 data-outline="" id="二叉搜索树的插入">二叉搜索树的插入</h2>
+<p>沿与检索相同的路径找第一个空位置。若树为空，新结点成为根。否则根据最后一次比较，把它接成一个新的左叶或右叶。路径上的每次比较都限制了新检索码的取值范围，因此插入后中序序列仍有序。时间代价为 <span class="math inline unit">O(h)</span>。</p>
+<details class="fold"><summary>BinarySearchTree · 检索与插入，link 指向将要改写的指针域</summary><div>
+<pre><code class="language-cpp"><span class="line" style="--hanging:3ch"><span class="keyword">template</span>&lt;<span class="keyword">class</span> <span class="type">T</span>&gt;</span>
+<span class="line" style="--hanging:3ch"><span class="keyword">class</span> <span class="type">BinarySearchTree</span> : <span class="keyword">public</span> BinaryTree&lt;T&gt; {</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">using</span> Node = BinaryTreeNode&lt;T&gt;;</span>
+<span class="line" style="--hanging:3ch"><span class="keyword">public</span>:</span>
+<span class="line" style="--hanging:7ch">    Node* Find(<wbr/><span class="keyword">const</span> T&amp; v) <span class="keyword">const</span> {</span>
+<span class="line" style="--hanging:11ch">        Node* p = <span class="keyword">this</span>-&gt;root;</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">while</span> (<wbr/>p &amp;&amp; p-&gt;info != v)</span>
+<span class="line" style="--hanging:14ch">            p = v &lt; p-&gt;info ? p-&gt;left : p-&gt;right;</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">return</span> p;</span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:7ch">    <span class="type">bool</span> InsertNode(<wbr/><span class="keyword">const</span> T&amp; v) {</span>
+<span class="line" style="--hanging:11ch">        Node** link = &amp;<span class="keyword">this</span>-&gt;root;</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">while</span> (<wbr/>*link) {</span>
+<span class="line" style="--hanging:14ch">            Node* p = *link;</span>
+<span class="line" style="--hanging:14ch">            <span class="keyword">if</span> (<wbr/>v == p-&gt;info) <span class="keyword">return</span> <span class="built_in">false</span>; <span class="comment">// 本实现不插入重复码</span></span>
+<span class="line" style="--hanging:14ch">            link = v &lt; p-&gt;info ? &amp;p-&gt;left : &amp;p-&gt;right;</span>
+<span class="line" style="--hanging:11ch">        }</span>
+<span class="line" style="--hanging:11ch">        *link = <span class="keyword">new</span> Node(<wbr/>v);</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">return</span> <span class="built_in">true</span>;</span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:7ch">    <span class="type">bool</span> DeleteNodeEx(<wbr/><span class="keyword">const</span> T&amp; v);</span>
+<span class="line" style="--hanging:3ch">};</span>
+</code></pre>
+</div></details>
+<h2 data-outline="" id="二叉搜索树的删除">二叉搜索树的删除</h2>
+<p>目标是在保持 BST 性质的同时尽量少地改变树高。先按检索过程找到 <code>pointer</code> 及指向它的链接，随后分两种情况。</p>
+<p><strong>没有左子树。</strong> 把父结点对应的链接直接改为 <code>pointer</code> 的右孩子。若右孩子也为空，这一步恰好删除一个叶结点。删除根时改写的链接就是根指针。</p>
+<p><strong>存在左子树。</strong> 在左子树中沿右链走到尽头，找到中序遍历的最后一个结点 <code>temppointer</code>，即待删结点的前驱。它是左子树中的最大者，且一定没有右孩子。先取它的记录替换待删记录，再用它的左子树接回原位置。若前驱就是待删结点的左孩子，改写的正是该左孩子链接。</p>
+<details class="fold"><summary>DeleteNodeEx · 用前驱替换记录并摘下前驱</summary><div>
+<pre><code class="language-cpp"><span class="line" style="--hanging:3ch"><span class="keyword">template</span>&lt;<span class="keyword">class</span> <span class="type">T</span>&gt;</span>
+<span class="line" style="--hanging:3ch"><span class="type">bool</span> BinarySearchTree&lt;T&gt;::DeleteNodeEx(<wbr/><span class="keyword">const</span> T&amp; v) {</span>
+<span class="line" style="--hanging:7ch">    Node** link = &amp;<span class="keyword">this</span>-&gt;root;</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">while</span> (<wbr/>*link &amp;&amp; (<wbr/>*link)-&gt;info != v) {</span>
+<span class="line" style="--hanging:11ch">        Node* p = *link;</span>
+<span class="line" style="--hanging:11ch">        link = v &lt; p-&gt;info ? &amp;p-&gt;left : &amp;p-&gt;right;</span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">if</span> (<wbr/>!*link) <span class="keyword">return</span> <span class="built_in">false</span>;</span>
+<span class="line" style="--hanging:7ch">    Node* p = *link;</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">if</span> (<wbr/>!p-&gt;left) {</span>
+<span class="line" style="--hanging:11ch">        *link = p-&gt;right;</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">delete</span> p;</span>
+<span class="line" style="--hanging:7ch">    } <span class="keyword">else</span> {</span>
+<span class="line" style="--hanging:11ch">        <span class="comment">// 让 slot 始终指向保存前驱地址的那个指针域</span></span>
+<span class="line" style="--hanging:11ch">        Node** slot = &amp;p-&gt;left;</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">while</span> (<wbr/>(<wbr/>*slot)-&gt;right) slot = &amp;(<wbr/>*slot)-&gt;right;</span>
+<span class="line" style="--hanging:11ch">        Node* pred = *slot;</span>
+<span class="line" style="--hanging:11ch">        p-&gt;info = pred-&gt;info;</span>
+<span class="line" style="--hanging:11ch">        *slot = pred-&gt;left;</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">delete</span> pred;</span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">return</span> <span class="built_in">true</span>;</span>
+<span class="line" style="--hanging:3ch">}</span>
+</code></pre>
+</div></details>
+<p>前驱是左子树中最大的检索码，替换后其余左子树检索码都比它小，原右子树检索码都比它大。查找待删结点和沿右链找前驱构成一条向下的路径，时间为 <span class="math inline unit">O(h)</span>。上述证明用了检索码互异的条件。若采用重复码只能在右侧的约定，遇到两个孩子时可以改用右子树中最小的后继。</p>
+<a class="continue" href="#heap">堆与优先队列 →</a></section><section aria-label="堆与优先队列" class="chapter" id="heap"><h2 class="part-label">堆与优先队列</h2><h2 data-outline="" id="堆与优先队列"><span class="group-anchor" id="堆的定义及其实现"></span>堆的定义及其实现</h2>
+<p>一组对象反复查询最大值或最小值时，可将关键码序列 <span class="math inline unit">K_0,\ldots,K_{n-1}</span> 存成完全二叉树。对每个存在的孩子 <span class="math inline unit">j\in\{2i+1,2i+2\}</span>，堆的约束为</p>
+<div class="math equation">\begin{aligned}
+\text{Min-Heap}\quad &amp;K_i\le K_j,\\
+\text{Max-Heap}\quad &amp;K_i\ge K_j.
+\end{aligned}</div><p>最小堆（Min-Heap）的根到任意结点的路径都非降，所以根存放最小值。堆序是<strong>局部有序</strong>的，同一个父结点的左右孩子之间没有必然的大小关系，同一组关键码可以构成多种不同的堆。</p>
+<h3 id="建堆">建堆 BuildHeap</h3>
+<p>设根的关键码为 <span class="math inline unit">T</span>，左右子树分别已经是最小堆。若 <span class="math inline unit">T</span> 不大于任何孩子，整棵树满足堆序。否则，选两个孩子中较小者与 <span class="math inline unit">T</span> 交换。较小者上移后同时满足与另一个孩子、与 <span class="math inline unit">T</span> 的关系，可能的违例只会保留在 <span class="math inline unit">T</span> 下移的那棵子树。继续向下筛选（SiftDown），直到 <span class="math inline unit">T</span> 不大于它的孩子或抵达叶结点。</p>
+<p>把 <span class="math inline unit">n</span> 个关键码存入一维数组。下标 <span class="math inline unit">i\ge\lfloor n/2\rfloor</span> 的叶结点本身都已成堆。从最后一个分支结点 <span class="math inline unit">\lfloor n/2\rfloor-1</span> 开始，从右往左、自底向上逐一筛选，最后处理下标 0 的根。</p>
+<div class="pair">
+<div class="text">
+<h3 id="section-21">单次筛选与整体代价</h3>
+<p>单次下筛至多经过 <span class="math inline unit">O(\log n)</span> 层。对建堆求和时，能下行至少 <span class="math inline unit">j</span> 层的起始结点至多有 <span class="math inline unit">\lfloor n/2^j\rfloor</span> 个。把每次跨过的边按它是第几步分别计数，</p>
+<div class="math equation">\sum_{j\ge1}\left\lfloor\frac{n}{2^j}\right\rfloor
+\le n\sum_{j\ge1}2^{-j}=n.</div><p>因此自底向上建堆的总时间为 <span class="math inline unit">O(n)</span>。图中树与数组同步更新，暖色标出当前下筛的元素。</p>
+</div>
+<div class="sketch" data-args="" data-panel="btSift"></div>
+</div>
+<h3 id="section-22">堆的 ADT 与筛选法</h3>
+<p>以下代码依次组合。<code>CurrentSize</code> 是有效元素个数，<code>MaxSize</code> 是容量。为减少交换次数，筛选时把待移动的值暂存于 <code>temp</code>，沿路径逐个填补空位，最后写回。</p>
+<details class="fold"><summary>MinHeap · 数组、容量与父子下标</summary><div>
+<pre><code class="language-cpp"><span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;algorithm&gt;</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;limits&gt;</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;stdexcept&gt;</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;vector&gt;</span></span>
+
+<span class="line" style="--hanging:3ch"><span class="keyword">template</span>&lt;<span class="keyword">class</span> <span class="type">T</span>&gt;</span>
+<span class="line" style="--hanging:3ch"><span class="keyword">class</span> <span class="type">MinHeap</span> {</span>
+<span class="line" style="--hanging:7ch">    std::vector&lt;T&gt; heapArray;</span>
+<span class="line" style="--hanging:7ch">    <span class="type">int</span> CurrentSize = <span class="number">0</span>,<wbr/> MaxSize;</span>
+<span class="line" style="--hanging:7ch">    <span class="type">void</span> <span class="type">BuildHeap</span>(<wbr/>);</span>
+<span class="line" style="--hanging:7ch">    <span class="type">void</span> <span class="type">SiftDown</span>(<wbr/><span class="type">int</span> i);</span>
+<span class="line" style="--hanging:7ch">    <span class="type">void</span> <span class="type">SiftUp</span>(<wbr/><span class="type">int</span> i);</span>
+<span class="line" style="--hanging:3ch"><span class="keyword">public</span>:</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">explicit</span> MinHeap(<wbr/><span class="type">int</span> n) : MaxSize(<wbr/>n) {</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">if</span> (<wbr/>n &lt; <span class="number">0</span>) <span class="keyword">throw</span> std::invalid_argument(<wbr/><span class="string">"</span><span class="string">heap capacity</span><span class="string">"</span>);</span>
+<span class="line" style="--hanging:11ch">        heapArray.resize(<wbr/>n);</span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:7ch">    MinHeap(<wbr/><span class="keyword">const</span> std::vector&lt;T&gt;&amp; a,<wbr/> <span class="type">int</span> capacity) : MinHeap(<wbr/>capacity) {</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">if</span> (<wbr/>a.size(<wbr/>) &gt; heapArray.size(<wbr/>)) <span class="keyword">throw</span> std::length_error(<wbr/><span class="string">"</span><span class="string">heap</span><span class="string">"</span>);</span>
+<span class="line" style="--hanging:11ch">        std::copy(<wbr/>a.begin(<wbr/>),<wbr/> a.end(<wbr/>),<wbr/> heapArray.begin(<wbr/>));</span>
+<span class="line" style="--hanging:11ch">        CurrentSize = <span class="keyword">static_cast</span>&lt;<span class="type">int</span>&gt;(<wbr/>a.size(<wbr/>));</span>
+<span class="line" style="--hanging:11ch">        BuildHeap(<wbr/>);</span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:7ch">    <span class="type">int</span> size(<wbr/>) <span class="keyword">const</span> { <span class="keyword">return</span> CurrentSize; }</span>
+<span class="line" style="--hanging:7ch">    <span class="type">bool</span> isLeaf(<wbr/><span class="type">int</span> i) <span class="keyword">const</span> {</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">return</span> i &gt;= CurrentSize / <span class="number">2</span> &amp;&amp; i &lt; CurrentSize;</span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:7ch">    <span class="type">int</span> leftchild(<wbr/><span class="type">int</span> i) <span class="keyword">const</span> {</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">return</span> i &gt;= <span class="number">0</span> &amp;&amp; i &lt; CurrentSize / <span class="number">2</span> ? <span class="number">2</span>*i + <span class="number">1</span> : <span class="number">-1</span>;</span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:7ch">    <span class="type">int</span> rightchild(<wbr/><span class="type">int</span> i) <span class="keyword">const</span> {</span>
+<span class="line" style="--hanging:11ch">        <span class="type">int</span> l = leftchild(<wbr/>i);</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">return</span> l &gt;= <span class="number">0</span> &amp;&amp; l + <span class="number">1</span> &lt; CurrentSize ? l + <span class="number">1</span> : <span class="number">-1</span>;</span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:7ch">    <span class="type">int</span> parent(<wbr/><span class="type">int</span> i) <span class="keyword">const</span> { <span class="keyword">return</span> i &gt; <span class="number">0</span> ? (<wbr/>i - <span class="number">1</span>) / <span class="number">2</span> : <span class="number">-1</span>; }</span>
+<span class="line" style="--hanging:7ch">    <span class="type">bool</span> Remove(<wbr/><span class="type">int</span> pos,<wbr/> T&amp; node);</span>
+<span class="line" style="--hanging:7ch">    <span class="type">bool</span> <span class="type">Insert</span>(<wbr/><span class="keyword">const</span> T&amp; value);</span>
+<span class="line" style="--hanging:7ch">    T <span class="type">RemoveRoot</span>(<wbr/>);</span>
+<span class="line" style="--hanging:7ch">    T <span class="type">RemoveMin</span>(<wbr/>) { <span class="keyword">return</span> RemoveRoot(<wbr/>); }</span>
+<span class="line" style="--hanging:3ch">};</span>
+</code></pre>
+</div></details>
+<details class="fold"><summary>SiftDown · 选更小的孩子上移</summary><div>
+<pre><code class="language-cpp"><span class="line" style="--hanging:3ch"><span class="keyword">template</span>&lt;<span class="keyword">class</span> <span class="type">T</span>&gt;</span>
+<span class="line" style="--hanging:3ch"><span class="type">void</span> MinHeap&lt;T&gt;::SiftDown(<wbr/><span class="type">int</span> i) {</span>
+<span class="line" style="--hanging:7ch">    T temp = heapArray[i];</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">while</span> (<wbr/>i &lt; CurrentSize / <span class="number">2</span>) {</span>
+<span class="line" style="--hanging:11ch">        <span class="type">int</span> j = <span class="number">2</span>*i + <span class="number">1</span>;</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">if</span> (<wbr/>j + <span class="number">1</span> &lt; CurrentSize &amp;&amp; heapArray[j+<span class="number">1</span>] &lt; heapArray[j]) ++j;</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">if</span> (<wbr/>!(<wbr/>heapArray[j] &lt; temp)) <span class="keyword">break</span>;</span>
+<span class="line" style="--hanging:11ch">        heapArray[i] = heapArray[j];</span>
+<span class="line" style="--hanging:11ch">        i = j;</span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:7ch">    heapArray[i] = temp;</span>
+<span class="line" style="--hanging:3ch">}</span>
+</code></pre>
+</div></details>
+<details class="fold"><summary>SiftUp · 暂存关键码，沿父链上筛</summary><div>
+<pre><code class="language-cpp"><span class="line" style="--hanging:3ch"><span class="keyword">template</span>&lt;<span class="keyword">class</span> <span class="type">T</span>&gt;</span>
+<span class="line" style="--hanging:3ch"><span class="type">void</span> MinHeap&lt;T&gt;::SiftUp(<wbr/><span class="type">int</span> i) {</span>
+<span class="line" style="--hanging:7ch">    T temp = heapArray[i];</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">while</span> (<wbr/>i &gt; <span class="number">0</span> &amp;&amp; temp &lt; heapArray[parent(<wbr/>i)]) {</span>
+<span class="line" style="--hanging:11ch">        heapArray[i] = heapArray[parent(<wbr/>i)];</span>
+<span class="line" style="--hanging:11ch">        i = parent(<wbr/>i);</span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:7ch">    heapArray[i] = temp;</span>
+<span class="line" style="--hanging:3ch">}</span>
+</code></pre>
+</div></details>
+<details class="fold"><summary>BuildHeap · 从最后一个分支结点到根</summary><div>
+<pre><code class="language-cpp"><span class="line" style="--hanging:3ch"><span class="keyword">template</span>&lt;<span class="keyword">class</span> <span class="type">T</span>&gt;</span>
+<span class="line" style="--hanging:3ch"><span class="type">void</span> MinHeap&lt;T&gt;::BuildHeap(<wbr/>) {</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">for</span> (<wbr/><span class="type">int</span> i = CurrentSize / <span class="number">2</span> - <span class="number">1</span>; i &gt;= <span class="number">0</span>; --i)</span>
+<span class="line" style="--hanging:11ch">        SiftDown(<wbr/>i);</span>
+<span class="line" style="--hanging:3ch">}</span>
+</code></pre>
+</div></details>
+<h3 id="堆的插入算法">堆的插入算法</h3>
+<p>先把新关键码放在数组末尾，使二叉树仍为完全二叉树。若它小于父结点，沿父链向上调整（SiftUp），直到到达根或父结点不大于它。插入的时间上界为 <span class="math inline unit">O(\log n)</span>。</p>
+<details class="fold"><summary>Insert · 在堆尾扩充后上筛</summary><div>
+<pre><code class="language-cpp"><span class="line" style="--hanging:3ch"><span class="keyword">template</span>&lt;<span class="keyword">class</span> <span class="type">T</span>&gt;</span>
+<span class="line" style="--hanging:3ch"><span class="type">bool</span> MinHeap&lt;T&gt;::Insert(<wbr/><span class="keyword">const</span> T&amp; value) {</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">if</span> (<wbr/>CurrentSize == MaxSize) <span class="keyword">return</span> <span class="built_in">false</span>;</span>
+<span class="line" style="--hanging:7ch">    heapArray[CurrentSize] = value;</span>
+<span class="line" style="--hanging:7ch">    ++CurrentSize;</span>
+<span class="line" style="--hanging:7ch">    SiftUp(<wbr/>CurrentSize - <span class="number">1</span>);</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">return</span> <span class="built_in">true</span>;</span>
+<span class="line" style="--hanging:3ch">}</span>
+</code></pre>
+</div></details>
+<h3 id="堆的删除算法">堆的删除算法</h3>
+<p>删除根时用最后一个结点填补根的位置，缩短有效区间，再向下筛选。若只剩一个元素，直接删去它。若删去的是任意位置，末尾元素可能还小于新位置的父结点，此时必须上筛。否则才向下与孩子比较。两种调整的时间上界均为 <span class="math inline unit">O(\log n)</span>。</p>
+<aside class="case"><h3>任意位置删除的边界</h3>
+<p>最小堆 <span class="math inline unit">[1,6,2,8,9,3,4]</span> 删除下标 4 的 9，把末尾的 4 填进去。尽管新位置没有孩子，父结点 6 仍大于 4。上筛后得到 <span class="math inline unit">[1,4,2,8,6,3]</span>。</p>
+</aside>
+<details class="fold"><summary>Remove · 删除指定位置，根据父子关系选择方向</summary><div>
+<pre><code class="language-cpp"><span class="line" style="--hanging:3ch"><span class="keyword">template</span>&lt;<span class="keyword">class</span> <span class="type">T</span>&gt;</span>
+<span class="line" style="--hanging:3ch"><span class="type">bool</span> MinHeap&lt;T&gt;::Remove(<wbr/><span class="type">int</span> pos,<wbr/> T&amp; node) {</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">if</span> (<wbr/>pos &lt; <span class="number">0</span> || pos &gt;= CurrentSize) <span class="keyword">return</span> <span class="built_in">false</span>;</span>
+<span class="line" style="--hanging:7ch">    node = heapArray[pos];</span>
+<span class="line" style="--hanging:7ch">    --CurrentSize;</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">if</span> (<wbr/>pos == CurrentSize) <span class="keyword">return</span> <span class="built_in">true</span>; <span class="comment">// 删除的就是原末尾</span></span>
+<span class="line" style="--hanging:7ch">    heapArray[pos] = heapArray[CurrentSize];</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">if</span> (<wbr/>pos &gt; <span class="number">0</span> &amp;&amp; heapArray[pos] &lt; heapArray[parent(<wbr/>pos)])</span>
+<span class="line" style="--hanging:11ch">        SiftUp(<wbr/>pos);</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">else</span></span>
+<span class="line" style="--hanging:11ch">        SiftDown(<wbr/>pos);</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">return</span> <span class="built_in">true</span>;</span>
+<span class="line" style="--hanging:3ch">}</span>
+</code></pre>
+</div></details>
+<details class="fold"><summary>RemoveRoot · 取出最小值并恢复堆序</summary><div>
+<pre><code class="language-cpp"><span class="line" style="--hanging:3ch"><span class="keyword">template</span>&lt;<span class="keyword">class</span> <span class="type">T</span>&gt;</span>
+<span class="line" style="--hanging:3ch">T MinHeap&lt;T&gt;::RemoveRoot(<wbr/>) {</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">if</span> (<wbr/>!CurrentSize) <span class="keyword">throw</span> std::out_of_range(<wbr/><span class="string">"</span><span class="string">empty heap</span><span class="string">"</span>);</span>
+<span class="line" style="--hanging:7ch">    T item = heapArray[<span class="number">0</span>];</span>
+<span class="line" style="--hanging:7ch">    --CurrentSize;</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">if</span> (<wbr/>CurrentSize &gt; <span class="number">0</span>) {</span>
+<span class="line" style="--hanging:11ch">        heapArray[<span class="number">0</span>] = heapArray[CurrentSize];</span>
+<span class="line" style="--hanging:11ch">        SiftDown(<wbr/><span class="number">0</span>);</span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">return</span> item;  <span class="comment">// 按值返回，不返回局部变量引用</span></span>
+<span class="line" style="--hanging:3ch">}</span>
+</code></pre>
+</div></details>
+<h2 data-outline="" id="优先队列">优先队列 Priority Queue</h2>
+<p>优先队列根据优先权释放最小或最大的对象，也允许修改已有对象的优先权。最小堆查看队首只需 <span class="math inline unit">O(1)</span>。已知元素下标时，降低关键码后上筛，提高后下筛。若只有对象标识，还须解决定位问题，例如另存对象到下标的映射，并在每次移动时同步更新。</p>
+<a class="continue" href="#huffman">Huffman 树及其应用 →</a></section><section aria-label="Huffman 树及其应用" class="chapter" id="huffman"><h2 class="part-label">Huffman 树及其应用</h2><h2 data-outline="" id="Huffman树及其应用"><span class="group-anchor" id="Huffman树"></span>Huffman 树</h2>
+<p>在有 <span class="math inline unit">n</span> 个外部结点的扩充二叉树中，外部结点 <span class="math inline unit">d_i</span> 的权为 <span class="math inline unit">w_i</span>，从根到它的距离为 <span class="math inline unit">l_i</span>。带权外部路径长度（Weighted Path Length）为</p>
+<div class="math equation">\mathrm{WPL}=\sum_{i=0}^{n-1}w_i l_i.</div><p>Huffman 树使 WPL 达到最小。较大的权应当位于较浅处或与较小权同深。若 <span class="math inline unit">w_i&gt;w_j</span> 而 <span class="math inline unit">l_i&gt;l_j</span>，交换两叶后 WPL 减少 <span class="math inline unit">(w_i-w_j)(l_i-l_j)&gt;0</span>，与最优性矛盾。</p>
+<h3 id="section-27">建立 Huffman 树</h3>
+<p>把每个字符作为一棵只有一个叶结点的树，按权值（如频数）从小到大排列。取最小的两棵树作为新分支结点的左右子树，新根的权是二者之和。把新树按权插回有序序列。重复取出和合并，直到只剩一棵树。中间步骤选中的对象既可能是单个字符，也可能是已经合并的子树。</p>
+<div class="pair">
+<div class="text">
+<h3 id="section-28">每次合并的代价</h3>
+<p>最深的一对兄弟叶可以通过交换安排为权最小的两个叶，且不增加 WPL。将它们收缩为权 <span class="math inline unit">a+b</span> 的叶，得到规模小一的同类问题。展开时，两叶的深度各增加 1，故</p>
+<div class="math equation">W(T)=W(T')+a+b.</div><p>这同时给出贪心选择的依据和计算方法。把全部中间结点的权相加，就得到最后的 WPL。</p>
+</div>
+<div class="sketch" data-args="" data-panel="btHuffman"></div>
+</div>
+<h2 data-outline="" id="Huffman编码">Huffman 编码</h2>
+<p>编码用一组无歧义的规则为字符分配代码串。大小为 <span class="math inline unit">n</span> 的字符集采用定长二进制编码时，每个字符至少需要 <span class="math inline unit">\lceil\log_2 n\rceil</span> 位。变长编码允许常出现的字符使用更短的码，减少总位数。</p>
+<p>设字符集为 <span class="math inline unit">D=\{d_0,\ldots,d_{n-1}\}</span>，频率为 <span class="math inline unit">W=\{w_0,\ldots,w_{n-1}\}</span>。用这些字符作为外部结点构造 Huffman 树。左分支标 0，右分支标 1。从根到某一叶，依次连接沿途的边标号，得到该字符的二进制编码。所有字符均在叶结点上，故任一字符的编码都不会是另一个字符编码的前缀。这一性质称为 Prefix-Free。</p>
+<p>解码从根开始逐位选择分支，抵达叶便输出字符，再回根读取下一位。相等权值的取舍及左右子树对调可能改变码字，最小带权路径长度保持不变。</p>
+<h3 id="section-30">平均码长</h3>
+<p>令 <span class="math inline unit">c_i</span> 为码长，<span class="math inline unit">f_i</span> 为频数，<span class="math inline unit">f_T=\sum_i f_i</span> 为总出现次数，<span class="math inline unit">p_i=f_i/f_T</span> 为概率。平均编码长度为</p>
+<div class="math equation">\bar c=\sum_i c_i p_i
+=\frac{\sum_i c_i f_i}{f_T}
+=\frac{\mathrm{WPL}}{f_T}.</div><p>这里的 WPL 用频数作权，统计消息正文的总位数，另行传递码表的开销未计入。</p>
+<a class="continue" href="#exercises">第五章 · OJ 作业 →</a></section><section aria-label="第五章 · OJ 作业" class="chapter" id="exercises"><h2 class="part-label">第五章 · OJ 作业</h2><h2 data-outline="" id="第五章-二叉树-OJ作业"><span class="group-anchor" id="1-Huffman编码树"></span>1 · Huffman 编码树</h2>
+<p>每轮合并的权直接计入答案。样例 <span class="math inline unit">[1,2,3]</span> 的两次合并代价分别为 3、6，合计 9。<span class="math inline unit">[1,1,3,5]</span> 的三次代价为 2、5、10，合计 17。保留讲义中每轮重新排序的解法。再用最小优先队列实现同样的过程，整体时间降至 <span class="math inline unit">O(n\log n)</span>。</p>
+<details class="fold"><summary>题面、样例与两种实现 · 反复排序和最小堆</summary><div>
+<pre><code class="language-cpp"><span class="line" style="--hanging:3ch"><span class="comment">/*描述</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">构造一个具有n个外部节点的扩充二叉树，每个外部节点Ki有一个Wi对应，作为该外部节点的权。</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">使得这个扩充二叉树的叶节点带权外部路径长度总和最小：</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">Min( W1 * L1 + W2 * L2 + W3 * L3 + … + Wn * Ln)</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">Wi:每个节点的权值。</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">Li:根节点到第i个外部叶子节点的距离。</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">编程计算最小外部路径长度总和。</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">输入</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">第一行输入一个整数t，代表测试数据的组数。</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">对于每组测试数据，第一行输入一个整数n，外部节点的个数。第二行输入n个整数，</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">代表各个外部节点的权值。</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">2&lt;=N&lt;=100</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">输出</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">输出最小外部路径长度总和。</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">样例输入</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">2</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">3</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">1 2 3</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">4</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">1 1 3 5</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">样例输出</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">9</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">17</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">提示</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">仅考查huffman树的建立，数据范围小，可以不需要使用堆结构.</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">不过鼓励使用第一题实现的堆来寻找最小和次小元素。</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">*/</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;algorithm&gt;</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;functional&gt;</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;iostream&gt;</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;queue&gt;</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;vector&gt;</span></span>
+<span class="line" style="--hanging:3ch"><span class="keyword">using</span> <span class="keyword">namespace</span> std;</span>
+<span class="line" style="--hanging:3ch"><span class="keyword">using</span> Weight = <span class="type">long</span> <span class="type">long</span>;</span>
+
+<span class="line" style="--hanging:3ch"><span class="comment">// 原思路。每轮重新排序，适合本题较小的 n。</span></span>
+<span class="line" style="--hanging:3ch">Weight <span class="type">huffBySort</span>(<wbr/>vector&lt;Weight&gt; w) {</span>
+<span class="line" style="--hanging:7ch">    Weight result = <span class="number">0</span>;</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">while</span> (<wbr/>w.size(<wbr/>) &gt; <span class="number">1</span>) {</span>
+<span class="line" style="--hanging:11ch">        sort(<wbr/>w.begin(<wbr/>),<wbr/> w.end(<wbr/>));</span>
+<span class="line" style="--hanging:11ch">        Weight merged = w[<span class="number">0</span>] + w[<span class="number">1</span>];</span>
+<span class="line" style="--hanging:11ch">        result += merged;</span>
+<span class="line" style="--hanging:11ch">        w.erase(<wbr/>w.begin(<wbr/>),<wbr/> w.begin(<wbr/>) + <span class="number">2</span>);</span>
+<span class="line" style="--hanging:11ch">        w.push_back(<wbr/>merged);</span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">return</span> result;</span>
+<span class="line" style="--hanging:3ch">}</span>
+
+<span class="line" style="--hanging:3ch">Weight <span class="type">huff</span>(<wbr/><span class="keyword">const</span> vector&lt;Weight&gt;&amp; w) {</span>
+<span class="line" style="--hanging:7ch">    priority_queue&lt;Weight,<wbr/> vector&lt;Weight&gt;,<wbr/> greater&lt;Weight&gt;&gt; q(<wbr/>w.begin(<wbr/>),<wbr/> w.end(<wbr/>));</span>
+<span class="line" style="--hanging:7ch">    Weight result = <span class="number">0</span>;</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">while</span> (<wbr/>q.size(<wbr/>) &gt; <span class="number">1</span>) {</span>
+<span class="line" style="--hanging:11ch">        Weight a = q.top(<wbr/>); q.pop(<wbr/>);</span>
+<span class="line" style="--hanging:11ch">        Weight b = q.top(<wbr/>); q.pop(<wbr/>);</span>
+<span class="line" style="--hanging:11ch">        result += a + b;</span>
+<span class="line" style="--hanging:11ch">        q.push(<wbr/>a + b);</span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">return</span> result;</span>
+<span class="line" style="--hanging:3ch">}</span>
+
+<span class="line" style="--hanging:3ch"><span class="type">int</span> <span class="type">main</span>(<wbr/>) {</span>
+<span class="line" style="--hanging:7ch">    <span class="type">int</span> t,<wbr/> n;</span>
+<span class="line" style="--hanging:7ch">    cin &gt;&gt; t;</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">while</span> (<wbr/>t--) {</span>
+<span class="line" style="--hanging:11ch">        cin &gt;&gt; n;</span>
+<span class="line" style="--hanging:11ch">        vector&lt;Weight&gt; w(<wbr/>n);</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">for</span> (<wbr/><span class="keyword">auto</span>&amp; x : w) cin &gt;&gt; x;</span>
+<span class="line" style="--hanging:11ch">        cout &lt;&lt; huff(<wbr/>w) &lt;&lt; <span class="string">'</span><span class="string">\n</span><span class="string">'</span>;</span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:3ch">}</span>
+</code></pre>
+</div></details>
+<h2 data-outline="" id="2-Pre-Post-erous">2 · Pre-Post-erous!</h2>
+<p>给定互异标识的前序和后序序列，计算可以产生它们的 <span class="math inline unit">m</span> 叉树数。前序首项和后序末项均为根。取前序中紧随根的第一个孩子，在后序中找到它，其位置恰好标出第一棵子树的结束处。用得到的长度切出一对区间，递归处理，再从剩下的序列中找下一棵子树。</p>
+<p>已知子树的左右顺序后，有 <span class="math inline unit">r</span> 棵非空子树的结点仍可选择它们占据的 <span class="math inline unit">m</span> 个槽位中的 <span class="math inline unit">r</span> 个。各结点的选择相互独立，故</p>
+<div class="math equation">N=\prod_{v}\binom{m}{r_v}.</div><p>例如 <code>abc</code> 和 <code>cba</code> 对应一条链。二叉树上 a、b 各有两个位置可以安放唯一孩子，得到 <span class="math inline unit">2^2=4</span> 种。若后序变为 <code>bca</code>，则 a 有两个孩子，二叉树只有 1 种，十叉树有 <span class="math inline unit">\binom{10}{2}=45</span> 种。</p>
+<details class="fold"><summary>题面、样例与实现 · 递归统计分支数，再计算组合数之积</summary><div>
+<pre><code class="language-cpp"><span class="line" style="--hanging:3ch"><span class="comment">/*描述</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">We are all familiar with pre-order, in-order and post-order</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">traversals of binary trees. A common problem in data structure</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">classes is to find the pre-order traversal of a binary tree when</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">given the in-order and post-order traversals. Alternatively,</span><wbr/></span>
+<span class="line" style="--hanging:3ch"><span class="comment">you can find the post-order traversal when given the in-order</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">and pre-order. However, in general you cannot determine the in-order</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">traversal of a tree when given its pre-order and post-order traversals.</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">Consider the four binary trees below:</span></span>
+
+<span class="line" style="--hanging:7ch"><span class="comment">    a   a   a   a</span></span>
+<span class="line" style="--hanging:6ch"><span class="comment">   /   /     \   \</span></span>
+<span class="line" style="--hanging:5ch"><span class="comment">  b   b       b   b</span></span>
+<span class="line" style="--hanging:4ch"><span class="comment"> /     \     /     \</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">c       c   c       c</span></span>
+
+<span class="line" style="--hanging:3ch"><span class="comment">All of these trees have the same pre-order and post-order traversals.</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">This phenomenon is not restricted to binary trees,</span><wbr/></span>
+<span class="line" style="--hanging:3ch"><span class="comment">but holds for general m-ary trees as well.</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">输入</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">Input will consist of multiple problem instances.</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">Each instance will consist of a line of the form</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">m s1 s2</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">indicating that the trees are m-ary trees, s1 is the pre-order traversal</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">and s2 is the post-order traversal.All traversal strings will</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">consist of lowercase alphabetic characters. For all input instances,</span><wbr/></span>
+<span class="line" style="--hanging:3ch"><span class="comment">1 &lt;= m &lt;= 20 and the length of s1 and s2 will be between 1 and 26</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">inclusive. If the length of s1 is k (which is the same as the length</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">of s2, of course), the first k letters of the alphabet will be used</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">in the strings. An input line of 0 will terminate the input.</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">输出</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">For each problem instance, you should output one line containing the</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">number of possible trees which would result in the pre-order and</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">post-order traversals for the instance. All output values will be</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">within the range of a 32-bit signed integer. For each problem instance,</span><wbr/></span>
+<span class="line" style="--hanging:3ch"><span class="comment">you are guaranteed that there is at least one tree with the given</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">pre-order and post-order traversals.</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">样例输入</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">2 abc cba</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">2 abc bca</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">10 abc bca</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">13 abejkcfghid jkebfghicda</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">0</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">样例输出</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">4</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">1</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">45</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">207352860</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">*/</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;algorithm&gt;</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;iostream&gt;</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;string&gt;</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;vector&gt;</span></span>
+<span class="line" style="--hanging:3ch"><span class="keyword">using</span> <span class="keyword">namespace</span> std;</span>
+
+<span class="line" style="--hanging:3ch"><span class="type">long</span> <span class="type">long</span> <span class="type">choose</span>(<wbr/><span class="type">int</span> m,<wbr/> <span class="type">int</span> r) {</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">if</span> (<wbr/>r &lt; <span class="number">0</span> || r &gt; m) <span class="keyword">return</span> <span class="number">0</span>;</span>
+<span class="line" style="--hanging:7ch">    r = min(<wbr/>r,<wbr/> m - r);</span>
+<span class="line" style="--hanging:7ch">    <span class="type">long</span> <span class="type">long</span> a = <span class="number">1</span>;</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">for</span> (<wbr/><span class="type">int</span> i = <span class="number">1</span>; i &lt;= r; ++i)</span>
+<span class="line" style="--hanging:11ch">        a = a * (<wbr/>m - r + i) / i;</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">return</span> a;</span>
+<span class="line" style="--hanging:3ch">}</span>
+
+<span class="line" style="--hanging:3ch"><span class="comment">// pre[l..l+n) 与 post[p..p+n) 属于同一棵非空子树</span></span>
+<span class="line" style="--hanging:3ch"><span class="type">void</span> <span class="type">branch_count</span>(<wbr/><span class="keyword">const</span> string&amp; <span class="keyword">pre</span>,<wbr/> <span class="keyword">const</span> string&amp; <span class="keyword">post</span>,<wbr/> <span class="type">int</span> l,<wbr/></span>
+<span class="line" style="--hanging:14ch">                  <span class="type">int</span> p,<wbr/> <span class="type">int</span> n,<wbr/> vector&lt;<span class="type">int</span>&gt;&amp; counts) {</span>
+<span class="line" style="--hanging:7ch">    <span class="type">int</span> used = <span class="number">0</span>,<wbr/> degree = <span class="number">0</span>;</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">while</span> (<wbr/>used &lt; n - <span class="number">1</span>) {</span>
+<span class="line" style="--hanging:11ch">        <span class="type">int</span> a = l + <span class="number">1</span> + used;</span>
+<span class="line" style="--hanging:11ch">        <span class="type">int</span> b = p + used;</span>
+<span class="line" style="--hanging:11ch">        <span class="type">int</span> end = b;</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">while</span> (<wbr/>end &lt; p + n - <span class="number">1</span> &amp;&amp; <span class="keyword">post</span>[end] != <span class="keyword">pre</span>[a]) ++end;</span>
+<span class="line" style="--hanging:11ch">        <span class="comment">// 题目保证输入是合法且结点标识互异的两条遍历序列</span></span>
+<span class="line" style="--hanging:11ch">        <span class="type">int</span> len = end - b + <span class="number">1</span>;</span>
+<span class="line" style="--hanging:11ch">        branch_count(<wbr/><span class="keyword">pre</span>,<wbr/> <span class="keyword">post</span>,<wbr/> a,<wbr/> b,<wbr/> len,<wbr/> counts);</span>
+<span class="line" style="--hanging:11ch">        used += len;</span>
+<span class="line" style="--hanging:11ch">        ++degree;</span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:7ch">    counts.push_back(<wbr/>degree);</span>
+<span class="line" style="--hanging:3ch">}</span>
+
+<span class="line" style="--hanging:3ch"><span class="type">int</span> <span class="type">main</span>(<wbr/>) {</span>
+<span class="line" style="--hanging:7ch">    <span class="type">int</span> m;</span>
+<span class="line" style="--hanging:7ch">    string <span class="keyword">pre</span>,<wbr/> <span class="keyword">post</span>;</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">while</span> (<wbr/>cin &gt;&gt; m &amp;&amp; m) {</span>
+<span class="line" style="--hanging:11ch">        cin &gt;&gt; <span class="keyword">pre</span> &gt;&gt; <span class="keyword">post</span>;</span>
+<span class="line" style="--hanging:11ch">        vector&lt;<span class="type">int</span>&gt; counts;</span>
+<span class="line" style="--hanging:11ch">        branch_count(<wbr/><span class="keyword">pre</span>,<wbr/> <span class="keyword">post</span>,<wbr/> <span class="number">0</span>,<wbr/> <span class="number">0</span>,<wbr/> <span class="keyword">static_cast</span>&lt;<span class="type">int</span>&gt;(<wbr/><span class="keyword">pre</span>.size(<wbr/>)),<wbr/> counts);</span>
+<span class="line" style="--hanging:11ch">        <span class="type">long</span> <span class="type">long</span> ans = <span class="number">1</span>;</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">for</span> (<wbr/><span class="type">int</span> r : counts) ans *= choose(<wbr/>m,<wbr/> r);</span>
+<span class="line" style="--hanging:11ch">        cout &lt;&lt; ans &lt;&lt; <span class="string">'</span><span class="string">\n</span><span class="string">'</span>;</span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:3ch">}</span>
+</code></pre>
+</div></details>
+<h2 data-outline="" id="3-由中根序列和后根序列重建二叉树">3 · 由中根序列和后根序列重建二叉树</h2>
+<p>结点标识互异时，后根序列的末项唯一确定树根。它在中根序列中的位置把左右子树分开，左子树的长度也就给出了后根序列中两段的分界。递归重建后，按根、左、右输出。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>子树</th>
+<th>中根序列</th>
+<th>后根序列</th>
+<th>根</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>整棵树</td>
+<td data-col="中根序列">9 5 32 67</td>
+<td data-col="后根序列">9 32 67 5</td>
+<td data-col="根">5</td>
+</tr>
+<tr>
+<td>左子树</td>
+<td data-col="中根序列">9</td>
+<td data-col="后根序列">9</td>
+<td data-col="根">9</td>
+</tr>
+<tr>
+<td>右子树</td>
+<td data-col="中根序列">32 67</td>
+<td data-col="后根序列">32 67</td>
+<td data-col="根">67</td>
+</tr>
+<tr>
+<td>67 的左子树</td>
+<td data-col="中根序列">32</td>
+<td data-col="后根序列">32</td>
+<td data-col="根">32</td>
+</tr>
+</tbody>
+</table></div>
+<p>前根序列为 5 9 67 32。原递归解法在闭区间上查找根，须包含最右端。逐层线性查找在单链上最坏需 <span class="math inline unit">O(n^2)</span>。补充实现利用题设的 <span class="math inline unit">0\sim65535</span> 编号建立中序位置表，以左闭右开区间和显式栈完成重建、遍历，固定编号范围下时间为 <span class="math inline unit">O(n)</span>。</p>
+<details class="fold"><summary>题面、样例与两种重建 · 递归版和支持长链的显式栈版</summary><div>
+<pre><code class="language-cpp"><span class="line" style="--hanging:3ch"><span class="comment">/*描述</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">我们知道如何按照三种深度优先次序来周游一棵二叉树，来得到中根序列、前根序列和后根序列。</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">反过来，如果给定二叉树的中根序列和后根序列，或者给定中根序列和前根序列，可以重建一二叉树。</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">本题输入一棵二叉树的中根序列和后根序列，要求在内存中重建二叉树，最后输出这棵二叉树的前根序列。</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">用不同的整数来唯一标识二叉树的每一个结点，下面的二叉树</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">中根序列是9 5 32 67</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">后根序列9 32 67 5</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">前根序列5 9 67 32</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">输入</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">两行。第一行是二叉树的中根序列，第二行是后根序列。每个数字表示的结点之间用空格隔开。结点数字范围0～65535。暂不必考虑不合理的输入数据。</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">输出</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">一行。由输入中的中根序列和后根序列重建的二叉树的前根序列。每个数字表示的结点之间用空格隔开。</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">样例输入</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">9 5 32 67</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">9 32 67 5</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">样例输出</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">5 9 67 32</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">*/</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;iostream&gt;</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;sstream&gt;</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;string&gt;</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;vector&gt;</span></span>
+<span class="line" style="--hanging:3ch"><span class="keyword">using</span> <span class="keyword">namespace</span> std;</span>
+
+
+<span class="line" style="--hanging:3ch"><span class="keyword">struct</span> <span class="type">node</span></span>
+<span class="line" style="--hanging:3ch">{</span>
+<span class="line" style="--hanging:7ch">    <span class="type">int</span> value;</span>
+<span class="line" style="--hanging:7ch">    node *left;</span>
+<span class="line" style="--hanging:7ch">    node *right;</span>
+<span class="line" style="--hanging:7ch">    node(<wbr/><span class="type">int</span> v) : value(<wbr/>v),<wbr/> left(<wbr/><span class="built_in">NULL</span>),<wbr/> right(<wbr/><span class="built_in">NULL</span>) {}</span>
+<span class="line" style="--hanging:3ch">};</span>
+
+<span class="line" style="--hanging:3ch"><span class="comment">// 讲义的递归版本。使用闭区间，适用于树高可控的输入。</span></span>
+<span class="line" style="--hanging:3ch">node *<span class="type">build</span>(<wbr/>vector&lt;<span class="type">int</span>&gt; &amp;inorder,<wbr/> <span class="type">int</span> i_start,<wbr/> <span class="type">int</span> i_end,<wbr/> vector&lt;<span class="type">int</span>&gt; &amp;postorder,<wbr/> <span class="type">int</span> p_start,<wbr/> <span class="type">int</span> p_end)</span>
+<span class="line" style="--hanging:3ch">{</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">if</span> (<wbr/>i_start &gt; i_end || p_start &gt; p_end)</span>
+<span class="line" style="--hanging:7ch">    {</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">return</span> <span class="built_in">nullptr</span>;</span>
+<span class="line" style="--hanging:7ch">    }</span>
+
+<span class="line" style="--hanging:7ch">    <span class="type">int</span> rootVal = postorder[p_end];</span>
+<span class="line" style="--hanging:7ch">    node *root = <span class="keyword">new</span> node(<wbr/>rootVal);</span>
+
+<span class="line" style="--hanging:7ch">    <span class="type">int</span> inRoot = i_start;</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">for</span> (<wbr/><span class="type">int</span> i = inRoot; i &lt;= i_end; i++)</span>
+<span class="line" style="--hanging:7ch">    {</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">if</span> (<wbr/>inorder[i] == rootVal)</span>
+<span class="line" style="--hanging:11ch">        {</span>
+<span class="line" style="--hanging:14ch">            inRoot = i;</span>
+<span class="line" style="--hanging:14ch">            <span class="keyword">break</span>;</span>
+<span class="line" style="--hanging:11ch">        }</span>
+<span class="line" style="--hanging:7ch">    }</span>
+
+<span class="line" style="--hanging:7ch">    <span class="type">int</span> leftNum = inRoot - i_start;</span>
+<span class="line" style="--hanging:7ch">    root-&gt;left = build(<wbr/>inorder,<wbr/> i_start,<wbr/> inRoot - <span class="number">1</span>,<wbr/> postorder,<wbr/> p_start,<wbr/> p_start + leftNum - <span class="number">1</span>);</span>
+<span class="line" style="--hanging:7ch">    root-&gt;right = build(<wbr/>inorder,<wbr/> inRoot + <span class="number">1</span>,<wbr/> i_end,<wbr/> postorder,<wbr/> p_start + leftNum,<wbr/> p_end - <span class="number">1</span>);</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">return</span> root;</span>
+<span class="line" style="--hanging:3ch">}</span>
+
+<span class="line" style="--hanging:3ch"><span class="type">void</span> <span class="type">out_preorder</span>(<wbr/>node *root)</span>
+<span class="line" style="--hanging:3ch">{</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">if</span> (<wbr/>root == <span class="built_in">nullptr</span>)</span>
+<span class="line" style="--hanging:7ch">    {</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">return</span>;</span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:7ch">    cout &lt;&lt; root-&gt;value &lt;&lt; <span class="string">"</span><span class="string"> </span><span class="string">"</span>;</span>
+<span class="line" style="--hanging:7ch">    out_preorder(<wbr/>root-&gt;left);</span>
+<span class="line" style="--hanging:7ch">    out_preorder(<wbr/>root-&gt;right);</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">delete</span> root;</span>
+<span class="line" style="--hanging:3ch">}</span>
+
+
+<span class="line" style="--hanging:3ch"><span class="comment">// 显式栈版本，区间统一为左闭右开。</span></span>
+<span class="line" style="--hanging:3ch"><span class="keyword">struct</span> <span class="type">Node</span> {</span>
+<span class="line" style="--hanging:7ch">    <span class="type">int</span> value,<wbr/> left = <span class="number">-1</span>,<wbr/> right = <span class="number">-1</span>;</span>
+<span class="line" style="--hanging:3ch">};</span>
+
+<span class="line" style="--hanging:3ch">vector&lt;<span class="type">int</span>&gt; readLine(<wbr/>) {</span>
+<span class="line" style="--hanging:7ch">    string line;</span>
+<span class="line" style="--hanging:7ch">    getline(<wbr/>cin,<wbr/> line);</span>
+<span class="line" style="--hanging:7ch">    istringstream <span class="type">input</span>(<wbr/>line);</span>
+<span class="line" style="--hanging:7ch">    vector&lt;<span class="type">int</span>&gt; values;</span>
+<span class="line" style="--hanging:7ch">    <span class="type">int</span> x;</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">while</span> (<wbr/>input &gt;&gt; x) values.push_back(<wbr/>x);</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">return</span> values;</span>
+<span class="line" style="--hanging:3ch">}</span>
+
+<span class="line" style="--hanging:3ch"><span class="type">int</span> main(<wbr/>) {</span>
+<span class="line" style="--hanging:7ch">    vector&lt;<span class="type">int</span>&gt; in = readLine(<wbr/>),<wbr/> <span class="keyword">post</span> = readLine(<wbr/>);</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">if</span> (<wbr/><span class="keyword">post</span>.empty(<wbr/>)) <span class="keyword">return</span> <span class="number">0</span>;</span>
+<span class="line" style="--hanging:7ch">    vector&lt;<span class="type">int</span>&gt; pos(<wbr/><span class="number">65536</span>);</span>
+<span class="line" style="--hanging:7ch">    <span class="type">int</span> n = <span class="keyword">static_cast</span>&lt;<span class="type">int</span>&gt;(<wbr/>in.size(<wbr/>));</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">for</span> (<wbr/><span class="type">int</span> i = <span class="number">0</span>; i &lt; n; ++i) pos[in[i]] = i;</span>
+
+<span class="line" style="--hanging:7ch">    <span class="comment">// 用栈保存待重建的两个区间与父结点下标，空区间不入栈。</span></span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">struct</span> <span class="type">Frame</span> { <span class="type">int</span> first,<wbr/> last,<wbr/> end,<wbr/> parent; <span class="type">bool</span> left; };</span>
+<span class="line" style="--hanging:7ch">    vector&lt;Frame&gt; pending{{<span class="number">0</span>,<wbr/> n,<wbr/> n,<wbr/> <span class="number">-1</span>,<wbr/> <span class="built_in">false</span>}};</span>
+<span class="line" style="--hanging:7ch">    vector&lt;Node&gt; tree;</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">while</span> (<wbr/>!pending.empty(<wbr/>)) {</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">auto</span> [lo,<wbr/> hi,<wbr/> e,<wbr/> parent,<wbr/> isLeft] = pending.back(<wbr/>);</span>
+<span class="line" style="--hanging:11ch">        pending.pop_back(<wbr/>);</span>
+<span class="line" style="--hanging:11ch">        <span class="type">int</span> v = <span class="keyword">post</span>[e - <span class="number">1</span>],<wbr/> split = pos[v];</span>
+<span class="line" style="--hanging:11ch">        <span class="type">int</span> p = <span class="keyword">static_cast</span>&lt;<span class="type">int</span>&gt;(<wbr/>tree.size(<wbr/>));</span>
+<span class="line" style="--hanging:11ch">        tree.push_back(<wbr/>{v});</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">if</span> (<wbr/>parent &gt;= <span class="number">0</span>) {</span>
+<span class="line" style="--hanging:14ch">            <span class="keyword">if</span> (<wbr/>isLeft) tree[parent].left = p;</span>
+<span class="line" style="--hanging:14ch">            <span class="keyword">else</span> tree[parent].right = p;</span>
+<span class="line" style="--hanging:11ch">        }</span>
+<span class="line" style="--hanging:11ch">        <span class="type">int</span> rightSize = hi - split - <span class="number">1</span>;</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">if</span> (<wbr/>rightSize) pending.push_back(<wbr/>{split + <span class="number">1</span>,<wbr/> hi,<wbr/> e - <span class="number">1</span>,<wbr/> p,<wbr/> <span class="built_in">false</span>});</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">if</span> (<wbr/>lo &lt; split) pending.push_back(<wbr/>{lo,<wbr/> split,<wbr/> e - <span class="number">1</span> - rightSize,<wbr/> p,<wbr/> <span class="built_in">true</span>});</span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:7ch">    <span class="comment">// 先压右子树，保证出栈时先访问左子树。</span></span>
+<span class="line" style="--hanging:7ch">    vector&lt;<span class="type">int</span>&gt; stack{<span class="number">0</span>};</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">while</span> (<wbr/>!stack.empty(<wbr/>)) {</span>
+<span class="line" style="--hanging:11ch">        <span class="type">int</span> i = stack.back(<wbr/>);</span>
+<span class="line" style="--hanging:11ch">        stack.pop_back(<wbr/>);</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">if</span> (<wbr/>i != <span class="number">0</span>) cout &lt;&lt; <span class="string">'</span><span class="string"> </span><span class="string">'</span>;</span>
+<span class="line" style="--hanging:11ch">        cout &lt;&lt; tree[i].value;</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">if</span> (<wbr/>tree[i].right != <span class="number">-1</span>) stack.push_back(<wbr/>tree[i].right);</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">if</span> (<wbr/>tree[i].left != <span class="number">-1</span>) stack.push_back(<wbr/>tree[i].left);</span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:7ch">    cout &lt;&lt; <span class="string">'</span><span class="string">\n</span><span class="string">'</span>;</span>
+<span class="line" style="--hanging:3ch">}</span>
+</code></pre>
+</div></details>
+<div class="related"><a href="/post/5990a231.html">数据结构与算法 A · 第三章栈与队列 ↗</a><a href="/post/c353c3c1.html">数据结构与算法 A · 第六章树 ↗</a><a href="/post/aff45373.html">数据结构与算法 A · 第八章内排序 ↗</a></div>
+</section></div></article><nav aria-label="前后篇" class="neighbours"><a href="/post/3571a0c4.html">← 第四章字符串</a><a href="/post/c353c3c1.html">第六章树 →</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
+<a aria-label="回到开头" class="up" hidden="" href="#top">↑</a>
+<dialog aria-label="查看插图" id="zoom"><div class="zoom-body"><img alt=""/></div><div class="zoom-tools"><button aria-label="上一张" data-move="-1">←</button><span></span><button aria-label="下一张" data-move="1">→</button><button aria-label="切换原尺寸" id="actual">放大</button><button aria-label="关闭插图" id="exit">×</button></div></dialog></body></html>

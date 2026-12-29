@@ -1,44 +1,838 @@
-<!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!DOCTYPE html>
+
+<html lang="zh-CN"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
 <title>数据结构与算法A 上机考试重点复习 · w434</title>
-<meta name="theme-color" content="#fbf7ef"><link rel="icon" href="/favicon.svg">
-<link rel="stylesheet" href="/design.css?v=18fa3490e7"><script defer src="/site.js?v=57789d0f14"></script><link rel="stylesheet" href="/read.css?v=48001b0671"><script defer src="/read.js?v=ca457b8b08"></script></head>
-<body class="article-page bound"><nav id="top" aria-label="站点"><div><a class="brand" href="/"><svg viewBox="0 0 48 42" width="40" height="35" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"/><path fill="#bc744a" stroke="none" d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0"/></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a href="/notes/" aria-current="page">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a href="/notes/?search" aria-label="搜索笔记" class="find"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.9"/><path d="m16 16 5.2 5.2"/></svg></a></div></div></nav><main id="reader"><article class="study"><h1>数据结构与算法A 上机考试重点复习</h1><details class="toc"><summary>目录</summary><a class="main" href="#二叉树的struct">二叉树的struct</a><a class="main" href="#二叉树的输出">二叉树的输出</a><a class="sub" href="#深度优先遍历输出">深度优先遍历输出</a><a class="sub" href="#宽度优先遍历输出">宽度优先遍历输出</a><a class="main" href="#建立堆">建立堆</a><a class="sub" href="#建立最大值堆">建立最大值堆</a><a class="sub" href="#建立最小值堆">建立最小值堆</a><a class="main" href="#建立二叉搜索树">建立二叉搜索树</a><a class="main" href="#并查集">并查集</a><a class="sub" href="#建立并查集类">建立并查集类</a><a class="sub" href="#合并并且考察一共有多少个并查集">合并并且考察一共有多少个并查集</a><a class="main" href="#KMP算法">KMP算法</a><a class="sub" href="#计算前缀函数">计算前缀函数</a><a class="sub" href="#循环串需要添加的字符数">循环串需要添加的字符数</a><a class="main" href="#建立一个哈希表">建立一个哈希表</a><a class="sub" href="#一维匹配查找去重问题——unordered-set">一维匹配查找去重问题——unordered_set</a><a class="sub" href="#二维匹配查找问题——unordered-map">二维匹配查找问题——unordered_map</a><a class="main" href="#用最大堆和最小堆维护求中位数">用最大堆和最小堆维护求中位数</a><a class="main" href="#二分查找">二分查找</a><a class="main" href="#归并排序">归并排序</a><a class="main" href="#Dijkstra算法">Dijkstra算法</a><a class="main" href="#最小生成树Prim算法">最小生成树Prim算法</a><a class="main" href="#在已排序的数组中查找值">在已排序的数组中查找值</a><a class="sub" href="#已排序数组中查找第一个不小于某个值的位置">已排序数组中查找第一个不小于某个值的位置</a><a class="sub" href="#已排序数组中查找第一个大于某个值的元素的位置">已排序数组中查找第一个大于某个值的元素的位置</a><a class="main" href="#复杂输入处理之连续整行数据">复杂输入处理之连续整行数据</a><a class="main" href="#记录路径">记录路径</a></details><h2 id="二叉树的struct">二叉树的struct</h2><ul>
-<li>二叉树的题必须要完成的第一步：设置一个struct,表示二叉树结点</li>
-</ul>
-<pre><span class="line"><span class="keyword">struct</span> <span class="title class_">node</span></span><br/><span class="line">{</span><br/><span class="line">    <span class="type">int</span> value;</span><br/><span class="line">    node *left;</span><br/><span class="line">    node *right;</span><br/><span class="line">    <span class="built_in">node</span>(<span class="type">int</span> v) : <span class="built_in">value</span>(v), <span class="built_in">left</span>(<span class="literal">NULL</span>), <span class="built_in">right</span>(<span class="literal">NULL</span>) {}</span><br/><span class="line">};</span><br/></pre>
-<h2 id="二叉树的输出">二叉树的输出</h2><ul>
-<li>先判断边界</li>
-</ul>
-<h3 id="深度优先遍历输出">深度优先遍历输出</h3><ul>
-<li>核心思想是递归。按照先根次序、中跟次序、后根次序将value在不同位置输出</li>
-</ul>
-<pre><span class="line"><span class="function"><span class="type">void</span> <span class="title">out_preorder</span><span class="params">(node *root)</span></span></span><br/><span class="line"><span class="function"></span>{</span><br/><span class="line">    <span class="keyword">if</span> (root == <span class="literal">nullptr</span>)</span><br/><span class="line">    {</span><br/><span class="line">        <span class="keyword">return</span>;</span><br/><span class="line">    }</span><br/><span class="line">    cout &lt;&lt; root-&gt;value &lt;&lt; <span class="string">" "</span>;</span><br/><span class="line">    <span class="built_in">out_preorder</span>(root-&gt;left);</span><br/><span class="line">    <span class="built_in">out_preorder</span>(root-&gt;right);</span><br/><span class="line">    <span class="keyword">delete</span> root;</span><br/><span class="line">}</span><br/></pre>
-<h3 id="宽度优先遍历输出">宽度优先遍历输出</h3><ul>
-<li>核心思想是队列：利用辅助队列加入树中的元素并且按层次输出</li>
-</ul>
-<pre><span class="line"><span class="function"><span class="type">void</span> <span class="title">out_tree</span><span class="params">(node *root)</span></span></span><br/><span class="line"><span class="function"></span>{</span><br/><span class="line">    <span class="keyword">if</span> (root == <span class="literal">nullptr</span>)</span><br/><span class="line">    {</span><br/><span class="line">        <span class="keyword">return</span>;</span><br/><span class="line">    }</span><br/><span class="line">    queue&lt;node *&gt; q;</span><br/><span class="line">    q.<span class="built_in">push</span>(root);</span><br/><span class="line">    <span class="keyword">while</span> (!q.<span class="built_in">empty</span>())</span><br/><span class="line">    {</span><br/><span class="line">        node *current = q.<span class="built_in">front</span>();</span><br/><span class="line">        q.<span class="built_in">pop</span>();</span><br/><span class="line">        cout &lt;&lt; current-&gt;val &lt;&lt; <span class="string">" "</span>;</span><br/><span class="line">        <span class="keyword">if</span> (current-&gt;left != <span class="literal">nullptr</span>)</span><br/><span class="line">        {</span><br/><span class="line">            q.<span class="built_in">push</span>(current-&gt;left);</span><br/><span class="line">        }</span><br/><span class="line">        <span class="keyword">if</span> (current-&gt;right != <span class="literal">nullptr</span>)</span><br/><span class="line">        {</span><br/><span class="line">            q.<span class="built_in">push</span>(current-&gt;right);</span><br/><span class="line">        }</span><br/><span class="line">    }</span><br/><span class="line">}</span><br/></pre>
-<h2 id="建立堆">建立堆</h2><h3 id="建立最大值堆">建立最大值堆</h3><pre><span class="line"><span class="meta">#<span class="keyword">include</span> <span class="string">&lt;queue&gt;</span></span></span><br/><span class="line"></span><br/><span class="line">priority_queue&lt;<span class="type">int</span>&gt; maxHeap;</span><br/></pre>
-<h3 id="建立最小值堆">建立最小值堆</h3><pre><span class="line"><span class="meta">#<span class="keyword">include</span> <span class="string">&lt;queue&gt;</span></span></span><br/><span class="line"></span><br/><span class="line">priority_queue&lt;<span class="type">int</span>,vector&lt;<span class="type">int</span>&gt;,greater&lt;<span class="type">int</span>&gt;&gt; minHeap;</span><br/></pre>
-<h2 id="建立二叉搜索树">建立二叉搜索树</h2><pre><span class="line"><span class="function">node *<span class="title">insert</span><span class="params">(node *root, <span class="type">int</span> v)</span></span></span><br/><span class="line"><span class="function"></span>{</span><br/><span class="line">    <span class="keyword">if</span> (root == <span class="literal">nullptr</span>)</span><br/><span class="line">    {</span><br/><span class="line">        node *root1 = <span class="keyword">new</span> <span class="built_in">node</span>(v);</span><br/><span class="line">        <span class="keyword">return</span> root1;</span><br/><span class="line">    }</span><br/><span class="line">    <span class="keyword">if</span> (v &lt; root-&gt;val)</span><br/><span class="line">    {</span><br/><span class="line">        root-&gt;left = <span class="built_in">insert</span>(root-&gt;left, v);</span><br/><span class="line">    }</span><br/><span class="line">    <span class="keyword">else</span> <span class="keyword">if</span> (v &gt; root-&gt;val)</span><br/><span class="line">    {</span><br/><span class="line">        root-&gt;right = <span class="built_in">insert</span>(root-&gt;right, v);</span><br/><span class="line">    }</span><br/><span class="line">    <span class="keyword">return</span> root;</span><br/><span class="line">}</span><br/><span class="line"></span><br/><span class="line"><span class="function"><span class="type">int</span> <span class="title">main</span><span class="params">()</span></span></span><br/><span class="line"><span class="function"></span>{</span><br/><span class="line">    node *root = <span class="literal">nullptr</span>;</span><br/><span class="line">    <span class="keyword">for</span> (<span class="type">int</span> i = <span class="number">0</span>; i &lt; input.<span class="built_in">size</span>(); i++)</span><br/><span class="line">    {</span><br/><span class="line">        root = <span class="built_in">insert</span>(root, input[i]);</span><br/><span class="line">    }</span><br/><span class="line">}</span><br/></pre>
-<h2 id="并查集">并查集</h2><h3 id="建立并查集类">建立并查集类</h3><pre><span class="line"><span class="keyword">class</span> <span class="title class_">Unionfind</span></span><br/><span class="line">{</span><br/><span class="line"><span class="keyword">public</span>:</span><br/><span class="line">    vector&lt;<span class="type">int</span>&gt; parent;</span><br/><span class="line">    vector&lt;<span class="type">int</span>&gt; height;</span><br/><span class="line">    <span class="built_in">Unionfind</span>(<span class="type">int</span> n)</span><br/><span class="line">    {</span><br/><span class="line">        parent.<span class="built_in">resize</span>(n);</span><br/><span class="line">        <span class="keyword">for</span> (<span class="type">int</span> i = <span class="number">0</span>; i &lt; n; i++)</span><br/><span class="line">        {</span><br/><span class="line">            parent[i] = i; <span class="comment">// 初始化成自己的父结点</span></span><br/><span class="line">        }</span><br/><span class="line">        height.<span class="built_in">resize</span>(n, <span class="number">0</span>);</span><br/><span class="line">    }</span><br/><span class="line">    <span class="function"><span class="type">int</span> <span class="title">find</span><span class="params">(<span class="type">int</span> x)</span></span></span><br/><span class="line"><span class="function">    </span>{</span><br/><span class="line">        <span class="keyword">if</span> (parent[x] != x)</span><br/><span class="line">        {</span><br/><span class="line">            parent[x] = <span class="built_in">find</span>(parent[x]); <span class="comment">// 路径压缩</span></span><br/><span class="line">        }</span><br/><span class="line">        <span class="keyword">return</span> parent[x];</span><br/><span class="line">    }</span><br/><span class="line"></span><br/><span class="line">    <span class="function"><span class="type">void</span> <span class="title">unionsets</span><span class="params">(<span class="type">int</span> x, <span class="type">int</span> y)</span></span></span><br/><span class="line"><span class="function">    </span>{</span><br/><span class="line">        <span class="type">int</span> rootX = <span class="built_in">find</span>(x);</span><br/><span class="line">        <span class="type">int</span> rootY = <span class="built_in">find</span>(y);</span><br/><span class="line">        <span class="keyword">if</span> (rootX != rootY)</span><br/><span class="line">        {</span><br/><span class="line">            <span class="keyword">if</span> (height[rootX] &gt; height[rootY])</span><br/><span class="line">            {</span><br/><span class="line">                parent[rootY] = rootX;</span><br/><span class="line">            }</span><br/><span class="line">            <span class="keyword">else</span> <span class="keyword">if</span> (height[rootX] &lt; height[rootY])</span><br/><span class="line">            {</span><br/><span class="line">                parent[rootX] = rootY;</span><br/><span class="line">            }</span><br/><span class="line">            <span class="keyword">else</span></span><br/><span class="line">            {</span><br/><span class="line">                parent[rootY] = rootX;</span><br/><span class="line">                height[rootX]++;</span><br/><span class="line">            }</span><br/><span class="line">        }</span><br/><span class="line">    }</span><br/><span class="line">};</span><br/></pre>
-<h3 id="合并并且考察一共有多少个并查集">合并并且考察一共有多少个并查集</h3><pre><span class="line"><span class="function">Unionfind <span class="title">a</span><span class="params">(n)</span></span>;</span><br/><span class="line"><span class="keyword">for</span> (<span class="type">int</span> k = <span class="number">0</span>; k &lt; m; k++)</span><br/><span class="line">{</span><br/><span class="line">    <span class="type">int</span> i, j;</span><br/><span class="line">    cin &gt;&gt; i &gt;&gt; j;</span><br/><span class="line">    a.<span class="built_in">unionsets</span>(i - <span class="number">1</span>, j - <span class="number">1</span>);</span><br/><span class="line">}</span><br/><span class="line"><span class="type">int</span> total = <span class="number">0</span>;</span><br/><span class="line"><span class="keyword">for</span> (<span class="type">int</span> i = <span class="number">0</span>; i &lt; n; ++i)</span><br/><span class="line">{</span><br/><span class="line">    <span class="keyword">if</span> (a.<span class="built_in">find</span>(i) == i)</span><br/><span class="line">    {</span><br/><span class="line">        total++;</span><br/><span class="line">    }</span><br/><span class="line">}</span><br/></pre>
-<h2 id="KMP算法">KMP算法</h2><pre><span class="line"><span class="function"><span class="type">int</span>* <span class="title">findNext</span><span class="params">(string P)</span></span></span><br/><span class="line"><span class="function"></span>{</span><br/><span class="line">    <span class="type">int</span> i = <span class="number">0</span>;</span><br/><span class="line">    <span class="type">int</span> k = <span class="number">-1</span>;</span><br/><span class="line">    <span class="type">int</span> m = P.<span class="built_in">length</span>();                 <span class="comment">// m为字符串P的长度</span></span><br/><span class="line">    <span class="built_in">assert</span>(m &gt; <span class="number">0</span>);                      <span class="comment">// m=0退出</span></span><br/><span class="line">    <span class="type">int</span> * next = <span class="keyword">new</span> <span class="type">int</span>[m];            <span class="comment">// 动态存储区开辟整数数组</span></span><br/><span class="line">    <span class="built_in">assert</span>(next != <span class="number">0</span>)                   <span class="comment">// 若开辟存储区域失败，退出</span></span><br/><span class="line">    next[<span class="number">0</span>] = <span class="number">-1</span>;</span><br/><span class="line">    <span class="keyword">while</span> (i &lt; m)</span><br/><span class="line">    {   <span class="comment">//计算i=1...m-1的next值</span></span><br/><span class="line">        <span class="keyword">while</span> (k &gt;= <span class="number">0</span> &amp;&amp; p[i] != p[k])  <span class="comment">// 求最大首尾子串</span></span><br/><span class="line">        {</span><br/><span class="line">            k = next[k];</span><br/><span class="line">        }</span><br/><span class="line">        i++;</span><br/><span class="line">        k++;</span><br/><span class="line">        <span class="keyword">if</span> (i == m)</span><br/><span class="line">        {</span><br/><span class="line">            <span class="keyword">break</span>;</span><br/><span class="line">        }</span><br/><span class="line">        <span class="keyword">if</span> (p[i] == p[k])</span><br/><span class="line">        {</span><br/><span class="line">            next[i] = next[k];          <span class="comment">// p[i]和p[k]相等，优化</span></span><br/><span class="line">        }</span><br/><span class="line">        <span class="keyword">else</span></span><br/><span class="line">        {</span><br/><span class="line">            next[i] = k;                <span class="comment">// 不需要优化，就是位置i的首尾子串长度</span></span><br/><span class="line">        }</span><br/><span class="line">    }</span><br/><span class="line">    <span class="keyword">return</span> next;</span><br/><span class="line">}</span><br/></pre>
-<pre><span class="line"><span class="function"><span class="type">int</span> <span class="title">KMPStrMatching</span> <span class="params">(<span class="type">const</span> String &amp; T,<span class="type">const</span> String &amp; P,<span class="type">int</span> * N)</span></span></span><br/><span class="line"><span class="function"></span>{</span><br/><span class="line">    <span class="type">int</span> i = <span class="number">0</span>;</span><br/><span class="line">    <span class="type">int</span> j = <span class="number">0</span>;</span><br/><span class="line">    <span class="type">int</span> pLen = P.<span class="built_in">length</span>();</span><br/><span class="line">    <span class="type">int</span> tLen = T.<span class="built_in">length</span>();</span><br/><span class="line">    <span class="keyword">if</span> (tLen &lt; pLen)</span><br/><span class="line">    {</span><br/><span class="line">        <span class="keyword">return</span> <span class="number">-1</span>;</span><br/><span class="line">    }</span><br/><span class="line">    <span class="keyword">while</span> (i &lt; pLen &amp;&amp; j &lt; tLen)</span><br/><span class="line">    {</span><br/><span class="line">        <span class="keyword">if</span> (i == <span class="number">-1</span> || T[j] == P[j])</span><br/><span class="line">        {</span><br/><span class="line">            i++;</span><br/><span class="line">            j++;</span><br/><span class="line">        }</span><br/><span class="line">        <span class="keyword">else</span></span><br/><span class="line">        {</span><br/><span class="line">            i = N[i];</span><br/><span class="line">        }</span><br/><span class="line">    }</span><br/><span class="line">    <span class="keyword">if</span> (i &gt;= pLen)</span><br/><span class="line">    {</span><br/><span class="line">        <span class="keyword">return</span> j - pLen + <span class="number">1</span>;</span><br/><span class="line">    }</span><br/><span class="line">    <span class="keyword">else</span></span><br/><span class="line">    {</span><br/><span class="line">        <span class="keyword">return</span> <span class="number">-1</span>;</span><br/><span class="line">    }</span><br/><span class="line">}</span><br/></pre>
-<h3 id="计算前缀函数">计算前缀函数</h3><pre><span class="line"><span class="function">vector&lt;<span class="type">int</span>&gt; <span class="title">computePrefixFunction</span><span class="params">(<span class="type">const</span> string &amp;s)</span></span></span><br/><span class="line"><span class="function"></span>{</span><br/><span class="line">    <span class="type">int</span> n = s.<span class="built_in">length</span>();</span><br/><span class="line">    <span class="function">vector&lt;<span class="type">int</span>&gt; <span class="title">pi</span><span class="params">(n, <span class="number">0</span>)</span></span>;   <span class="comment">// 如果没有(n, 0)就会错误</span></span><br/><span class="line">    <span class="keyword">for</span> (<span class="type">int</span> i = <span class="number">1</span>; i &lt; n; i++)</span><br/><span class="line">    {</span><br/><span class="line">        <span class="type">int</span> j = pi[i - <span class="number">1</span>];</span><br/><span class="line">        <span class="keyword">while</span> (j &gt; <span class="number">0</span> &amp;&amp; s[i] != s[j])</span><br/><span class="line">        {</span><br/><span class="line">            j = pi[j - <span class="number">1</span>];</span><br/><span class="line">        }</span><br/><span class="line">        <span class="keyword">if</span> (s[i] == s[j])</span><br/><span class="line">        {</span><br/><span class="line">            j++;</span><br/><span class="line">        }</span><br/><span class="line">        pi[i] = j;</span><br/><span class="line">    }</span><br/><span class="line">    <span class="keyword">return</span> pi;</span><br/><span class="line">}</span><br/></pre>
-<h3 id="循环串需要添加的字符数">循环串需要添加的字符数</h3><pre><span class="line">vector&lt;<span class="type">int</span>&gt; pi = <span class="built_in">computePrefixFunction</span>(s);</span><br/><span class="line"><span class="type">int</span> n = s.<span class="built_in">size</span>();</span><br/><span class="line"></span><br/><span class="line"><span class="comment">// 根据前缀函数计算潜在的周期长度 p</span></span><br/><span class="line"><span class="type">int</span> p = n - pi[n - <span class="number">1</span>];</span><br/><span class="line"></span><br/><span class="line"><span class="comment">// 如果 n % p != 0，说明当前字符串不是一个循环串</span></span><br/><span class="line"><span class="comment">// 我们需要加上 p - (n % p) 个字符，才能形成循环串</span></span><br/><span class="line"><span class="keyword">if</span> (n % p == <span class="number">0</span>)</span><br/><span class="line">{</span><br/><span class="line">    <span class="keyword">if</span> (pi[n - <span class="number">1</span>] == <span class="number">0</span>)</span><br/><span class="line">    {</span><br/><span class="line">        cout &lt;&lt; p &lt;&lt; endl;</span><br/><span class="line">    }</span><br/><span class="line">    <span class="keyword">else</span></span><br/><span class="line">    {</span><br/><span class="line">        cout &lt;&lt; <span class="number">0</span> &lt;&lt; endl;</span><br/><span class="line">    }</span><br/><span class="line">}</span><br/><span class="line"><span class="keyword">else</span></span><br/><span class="line">{</span><br/><span class="line">    cout &lt;&lt; p - (n % p) &lt;&lt; endl; <span class="comment">// 添加的字符数</span></span><br/><span class="line">}</span><br/></pre>
-<h2 id="建立一个哈希表">建立一个哈希表</h2><h3 id="一维匹配查找去重问题——unordered-set">一维匹配查找去重问题——unordered_set</h3><pre><span class="line"><span class="meta">#<span class="keyword">include</span> <span class="string">&lt;vector&gt;</span></span></span><br/><span class="line"><span class="meta">#<span class="keyword">include</span> <span class="string">&lt;unordered_set&gt;</span></span></span><br/><span class="line"></span><br/><span class="line"><span class="function"><span class="type">int</span> <span class="title">main</span><span class="params">()</span></span></span><br/><span class="line"><span class="function"></span>{</span><br/><span class="line">    unordered_set&lt;<span class="type">int</span>&gt; seen;</span><br/><span class="line">    vector&lt;<span class="type">int</span>&gt; result;</span><br/><span class="line">    <span class="function">vector&lt;<span class="type">int</span>&gt; <span class="title">a</span><span class="params">(n)</span></span>;</span><br/><span class="line">    <span class="keyword">for</span> (<span class="type">int</span> i = <span class="number">0</span>; i &lt; n; i++)</span><br/><span class="line">    {</span><br/><span class="line">        <span class="keyword">if</span> (seen.<span class="built_in">find</span>(a[i]) == seen.<span class="built_in">end</span>())  <span class="comment">// 说明不重复，加入哈希表中</span></span><br/><span class="line">        {</span><br/><span class="line">            seen.<span class="built_in">insert</span>(a[i]);</span><br/><span class="line">            result.<span class="built_in">push_back</span>(a[i]);</span><br/><span class="line">        }</span><br/><span class="line">    }</span><br/><span class="line">}</span><br/></pre>
-<h3 id="二维匹配查找问题——unordered-map">二维匹配查找问题——unordered_map</h3><pre><span class="line"><span class="meta">#<span class="keyword">include</span> <span class="string">&lt;unordered_map&gt;</span></span></span><br/><span class="line"></span><br/><span class="line"><span class="function"><span class="type">int</span> <span class="title">main</span><span class="params">()</span></span></span><br/><span class="line"><span class="function"></span>{</span><br/><span class="line">    unordered_map&lt;string, string&gt; mp;</span><br/><span class="line">    string english, foreign;</span><br/><span class="line">    dic[foreign] = english;</span><br/><span class="line"></span><br/><span class="line">    string word;</span><br/><span class="line">    <span class="keyword">while</span> (cin &gt;&gt; word)</span><br/><span class="line">    {</span><br/><span class="line">        <span class="keyword">if</span> (dic.<span class="built_in">find</span>(word) == dic.<span class="built_in">end</span>())</span><br/><span class="line">        {</span><br/><span class="line">            cout &lt;&lt; <span class="string">"eh"</span> &lt;&lt; endl;</span><br/><span class="line">            <span class="keyword">continue</span>;</span><br/><span class="line">        }</span><br/><span class="line">        <span class="keyword">else</span></span><br/><span class="line">        {</span><br/><span class="line">            cout &lt;&lt; dic[word] &lt;&lt; endl;</span><br/><span class="line">        }</span><br/><span class="line">    }</span><br/><span class="line">}</span><br/></pre>
-<h2 id="用最大堆和最小堆维护求中位数">用最大堆和最小堆维护求中位数</h2><pre><span class="line"><span class="meta">#<span class="keyword">include</span> <span class="string">&lt;queue&gt;</span></span></span><br/><span class="line"></span><br/><span class="line"><span class="function"><span class="type">int</span> <span class="title">main</span><span class="params">()</span></span></span><br/><span class="line"><span class="function"></span>{</span><br/><span class="line">    priority_queue&lt;<span class="type">int</span>&gt; maxheap;</span><br/><span class="line">    priority_queue&lt;<span class="type">int</span>,vector&lt;<span class="type">int</span>&gt;,greater&lt;<span class="type">int</span>&gt;&gt; minheap;</span><br/><span class="line">    <span class="keyword">for</span> (<span class="type">int</span> i = <span class="number">0</span>; i &lt; n; i++)</span><br/><span class="line">    {</span><br/><span class="line">        <span class="keyword">if</span> (maxheap.<span class="built_in">empty</span>() || a[i] &lt;= maxheap.<span class="built_in">top</span>())</span><br/><span class="line">        {</span><br/><span class="line">            maxheap.<span class="built_in">push</span>(a[i]);</span><br/><span class="line">        }</span><br/><span class="line">        <span class="keyword">else</span></span><br/><span class="line">        {</span><br/><span class="line">            minheap.<span class="built_in">push</span>(a[i]);</span><br/><span class="line">        }</span><br/><span class="line">        <span class="keyword">if</span> (maxheap.<span class="built_in">size</span>() &gt; minheap.<span class="built_in">size</span>() + <span class="number">1</span>)</span><br/><span class="line">        {</span><br/><span class="line">            minheap.<span class="built_in">push</span>(maxheap.<span class="built_in">top</span>());</span><br/><span class="line">            maxheap.<span class="built_in">pop</span>();</span><br/><span class="line">        }</span><br/><span class="line">        <span class="keyword">if</span> (maxheap.<span class="built_in">size</span>() &lt; minheap.<span class="built_in">size</span>())</span><br/><span class="line">        {</span><br/><span class="line">            maxheap.<span class="built_in">push</span>(minheap.<span class="built_in">top</span>());</span><br/><span class="line">            minheap.<span class="built_in">pop</span>();</span><br/><span class="line">        }</span><br/><span class="line">        <span class="keyword">if</span> ((i % <span class="number">2</span>) == <span class="number">0</span>)</span><br/><span class="line">        {</span><br/><span class="line">            cout &lt;&lt; maxheap.<span class="built_in">top</span>() &lt;&lt; endl;</span><br/><span class="line">        }</span><br/><span class="line">    }</span><br/><span class="line">}</span><br/></pre>
-<h2 id="二分查找">二分查找</h2><pre><span class="line"><span class="function"><span class="type">double</span> <span class="title">maxsize</span><span class="params">(<span class="type">double</span> pies[], <span class="type">int</span> N, <span class="type">int</span> F)</span></span></span><br/><span class="line"><span class="function"></span>{</span><br/><span class="line">    <span class="type">double</span> left = <span class="number">1</span>;</span><br/><span class="line">    <span class="type">double</span> right = pies[N<span class="number">-1</span>];</span><br/><span class="line">    <span class="type">double</span> result = <span class="number">0.0</span>;</span><br/><span class="line">    <span class="keyword">while</span> (right - left &gt; <span class="number">0.00001</span>)</span><br/><span class="line">    {</span><br/><span class="line">        <span class="type">double</span> mid = (left + right) / <span class="number">2.00</span>;</span><br/><span class="line">        <span class="keyword">if</span> (<span class="built_in">check</span>(pies, N, F, mid))</span><br/><span class="line">        {</span><br/><span class="line">            left = (left + right) / <span class="number">2.00</span>;</span><br/><span class="line">        }</span><br/><span class="line">        <span class="keyword">else</span></span><br/><span class="line">        {</span><br/><span class="line">            right = (left + right) / <span class="number">2.00</span>;</span><br/><span class="line">        }</span><br/><span class="line">    }</span><br/><span class="line">    <span class="keyword">return</span> left;</span><br/><span class="line">}</span><br/></pre>
-<pre><span class="line"><span class="function"><span class="type">int</span> <span class="title">Find</span><span class="params">(<span class="type">int</span> L, <span class="type">int</span> distance[], <span class="type">int</span> N, <span class="type">int</span> M)</span></span></span><br/><span class="line"><span class="function"></span>{</span><br/><span class="line">    <span class="built_in">sort</span>(distance, distance + N);</span><br/><span class="line">    <span class="type">int</span> left = <span class="number">1</span>;</span><br/><span class="line">    <span class="type">int</span> right = L;</span><br/><span class="line">    <span class="type">int</span> min = <span class="number">0</span>;</span><br/><span class="line">    <span class="keyword">while</span> (left &lt;= right)</span><br/><span class="line">    {</span><br/><span class="line">        <span class="type">int</span> mid = (left + right) / <span class="number">2</span>;</span><br/><span class="line">        <span class="keyword">if</span> (<span class="built_in">check</span>(mid, L, distance, N, M))</span><br/><span class="line">        {</span><br/><span class="line">            min = mid;</span><br/><span class="line">            left = mid + <span class="number">1</span>;</span><br/><span class="line">        }</span><br/><span class="line">        <span class="keyword">else</span></span><br/><span class="line">        {</span><br/><span class="line">            right = mid - <span class="number">1</span>;</span><br/><span class="line">        }</span><br/><span class="line">    }</span><br/><span class="line">    <span class="keyword">return</span> min;</span><br/><span class="line">}</span><br/></pre>
-<h2 id="归并排序">归并排序</h2><pre><span class="line"><span class="comment">/*描述</span></span><br/><span class="line"><span class="comment">对于一个长度为N的整数序列A，满足i &lt; j 且 Ai &gt; Aj.的数对(i,j)称为整数序列A的一个逆序</span></span><br/><span class="line"><span class="comment">请求出整数序列A的所有逆序对个数</span></span><br/><span class="line"><span class="comment">输入</span></span><br/><span class="line"><span class="comment">输入包含多组测试数据，每组测试数据有两行</span></span><br/><span class="line"><span class="comment">第一行为整数N(1 &lt;= N &lt;= 20000)，当输入0时结束</span></span><br/><span class="line"><span class="comment">第二行为N个整数，表示长为N的整数序列</span></span><br/><span class="line"><span class="comment">输出</span></span><br/><span class="line"><span class="comment">每组数据对应一行，输出逆序对的个数</span></span><br/><span class="line"><span class="comment">样例输入</span></span><br/><span class="line"><span class="comment">5</span></span><br/><span class="line"><span class="comment">1 2 3 4 5</span></span><br/><span class="line"><span class="comment">5</span></span><br/><span class="line"><span class="comment">5 4 3 2 1</span></span><br/><span class="line"><span class="comment">1</span></span><br/><span class="line"><span class="comment">1</span></span><br/><span class="line"><span class="comment">0</span></span><br/><span class="line"><span class="comment">样例输出</span></span><br/><span class="line"><span class="comment">0</span></span><br/><span class="line"><span class="comment">10</span></span><br/><span class="line"><span class="comment">0*/</span></span><br/><span class="line"></span><br/><span class="line"><span class="meta">#<span class="keyword">include</span> <span class="string">&lt;iostream&gt;</span>  <span class="comment">// 引入输入输出流库</span></span></span><br/><span class="line"><span class="meta">#<span class="keyword">include</span> <span class="string">&lt;vector&gt;</span>    <span class="comment">// 引入向量库</span></span></span><br/><span class="line"><span class="meta">#<span class="keyword">include</span> <span class="string">&lt;algorithm&gt;</span> <span class="comment">// 引入算法库，提供排序等函数</span></span></span><br/><span class="line"><span class="keyword">using</span> <span class="keyword">namespace</span> std; <span class="comment">// 使用标准命名空间，避免每次都写 std::</span></span><br/><span class="line"></span><br/><span class="line"><span class="type">int</span> N, ans = <span class="number">0</span>;           <span class="comment">// N表示序列长度，ans存储逆序对的数量</span></span><br/><span class="line"><span class="type">int</span> a[<span class="number">20005</span>], tmp[<span class="number">20005</span>]; <span class="comment">// a用于存储输入的整数序列，tmp用于辅助排序</span></span><br/><span class="line"></span><br/><span class="line"><span class="comment">// mergeSort 函数：递归进行归并排序，并在合并过程中统计逆序对</span></span><br/><span class="line"><span class="function"><span class="type">void</span> <span class="title">mergeSort</span><span class="params">(<span class="type">int</span> l, <span class="type">int</span> r)</span></span></span><br/><span class="line"><span class="function"></span>{</span><br/><span class="line">    <span class="keyword">if</span> (l == r) <span class="comment">// 如果左指针等于右指针，说明这个区间已经是单元素，不需要继续分割</span></span><br/><span class="line">        <span class="keyword">return</span>;</span><br/><span class="line"></span><br/><span class="line">    <span class="type">int</span> mid = (l + r) / <span class="number">2</span>;</span><br/><span class="line">    <span class="built_in">mergeSort</span>(l, mid);     <span class="comment">// 递归对左半部分排序</span></span><br/><span class="line">    <span class="built_in">mergeSort</span>(mid + <span class="number">1</span>, r); <span class="comment">// 递归对右半部分排序</span></span><br/><span class="line"></span><br/><span class="line">    <span class="type">int</span> i = l, j = mid + <span class="number">1</span>, k = l; <span class="comment">// i指向左半部分的起始位置，j指向右半部分的起始位置，k指向临时数组的起始位置</span></span><br/><span class="line"></span><br/><span class="line">    <span class="comment">// 合并过程，同时计算逆序对</span></span><br/><span class="line">    <span class="keyword">while</span> (i &lt;= mid &amp;&amp; j &lt;= r) <span class="comment">// 当左右子序列都有元素时，进行合并</span></span><br/><span class="line">    {</span><br/><span class="line">        <span class="keyword">if</span> (a[i] &lt;= a[j])      <span class="comment">// 如果左边的元素小于等于右边的元素</span></span><br/><span class="line">            tmp[k++] = a[i++]; <span class="comment">// 将左边的元素放到临时数组中，i指针后移</span></span><br/><span class="line">        <span class="keyword">else</span>                   <span class="comment">// 否则，右边的元素小于左边的元素</span></span><br/><span class="line">        {</span><br/><span class="line">            tmp[k++] = a[j++];  <span class="comment">// 将右边的元素放到临时数组中，j指针后移</span></span><br/><span class="line">            ans += mid - i + <span class="number">1</span>; <span class="comment">// 计算逆序对：左侧有 mid - i + 1 个元素，它们都大于 a[j]</span></span><br/><span class="line">        }</span><br/><span class="line">    }</span><br/><span class="line"></span><br/><span class="line">    <span class="comment">// 将剩余部分填充到临时数组</span></span><br/><span class="line">    <span class="keyword">while</span> (i &lt;= mid)       <span class="comment">// 如果左边部分还有剩余</span></span><br/><span class="line">        tmp[k++] = a[i++]; <span class="comment">// 将左边剩余的元素放入临时数组</span></span><br/><span class="line">    <span class="keyword">while</span> (j &lt;= r)         <span class="comment">// 如果右边部分还有剩余</span></span><br/><span class="line">        tmp[k++] = a[j++]; <span class="comment">// 将右边剩余的元素放入临时数组</span></span><br/><span class="line"></span><br/><span class="line">    <span class="comment">// 将临时数组中的数据拷贝回原数组a</span></span><br/><span class="line">    <span class="keyword">for</span> (<span class="type">int</span> i = l; i &lt;= r; ++i)</span><br/><span class="line">        a[i] = tmp[i]; <span class="comment">// 这一步将排序后的数据复制回原数组a中</span></span><br/><span class="line"></span><br/><span class="line">    <span class="keyword">return</span>;</span><br/><span class="line">}</span><br/><span class="line"></span><br/><span class="line"><span class="function"><span class="type">int</span> <span class="title">main</span><span class="params">()</span></span></span><br/><span class="line"><span class="function"></span>{</span><br/><span class="line">    <span class="comment">// 主程序循环，处理多组测试数据</span></span><br/><span class="line">    <span class="keyword">while</span> (cin &gt;&gt; N &amp;&amp; N != <span class="number">0</span>) <span class="comment">// 每次输入N，并且当N为0时结束</span></span><br/><span class="line">    {</span><br/><span class="line">        ans = <span class="number">0</span>; <span class="comment">// 重置逆序对计数器</span></span><br/><span class="line"></span><br/><span class="line">        <span class="comment">// 输入整数序列a</span></span><br/><span class="line">        <span class="keyword">for</span> (<span class="type">int</span> i = <span class="number">1</span>; i &lt;= N; i++) <span class="comment">// 从1到N输入序列</span></span><br/><span class="line">        {</span><br/><span class="line">            cin &gt;&gt; a[i]; <span class="comment">// 输入a数组的每个元素</span></span><br/><span class="line">        }</span><br/><span class="line"></span><br/><span class="line">        <span class="comment">// 调用mergeSort函数，对数组a进行排序，并统计逆序对数</span></span><br/><span class="line">        <span class="built_in">mergeSort</span>(<span class="number">1</span>, N); <span class="comment">// 从1到N进行归并排序</span></span><br/><span class="line"></span><br/><span class="line">        <span class="comment">// 输出当前测试数据的逆序对个数</span></span><br/><span class="line">        cout &lt;&lt; ans &lt;&lt; endl; <span class="comment">// 输出结果</span></span><br/><span class="line">    }</span><br/><span class="line"></span><br/><span class="line">    <span class="keyword">return</span> <span class="number">0</span>; <span class="comment">// 程序结束</span></span><br/><span class="line">}</span><br/></pre>
-<h2 id="Dijkstra算法">Dijkstra算法</h2><pre><span class="line"><span class="keyword">class</span> <span class="title class_">Dist</span> </span><br/><span class="line">{ <span class="comment">// Dist类，用于保存最短路径信息</span></span><br/><span class="line"><span class="keyword">public</span>:</span><br/><span class="line">    <span class="type">int</span> index; <span class="comment">// 结点的索引值，仅Dijkstra算法用到</span></span><br/><span class="line">    <span class="type">int</span> length; <span class="comment">// 当前最短路径长度</span></span><br/><span class="line">    <span class="type">int</span> pre; <span class="comment">// 路径最后经过的结点</span></span><br/><span class="line">};</span><br/><span class="line"></span><br/><span class="line"><span class="function"><span class="type">void</span> <span class="title">Dijkstra</span><span class="params">(Graph&amp; G, <span class="type">int</span> s, Dist* &amp;D)</span> </span></span><br/><span class="line"><span class="function"></span>{ <span class="comment">// s是源点</span></span><br/><span class="line">    D = <span class="keyword">new</span> Dist[G. <span class="built_in">VerticesNum</span>()]; <span class="comment">// 记录当前最短路径长度</span></span><br/><span class="line">    <span class="keyword">for</span> (<span class="type">int</span> i = <span class="number">0</span>; i &lt; G.<span class="built_in">VerticesNum</span>(); i++) </span><br/><span class="line">    { <span class="comment">// 初始化</span></span><br/><span class="line">        G.Mark[i] = UNVISITED;</span><br/><span class="line">        D[i].index = i; D[i].length = INFINITE; D[i].pre = s;</span><br/><span class="line">    }</span><br/><span class="line">    D[s].length = <span class="number">0</span>; <span class="comment">// 源点到自身的路径长度置为0</span></span><br/><span class="line">    <span class="function">MinHeap&lt;Dist&gt; <span class="title">H</span><span class="params">(G. EdgesNum())</span></span>; <span class="comment">// 最小值堆用于找出最短路径</span></span><br/><span class="line">    H.<span class="built_in">Insert</span>(D[s]);</span><br/><span class="line">    <span class="keyword">for</span> (i = <span class="number">0</span>; i &lt; G.<span class="built_in">VerticesNum</span>(); i++) </span><br/><span class="line">    {</span><br/><span class="line">        <span class="type">bool</span> FOUND = <span class="literal">false</span>;</span><br/><span class="line">        Dist d;</span><br/><span class="line">        <span class="keyword">while</span> (!H.<span class="built_in">isEmpty</span>()) </span><br/><span class="line">        {</span><br/><span class="line">            d = H.<span class="built_in">RemoveMin</span>(); <span class="comment">//获得到s路径长度最小的结点</span></span><br/><span class="line">            <span class="keyword">if</span> (G.Mark[d.index] == UNVISITED) </span><br/><span class="line">            { <span class="comment">//如果未访问过则跳出循环</span></span><br/><span class="line">                FOUND = <span class="literal">true</span>; <span class="keyword">break</span>;</span><br/><span class="line">            } </span><br/><span class="line">        }</span><br/><span class="line">        <span class="keyword">if</span> (!FOUND) <span class="keyword">break</span>; <span class="comment">// 若没有符合条件的最短路径则跳出本次循环</span></span><br/><span class="line">        <span class="type">int</span> v = d.index;</span><br/><span class="line">        G.Mark[v] = VISITED; <span class="comment">// 将标记位设置为 VISITED</span></span><br/><span class="line">        <span class="keyword">for</span> (Edge e = G.<span class="built_in">FirstEdge</span>(v); G.<span class="built_in">IsEdge</span>(e); e = G.<span class="built_in">NextEdge</span>(e)) <span class="comment">// 刷新最短路</span></span><br/><span class="line">            <span class="keyword">if</span> (D[G.<span class="built_in">ToVertex</span>(e)].length &gt; (D[v].length+G.<span class="built_in">Weight</span>(e))) </span><br/><span class="line">            {</span><br/><span class="line">                D[G.<span class="built_in">ToVertex</span>(e)].length = D[v].length + G.<span class="built_in">Weight</span>(e);</span><br/><span class="line">                D[G.<span class="built_in">ToVertex</span>(e)].pre = v;</span><br/><span class="line">                H.<span class="built_in">Insert</span>(D[G.<span class="built_in">ToVertex</span>(e)]);</span><br/><span class="line">            } </span><br/><span class="line">    }</span><br/><span class="line">}</span><br/></pre>
-<pre><span class="line"><span class="comment">/*描述</span></span><br/><span class="line"><span class="comment">很久很久之前，森林里住着一群兔子。有一天，兔子们希望去赏樱花，但当他们到了上野公园门口却忘记了带地图。现在兔子们想求助于你来帮他们找到公园里的最短路。</span></span><br/><span class="line"><span class="comment">输入</span></span><br/><span class="line"><span class="comment">输入分为三个部分。</span></span><br/><span class="line"><span class="comment">第一个部分有P+1行（P&lt;30），第一行为一个整数P，之后的P行表示上野公园的地点, 字符串长度不超过20。</span></span><br/><span class="line"><span class="comment">第二个部分有Q+1行（Q&lt;50），第一行为一个整数Q，之后的Q行每行分别为两个字符串与一个整数，表示这两点有直线的道路，并显示二者之间的矩离（单位为米）。</span></span><br/><span class="line"><span class="comment">第三个部分有R+1行（R&lt;20），第一行为一个整数R，之后的R行每行为两个字符串，表示需要求的路线。</span></span><br/><span class="line"><span class="comment">输出</span></span><br/><span class="line"><span class="comment">输出有R行，分别表示每个路线最短的走法。其中两个点之间，用-&gt;(矩离)-&gt;相隔。</span></span><br/><span class="line"><span class="comment">样例输入</span></span><br/><span class="line"><span class="comment">6</span></span><br/><span class="line"><span class="comment">Ginza</span></span><br/><span class="line"><span class="comment">Sensouji</span></span><br/><span class="line"><span class="comment">Shinjukugyoen</span></span><br/><span class="line"><span class="comment">Uenokouen</span></span><br/><span class="line"><span class="comment">Yoyogikouen</span></span><br/><span class="line"><span class="comment">Meijishinguu</span></span><br/><span class="line"><span class="comment">6</span></span><br/><span class="line"><span class="comment">Ginza Sensouji 80</span></span><br/><span class="line"><span class="comment">Shinjukugyoen Sensouji 40</span></span><br/><span class="line"><span class="comment">Ginza Uenokouen 35</span></span><br/><span class="line"><span class="comment">Uenokouen Shinjukugyoen 85</span></span><br/><span class="line"><span class="comment">Sensouji Meijishinguu 60</span></span><br/><span class="line"><span class="comment">Meijishinguu Yoyogikouen 35</span></span><br/><span class="line"><span class="comment">2</span></span><br/><span class="line"><span class="comment">Uenokouen Yoyogikouen</span></span><br/><span class="line"><span class="comment">Meijishinguu Meijishinguu</span></span><br/><span class="line"><span class="comment">样例输出</span></span><br/><span class="line"><span class="comment">Uenokouen-&gt;(35)-&gt;Ginza-&gt;(80)-&gt;Sensouji-&gt;(60)-&gt;Meijishinguu-&gt;(35)-&gt;Yoyogikouen</span></span><br/><span class="line"><span class="comment">Meijishinguu*/</span></span><br/><span class="line"></span><br/><span class="line"><span class="comment">// map 和数组分别用于节点名称到编号和反向映射</span></span><br/><span class="line">map&lt;string, <span class="type">int</span>&gt; q; <span class="comment">// string -&gt; 节点编号</span></span><br/><span class="line">map&lt;<span class="type">int</span>, string&gt; p; <span class="comment">// 节点编号 -&gt; string（名称）</span></span><br/><span class="line"></span><br/><span class="line"><span class="comment">// 邻接矩阵，mapp[i][j]表示从i到j的路径权重</span></span><br/><span class="line"><span class="type">int</span> mapp[<span class="number">100</span>][<span class="number">100</span>];</span><br/><span class="line"></span><br/><span class="line"><span class="comment">// 记录是否访问过某节点的标记数组</span></span><br/><span class="line"><span class="type">int</span> vis[<span class="number">10010</span>];</span><br/><span class="line"></span><br/><span class="line"><span class="comment">// 记录到每个节点的最短距离</span></span><br/><span class="line"><span class="type">int</span> low[<span class="number">5000</span>];</span><br/><span class="line"></span><br/><span class="line"><span class="comment">// 记录从某节点出发的路径</span></span><br/><span class="line"><span class="type">int</span> path[<span class="number">100010</span>];</span><br/><span class="line"></span><br/><span class="line"><span class="comment">// 记录从每个节点的最短路径的反向路径</span></span><br/><span class="line"><span class="type">int</span> re[<span class="number">10010</span>];</span><br/><span class="line"></span><br/><span class="line"><span class="comment">// 节点数目和边数</span></span><br/><span class="line"><span class="type">int</span> n, m, r;</span><br/><span class="line"></span><br/><span class="line"><span class="comment">// 读取的地点名称</span></span><br/><span class="line">string s1, s3, s2, s4, str;</span><br/><span class="line"></span><br/><span class="line"><span class="comment">// Dijkstra 算法实现</span></span><br/><span class="line"><span class="function"><span class="type">void</span> <span class="title">dijkstra</span><span class="params">(<span class="type">int</span> x)</span></span></span><br/><span class="line"><span class="function"></span>{</span><br/><span class="line">    <span class="comment">// 初始化访问数组和路径数组</span></span><br/><span class="line">    <span class="built_in">memset</span>(vis, <span class="number">0</span>, <span class="built_in">sizeof</span>(vis));</span><br/><span class="line">    <span class="built_in">memset</span>(path, <span class="number">0</span>, <span class="built_in">sizeof</span>(path));</span><br/><span class="line"></span><br/><span class="line">    <span class="comment">// 初始化每个节点的最短路径为无穷大，路径为自己</span></span><br/><span class="line">    <span class="keyword">for</span> (<span class="type">int</span> i = <span class="number">1</span>; i &lt;= n; i++)</span><br/><span class="line">    {</span><br/><span class="line">        low[i] = <span class="number">1e7</span>; <span class="comment">// 无穷大，表示当前没有路径</span></span><br/><span class="line">        path[i] = x;  <span class="comment">// 起点的路径是它本身</span></span><br/><span class="line">    }</span><br/><span class="line"></span><br/><span class="line">    <span class="comment">// 起点的距离为0</span></span><br/><span class="line">    low[x] = <span class="number">0</span>;</span><br/><span class="line"></span><br/><span class="line">    <span class="comment">// Dijkstra 主循环</span></span><br/><span class="line">    <span class="keyword">for</span> (<span class="type">int</span> i = <span class="number">1</span>; i &lt;= n; i++)</span><br/><span class="line">    {</span><br/><span class="line">        <span class="type">int</span> u = <span class="number">-1</span>;</span><br/><span class="line"></span><br/><span class="line">        <span class="comment">// 在未访问的节点中，找到距离起点最近的节点</span></span><br/><span class="line">        <span class="keyword">for</span> (<span class="type">int</span> j = <span class="number">1</span>; j &lt;= n; j++)</span><br/><span class="line">        {</span><br/><span class="line">            <span class="keyword">if</span> ((u == <span class="number">-1</span> || low[j] &lt; low[u]) &amp;&amp; vis[j] == <span class="number">0</span>)</span><br/><span class="line">            {</span><br/><span class="line">                u = j; <span class="comment">// u 为当前未访问节点中，距离起点最近的节点</span></span><br/><span class="line">            }</span><br/><span class="line">        }</span><br/><span class="line"></span><br/><span class="line">        <span class="comment">// 标记u节点为已访问</span></span><br/><span class="line">        vis[u] = <span class="number">1</span>;</span><br/><span class="line"></span><br/><span class="line">        <span class="comment">// 更新从u节点出发的所有邻接节点的最短距离</span></span><br/><span class="line">        <span class="keyword">for</span> (<span class="type">int</span> k = <span class="number">1</span>; k &lt;= n; k++)</span><br/><span class="line">        {</span><br/><span class="line">            <span class="keyword">if</span> (vis[k] == <span class="number">0</span> &amp;&amp; low[k] &gt; low[u] + mapp[u][k]) <span class="comment">// 未访问的邻接节点</span></span><br/><span class="line">            {</span><br/><span class="line">                low[k] = low[u] + mapp[u][k]; <span class="comment">// 更新最短距离</span></span><br/><span class="line">                path[k] = u;                  <span class="comment">// 记录从哪个节点到达当前节点</span></span><br/><span class="line">            }</span><br/><span class="line">        }</span><br/><span class="line">    }</span><br/><span class="line">}</span><br/></pre>
-<h2 id="最小生成树Prim算法">最小生成树Prim算法</h2><pre><span class="line"><span class="comment">// Prim算法</span></span><br/><span class="line"><span class="comment">/*描述</span></span><br/><span class="line"><span class="comment">很久很久以前，森林里住着一群兔子。兔子们无聊的时候就喜欢研究星座。如图所示，天空中已经有了n颗星星，其中有些星星有边相连。</span></span><br/><span class="line"><span class="comment">兔子们希望删除掉一些边，然后使得保留下的边仍能是n颗星星连通。他们希望计算，保留的边的权值之和最小是多少？</span></span><br/><span class="line"><span class="comment">输入</span></span><br/><span class="line"><span class="comment">第一行只包含一个表示星星个数的数n，n不大于26，并且这n个星星是由大写字母表里的前n个字母表示。接下来的n-1行是由字母表的前n-1个字母开头。</span></span><br/><span class="line"><span class="comment">最后一个星星表示的字母不用输入。对于每一行，以每个星星表示的字母开头，然后后面跟着一个数字，表示有多少条边可以从这个星星到后面字母表中的星星。</span></span><br/><span class="line"><span class="comment">如果k是大于0，表示该行后面会表示k条边的k个数据。每条边的数据是由表示连接到另一端星星的字母和该边的权值组成。权值是正整数的并且小于100。</span></span><br/><span class="line"><span class="comment">该行的所有数据字段分隔单一空白。该星星网络将始终连接所有的星星。该星星网络将永远不会超过75条边。</span></span><br/><span class="line"><span class="comment">没有任何一个星星会有超过15条的边连接到其他星星（之前或之后的字母）。在下面的示例输入，数据是与上面的图相一致的。</span></span><br/><span class="line"><span class="comment">输出</span></span><br/><span class="line"><span class="comment">输出是一个整数，表示最小的权值和</span></span><br/><span class="line"><span class="comment">样例输入</span></span><br/><span class="line"><span class="comment">9</span></span><br/><span class="line"><span class="comment">A 2 B 12 I 25</span></span><br/><span class="line"><span class="comment">B 3 C 10 H 40 I 8</span></span><br/><span class="line"><span class="comment">C 2 D 18 G 55</span></span><br/><span class="line"><span class="comment">D 1 E 44</span></span><br/><span class="line"><span class="comment">E 2 F 60 G 38</span></span><br/><span class="line"><span class="comment">F 0</span></span><br/><span class="line"><span class="comment">G 1 H 35</span></span><br/><span class="line"><span class="comment">H 1 I 35</span></span><br/><span class="line"><span class="comment">样例输出</span></span><br/><span class="line"><span class="comment">216</span></span><br/><span class="line"><span class="comment">提示</span></span><br/><span class="line"><span class="comment">考虑看成最小生成树问题，注意输入表示。*/</span></span><br/><span class="line"><span class="meta">#<span class="keyword">include</span> <span class="string">&lt;iostream&gt;</span></span></span><br/><span class="line"><span class="meta">#<span class="keyword">include</span> <span class="string">&lt;set&gt;</span></span></span><br/><span class="line"><span class="keyword">using</span> <span class="keyword">namespace</span> std;</span><br/><span class="line"><span class="function"><span class="type">int</span> <span class="title">main</span><span class="params">()</span></span></span><br/><span class="line"><span class="function"></span>{</span><br/><span class="line">    <span class="type">int</span> sum = <span class="number">0</span>;</span><br/><span class="line">    set&lt;<span class="type">int</span>&gt; edge;</span><br/><span class="line">    <span class="type">int</span> n;</span><br/><span class="line">    cin &gt;&gt; n;</span><br/><span class="line">    <span class="type">int</span> dis[<span class="number">30</span>];</span><br/><span class="line">    <span class="type">int</span> A[<span class="number">30</span>][<span class="number">30</span>];</span><br/><span class="line">    <span class="keyword">for</span> (<span class="type">int</span> i = <span class="number">0</span>; i &lt; n; i++)</span><br/><span class="line">    {</span><br/><span class="line">        <span class="keyword">for</span> (<span class="type">int</span> j = <span class="number">0</span>; j &lt; n; j++)</span><br/><span class="line">        {</span><br/><span class="line">            A[i][j] = <span class="number">1e6</span>;</span><br/><span class="line">        }</span><br/><span class="line">        dis[i] = <span class="number">1e6</span>;</span><br/><span class="line">    }</span><br/><span class="line"></span><br/><span class="line">    <span class="keyword">for</span> (<span class="type">int</span> i = <span class="number">0</span>; i &lt; n - <span class="number">1</span>; i++)</span><br/><span class="line">    {</span><br/><span class="line">        <span class="type">int</span> k;</span><br/><span class="line">        <span class="type">char</span> c1;</span><br/><span class="line">        cin &gt;&gt; c1 &gt;&gt; k;</span><br/><span class="line">        <span class="type">int</span> p1 = c1 - <span class="string">'A'</span>;</span><br/><span class="line">        <span class="keyword">for</span> (<span class="type">int</span> j = <span class="number">0</span>; j &lt; k; j++)</span><br/><span class="line">        {</span><br/><span class="line">            <span class="type">char</span> c2;</span><br/><span class="line">            <span class="type">int</span> d;</span><br/><span class="line">            cin &gt;&gt; c2 &gt;&gt; d;</span><br/><span class="line">            <span class="type">int</span> p2 = c2 - <span class="string">'A'</span>;</span><br/><span class="line">            A[p1][p2] = d;</span><br/><span class="line">            A[p2][p1] = d;</span><br/><span class="line">        }</span><br/><span class="line">    }</span><br/><span class="line"></span><br/><span class="line">    edge.<span class="built_in">insert</span>(<span class="number">0</span>);</span><br/><span class="line">    <span class="keyword">for</span> (<span class="type">int</span> i = <span class="number">0</span>; i &lt; n; i++)</span><br/><span class="line">    {</span><br/><span class="line">        dis[i] = <span class="built_in">min</span>(dis[i], A[<span class="number">0</span>][i]);</span><br/><span class="line">    }</span><br/><span class="line">    dis[<span class="number">0</span>] = <span class="number">-1</span>;</span><br/><span class="line"></span><br/><span class="line">    <span class="keyword">while</span> (edge.<span class="built_in">size</span>() &lt; n)</span><br/><span class="line">    {</span><br/><span class="line">        <span class="type">int</span> min_num;</span><br/><span class="line">        <span class="type">int</span> min_d = <span class="number">1e6</span>;</span><br/><span class="line">        <span class="keyword">for</span> (<span class="type">int</span> i = <span class="number">0</span>; i &lt; n; i++)</span><br/><span class="line">        {</span><br/><span class="line">            <span class="keyword">if</span> (dis[i] &lt; min_d &amp;&amp; dis[i] &gt; <span class="number">0</span>)</span><br/><span class="line">            {</span><br/><span class="line">                min_num = i;</span><br/><span class="line">                min_d = dis[i];</span><br/><span class="line">            }</span><br/><span class="line">        }</span><br/><span class="line">        edge.<span class="built_in">insert</span>(min_num);</span><br/><span class="line">        <span class="keyword">for</span> (<span class="type">int</span> i = <span class="number">0</span>; i &lt; n; i++)</span><br/><span class="line">        {</span><br/><span class="line">            dis[i] = <span class="built_in">min</span>(dis[i], A[min_num][i]); </span><br/><span class="line">        }</span><br/><span class="line">        dis[min_num] = <span class="number">-1</span>;</span><br/><span class="line">        sum += min_d;</span><br/><span class="line">    }</span><br/><span class="line">    cout &lt;&lt; sum &lt;&lt; endl;</span><br/><span class="line">    <span class="keyword">return</span> <span class="number">0</span>;</span><br/><span class="line">}</span><br/></pre>
-<h2 id="在已排序的数组中查找值">在已排序的数组中查找值</h2><h3 id="已排序数组中查找第一个不小于某个值的位置">已排序数组中查找第一个不小于某个值的位置</h3><pre><span class="line"><span class="built_in">sort</span>(a.<span class="built_in">begin</span>(),a.<span class="built_in">end</span>());</span><br/><span class="line"><span class="built_in">lower_bound</span>(a.<span class="built_in">begin</span>(), a.<span class="built_in">end</span>(), val);</span><br/></pre>
-<h3 id="已排序数组中查找第一个大于某个值的元素的位置">已排序数组中查找第一个大于某个值的元素的位置</h3><pre><span class="line"><span class="built_in">sort</span>(a.<span class="built_in">begin</span>(),a.<span class="built_in">end</span>());</span><br/><span class="line"><span class="built_in">upper_bound</span>(a.<span class="built_in">begin</span>(), a.<span class="built_in">end</span>(), val);</span><br/></pre>
-<h2 id="复杂输入处理之连续整行数据">复杂输入处理之连续整行数据</h2><pre><span class="line"><span class="comment">/*</span></span><br/><span class="line"><span class="comment">输入</span></span><br/><span class="line"><span class="comment">首先输入一个词典，词典中包含不超过100000个词条，每个词条占据一行。每一个词条包括一个英文单词和一个外语单词，两个单词之间用一个空格隔开。</span></span><br/><span class="line"><span class="comment">而且在词典中不会有某个外语单词出现超过两次。词典之后是一个空行，然后给出一个由外语单词组成的文档，文档不超过100000行，而且每行只包括一个外语单词。</span></span><br/><span class="line"><span class="comment">输入中出现单词只包括小写字母，而且长度不会超过10。</span></span><br/><span class="line"><span class="comment">样例输入</span></span><br/><span class="line"><span class="comment">dog ogday</span></span><br/><span class="line"><span class="comment">cat atcay</span></span><br/><span class="line"><span class="comment">pig igpay</span></span><br/><span class="line"><span class="comment">froot ootfray</span></span><br/><span class="line"><span class="comment">loops oopslay</span></span><br/><span class="line"><span class="comment"></span></span><br/><span class="line"><span class="comment">atcay</span></span><br/><span class="line"><span class="comment">ittenkay</span></span><br/><span class="line"><span class="comment">oopslay</span></span><br/><span class="line"><span class="comment">*/</span></span><br/><span class="line"></span><br/><span class="line"><span class="comment">// 整行的读入用while(true) 和 getline</span></span><br/><span class="line"><span class="comment">// getline(cin, s) 会读取一行输入直到遇到换行符（\n）为止，将这行文本存入字符串 s 中，同时丢弃换行符</span></span><br/><span class="line">string s;</span><br/><span class="line"><span class="keyword">while</span> (<span class="literal">true</span>)</span><br/><span class="line">{</span><br/><span class="line">    <span class="built_in">getline</span>(cin, s);</span><br/><span class="line">    <span class="keyword">if</span> (s.<span class="built_in">empty</span>())  <span class="comment">// 遇到空行，表示词典输入完毕</span></span><br/><span class="line">    {</span><br/><span class="line">        <span class="keyword">break</span>;</span><br/><span class="line">    }</span><br/><span class="line">    <span class="comment">// ...</span></span><br/><span class="line">    <span class="type">int</span> pos = s.<span class="built_in">find</span>(<span class="string">' '</span>);</span><br/><span class="line">    english = s.<span class="built_in">substr</span>(<span class="number">0</span>, pos);</span><br/><span class="line">    foreign = s.<span class="built_in">substr</span>(pos + <span class="number">1</span>);</span><br/><span class="line">    mp[foreign] = english;</span><br/><span class="line">}</span><br/></pre>
-<h2 id="记录路径">记录路径</h2><pre><span class="line"><span class="meta">#<span class="keyword">include</span> <span class="string">&lt;vector&gt;</span></span></span><br/><span class="line"></span><br/><span class="line">vector&lt;type&gt; res,ans;</span><br/><span class="line"><span class="keyword">if</span> (<span class="built_in">terminal</span>())</span><br/><span class="line">{</span><br/><span class="line">    <span class="keyword">if</span> (ans.<span class="built_in">size</span>() == <span class="number">0</span> &amp;&amp; res.<span class="built_in">size</span>() &lt; ans.<span class="built_in">size</span>())</span><br/><span class="line">    {</span><br/><span class="line">        ans = res;</span><br/><span class="line">    }</span><br/><span class="line">}</span><br/><span class="line"><span class="comment">// ...</span></span><br/><span class="line">res.<span class="built_in">push_back</span>(x);</span><br/><span class="line"><span class="built_in">dfs</span>(x + <span class="number">1</span>);</span><br/><span class="line"><span class="comment">//...</span></span><br/><span class="line">res.<span class="built_in">pop_back</span>(x);</span><br/><span class="line"></span><br/><span class="line"><span class="function"><span class="type">int</span> <span class="title">main</span><span class="params">()</span></span></span><br/><span class="line"><span class="function"></span>{</span><br/><span class="line">    <span class="keyword">for</span> (<span class="type">int</span> i : ans)</span><br/><span class="line">    {</span><br/><span class="line">        cout &lt;&lt; i &lt;&lt; endl;</span><br/><span class="line">    }</span><br/><span class="line">}</span><br/></pre></article><nav class="neighbours" aria-label="前后篇"><a href="/post/35553e11.html">← 第九章文件管理和外排序</a><a href="/post/250b6c12.html">期中期末考试复习 →</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
- <a class="up" href="#top" hidden aria-label="回到开头">↑</a>
- <dialog id="zoom" aria-label="查看插图"><div class="zoom-body"><img alt=""></div><div class="zoom-tools"><button data-move="-1" aria-label="上一张">←</button><span></span><button data-move="1" aria-label="下一张">→</button><button id="actual" aria-label="切换原尺寸">放大</button><button id="exit" aria-label="关闭插图">×</button></div></dialog></body></html>
+<meta content="#fbf7ef" name="theme-color"/><link href="/favicon.svg" rel="icon"/>
+<link href="/design.css?v=18fa3490e7" rel="stylesheet"/><script defer="" src="/site.js?v=57789d0f14"></script><link href="/read.css?v=48001b0671" rel="stylesheet"/><link href="/math/katex.min.css" rel="stylesheet"/><script defer="" src="/math/katex.min.js"></script><link href="/sketches.css?v=e00c1d3fc5" rel="stylesheet"/><script defer="" src="/draw-structures.js?v=f901183085"></script><script defer="" src="/notebook.js?v=78896fb0fb"></script><script defer="" src="/read.js?v=ca457b8b08"></script><link href="/lecture.css?v=2f2e0a0f9c" rel="stylesheet"/><link href="/volumes.css?v=e4a6028856" rel="stylesheet"/></head>
+<body class="article-page learn lectures"><nav aria-label="站点" id="top"><div><a class="brand" href="/"><svg aria-hidden="true" fill="none" height="35" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85" viewbox="0 0 48 42" width="40"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"></path><path d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0" fill="#bc744a" stroke="none"></path></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a aria-current="page" href="/notes/">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a aria-label="搜索笔记" class="find" href="/notes/?search"><svg aria-hidden="true" fill="none" height="21" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" viewbox="0 0 24 24" width="21"><circle cx="10.5" cy="10.5" r="6.9"></circle><path d="m16 16 5.2 5.2"></path></svg></a></div></div></nav><main id="reader"><article data-course="structures" data-slug="19d14fb4"><header class="mast"><div><div class="crumb"><a href="/notes/#structures">← 数据结构与算法 A</a></div><h1>上机考试重点复习</h1></div><i aria-hidden="true" class="stamp" style="--x:25%;--y:75%"></i></header><nav aria-label="本篇目录" class="tabs"><div><div class="tablinks"><a href="#binary">二叉树与堆</a><a href="#sets">并查集与 KMP</a><a href="#hash">哈希表与中位数</a><a href="#binary-search">二分与归并</a><a href="#graph">最短路径与生成树</a><a href="#utility">边界、输入与路径</a></div><button aria-pressed="false" class="spread" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section aria-label="二叉树与堆" class="chapter" id="binary"><h2 class="part-label">二叉树与堆</h2><h2 data-outline="" id="二叉树的struct">二叉树的 struct</h2>
+<p>写二叉树题时先确定结点的记录类型、左右子树的指针类型以及空树约定。以下统一把数据域命名为 <code>value</code>。构造函数将左右指针初始化为空。二叉树这一组代码可以按顺序组合使用，带 <code>main</code> 的上机题则各自独立编译。</p>
+<details class="fold"><summary>node · 结点值与左右孩子</summary><div>
+<pre><code class="language-cpp"><span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;iostream&gt;</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;queue&gt;</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;vector&gt;</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;functional&gt;</span></span>
+<span class="line" style="--hanging:3ch"><span class="keyword">using</span> <span class="keyword">namespace</span> std;</span>
+
+<span class="line" style="--hanging:3ch"><span class="keyword">struct</span> <span class="type">node</span> {</span>
+<span class="line" style="--hanging:7ch">    <span class="type">int</span> value;</span>
+<span class="line" style="--hanging:7ch">    node *left,<wbr/> *right;</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">explicit</span> node(<wbr/><span class="type">int</span> v) : value(<wbr/>v),<wbr/> left(<wbr/><span class="built_in">nullptr</span>),<wbr/> right(<wbr/><span class="built_in">nullptr</span>) {}</span>
+<span class="line" style="--hanging:3ch">};</span>
+</code></pre>
+</div></details>
+<h2 data-outline="" id="二叉树的输出">二叉树的输出</h2>
+<h3 id="深度优先遍历输出">深度优先遍历输出</h3>
+<p>递归的第一个判断是当前结点是否为空。空树直接返回。先根、中根、后根的区别是输出语句放在两次递归调用之前、中间还是之后。若题目只要求输出一次，可以像原模板一样在两次递归后释放结点。为了让同一棵树还能供层序遍历使用，下面将释放操作单独列出。</p>
+<details class="fold"><summary>out_preorder 与 destroy · 先根输出，后序释放</summary><div>
+<pre><code class="language-cpp"><span class="line" style="--hanging:3ch"><span class="type">void</span> <span class="type">out_preorder</span>(<wbr/><span class="keyword">const</span> node* root) {</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">if</span> (<wbr/>!root) <span class="keyword">return</span>;</span>
+<span class="line" style="--hanging:7ch">    cout &lt;&lt; root-&gt;value &lt;&lt; <span class="string">'</span><span class="string"> </span><span class="string">'</span>;     <span class="comment">// 先根</span></span>
+<span class="line" style="--hanging:7ch">    out_preorder(<wbr/>root-&gt;left);</span>
+<span class="line" style="--hanging:7ch">    <span class="comment">// 中根次序时将输出移到这里</span></span>
+<span class="line" style="--hanging:7ch">    out_preorder(<wbr/>root-&gt;right);</span>
+<span class="line" style="--hanging:7ch">    <span class="comment">// 后根次序时将输出移到这里</span></span>
+<span class="line" style="--hanging:3ch">}</span>
+<span class="line" style="--hanging:3ch"><span class="type">void</span> <span class="type">destroy</span>(<wbr/>node*&amp; root) {</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">if</span> (<wbr/>!root) <span class="keyword">return</span>;</span>
+<span class="line" style="--hanging:7ch">    destroy(<wbr/>root-&gt;left);</span>
+<span class="line" style="--hanging:7ch">    destroy(<wbr/>root-&gt;right);</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">delete</span> root;</span>
+<span class="line" style="--hanging:7ch">    root = <span class="built_in">nullptr</span>;</span>
+<span class="line" style="--hanging:3ch">}</span>
+</code></pre>
+</div></details>
+<h3 id="宽度优先遍历输出">宽度优先遍历输出</h3>
+<p>先判空，再将根入队。每次取队首并访问，依次放入其非空左、右孩子。队首总是当前最早被发现且还未处理的结点，因此输出次序按层展开。</p>
+<details class="fold"><summary>out_tree · 层次周游</summary><div>
+<pre><code class="language-cpp"><span class="line" style="--hanging:3ch"><span class="type">void</span> <span class="type">out_tree</span>(<wbr/><span class="keyword">const</span> node* root) {</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">if</span> (<wbr/>!root) <span class="keyword">return</span>;</span>
+<span class="line" style="--hanging:7ch">    queue&lt;<span class="keyword">const</span> node*&gt; q;</span>
+<span class="line" style="--hanging:7ch">    q.push(<wbr/>root);</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">while</span> (<wbr/>!q.empty(<wbr/>)) {</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">const</span> node* current = q.front(<wbr/>);</span>
+<span class="line" style="--hanging:11ch">        q.pop(<wbr/>);</span>
+<span class="line" style="--hanging:11ch">        cout &lt;&lt; current-&gt;value &lt;&lt; <span class="string">'</span><span class="string"> </span><span class="string">'</span>;</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">if</span> (<wbr/>current-&gt;left) q.push(<wbr/>current-&gt;left);</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">if</span> (<wbr/>current-&gt;right) q.push(<wbr/>current-&gt;right);</span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:3ch">}</span>
+</code></pre>
+</div></details>
+<h2 data-outline="" id="建立堆">建立堆</h2>
+<h3 id="建立最大值堆">最大值堆</h3>
+<p>标准库的 <code>priority_queue</code> 默认使用 <code>less</code>，堆顶是最大值。<code>top()</code> 读取堆顶，<code>pop()</code> 负责删除，先读后删。二者都要求堆非空。</p>
+<pre><code class="language-cpp"><span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;queue&gt;</span></span>
+<span class="line" style="--hanging:3ch">std::priority_queue&lt;<span class="type">int</span>&gt; maxHeap;</span>
+</code></pre>
+<h3 id="建立最小值堆">最小值堆</h3>
+<p>显式给出存储容器与比较器 <code>greater&lt;int&gt;</code>，此时最小值位于堆顶。查看堆顶用 <span class="math inline unit">O(1)</span>，插入与删除堆顶用 <span class="math inline unit">O(\log n)</span>。</p>
+<pre><code class="language-cpp"><span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;vector&gt;</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;functional&gt;</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;queue&gt;</span></span>
+<span class="line" style="--hanging:3ch">std::priority_queue&lt;<span class="type">int</span>,<wbr/>std::vector&lt;<span class="type">int</span>&gt;,<wbr/>std::greater&lt;<span class="type">int</span>&gt;&gt; minHeap;</span>
+</code></pre>
+<h2 data-outline="" id="建立二叉搜索树">建立二叉搜索树</h2>
+<p>若当前为空，返回新结点。若新值小于根值，将递归返回值接回左孩子，较大时接回右孩子。相等时不重复插入。初始根为空，外层每次也要保存 <code>insert</code> 的返回值，否则第一次建立的根会丢失。</p>
+<details class="fold"><summary>insert 与 buildBST · 递归接回修改后的根</summary><div>
+<pre><code class="language-cpp"><span class="line" style="--hanging:3ch">node* <span class="type">insert</span>(<wbr/>node* root,<wbr/> <span class="type">int</span> v) {</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">if</span> (<wbr/>!root) <span class="keyword">return</span> <span class="keyword">new</span> node(<wbr/>v);</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">if</span> (<wbr/>v &lt; root-&gt;value) root-&gt;left = insert(<wbr/>root-&gt;left,<wbr/> v);</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">else</span> <span class="keyword">if</span> (<wbr/>v &gt; root-&gt;value) root-&gt;right = insert(<wbr/>root-&gt;right,<wbr/> v);</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">return</span> root;</span>
+<span class="line" style="--hanging:3ch">}</span>
+<span class="line" style="--hanging:3ch">node* <span class="type">buildBST</span>(<wbr/><span class="keyword">const</span> vector&lt;<span class="type">int</span>&gt;&amp; input) {</span>
+<span class="line" style="--hanging:7ch">    node* root = <span class="built_in">nullptr</span>;</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">for</span> (<wbr/><span class="type">int</span> v : input) root = insert(<wbr/>root,<wbr/> v);</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">return</span> root; <span class="comment">// 使用后调用 destroy(root)</span></span>
+<span class="line" style="--hanging:3ch">}</span>
+</code></pre>
+</div></details><a class="continue" href="#sets">并查集与 KMP →</a></section><section aria-label="并查集与 KMP" class="chapter" id="sets"><h2 class="part-label">并查集与 KMP</h2><h2 data-outline="" id="并查集">并查集 Union-Find</h2>
+<h3 id="建立并查集类">建立并查集类</h3>
+<p>初始时 <code>parent[i]=i</code>。查找沿父指针到达代表，递归返回时进行路径压缩。合并时若两个代表相同则结束。否则把较低秩的根接到较高秩的根下，只有两秩相等才把新根的秩加一。代码沿用 <code>height</code> 这个字段名，路径压缩后它代表秩，可能高于实际高度。</p>
+<details class="fold"><summary>Unionfind · 路径压缩与按秩合并</summary><div>
+<pre><code class="language-cpp"><span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;vector&gt;</span></span>
+<span class="line" style="--hanging:3ch"><span class="keyword">using</span> <span class="keyword">namespace</span> std;</span>
+<span class="line" style="--hanging:3ch"><span class="keyword">class</span> <span class="type">Unionfind</span></span>
+<span class="line" style="--hanging:3ch">{</span>
+<span class="line" style="--hanging:3ch"><span class="keyword">public</span>:</span>
+<span class="line" style="--hanging:7ch">    vector&lt;<span class="type">int</span>&gt; parent;</span>
+<span class="line" style="--hanging:7ch">    vector&lt;<span class="type">int</span>&gt; height;</span>
+<span class="line" style="--hanging:7ch">    Unionfind(<wbr/><span class="type">int</span> n)</span>
+<span class="line" style="--hanging:7ch">    {</span>
+<span class="line" style="--hanging:11ch">        parent.resize(<wbr/>n);</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">for</span> (<wbr/><span class="type">int</span> i = <span class="number">0</span>; i &lt; n; i++)</span>
+<span class="line" style="--hanging:11ch">        {</span>
+<span class="line" style="--hanging:14ch">            parent[i] = i; <span class="comment">// 初始化成自己的父结点</span></span>
+<span class="line" style="--hanging:11ch">        }</span>
+<span class="line" style="--hanging:11ch">        height.resize(<wbr/>n,<wbr/> <span class="number">0</span>);</span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:7ch">    <span class="type">int</span> find(<wbr/><span class="type">int</span> x)</span>
+<span class="line" style="--hanging:7ch">    {</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">if</span> (<wbr/>parent[x] != x)</span>
+<span class="line" style="--hanging:11ch">        {</span>
+<span class="line" style="--hanging:14ch">            parent[x] = find(<wbr/>parent[x]); <span class="comment">// 路径压缩</span></span>
+<span class="line" style="--hanging:11ch">        }</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">return</span> parent[x];</span>
+<span class="line" style="--hanging:7ch">    }</span>
+
+<span class="line" style="--hanging:7ch">    <span class="type">void</span> unionsets(<wbr/><span class="type">int</span> x,<wbr/> <span class="type">int</span> y)</span>
+<span class="line" style="--hanging:7ch">    {</span>
+<span class="line" style="--hanging:11ch">        <span class="type">int</span> rootX = find(<wbr/>x);</span>
+<span class="line" style="--hanging:11ch">        <span class="type">int</span> rootY = find(<wbr/>y);</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">if</span> (<wbr/>rootX != rootY)</span>
+<span class="line" style="--hanging:11ch">        {</span>
+<span class="line" style="--hanging:14ch">            <span class="keyword">if</span> (<wbr/>height[rootX] &gt; height[rootY])</span>
+<span class="line" style="--hanging:14ch">            {</span>
+<span class="line" style="--hanging:14ch">                parent[rootY] = rootX;</span>
+<span class="line" style="--hanging:14ch">            }</span>
+<span class="line" style="--hanging:14ch">            <span class="keyword">else</span> <span class="keyword">if</span> (<wbr/>height[rootX] &lt; height[rootY])</span>
+<span class="line" style="--hanging:14ch">            {</span>
+<span class="line" style="--hanging:14ch">                parent[rootX] = rootY;</span>
+<span class="line" style="--hanging:14ch">            }</span>
+<span class="line" style="--hanging:14ch">            <span class="keyword">else</span></span>
+<span class="line" style="--hanging:14ch">            {</span>
+<span class="line" style="--hanging:14ch">                parent[rootY] = rootX;</span>
+<span class="line" style="--hanging:14ch">                height[rootX]++;</span>
+<span class="line" style="--hanging:14ch">            }</span>
+<span class="line" style="--hanging:11ch">        }</span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:3ch">};</span>
+</code></pre>
+</div></details>
+<h3 id="合并并且考察一共有多少个并查集">合并并统计集合个数</h3>
+<p>当输入编号是 <span class="math inline unit">1,\ldots,n</span>，而数组下标是 <span class="math inline unit">0,\ldots,n-1</span>，应在读入时减一。处理 <span class="math inline unit">m</span> 对关系后，扫描每个下标。满足 <code>find(i)==i</code> 的恰好是各集合的根，计数就是集合个数。重复合并同一个集合不会减少计数。</p>
+<details class="fold"><summary>countSets · 输入 m 对关系，返回不同代表的数量</summary><div>
+<pre><code class="language-cpp"><span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;iostream&gt;</span></span>
+<span class="line" style="--hanging:3ch"><span class="type">int</span> <span class="type">countSets</span>(<wbr/><span class="type">int</span> n,<wbr/> <span class="type">int</span> m,<wbr/> std::istream&amp; in) {</span>
+<span class="line" style="--hanging:7ch">    Unionfind a(<wbr/>n);</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">for</span> (<wbr/><span class="type">int</span> k = <span class="number">0</span>; k &lt; m; k++)</span>
+<span class="line" style="--hanging:7ch">    {</span>
+<span class="line" style="--hanging:11ch">        <span class="type">int</span> i,<wbr/> j;</span>
+<span class="line" style="--hanging:11ch">        in &gt;&gt; i &gt;&gt; j;</span>
+<span class="line" style="--hanging:11ch">        a.unionsets(<wbr/>i - <span class="number">1</span>,<wbr/> j - <span class="number">1</span>);</span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:7ch">    <span class="type">int</span> total = <span class="number">0</span>;</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">for</span> (<wbr/><span class="type">int</span> i = <span class="number">0</span>; i &lt; n; ++i)</span>
+<span class="line" style="--hanging:7ch">    {</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">if</span> (<wbr/>a.find(<wbr/>i) == i)</span>
+<span class="line" style="--hanging:11ch">        {</span>
+<span class="line" style="--hanging:14ch">            total++;</span>
+<span class="line" style="--hanging:11ch">        }</span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">return</span> total;</span>
+<span class="line" style="--hanging:3ch">}</span>
+</code></pre>
+</div></details>
+<h2 data-outline="" id="KMP算法">KMP 算法</h2>
+<p>用 <code>i</code> 指向模式串 <span class="math inline unit">P</span>，<code>j</code> 指向文本串 <span class="math inline unit">T</span>。已匹配 <span class="math inline unit">i</span> 个字符而失配时，令 <code>i=next[i]</code>，文本指针不回退。若回退位置的模式字符与刚失配的字符相同，它和当前文本字符仍不可能相等，可以继续沿失配指针跳转。优化表把这次跳转预先算好。</p>
+<details class="fold"><summary>findNext · 用 −1 作哨兵，略过必然再次失配的位置</summary><div>
+<pre><code class="language-cpp"><span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;string&gt;</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;vector&gt;</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;stdexcept&gt;</span></span>
+<span class="line" style="--hanging:3ch"><span class="keyword">using</span> <span class="keyword">namespace</span> std;</span>
+
+<span class="line" style="--hanging:3ch">vector&lt;<span class="type">int</span>&gt; findNext(<wbr/><span class="keyword">const</span> string&amp; P) {</span>
+<span class="line" style="--hanging:7ch">    <span class="type">int</span> i = <span class="number">0</span>,<wbr/> k = <span class="number">-1</span>,<wbr/> m = <span class="keyword">static_cast</span>&lt;<span class="type">int</span>&gt;(<wbr/>P.length(<wbr/>));</span>
+<span class="line" style="--hanging:7ch">    vector&lt;<span class="type">int</span>&gt; next(<wbr/>m,<wbr/><span class="number">-1</span>);</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">while</span> (<wbr/>i + <span class="number">1</span> &lt; m) {</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">while</span> (<wbr/>k &gt;= <span class="number">0</span> &amp;&amp; P[i] != P[k]) k = next[k];</span>
+<span class="line" style="--hanging:11ch">        ++i;</span>
+<span class="line" style="--hanging:11ch">        ++k;</span>
+<span class="line" style="--hanging:11ch">        next[i] = P[i] == P[k] ? next[k] : k;</span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">return</span> next;</span>
+<span class="line" style="--hanging:3ch">}</span>
+</code></pre>
+</div></details>
+<details class="fold"><summary>KMPStrMatching · 模式与文本分别用 i、j 索引</summary><div>
+<pre><code class="language-cpp"><span class="line" style="--hanging:3ch"><span class="comment">// 匹配成功时返回从 1 开始的位置，失败返回 -1。</span></span>
+<span class="line" style="--hanging:3ch"><span class="type">int</span> <span class="type">KMPStrMatching</span>(<wbr/><span class="keyword">const</span> string&amp; T,<wbr/> <span class="keyword">const</span> string&amp; P,<wbr/> <span class="keyword">const</span> vector&lt;<span class="type">int</span>&gt;&amp; N) {</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">if</span> (<wbr/>N.size(<wbr/>) != P.size(<wbr/>)) <span class="keyword">throw</span> invalid_argument(<wbr/><span class="string">"</span><span class="string">wrong next table</span><span class="string">"</span>);</span>
+<span class="line" style="--hanging:7ch">    <span class="type">int</span> i = <span class="number">0</span>,<wbr/> j = <span class="number">0</span>;</span>
+<span class="line" style="--hanging:7ch">    <span class="type">int</span> pLen = <span class="keyword">static_cast</span>&lt;<span class="type">int</span>&gt;(<wbr/>P.length(<wbr/>));</span>
+<span class="line" style="--hanging:7ch">    <span class="type">int</span> tLen = <span class="keyword">static_cast</span>&lt;<span class="type">int</span>&gt;(<wbr/>T.length(<wbr/>));</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">if</span> (<wbr/>tLen &lt; pLen) <span class="keyword">return</span> <span class="number">-1</span>;</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">while</span> (<wbr/>i &lt; pLen &amp;&amp; j &lt; tLen) {</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">if</span> (<wbr/>i == <span class="number">-1</span> || T[j] == P[i]) {</span>
+<span class="line" style="--hanging:14ch">            ++i;</span>
+<span class="line" style="--hanging:14ch">            ++j;</span>
+<span class="line" style="--hanging:11ch">        } <span class="keyword">else</span> i = N[i];</span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">return</span> i == pLen ? j - pLen + <span class="number">1</span> : <span class="number">-1</span>;</span>
+<span class="line" style="--hanging:3ch">}</span>
+</code></pre>
+</div></details>
+<p>本模板沿用上机笔记的<strong>从 1 开始</strong>的匹配位置。完全匹配时 <code>j</code> 已指向匹配段之后，返回 <code>j-pLen+1</code>。未找到返回 <span class="math inline unit">-1</span>，空模式返回 1。与使用零起点的 <code>string::find</code> 对照时要换算。</p>
+<h3 id="计算前缀函数">计算前缀函数</h3>
+<p><span class="math inline unit">\pi[i]</span> 表示 <span class="math inline unit">s[0\ldots i]</span> 的最长相等真前缀、真后缀长度。先令 <span class="math inline unit">j=\pi[i-1]</span>。若 <span class="math inline unit">s[i]\ne s[j]</span>，尝试更短的候选 <span class="math inline unit">j=\pi[j-1]</span>，直到能够延长或 <span class="math inline unit">j=0</span>。最后若字符相等，长度加一。<code>vector&lt;int&gt; pi(n,0)</code> 要预先创建 <span class="math inline unit">n</span> 个元素，只预留容量并不能按下标赋值。</p>
+<details class="fold"><summary>computePrefixFunction · 逐项扩展最长相等前后缀</summary><div>
+<pre><code class="language-cpp"><span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;string&gt;</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;vector&gt;</span></span>
+<span class="line" style="--hanging:3ch"><span class="keyword">using</span> <span class="keyword">namespace</span> std;</span>
+<span class="line" style="--hanging:3ch">vector&lt;<span class="type">int</span>&gt; computePrefixFunction(<wbr/><span class="keyword">const</span> string &amp;s)</span>
+<span class="line" style="--hanging:3ch">{</span>
+<span class="line" style="--hanging:7ch">    <span class="type">int</span> n = <span class="keyword">static_cast</span>&lt;<span class="type">int</span>&gt;(<wbr/>s.length(<wbr/>));</span>
+<span class="line" style="--hanging:7ch">    vector&lt;<span class="type">int</span>&gt; pi(<wbr/>n,<wbr/> <span class="number">0</span>);   <span class="comment">// 如果没有(n, 0)就会错误</span></span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">for</span> (<wbr/><span class="type">int</span> i = <span class="number">1</span>; i &lt; n; i++)</span>
+<span class="line" style="--hanging:7ch">    {</span>
+<span class="line" style="--hanging:11ch">        <span class="type">int</span> j = pi[i - <span class="number">1</span>];</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">while</span> (<wbr/>j &gt; <span class="number">0</span> &amp;&amp; s[i] != s[j])</span>
+<span class="line" style="--hanging:11ch">        {</span>
+<span class="line" style="--hanging:14ch">            j = pi[j - <span class="number">1</span>];</span>
+<span class="line" style="--hanging:11ch">        }</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">if</span> (<wbr/>s[i] == s[j])</span>
+<span class="line" style="--hanging:11ch">        {</span>
+<span class="line" style="--hanging:14ch">            j++;</span>
+<span class="line" style="--hanging:11ch">        }</span>
+<span class="line" style="--hanging:11ch">        pi[i] = j;</span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">return</span> pi;</span>
+<span class="line" style="--hanging:3ch">}</span>
+</code></pre>
+</div></details>
+<h3 id="循环串需要添加的字符数">循环串需要添加的字符数</h3>
+<p>非空串长为 <span class="math inline unit">n</span>，令 <span class="math inline unit">p=n-\pi[n-1]</span>。前后有 <span class="math inline unit">n-p</span> 项相同，意味着 <span class="math inline unit">s[i]=s[i-p]</span> 对 <span class="math inline unit">p\le i&lt;n</span> 成立。最长边界对应最短正周期 <span class="math inline unit">p</span>。若要求至少有两份完整重复单元，最少追加长度为</p>
+<div class="math equation">\begin{cases}
+p &amp; n=p,\\
+0 &amp; n&gt;p,\ p\mid n,\\
+p-(n\bmod p) &amp; p\nmid n.
+\end{cases}</div><p>例如 <code>abab</code> 已经完整，<code>ababa</code> 还缺一个字符，<code>abc</code> 没有非空真边界，必须再追加完整的一份。这里使用的是前缀函数，不能直接把跳过等字符的优化 <code>next</code> 表当成边界长度表。</p>
+<details class="fold"><summary>toRepeat · 区分完整周期、残缺周期与仅一份的情况</summary><div>
+<pre><code class="language-cpp"><span class="line" style="--hanging:3ch"><span class="comment">// 对非空字符串，目标为至少两个完全相同的重复单元。</span></span>
+<span class="line" style="--hanging:3ch"><span class="type">int</span> <span class="type">toRepeat</span>(<wbr/><span class="keyword">const</span> string&amp; s) {</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">if</span> (<wbr/>s.empty(<wbr/>)) <span class="keyword">return</span> <span class="number">0</span>; <span class="comment">// 约定空输入无需操作</span></span>
+<span class="line" style="--hanging:7ch">    vector&lt;<span class="type">int</span>&gt; pi = computePrefixFunction(<wbr/>s);</span>
+<span class="line" style="--hanging:7ch">    <span class="type">int</span> n = <span class="keyword">static_cast</span>&lt;<span class="type">int</span>&gt;(<wbr/>s.size(<wbr/>));</span>
+<span class="line" style="--hanging:7ch">    <span class="type">int</span> p = n - pi[n<span class="number">-1</span>];</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">if</span> (<wbr/>n % p == <span class="number">0</span>) <span class="keyword">return</span> pi[n<span class="number">-1</span>] == <span class="number">0</span> ? p : <span class="number">0</span>;</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">return</span> p - n % p;</span>
+<span class="line" style="--hanging:3ch">}</span>
+</code></pre>
+</div></details><a class="continue" href="#hash">哈希表与中位数 →</a></section><section aria-label="哈希表与中位数" class="chapter" id="hash"><h2 class="part-label">哈希表与中位数</h2><h2 data-outline="" id="建立一个哈希表">建立哈希表</h2>
+<h3 id="一维匹配查找去重问题——unordered-set">一维匹配、查找和去重</h3>
+<p><code>unordered_set</code> 用于判断一个值是否已出现。按输入次序扫描，只有第一次遇到的值才加入集合和结果数组。集合负责查重，结果数组负责保持首次出现的次序。直接遍历哈希表不能保证这个顺序。</p>
+<details class="fold"><summary>uniqueFirst · 保留第一次出现的位置</summary><div>
+<pre><code class="language-cpp"><span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;vector&gt;</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;unordered_set&gt;</span></span>
+<span class="line" style="--hanging:3ch"><span class="keyword">using</span> <span class="keyword">namespace</span> std;</span>
+
+<span class="line" style="--hanging:3ch">vector&lt;<span class="type">int</span>&gt; uniqueFirst(<wbr/><span class="keyword">const</span> vector&lt;<span class="type">int</span>&gt;&amp; a) {</span>
+<span class="line" style="--hanging:7ch">    unordered_set&lt;<span class="type">int</span>&gt; seen;</span>
+<span class="line" style="--hanging:7ch">    vector&lt;<span class="type">int</span>&gt; result;</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">for</span> (<wbr/><span class="type">int</span> x : a) {</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">if</span> (<wbr/>seen.find(<wbr/>x) == seen.end(<wbr/>)) {</span>
+<span class="line" style="--hanging:14ch">            seen.insert(<wbr/>x);</span>
+<span class="line" style="--hanging:14ch">            result.push_back(<wbr/>x);</span>
+<span class="line" style="--hanging:11ch">        }</span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">return</span> result;</span>
+<span class="line" style="--hanging:3ch">}</span>
+</code></pre>
+</div></details>
+<h3 id="二维匹配查找问题——unordered-map">键到值的匹配查找</h3>
+<p><code>unordered_map&lt;string,string&gt;</code> 用外语词作键、英语词作值。建表时 <code>dic[foreign] = english</code>，重复键按后写覆盖。查询时先调用 <code>find</code>，未命中输出 <code>eh</code>，避免只为查询就在表里插入空词条。词典和后续文档的输入分界见最后一节。</p>
+<details class="fold"><summary>addWord 与 translate · 词典插入和只读查询</summary><div>
+<pre><code class="language-cpp"><span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;unordered_map&gt;</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;iostream&gt;</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;string&gt;</span></span>
+<span class="line" style="--hanging:3ch"><span class="keyword">using</span> <span class="keyword">namespace</span> std;</span>
+
+<span class="line" style="--hanging:3ch"><span class="keyword">using</span> Dictionary = unordered_map&lt;string,<wbr/>string&gt;;</span>
+<span class="line" style="--hanging:3ch"><span class="type">void</span> <span class="type">addWord</span>(<wbr/>Dictionary&amp; dic,<wbr/> <span class="keyword">const</span> string&amp; english,<wbr/> <span class="keyword">const</span> string&amp; foreign) {</span>
+<span class="line" style="--hanging:7ch">    dic[foreign] = english;</span>
+<span class="line" style="--hanging:3ch">}</span>
+<span class="line" style="--hanging:3ch"><span class="type">void</span> <span class="type">translate</span>(<wbr/><span class="keyword">const</span> Dictionary&amp; dic,<wbr/> istream&amp; in,<wbr/> ostream&amp; out) {</span>
+<span class="line" style="--hanging:7ch">    string word;</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">while</span> (<wbr/>in &gt;&gt; word) {</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">auto</span> it = dic.find(<wbr/>word);</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">if</span> (<wbr/>it == dic.end(<wbr/>)) out &lt;&lt; <span class="string">"</span><span class="string">eh</span><span class="string">\n</span><span class="string">"</span>;</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">else</span> out &lt;&lt; it-&gt;second &lt;&lt; <span class="string">'</span><span class="string">\n</span><span class="string">'</span>;</span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:3ch">}</span>
+</code></pre>
+</div></details>
+<div class="pair">
+<div class="text">
+<h2 data-outline="" id="用最大堆和最小堆维护求中位数">用最大堆与最小堆维护中位数</h2>
+<p>最大堆 <span class="math inline unit">L</span> 保存较小的一半，最小堆 <span class="math inline unit">R</span> 保存较大的一半。两堆非空时应有 <span class="math inline unit">\max L\le\min R</span>。再保持大小关系</p>
+<div class="math equation" data-narrow="\begin{gathered}|L|=|R|\\\text{或}\\|L|=|R|+1.\end{gathered}">|L|=|R|\quad\text{或}\quad |L|=|R|+1.</div><p>新数不大于左堆顶就进入左堆，否则进入右堆。左边多出两个时，将左堆顶移至右边。右边更多时，将右堆顶移回左边。这样维护后，奇数项前缀的中位数就是左堆顶。</p>
+<p>循环下标 <span class="math inline unit">i</span> 从 0 开始，故 <span class="math inline unit">i</span> 为偶数时已有 <span class="math inline unit">i+1</span> 个数，可以输出。每次更新只需 <span class="math inline unit">O(\log n)</span>。</p>
+</div>
+<div class="sketch" data-args="" data-panel="stMedian"></div>
+</div>
+<details class="fold"><summary>oddMedians · 按读入次序输出奇数项前缀的中位数</summary><div>
+<pre><code class="language-cpp"><span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;queue&gt;</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;functional&gt;</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;vector&gt;</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;iostream&gt;</span></span>
+<span class="line" style="--hanging:3ch"><span class="keyword">using</span> <span class="keyword">namespace</span> std;</span>
+
+<span class="line" style="--hanging:3ch"><span class="type">void</span> <span class="type">oddMedians</span>(<wbr/><span class="keyword">const</span> vector&lt;<span class="type">int</span>&gt;&amp; a,<wbr/> ostream&amp; out) {</span>
+<span class="line" style="--hanging:7ch">    priority_queue&lt;<span class="type">int</span>&gt; maxheap;</span>
+<span class="line" style="--hanging:7ch">    priority_queue&lt;<span class="type">int</span>,<wbr/>vector&lt;<span class="type">int</span>&gt;,<wbr/>greater&lt;<span class="type">int</span>&gt;&gt; minheap;</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">for</span> (<wbr/><span class="type">size_t</span> i = <span class="number">0</span>; i &lt; a.size(<wbr/>); ++i) {</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">if</span> (<wbr/>maxheap.empty(<wbr/>) || a[i] &lt;= maxheap.top(<wbr/>)) maxheap.push(<wbr/>a[i]);</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">else</span> minheap.push(<wbr/>a[i]);</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">if</span> (<wbr/>maxheap.size(<wbr/>) &gt; minheap.size(<wbr/>)+<span class="number">1</span>) {</span>
+<span class="line" style="--hanging:14ch">            minheap.push(<wbr/>maxheap.top(<wbr/>));</span>
+<span class="line" style="--hanging:14ch">            maxheap.pop(<wbr/>);</span>
+<span class="line" style="--hanging:11ch">        }</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">if</span> (<wbr/>maxheap.size(<wbr/>) &lt; minheap.size(<wbr/>)) {</span>
+<span class="line" style="--hanging:14ch">            maxheap.push(<wbr/>minheap.top(<wbr/>));</span>
+<span class="line" style="--hanging:14ch">            minheap.pop(<wbr/>);</span>
+<span class="line" style="--hanging:11ch">        }</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">if</span> (<wbr/>i % <span class="number">2</span> == <span class="number">0</span>) out &lt;&lt; maxheap.top(<wbr/>) &lt;&lt; <span class="string">'</span><span class="string">\n</span><span class="string">'</span>;</span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:3ch">}</span>
+</code></pre>
+</div></details><a class="continue" href="#binary-search">二分与归并 →</a></section><section aria-label="二分与归并" class="chapter" id="binary-search"><h2 class="part-label">二分与归并</h2><h2 data-outline="" id="二分查找">二分查找可行答案</h2>
+<p>若某个值可行，则所有更小的非负值也可行，可以用二分逼近最大可行值。模板中的两个 <code>check</code> 分别处理连续值和离散值。原稿只列出了二分的主体，这里补全判定函数并列明输入约定。</p>
+<h3 id="section-20">分饼面积</h3>
+<p><code>pies</code> 保存各张饼的面积。按 <span class="math inline unit">F</span> 位朋友另加主人，共 <span class="math inline unit">F+1</span> 份理解。每份来自一张饼，面积为 <span class="math inline unit">a&gt;0</span> 时，可分出的完整份数为</p>
+<div class="math equation">N(a)=\sum_i\left\lfloor\frac{S_i}{a}\right\rfloor.</div><p>判定 <span class="math inline unit">N(a)\ge F+1</span>。<span class="math inline unit">a</span> 越大，可分的份数越少。左界应从 0 开始，因为可行面积可能小于 1。右界取最大单饼面积，无须假设输入已排序。讲义用区间宽度 <span class="math inline unit">10^{-5}</span> 作为停止条件，代码采用固定迭代次数并检查浮点端点不再变化的情形。</p>
+<details class="fold"><summary>check 与 maxsize · 二分实数上界</summary><div>
+<pre><code class="language-cpp"><span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;algorithm&gt;</span></span>
+
+<span class="line" style="--hanging:3ch"><span class="comment">// pies 存的是每张饼的面积，F 不含主人。每一份来自同一张饼。</span></span>
+<span class="line" style="--hanging:3ch"><span class="type">bool</span> <span class="type">check</span>(<wbr/><span class="keyword">const</span> <span class="type">double</span> pies[],<wbr/> <span class="type">int</span> N,<wbr/> <span class="type">int</span> F,<wbr/> <span class="type">double</span> area) {</span>
+<span class="line" style="--hanging:7ch">    <span class="type">long</span> <span class="type">long</span> remaining = <span class="keyword">static_cast</span>&lt;<span class="type">long</span> <span class="type">long</span>&gt;(<wbr/>F) + <span class="number">1</span>;</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">for</span> (<wbr/><span class="type">int</span> i = <span class="number">0</span>; i &lt; N; ++i) {</span>
+<span class="line" style="--hanging:11ch">        <span class="type">double</span> pieces = pies[i] / area;</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">if</span> (<wbr/>pieces &gt;= remaining) <span class="keyword">return</span> <span class="built_in">true</span>;</span>
+<span class="line" style="--hanging:11ch">        remaining -= <span class="keyword">static_cast</span>&lt;<span class="type">long</span> <span class="type">long</span>&gt;(<wbr/>pieces);</span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">return</span> <span class="built_in">false</span>;</span>
+<span class="line" style="--hanging:3ch">}</span>
+
+<span class="line" style="--hanging:3ch"><span class="type">double</span> <span class="type">maxsize</span>(<wbr/><span class="keyword">const</span> <span class="type">double</span> pies[],<wbr/> <span class="type">int</span> N,<wbr/> <span class="type">int</span> F) {</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">if</span> (<wbr/>N &lt;= <span class="number">0</span>) <span class="keyword">return</span> <span class="number">0</span>;</span>
+<span class="line" style="--hanging:7ch">    <span class="type">double</span> left = <span class="number">0</span>,<wbr/> right = *std::max_element(<wbr/>pies,<wbr/> pies+N);</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">if</span> (<wbr/>right &lt;= <span class="number">0</span>) <span class="keyword">return</span> <span class="number">0</span>;</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">for</span> (<wbr/><span class="type">int</span> iter = <span class="number">0</span>; iter &lt; <span class="number">80</span>; ++iter) {</span>
+<span class="line" style="--hanging:11ch">        <span class="type">double</span> mid = left + (<wbr/>right-left) / <span class="number">2.0</span>;</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">if</span> (<wbr/>mid &lt;= left || mid &gt;= right) <span class="keyword">break</span>;</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">if</span> (<wbr/>check(<wbr/>pies,<wbr/> N,<wbr/> F,<wbr/> mid)) left = mid;</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">else</span> right = mid;</span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">return</span> left;</span>
+<span class="line" style="--hanging:3ch">}</span>
+</code></pre>
+</div></details>
+<h3 id="section-21">最大化最小跳跃距离</h3>
+<p>设两岸间距为 <span class="math inline unit">L</span>，中间有 <span class="math inline unit">N</span> 块石头，最多移走 <span class="math inline unit">M</span> 块。先把位置排好序。给定候选最小间距 <code>gap</code>，从左往右保留第一个距离足够的落点。保留得越早，留给右侧的空间越大。若终点到最后一块保留石头距离不足，应再移走这块石头。检查总删除数是否超过 <span class="math inline unit">M</span>。</p>
+<p>整数闭区间二分中，可行时记录 <code>mid</code>，再将左界提高到 <code>mid+1</code>。不可行时把右界降到 <code>mid-1</code>。退出时所记录的是最大可行整数。</p>
+<details class="fold"><summary>check 与 Find · 排序、贪心检查和整数二分</summary><div>
+<pre><code class="language-cpp"><span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;algorithm&gt;</span></span>
+
+<span class="line" style="--hanging:3ch"><span class="comment">// 河长 L，内点已排序，最多删除 M 块石头。</span></span>
+<span class="line" style="--hanging:3ch"><span class="type">bool</span> <span class="type">check</span>(<wbr/><span class="type">int</span> gap,<wbr/> <span class="type">int</span> L,<wbr/> <span class="keyword">const</span> <span class="type">int</span> distance[],<wbr/> <span class="type">int</span> N,<wbr/> <span class="type">int</span> M) {</span>
+<span class="line" style="--hanging:7ch">    <span class="type">int</span> last = <span class="number">0</span>,<wbr/> removed = <span class="number">0</span>;</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">for</span> (<wbr/><span class="type">int</span> i = <span class="number">0</span>; i &lt; N; ++i) {</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">if</span> (<wbr/>distance[i] - last &lt; gap) ++removed;</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">else</span> last = distance[i];</span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">if</span> (<wbr/>L - last &lt; gap) ++removed; <span class="comment">// 去掉最后保留的内部石头</span></span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">return</span> removed &lt;= M;</span>
+<span class="line" style="--hanging:3ch">}</span>
+
+<span class="line" style="--hanging:3ch"><span class="type">int</span> <span class="type">Find</span>(<wbr/><span class="type">int</span> L,<wbr/> <span class="type">int</span> distance[],<wbr/> <span class="type">int</span> N,<wbr/> <span class="type">int</span> M) {</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">if</span> (<wbr/>N &gt; <span class="number">1</span>) std::sort(<wbr/>distance,<wbr/> distance+N);</span>
+<span class="line" style="--hanging:7ch">    <span class="type">long</span> <span class="type">long</span> left = <span class="number">1</span>,<wbr/> right = L;</span>
+<span class="line" style="--hanging:7ch">    <span class="type">int</span> best = <span class="number">0</span>;</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">while</span> (<wbr/>left &lt;= right) {</span>
+<span class="line" style="--hanging:11ch">        <span class="type">int</span> mid = <span class="keyword">static_cast</span>&lt;<span class="type">int</span>&gt;(<wbr/>left + (<wbr/>right-left)/<span class="number">2</span>);</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">if</span> (<wbr/>check(<wbr/>mid,<wbr/> L,<wbr/> distance,<wbr/> N,<wbr/> M)) {</span>
+<span class="line" style="--hanging:14ch">            best = mid;</span>
+<span class="line" style="--hanging:14ch">            left = <span class="keyword">static_cast</span>&lt;<span class="type">long</span> <span class="type">long</span>&gt;(<wbr/>mid) + <span class="number">1</span>;</span>
+<span class="line" style="--hanging:11ch">        } <span class="keyword">else</span> right = mid - <span class="number">1</span>;</span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">return</span> best;</span>
+<span class="line" style="--hanging:3ch">}</span>
+</code></pre>
+</div></details>
+<h2 data-outline="" id="归并排序">归并排序与逆序对</h2>
+<p>对长度为 <span class="math inline unit">N</span> 的序列，若 <span class="math inline unit">i&lt;j</span> 且 <span class="math inline unit">A_i&gt;A_j</span>，则 <span class="math inline unit">(i,j)</span> 为一个逆序对。递归先统计完全落在左半和右半内部的逆序对，再在合并时统计跨越分界线的部分。</p>
+<p>合并两个有序闭区间 <span class="math inline unit">[l,\mathrm{mid}]</span>、<span class="math inline unit">[\mathrm{mid}+1,r]</span>。若当前右侧元素 <span class="math inline unit">a[j]</span> 严格小于 <span class="math inline unit">a[i]</span>，左侧从 <span class="math inline unit">i</span> 到 <span class="math inline unit">\mathrm{mid}</span> 的全部剩余项都大于它。取走 <span class="math inline unit">a[j]</span> 的同时，一次增加 <span class="math inline unit">\mathrm{mid}-i+1</span>。相等时先取左侧元素，避免把同码项计入逆序。总时间为 <span class="math inline unit">O(N\log N)</span>。</p>
+<details class="fold"><summary>题面、样例与完整程序 · 在归并中统计逆序</summary><div>
+<pre><code class="language-cpp"><span class="line" style="--hanging:3ch"><span class="comment">/*描述</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">对于一个长度为N的整数序列A，满足i &lt; j 且 Ai &gt; Aj.的数对(i,j)称为整数序列A的一个逆序</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">请求出整数序列A的所有逆序对个数</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">输入</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">输入包含多组测试数据，每组测试数据有两行</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">第一行为整数N(1 &lt;= N &lt;= 20000)，当输入0时结束</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">第二行为N个整数，表示长为N的整数序列</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">输出</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">每组数据对应一行，输出逆序对的个数</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">样例输入</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">5</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">1 2 3 4 5</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">5</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">5 4 3 2 1</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">1</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">1</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">0</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">样例输出</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">0</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">10</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">0*/</span></span>
+
+<span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;iostream&gt;</span>  <span class="comment">// 引入输入输出流库</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;vector&gt;</span>    <span class="comment">// 引入向量库</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;algorithm&gt;</span> <span class="comment">// 引入算法库，提供排序等函数</span></span>
+<span class="line" style="--hanging:3ch"><span class="keyword">using</span> <span class="keyword">namespace</span> std; <span class="comment">// 使用标准命名空间，避免每次都写 std::</span></span>
+
+<span class="line" style="--hanging:3ch"><span class="type">int</span> N; <span class="type">long</span> <span class="type">long</span> ans = <span class="number">0</span>;           <span class="comment">// N表示序列长度，ans存储逆序对的数量</span></span>
+<span class="line" style="--hanging:3ch"><span class="type">int</span> a[<span class="number">20005</span>],<wbr/> tmp[<span class="number">20005</span>]; <span class="comment">// a用于存储输入的整数序列，tmp用于辅助排序</span></span>
+
+<span class="line" style="--hanging:3ch"><span class="comment">// mergeSort 函数：递归进行归并排序，并在合并过程中统计逆序对</span></span>
+<span class="line" style="--hanging:3ch"><span class="type">void</span> <span class="type">mergeSort</span>(<wbr/><span class="type">int</span> l,<wbr/> <span class="type">int</span> r)</span>
+<span class="line" style="--hanging:3ch">{</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">if</span> (<wbr/>l == r) <span class="comment">// 如果左指针等于右指针，说明这个区间已经是单元素，不需要继续分割</span></span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">return</span>;</span>
+
+<span class="line" style="--hanging:7ch">    <span class="type">int</span> mid = (<wbr/>l + r) / <span class="number">2</span>;</span>
+<span class="line" style="--hanging:7ch">    mergeSort(<wbr/>l,<wbr/> mid);     <span class="comment">// 递归对左半部分排序</span></span>
+<span class="line" style="--hanging:7ch">    mergeSort(<wbr/>mid + <span class="number">1</span>,<wbr/> r); <span class="comment">// 递归对右半部分排序</span></span>
+
+<span class="line" style="--hanging:7ch">    <span class="type">int</span> i = l,<wbr/> j = mid + <span class="number">1</span>,<wbr/> k = l; <span class="comment">// i指向左半部分的起始位置，j指向右半部分的起始位置，k指向临时数组的起始位置</span></span>
+
+<span class="line" style="--hanging:7ch">    <span class="comment">// 合并过程，同时计算逆序对</span></span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">while</span> (<wbr/>i &lt;= mid &amp;&amp; j &lt;= r) <span class="comment">// 当左右子序列都有元素时，进行合并</span></span>
+<span class="line" style="--hanging:7ch">    {</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">if</span> (<wbr/>a[i] &lt;= a[j])      <span class="comment">// 如果左边的元素小于等于右边的元素</span></span>
+<span class="line" style="--hanging:14ch">            tmp[k++] = a[i++]; <span class="comment">// 将左边的元素放到临时数组中，i指针后移</span></span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">else</span>                   <span class="comment">// 否则，右边的元素小于左边的元素</span></span>
+<span class="line" style="--hanging:11ch">        {</span>
+<span class="line" style="--hanging:14ch">            tmp[k++] = a[j++];  <span class="comment">// 将右边的元素放到临时数组中，j指针后移</span></span>
+<span class="line" style="--hanging:14ch">            ans += mid - i + <span class="number">1</span>; <span class="comment">// 计算逆序对：左侧有 mid - i + 1 个元素，它们都大于刚取走的右侧元素</span></span>
+<span class="line" style="--hanging:11ch">        }</span>
+<span class="line" style="--hanging:7ch">    }</span>
+
+<span class="line" style="--hanging:7ch">    <span class="comment">// 将剩余部分填充到临时数组</span></span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">while</span> (<wbr/>i &lt;= mid)       <span class="comment">// 如果左边部分还有剩余</span></span>
+<span class="line" style="--hanging:11ch">        tmp[k++] = a[i++]; <span class="comment">// 将左边剩余的元素放入临时数组</span></span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">while</span> (<wbr/>j &lt;= r)         <span class="comment">// 如果右边部分还有剩余</span></span>
+<span class="line" style="--hanging:11ch">        tmp[k++] = a[j++]; <span class="comment">// 将右边剩余的元素放入临时数组</span></span>
+
+<span class="line" style="--hanging:7ch">    <span class="comment">// 将临时数组中的数据拷贝回原数组a</span></span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">for</span> (<wbr/><span class="type">int</span> i = l; i &lt;= r; ++i)</span>
+<span class="line" style="--hanging:11ch">        a[i] = tmp[i]; <span class="comment">// 这一步将排序后的数据复制回原数组a中</span></span>
+
+<span class="line" style="--hanging:7ch">    <span class="keyword">return</span>;</span>
+<span class="line" style="--hanging:3ch">}</span>
+
+<span class="line" style="--hanging:3ch"><span class="type">int</span> <span class="type">main</span>(<wbr/>)</span>
+<span class="line" style="--hanging:3ch">{</span>
+<span class="line" style="--hanging:7ch">    <span class="comment">// 主程序循环，处理多组测试数据</span></span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">while</span> (<wbr/>cin &gt;&gt; N &amp;&amp; N != <span class="number">0</span>) <span class="comment">// 每次输入N，并且当N为0时结束</span></span>
+<span class="line" style="--hanging:7ch">    {</span>
+<span class="line" style="--hanging:11ch">        ans = <span class="number">0</span>; <span class="comment">// 重置逆序对计数器</span></span>
+
+<span class="line" style="--hanging:11ch">        <span class="comment">// 输入整数序列a</span></span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">for</span> (<wbr/><span class="type">int</span> i = <span class="number">1</span>; i &lt;= N; i++) <span class="comment">// 从1到N输入序列</span></span>
+<span class="line" style="--hanging:11ch">        {</span>
+<span class="line" style="--hanging:14ch">            cin &gt;&gt; a[i]; <span class="comment">// 输入a数组的每个元素</span></span>
+<span class="line" style="--hanging:11ch">        }</span>
+
+<span class="line" style="--hanging:11ch">        <span class="comment">// 调用mergeSort函数，对数组a进行排序，并统计逆序对数</span></span>
+<span class="line" style="--hanging:11ch">        mergeSort(<wbr/><span class="number">1</span>,<wbr/> N); <span class="comment">// 从1到N进行归并排序</span></span>
+
+<span class="line" style="--hanging:11ch">        <span class="comment">// 输出当前测试数据的逆序对个数</span></span>
+<span class="line" style="--hanging:11ch">        cout &lt;&lt; ans &lt;&lt; endl; <span class="comment">// 输出结果</span></span>
+<span class="line" style="--hanging:7ch">    }</span>
+
+<span class="line" style="--hanging:7ch">    <span class="keyword">return</span> <span class="number">0</span>; <span class="comment">// 程序结束</span></span>
+<span class="line" style="--hanging:3ch">}</span>
+</code></pre>
+</div></details><a class="continue" href="#graph">最短路径与生成树 →</a></section><section aria-label="最短路径与生成树" class="chapter" id="graph"><h2 class="part-label">最短路径与生成树</h2><h2 data-outline="" id="Dijkstra算法">Dijkstra 算法</h2>
+<p>距离记录 <code>Dist</code> 包含结点下标、暂定距离和最后一个前驱。源点距离设为 0，其他顶点从无穷开始。每次取最小堆中距离最小的未确定顶点，扫描出边并执行松弛。旧的距离记录可能仍在堆中，要跳过已经失效的项。</p>
+<p>下段沿用图论章的 <code>Graph</code> 和 <code>Graphl</code> 或 <code>Graphm</code> 定义，假设边权非负。返回的 <code>D[v].pre</code> 可沿途逆向取回各个前驱。</p>
+<details class="fold"><summary>Dist 与 Dijkstra · 最小堆版本，配合图论章的图接口</summary><div>
+<pre><code class="language-cpp"><span class="line" style="--hanging:3ch"><span class="comment">// 与图论章的 Graph、Graphl 或 Graphm 接口一起使用。</span></span>
+<span class="line" style="--hanging:3ch"><span class="keyword">constexpr</span> <span class="type">long</span> <span class="type">long</span> INF_DIST = std::numeric_limits&lt;<span class="type">long</span> <span class="type">long</span>&gt;::max(<wbr/>);</span>
+<span class="line" style="--hanging:3ch"><span class="keyword">struct</span> <span class="type">Dist</span> {</span>
+<span class="line" style="--hanging:7ch">    <span class="type">int</span> index = <span class="number">-1</span>;</span>
+<span class="line" style="--hanging:7ch">    <span class="type">long</span> <span class="type">long</span> length = INF_DIST;</span>
+<span class="line" style="--hanging:7ch">    <span class="type">int</span> <span class="keyword">pre</span> = <span class="number">-1</span>;</span>
+<span class="line" style="--hanging:3ch">};</span>
+<span class="line" style="--hanging:3ch">std::vector&lt;Dist&gt; Dijkstra(<wbr/>Graph&amp; G,<wbr/> <span class="type">int</span> s) {</span>
+<span class="line" style="--hanging:7ch">    <span class="type">int</span> n = G.VerticesNum(<wbr/>);</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">if</span> (<wbr/>s &lt; <span class="number">0</span> || s &gt;= n) <span class="keyword">throw</span> std::out_of_range(<wbr/><span class="string">"</span><span class="string">source</span><span class="string">"</span>);</span>
+<span class="line" style="--hanging:7ch">    std::fill(<wbr/>G.Mark.begin(<wbr/>),<wbr/> G.Mark.end(<wbr/>),<wbr/> UNVISITED);</span>
+<span class="line" style="--hanging:7ch">    std::vector&lt;Dist&gt; D(<wbr/>n);</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">for</span> (<wbr/><span class="type">int</span> i = <span class="number">0</span>; i &lt; n; ++i) D[i].index = i;</span>
+<span class="line" style="--hanging:7ch">    D[s].length = <span class="number">0</span>;</span>
+<span class="line" style="--hanging:7ch">    D[s].<span class="keyword">pre</span> = s;</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">using</span> Item = std::pair&lt;<span class="type">long</span> <span class="type">long</span>,<wbr/><span class="type">int</span>&gt;;</span>
+<span class="line" style="--hanging:7ch">    std::priority_queue&lt;Item,<wbr/> std::vector&lt;Item&gt;,<wbr/> std::greater&lt;Item&gt;&gt; H;</span>
+<span class="line" style="--hanging:7ch">    H.emplace(<wbr/><span class="number">0</span>,<wbr/>s);</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">while</span> (<wbr/>!H.empty(<wbr/>)) {</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">auto</span> [d,<wbr/>v] = H.top(<wbr/>);</span>
+<span class="line" style="--hanging:11ch">        H.pop(<wbr/>);</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">if</span> (<wbr/>G.Mark[v] == VISITED || d != D[v].length) <span class="keyword">continue</span>;</span>
+<span class="line" style="--hanging:11ch">        G.Mark[v] = VISITED;</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">for</span> (<wbr/>Edge e = G.FirstEdge(<wbr/>v); G.IsEdge(<wbr/>e); e = G.NextEdge(<wbr/>e)) {</span>
+<span class="line" style="--hanging:14ch">            <span class="keyword">if</span> (<wbr/>e.weight &lt; <span class="number">0</span>) <span class="keyword">throw</span> std::domain_error(<wbr/><span class="string">"</span><span class="string">negative edge</span><span class="string">"</span>);</span>
+<span class="line" style="--hanging:14ch">            <span class="type">long</span> <span class="type">long</span> next = d + e.weight;</span>
+<span class="line" style="--hanging:14ch">            <span class="keyword">if</span> (<wbr/>next &lt; D[e.to].length) {</span>
+<span class="line" style="--hanging:14ch">                D[e.to].length = next;</span>
+<span class="line" style="--hanging:14ch">                D[e.to].<span class="keyword">pre</span> = v;</span>
+<span class="line" style="--hanging:14ch">                H.emplace(<wbr/>next,<wbr/> e.to);</span>
+<span class="line" style="--hanging:14ch">            }</span>
+<span class="line" style="--hanging:11ch">        }</span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">return</span> D;</span>
+<span class="line" style="--hanging:3ch">}</span>
+</code></pre>
+</div></details>
+<h3 id="section-24">上野公园最短路线</h3>
+<p>用两个映射表在地点名称和整数编号之间转换。地点少于 30，可以用邻接矩阵 <code>mapp</code> 保存双向距离。每条查询重新初始化 <code>vis</code>、<code>low</code>、<code>path</code>，从未访问的结点中线性选择暂定距离最小者。边权非负，每次松弛时同时记下前驱。</p>
+<p>按查询终点沿 <code>path</code> 回到起点，再反向输出路线。起点和终点相同时只输出一次地名。样例第一条路线的四段长度为 35、80、60、35 米，合计 210 米。原模板写到松弛步骤，以下补齐读入、重边取最小值和路径打印。</p>
+<details class="fold"><summary>题面、样例与完整程序 · 用地点名称打印每段最短路线</summary><div>
+<pre><code class="language-cpp"><span class="line" style="--hanging:3ch"><span class="comment">/*描述</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">很久很久之前，森林里住着一群兔子。有一天，兔子们希望去赏樱花，但当他们到了上野公园门口却忘记了带地图。现在兔子们想求助于你来帮他们找到公园里的最短路。</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">输入</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">输入分为三个部分。</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">第一个部分有P+1行（P&lt;30），第一行为一个整数P，之后的P行表示上野公园的地点, 字符串长度不超过20。</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">第二个部分有Q+1行（Q&lt;50），第一行为一个整数Q，之后的Q行每行分别为两个字符串与一个整数，表示这两点有直线的道路，并显示二者之间的矩离（单位为米）。</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">第三个部分有R+1行（R&lt;20），第一行为一个整数R，之后的R行每行为两个字符串，表示需要求的路线。</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">输出</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">输出有R行，分别表示每个路线最短的走法。其中两个点之间，用-&gt;(矩离)-&gt;相隔。</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">样例输入</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">6</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">Ginza</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">Sensouji</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">Shinjukugyoen</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">Uenokouen</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">Yoyogikouen</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">Meijishinguu</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">6</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">Ginza Sensouji 80</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">Shinjukugyoen Sensouji 40</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">Ginza Uenokouen 35</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">Uenokouen Shinjukugyoen 85</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">Sensouji Meijishinguu 60</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">Meijishinguu Yoyogikouen 35</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">2</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">Uenokouen Yoyogikouen</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">Meijishinguu Meijishinguu</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">样例输出</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">Uenokouen-&gt;(35)-&gt;Ginza-&gt;(80)-&gt;Sensouji-&gt;(60)-&gt;Meijishinguu-&gt;(35)-&gt;Yoyogikouen</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">Meijishinguu</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">*/</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;algorithm&gt;</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;iostream&gt;</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;limits&gt;</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;map&gt;</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;string&gt;</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;vector&gt;</span></span>
+<span class="line" style="--hanging:3ch"><span class="keyword">using</span> <span class="keyword">namespace</span> std;</span>
+
+<span class="line" style="--hanging:3ch"><span class="keyword">constexpr</span> <span class="type">long</span> <span class="type">long</span> INF = numeric_limits&lt;<span class="type">long</span> <span class="type">long</span>&gt;::max(<wbr/>)/<span class="number">4</span>;</span>
+<span class="line" style="--hanging:3ch"><span class="keyword">using</span> Matrix = vector&lt;vector&lt;<span class="type">long</span> <span class="type">long</span>&gt;&gt;;</span>
+
+<span class="line" style="--hanging:3ch">vector&lt;<span class="type">int</span>&gt; dijkstra(<wbr/><span class="keyword">const</span> Matrix&amp; mapp,<wbr/> <span class="type">int</span> x) {</span>
+<span class="line" style="--hanging:7ch">    <span class="type">int</span> n = <span class="keyword">static_cast</span>&lt;<span class="type">int</span>&gt;(<wbr/>mapp.size(<wbr/>)) - <span class="number">1</span>;</span>
+<span class="line" style="--hanging:7ch">    vector&lt;<span class="type">bool</span>&gt; vis(<wbr/>n+<span class="number">1</span>);</span>
+<span class="line" style="--hanging:7ch">    vector&lt;<span class="type">long</span> <span class="type">long</span>&gt; low(<wbr/>n+<span class="number">1</span>,<wbr/>INF);</span>
+<span class="line" style="--hanging:7ch">    vector&lt;<span class="type">int</span>&gt; path(<wbr/>n+<span class="number">1</span>,<wbr/><span class="number">-1</span>);</span>
+<span class="line" style="--hanging:7ch">    low[x] = <span class="number">0</span>;</span>
+<span class="line" style="--hanging:7ch">    path[x] = x;</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">for</span> (<wbr/><span class="type">int</span> i = <span class="number">1</span>; i &lt;= n; ++i) {</span>
+<span class="line" style="--hanging:11ch">        <span class="type">int</span> u = <span class="number">-1</span>;</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">for</span> (<wbr/><span class="type">int</span> j = <span class="number">1</span>; j &lt;= n; ++j)</span>
+<span class="line" style="--hanging:14ch">            <span class="keyword">if</span> (<wbr/>!vis[j] &amp;&amp; (<wbr/>u == <span class="number">-1</span> || low[j] &lt; low[u])) u = j;</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">if</span> (<wbr/>u == <span class="number">-1</span> || low[u] == INF) <span class="keyword">break</span>;</span>
+<span class="line" style="--hanging:11ch">        vis[u] = <span class="built_in">true</span>;</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">for</span> (<wbr/><span class="type">int</span> k = <span class="number">1</span>; k &lt;= n; ++k)</span>
+<span class="line" style="--hanging:14ch">            <span class="keyword">if</span> (<wbr/>!vis[k] &amp;&amp; mapp[u][k] != INF &amp;&amp; low[k] &gt; low[u]+mapp[u][k]) {</span>
+<span class="line" style="--hanging:14ch">                low[k] = low[u]+mapp[u][k];</span>
+<span class="line" style="--hanging:14ch">                path[k] = u;</span>
+<span class="line" style="--hanging:14ch">            }</span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">return</span> path;</span>
+<span class="line" style="--hanging:3ch">}</span>
+
+<span class="line" style="--hanging:3ch"><span class="type">int</span> main(<wbr/>) {</span>
+<span class="line" style="--hanging:7ch">    <span class="type">int</span> n,<wbr/> m,<wbr/> r;</span>
+<span class="line" style="--hanging:7ch">    cin &gt;&gt; n;</span>
+<span class="line" style="--hanging:7ch">    map&lt;string,<wbr/><span class="type">int</span>&gt; q;</span>
+<span class="line" style="--hanging:7ch">    map&lt;<span class="type">int</span>,<wbr/>string&gt; p;</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">for</span> (<wbr/><span class="type">int</span> i = <span class="number">1</span>; i &lt;= n; ++i) {</span>
+<span class="line" style="--hanging:11ch">        cin &gt;&gt; p[i];</span>
+<span class="line" style="--hanging:11ch">        q[p[i]] = i;</span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:7ch">    Matrix mapp(<wbr/>n+<span class="number">1</span>,<wbr/>vector&lt;<span class="type">long</span> <span class="type">long</span>&gt;(<wbr/>n+<span class="number">1</span>,<wbr/>INF));</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">for</span> (<wbr/><span class="type">int</span> i = <span class="number">1</span>; i &lt;= n; ++i) mapp[i][i] = <span class="number">0</span>;</span>
+<span class="line" style="--hanging:7ch">    string a,<wbr/>b;</span>
+<span class="line" style="--hanging:7ch">    cin &gt;&gt; m;</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">while</span> (<wbr/>m--) {</span>
+<span class="line" style="--hanging:11ch">        <span class="type">int</span> w;</span>
+<span class="line" style="--hanging:11ch">        cin &gt;&gt; a &gt;&gt; b &gt;&gt; w;</span>
+<span class="line" style="--hanging:11ch">        <span class="type">int</span> x = q.at(<wbr/>a),<wbr/> y = q.at(<wbr/>b);</span>
+<span class="line" style="--hanging:11ch">        mapp[x][y] = mapp[y][x] = min(<wbr/>mapp[x][y],<wbr/><span class="keyword">static_cast</span>&lt;<span class="type">long</span> <span class="type">long</span>&gt;(<wbr/>w));</span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:7ch">    cin &gt;&gt; r;</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">while</span> (<wbr/>r--) {</span>
+<span class="line" style="--hanging:11ch">        cin &gt;&gt; a &gt;&gt; b;</span>
+<span class="line" style="--hanging:11ch">        <span class="type">int</span> x = q.at(<wbr/>a),<wbr/> y = q.at(<wbr/>b);</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">auto</span> path = dijkstra(<wbr/>mapp,<wbr/>x);</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">if</span> (<wbr/>path[y] == <span class="number">-1</span>) {</span>
+<span class="line" style="--hanging:14ch">            cout &lt;&lt; <span class="string">"</span><span class="string">No path</span><span class="string">\n</span><span class="string">"</span>; <span class="comment">// 题面样例之外的不可达情况</span></span>
+<span class="line" style="--hanging:14ch">            <span class="keyword">continue</span>;</span>
+<span class="line" style="--hanging:11ch">        }</span>
+<span class="line" style="--hanging:11ch">        vector&lt;<span class="type">int</span>&gt; re;</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">for</span> (<wbr/><span class="type">int</span> v = y; v != x; v = path[v]) re.push_back(<wbr/>v);</span>
+<span class="line" style="--hanging:11ch">        reverse(<wbr/>re.begin(<wbr/>),<wbr/>re.end(<wbr/>));</span>
+<span class="line" style="--hanging:11ch">        cout &lt;&lt; p.at(<wbr/>x);</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">for</span> (<wbr/><span class="type">int</span> v : re)</span>
+<span class="line" style="--hanging:14ch">            cout &lt;&lt; <span class="string">"</span><span class="string">-&gt;(</span><wbr/><span class="string">"</span> &lt;&lt; mapp[path[v]][v] &lt;&lt; <span class="string">"</span><span class="string">)-&gt;</span><span class="string">"</span> &lt;&lt; p.at(<wbr/>v);</span>
+<span class="line" style="--hanging:11ch">        cout &lt;&lt; <span class="string">'</span><span class="string">\n</span><span class="string">'</span>;</span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:3ch">}</span>
+</code></pre>
+</div></details>
+<h2 data-outline="" id="最小生成树Prim算法">最小生成树 Prim 算法</h2>
+<p>星座问题要求留下能连接所有星星的边并最小化总权重。使用 <code>A</code> 到 <code>Z</code> 作为顶点标识，减去字符 <code>'A'</code> 得到下标。题目只给出了每条无向边的一次记录，要对称写入矩阵。</p>
+<p>已选集合从 A 开始。<code>dis[v]</code> 表示把顶点 <span class="math inline unit">v</span> 直接接入当前树的最轻边权。选出最小的正值并累加，将新顶点接入，再更新它到其他顶点的连接代价。由于题设保证权为正，可以用 <span class="math inline unit">-1</span> 标识已选顶点。样例九个顶点，最终选择八条边，总权为 216。</p>
+<details class="fold"><summary>题面、样例与完整程序 · 字母下标和 Prim</summary><div>
+<pre><code class="language-cpp"><span class="line" style="--hanging:3ch"><span class="comment">// Prim算法</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">/*描述</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">很久很久以前，森林里住着一群兔子。兔子们无聊的时候就喜欢研究星座。如图所示，天空中已经有了n颗星星，其中有些星星有边相连。</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">兔子们希望删除掉一些边，然后使得保留下的边仍能是n颗星星连通。他们希望计算，保留的边的权值之和最小是多少？</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">输入</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">第一行只包含一个表示星星个数的数n，n不大于26，并且这n个星星是由大写字母表里的前n个字母表示。接下来的n-1行是由字母表的前n-1个字母开头。</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">最后一个星星表示的字母不用输入。对于每一行，以每个星星表示的字母开头，然后后面跟着一个数字，表示有多少条边可以从这个星星到后面字母表中的星星。</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">如果k是大于0，表示该行后面会表示k条边的k个数据。每条边的数据是由表示连接到另一端星星的字母和该边的权值组成。权值是正整数的并且小于100。</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">该行的所有数据字段分隔单一空白。该星星网络将始终连接所有的星星。该星星网络将永远不会超过75条边。</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">没有任何一个星星会有超过15条的边连接到其他星星（之前或之后的字母）。在下面的示例输入，数据是与上面的图相一致的。</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">输出</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">输出是一个整数，表示最小的权值和</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">样例输入</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">9</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">A 2 B 12 I 25</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">B 3 C 10 H 40 I 8</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">C 2 D 18 G 55</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">D 1 E 44</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">E 2 F 60 G 38</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">F 0</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">G 1 H 35</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">H 1 I 35</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">样例输出</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">216</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">提示</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">考虑看成最小生成树问题，注意输入表示。*/</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;iostream&gt;</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;set&gt;</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;algorithm&gt;</span></span>
+<span class="line" style="--hanging:3ch"><span class="keyword">using</span> <span class="keyword">namespace</span> std;</span>
+<span class="line" style="--hanging:3ch"><span class="type">int</span> <span class="type">main</span>(<wbr/>)</span>
+<span class="line" style="--hanging:3ch">{</span>
+<span class="line" style="--hanging:7ch">    <span class="type">int</span> sum = <span class="number">0</span>;</span>
+<span class="line" style="--hanging:7ch">    set&lt;<span class="type">int</span>&gt; edge;</span>
+<span class="line" style="--hanging:7ch">    <span class="type">int</span> n;</span>
+<span class="line" style="--hanging:7ch">    cin &gt;&gt; n;</span>
+<span class="line" style="--hanging:7ch">    <span class="type">int</span> dis[<span class="number">30</span>];</span>
+<span class="line" style="--hanging:7ch">    <span class="type">int</span> A[<span class="number">30</span>][<span class="number">30</span>];</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">for</span> (<wbr/><span class="type">int</span> i = <span class="number">0</span>; i &lt; n; i++)</span>
+<span class="line" style="--hanging:7ch">    {</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">for</span> (<wbr/><span class="type">int</span> j = <span class="number">0</span>; j &lt; n; j++)</span>
+<span class="line" style="--hanging:11ch">        {</span>
+<span class="line" style="--hanging:14ch">            A[i][j] = <span class="number">1e6</span>;</span>
+<span class="line" style="--hanging:11ch">        }</span>
+<span class="line" style="--hanging:11ch">        dis[i] = <span class="number">1e6</span>;</span>
+<span class="line" style="--hanging:7ch">    }</span>
+
+<span class="line" style="--hanging:7ch">    <span class="keyword">for</span> (<wbr/><span class="type">int</span> i = <span class="number">0</span>; i &lt; n - <span class="number">1</span>; i++)</span>
+<span class="line" style="--hanging:7ch">    {</span>
+<span class="line" style="--hanging:11ch">        <span class="type">int</span> k;</span>
+<span class="line" style="--hanging:11ch">        <span class="type">char</span> c1;</span>
+<span class="line" style="--hanging:11ch">        cin &gt;&gt; c1 &gt;&gt; k;</span>
+<span class="line" style="--hanging:11ch">        <span class="type">int</span> p1 = c1 - <span class="string">'</span><span class="string">A</span><span class="string">'</span>;</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">for</span> (<wbr/><span class="type">int</span> j = <span class="number">0</span>; j &lt; k; j++)</span>
+<span class="line" style="--hanging:11ch">        {</span>
+<span class="line" style="--hanging:14ch">            <span class="type">char</span> c2;</span>
+<span class="line" style="--hanging:14ch">            <span class="type">int</span> d;</span>
+<span class="line" style="--hanging:14ch">            cin &gt;&gt; c2 &gt;&gt; d;</span>
+<span class="line" style="--hanging:14ch">            <span class="type">int</span> p2 = c2 - <span class="string">'</span><span class="string">A</span><span class="string">'</span>;</span>
+<span class="line" style="--hanging:14ch">            d = min(<wbr/>d,<wbr/> A[p1][p2]);</span>
+<span class="line" style="--hanging:14ch">            A[p1][p2] = d;</span>
+<span class="line" style="--hanging:14ch">            A[p2][p1] = d;</span>
+<span class="line" style="--hanging:11ch">        }</span>
+<span class="line" style="--hanging:7ch">    }</span>
+
+<span class="line" style="--hanging:7ch">    edge.insert(<wbr/><span class="number">0</span>);</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">for</span> (<wbr/><span class="type">int</span> i = <span class="number">0</span>; i &lt; n; i++)</span>
+<span class="line" style="--hanging:7ch">    {</span>
+<span class="line" style="--hanging:11ch">        dis[i] = min(<wbr/>dis[i],<wbr/> A[<span class="number">0</span>][i]);</span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:7ch">    dis[<span class="number">0</span>] = <span class="number">-1</span>;</span>
+
+<span class="line" style="--hanging:7ch">    <span class="keyword">while</span> (<wbr/><span class="keyword">static_cast</span>&lt;<span class="type">int</span>&gt;(<wbr/>edge.size(<wbr/>)) &lt; n)</span>
+<span class="line" style="--hanging:7ch">    {</span>
+<span class="line" style="--hanging:11ch">        <span class="type">int</span> min_num = <span class="number">-1</span>;</span>
+<span class="line" style="--hanging:11ch">        <span class="type">int</span> min_d = <span class="number">1e6</span>;</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">for</span> (<wbr/><span class="type">int</span> i = <span class="number">0</span>; i &lt; n; i++)</span>
+<span class="line" style="--hanging:11ch">        {</span>
+<span class="line" style="--hanging:14ch">            <span class="keyword">if</span> (<wbr/>dis[i] &lt; min_d &amp;&amp; dis[i] &gt; <span class="number">0</span>)</span>
+<span class="line" style="--hanging:14ch">            {</span>
+<span class="line" style="--hanging:14ch">                min_num = i;</span>
+<span class="line" style="--hanging:14ch">                min_d = dis[i];</span>
+<span class="line" style="--hanging:14ch">            }</span>
+<span class="line" style="--hanging:11ch">        }</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">if</span> (<wbr/>min_num == <span class="number">-1</span>) <span class="keyword">return</span> <span class="number">1</span>; <span class="comment">// 题设保证连通</span></span>
+<span class="line" style="--hanging:11ch">        edge.insert(<wbr/>min_num);</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">for</span> (<wbr/><span class="type">int</span> i = <span class="number">0</span>; i &lt; n; i++)</span>
+<span class="line" style="--hanging:11ch">        {</span>
+<span class="line" style="--hanging:14ch">            dis[i] = min(<wbr/>dis[i],<wbr/> A[min_num][i]);</span>
+<span class="line" style="--hanging:11ch">        }</span>
+<span class="line" style="--hanging:11ch">        dis[min_num] = <span class="number">-1</span>;</span>
+<span class="line" style="--hanging:11ch">        sum += min_d;</span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:7ch">    cout &lt;&lt; sum &lt;&lt; endl;</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">return</span> <span class="number">0</span>;</span>
+<span class="line" style="--hanging:3ch">}</span>
+</code></pre>
+</div></details><a class="continue" href="#utility">边界、输入与路径 →</a></section><section aria-label="边界、输入与路径" class="chapter" id="utility"><h2 class="part-label">边界、输入与路径</h2><h2 data-outline="" id="在已排序的数组中查找值">在已排序数组中查找值</h2>
+<h3 id="已排序数组中查找第一个不小于某个值的位置">第一个不小于目标值的位置</h3>
+<p><code>lower_bound</code> 在有序区间 <span class="math inline unit">[first,last)</span> 中找到第一项 <span class="math inline unit">\ge val</span> 的位置。不存在时返回 <code>last</code>。数组若还未排序，先执行一次 <code>sort(a.begin(), a.end())</code>。</p>
+<pre><code class="language-cpp"><span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;algorithm&gt;</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;vector&gt;</span></span>
+<span class="line" style="--hanging:3ch"><span class="keyword">using</span> <span class="keyword">namespace</span> std;</span>
+
+<span class="line" style="--hanging:3ch"><span class="comment">// 若原数组尚未排序，先执行一次 sort(a.begin(), a.end())。</span></span>
+<span class="line" style="--hanging:3ch"><span class="type">size_t</span> <span class="type">firstAtLeast</span>(<wbr/><span class="keyword">const</span> vector&lt;<span class="type">int</span>&gt;&amp; a,<wbr/> <span class="type">int</span> val) {</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">return</span> lower_bound(<wbr/>a.begin(<wbr/>),<wbr/> a.end(<wbr/>),<wbr/> val) - a.begin(<wbr/>);</span>
+<span class="line" style="--hanging:3ch">}</span>
+</code></pre>
+<h3 id="已排序数组中查找第一个大于某个值的元素的位置">第一个大于目标值的位置</h3>
+<p><code>upper_bound</code> 找到第一项 <span class="math inline unit">&gt;val</span> 的位置。两个下标构成的半开区间恰好覆盖全部等值元素。两者相减就是出现次数。若两个位置相同，目标没有出现。访问元素前仍需判断下标是否小于数组长度。</p>
+<pre><code class="language-cpp"><span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;algorithm&gt;</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;vector&gt;</span></span>
+<span class="line" style="--hanging:3ch"><span class="keyword">using</span> <span class="keyword">namespace</span> std;</span>
+
+<span class="line" style="--hanging:3ch"><span class="comment">// 与 lower_bound 共用同一份已排序的数组。</span></span>
+<span class="line" style="--hanging:3ch"><span class="type">size_t</span> <span class="type">firstGreater</span>(<wbr/><span class="keyword">const</span> vector&lt;<span class="type">int</span>&gt;&amp; a,<wbr/> <span class="type">int</span> val) {</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">return</span> upper_bound(<wbr/>a.begin(<wbr/>),<wbr/> a.end(<wbr/>),<wbr/> val) - a.begin(<wbr/>);</span>
+<span class="line" style="--hanging:3ch">}</span>
+</code></pre>
+<h2 data-outline="" id="复杂输入处理之连续整行数据">复杂输入处理 · 连续整行数据</h2>
+<p>词典每行由英语单词、空格和外语单词组成。中间空行表示词典输入结束，随后每行一个待查词。<code>getline</code> 读到换行符为止并丢弃该分隔符。先检查读入是否成功，再判断空行。对 CRLF 文本，若行尾还带 <code>\r</code> 则先去掉它。</p>
+<p>用 <code>find(' ')</code> 定位第一个空格，<code>substr(0,pos)</code> 和 <code>substr(pos+1)</code> 取出两词。以下函数可以和前文 <code>translate</code> 一起使用，样例的三行结果依次为 <code>cat</code>、<code>eh</code>、<code>loops</code>。</p>
+<details class="fold"><summary>输入约定、样例与 readDictionary · 读到空行或文件末尾</summary><div>
+<pre><code class="language-cpp"><span class="line" style="--hanging:3ch"><span class="comment">/*</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">输入</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">首先输入一个词典，词典中包含不超过100000个词条，每个词条占据一行。每一个词条包括一个英文单词和一个外语单词，两个单词之间用一个空格隔开。</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">而且在词典中不会有某个外语单词出现超过两次。词典之后是一个空行，然后给出一个由外语单词组成的文档，文档不超过100000行，而且每行只包括一个外语单词。</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">输入中出现单词只包括小写字母，而且长度不会超过10。</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">样例输入</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">dog ogday</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">cat atcay</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">pig igpay</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">froot ootfray</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">loops oopslay</span></span>
+
+<span class="line" style="--hanging:3ch"><span class="comment">atcay</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">ittenkay</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">oopslay</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">*/</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;string&gt;</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;iostream&gt;</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;unordered_map&gt;</span></span>
+<span class="line" style="--hanging:3ch"><span class="keyword">using</span> <span class="keyword">namespace</span> std;</span>
+
+<span class="line" style="--hanging:3ch">unordered_map&lt;string,<wbr/>string&gt; readDictionary(<wbr/>istream&amp; in) {</span>
+<span class="line" style="--hanging:7ch">    unordered_map&lt;string,<wbr/>string&gt; mp;</span>
+<span class="line" style="--hanging:7ch">    string s;</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">while</span> (<wbr/>getline(<wbr/>in,<wbr/>s)) {</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">if</span> (<wbr/>!s.empty(<wbr/>) &amp;&amp; s.back(<wbr/>) == <span class="string">'</span><span class="string">\r</span><span class="string">'</span>) s.pop_back(<wbr/>);</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">if</span> (<wbr/>s.empty(<wbr/>)) <span class="keyword">break</span>;</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">auto</span> pos = s.find(<wbr/><span class="string">'</span><span class="string"> </span><span class="string">'</span>);</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">if</span> (<wbr/>pos == string::npos) <span class="keyword">continue</span>;</span>
+<span class="line" style="--hanging:11ch">        string english = s.substr(<wbr/><span class="number">0</span>,<wbr/>pos);</span>
+<span class="line" style="--hanging:11ch">        string foreign = s.substr(<wbr/>pos+<span class="number">1</span>);</span>
+<span class="line" style="--hanging:11ch">        mp[foreign] = english;</span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">return</span> mp;</span>
+<span class="line" style="--hanging:3ch">}</span>
+<span class="line" style="--hanging:3ch"><span class="comment">// 与上面的 translate 配合。</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">// auto dic = readDictionary(cin);</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">// translate(dic,cin,cout);</span></span>
+</code></pre>
+</div></details>
+<h2 data-outline="" id="记录路径">记录路径</h2>
+<p>深度优先搜索中，<code>res</code> 记录当前分支，<code>ans</code> 保存找到的最优答案。进入分支前 <code>push_back</code>，递归返回后执行无参数的 <code>pop_back()</code>，使下一个分支从相同状态开始。到达终止条件时，若尚无答案<strong>或</strong>当前解更短，就复制当前路径。</p>
+<p>下面用正整数子集和补全通用框架。每个位置只允许选择一次，递归到 <span class="math inline unit">x+1</span>。<code>optional</code> 区分“尚未找到解”和“空路径恰好是解”，使目标为零时也能正确比较。</p>
+<details class="fold"><summary>fewest 与 show · 记录最短解、回退并输出</summary><div>
+<pre><code class="language-cpp"><span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;vector&gt;</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;optional&gt;</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;iostream&gt;</span></span>
+<span class="line" style="--hanging:3ch"><span class="keyword">using</span> <span class="keyword">namespace</span> std;</span>
+
+<span class="line" style="--hanging:3ch"><span class="comment">// 例：从若干正整数中各至多选一次，总和达到 target，记录最短解。</span></span>
+<span class="line" style="--hanging:3ch">optional&lt;vector&lt;<span class="type">int</span>&gt;&gt; fewest(<wbr/><span class="keyword">const</span> vector&lt;<span class="type">int</span>&gt;&amp; a,<wbr/> <span class="type">long</span> <span class="type">long</span> target) {</span>
+<span class="line" style="--hanging:7ch">    vector&lt;<span class="type">int</span>&gt; res;</span>
+<span class="line" style="--hanging:7ch">    optional&lt;vector&lt;<span class="type">int</span>&gt;&gt; ans;</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">auto</span> dfs = [&amp;](<wbr/><span class="keyword">auto</span>&amp;&amp; self,<wbr/> <span class="type">size_t</span> x,<wbr/> <span class="type">long</span> <span class="type">long</span> rest) -&gt; <span class="type">void</span> {</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">if</span> (<wbr/>rest == <span class="number">0</span>) {</span>
+<span class="line" style="--hanging:14ch">            <span class="keyword">if</span> (<wbr/>!ans || res.size(<wbr/>) &lt; ans-&gt;size(<wbr/>)) ans = res;</span>
+<span class="line" style="--hanging:14ch">            <span class="keyword">return</span>;</span>
+<span class="line" style="--hanging:11ch">        }</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">if</span> (<wbr/>x == a.size(<wbr/>) || rest &lt; <span class="number">0</span> || (<wbr/>ans &amp;&amp; res.size(<wbr/>) &gt;= ans-&gt;size(<wbr/>))) <span class="keyword">return</span>;</span>
+<span class="line" style="--hanging:11ch">        res.push_back(<wbr/>a[x]);</span>
+<span class="line" style="--hanging:11ch">        self(<wbr/>self,<wbr/>x+<span class="number">1</span>,<wbr/>rest-a[x]); <span class="comment">// 选择下标 x</span></span>
+<span class="line" style="--hanging:11ch">        res.pop_back(<wbr/>);</span>
+<span class="line" style="--hanging:11ch">        self(<wbr/>self,<wbr/>x+<span class="number">1</span>,<wbr/>rest);      <span class="comment">// 跳过下标 x</span></span>
+<span class="line" style="--hanging:7ch">    };</span>
+<span class="line" style="--hanging:7ch">    dfs(<wbr/>dfs,<wbr/><span class="number">0</span>,<wbr/>target);</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">return</span> ans;</span>
+<span class="line" style="--hanging:3ch">}</span>
+<span class="line" style="--hanging:3ch"><span class="type">void</span> show(<wbr/><span class="keyword">const</span> optional&lt;vector&lt;<span class="type">int</span>&gt;&gt;&amp; ans) {</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">if</span> (<wbr/>ans) <span class="keyword">for</span> (<wbr/><span class="type">int</span> x : *ans) cout &lt;&lt; x &lt;&lt; <span class="string">'</span><span class="string">\n</span><span class="string">'</span>;</span>
+<span class="line" style="--hanging:3ch">}</span>
+</code></pre>
+</div></details>
+<div class="related"><a href="/post/ef4da500.html">数据结构与算法 A · 第五章二叉树 ↗</a><a href="/post/c353c3c1.html">数据结构与算法 A · 第六章树 ↗</a><a href="/post/3571a0c4.html">数据结构与算法 A · 第四章字符串 ↗</a><a href="/post/c047bfd7.html">数据结构与算法 A · 第七章图 ↗</a><a href="/post/aff45373.html">数据结构与算法 A · 第八章内排序 ↗</a></div>
+</section></div></article><nav aria-label="前后篇" class="neighbours"><a href="/post/35553e11.html">← 第九章文件管理和外排序</a><a href="/post/250b6c12.html">期中期末考试复习 →</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
+<a aria-label="回到开头" class="up" hidden="" href="#top">↑</a>
+<dialog aria-label="查看插图" id="zoom"><div class="zoom-body"><img alt=""/></div><div class="zoom-tools"><button aria-label="上一张" data-move="-1">←</button><span></span><button aria-label="下一张" data-move="1">→</button><button aria-label="切换原尺寸" id="actual">放大</button><button aria-label="关闭插图" id="exit">×</button></div></dialog></body></html>

@@ -1,480 +1,731 @@
-<!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!DOCTYPE html>
+
+<html lang="zh-CN"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
 <title>数据结构与算法A 第七章图 · w434</title>
-<meta name="theme-color" content="#fbf7ef"><link rel="icon" href="/favicon.svg">
-<link rel="stylesheet" href="/design.css?v=18fa3490e7"><script defer src="/site.js?v=57789d0f14"></script><link rel="stylesheet" href="/read.css?v=48001b0671"><script defer src="/read.js?v=ca457b8b08"></script></head>
-<body class="article-page bound"><nav id="top" aria-label="站点"><div><a class="brand" href="/"><svg viewBox="0 0 48 42" width="40" height="35" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"/><path fill="#bc744a" stroke="none" d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0"/></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a href="/notes/" aria-current="page">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a href="/notes/?search" aria-label="搜索笔记" class="find"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.9"/><path d="m16 16 5.2 5.2"/></svg></a></div></div></nav><main id="reader"><article class="study"><h1>数据结构与算法A 第七章图</h1><details class="toc"><summary>目录</summary><a class="main" href="#图的定义和基本术语">图的定义和基本术语</a><a class="main" href="#图的ADT">图的ADT</a><a class="main" href="#图的存储结构">图的存储结构</a><a class="sub" href="#相邻矩阵">相邻矩阵</a><a class="sub" href="#邻接表">邻接表</a><a class="sub" href="#十字链表">十字链表</a><a class="main" href="#图的周游">图的周游</a><a class="sub" href="#深度优先搜索">深度优先搜索</a><a class="sub" href="#广度优先搜索">广度优先搜索</a><a class="sub" href="#拓扑搜索">拓扑搜索</a><a class="main" href="#最短路径">最短路径</a><a class="sub" href="#单源路径问题">单源路径问题</a><a class="sub" href="#每对顶点间的最短路径">每对顶点间的最短路径</a><a class="main" href="#最小生成树">最小生成树</a><a class="sub" href="#Prim算法">Prim算法</a><a class="sub" href="#Kruskal-算法">Kruskal 算法</a></details><ul>
-<li><p>在图这种非线性结构中，结点之间的关系可以是任意的：</p>
-<ol>
-<li>线性结构：唯一前驱、唯一后继，反应一种线性关系</li>
-<li>树形结构：唯一前驱、多个后继，反应一种层次关系</li>
-<li>图结构：不加限制前驱的个数，也不加限制后继的个数，反应一种网状关系</li>
-</ol>
-</li>
-<li><p>线性表和树可以看做是受限图</p>
-</li>
-</ul>
-<h2 id="图的定义和基本术语">图的定义和基本术语</h2><ul>
-<li><p>图由表示数据元素的集合 V 和表示数据之间关系的集合 E 组成：记为G= (V，E)</p>
-<ol>
-<li>V 是顶点 (vertex) 集合</li>
-<li>E 是边 (edge) 的集合，即顶点的序偶</li>
-</ol>
-</li>
-<li><p>无向图：一条边的顶点序偶是无序的，即该边无方向。无序的偶对用()表示，(v1,v2)和(v2,v1)是同一条边</p>
-</li>
-<li><p>有向图：一条边的顶点序偶是有序地，即边有方向。有序偶对用&lt;&gt;表示，有向图的边也称为弧，&lt;v1,v2&gt;中 v1 成为弧尾或边的始点，v2 称为弧头或边的终点。&lt;v1,v2&gt;和&lt;v2,v1&gt;是不同的两条弧</p>
-</li>
-<li><p>带权图：每条边或弧都带权的图，可以用于表示从一个顶点到另一个顶点的距离、代价或耗费等</p>
-</li>
-<li><p>图的限制：</p>
-<ol>
-<li>两个顶点之间的边不能多于一条</li>
-<li>不考虑图中顶点到自身的边</li>
-</ol>
-</li>
-<li><p>n:图中顶点的数目。e:边或弧的数目：</p>
-<ol>
-<li>无向图中e的取值范围为[0,n(n-1)/2]</li>
-<li>有向图中e的取值范围为[0,n(n-1)]</li>
-</ol>
-</li>
-<li><p>稀疏图：边数相对较少的图；稠密图：边数相对较多的图；完全图：任何两个顶点间都有边相关联的图</p>
-</li>
-<li><p>完全图具有最大的边数</p>
-</li>
-</ul>
-<p><span class="scan" hidden="">自动识别，公式以原图为准
-完全图</span></p>
-<ul>
-<li>G’是图G的子图:图G= ( V，E )，G’= ( V’，E’)中，若 V’≤V，E’≤E，并且E’中的边所关联的顶点都在 V’中</li>
-</ul>
-<p><img alt="数据结构与算法A 第七章图 · 2" decoding="async" height="514" loading="lazy" src="/media/53cb1cfc2cba1a6539e4.webp" tabindex="0" width="1468"/></p>
-<ul>
-<li><p>连接一对邻接点v1,v2的边(v1,v2)被称为与顶点v1和v2相关联的边，或者称边(v1,v2)依附于顶点v1,v2</p>
-</li>
-<li><p>度：</p>
-<ol>
-<li>无向图：顶点v的度是与该顶点相关联边的数目，记为D(v)</li>
-<li>有向图：D(v) = ID(v) + OD(v)<ol>
-<li>把以顶点v为终点的弧的数目称为v的入度，记为ID(v)</li>
-<li>把以顶点v为始点的弧的数目称为v的出度，记为OD(v)</li>
-<li>把出度为0的点称为终端顶点或叶子</li>
-</ol>
-</li>
-</ol>
-</li>
-<li><p>一般来说如果图中有n个顶点，e条边，D(vi)为顶点vi的度数，有e = 1/2(Σi D(vi))</p>
-</li>
-<li><p>路径：Vp，Vi1，Vi2，…，Vin，Vq，使得(Vp，Vi1) ， (Vi1，Vi2) ，…， (Vin，Vq)都在 E 中。路径长度定义为路径上边的数目</p>
-</li>
-<li><p>回路或环：第一个顶点和最后一个顶点相同的路径。不带回路的图称为无环图，不带回路的有向图称为有向无环图</p>
-</li>
-</ul>
-<p><img alt="数据结构与算法A 第七章图 · 3" decoding="async" height="388" loading="lazy" src="/media/55d4c500de7de87a0542.webp" tabindex="0" width="1525"/></p>
-<ul>
-<li><p>序列中顶点不重复出现的路径成为简单路径。除了第一个和最后一个顶点外，其余顶点不重复的回路成为简单回路</p>
-</li>
-<li><p>有根的图：有向图中，若存在一个顶点v0，从此顶点有路径可以到达图中其他所有顶点，v0称为图的根</p>
-</li>
-<li><p>连通图：对于图中的任意两个顶点vi,vj，vi和vj都是联通的(无向图中从顶点vi到vj有路径)</p>
-</li>
-<li><p>连通分量：无向图中的极大连通子图</p>
-</li>
-</ul>
-<p></p>
-<ul>
-<li><p>有向图 G 是强连通图：G中任意两个顶点vi,vj都有一条从vi到vj的有向路径，同时还有一条从vj到vi的有向路径</p>
-</li>
-<li><p>有向图的强连通分量(分支)：有向图强连通的极大子图</p>
-</li>
-<li><p>连通图的生成树：含有该连通图全部顶点的一个极小连通子图。若连通图 G 的顶点个数是 n ,则 G 的生成树的边数为 n-1 ，反之不成立</p>
-</li>
-</ul>
-<p><span class="proof"><strong>生成树与生成森林</strong><span class="equation">连通图的生成树含 n−1 条边</span>保留所有顶点，去掉环又不破坏连通性，就得到一棵生成树。若原图有 k 个连通分量，各分量分别取生成树，共得到 n−k 条边。</span></p>
-<ul>
-<li><p>如果无向图 G 的一个生成树 G’ 上添加一条边，则 G’中一定有环，反之如果 G’ 的边数小于 n-1 则 G’ 一定不连通</p>
-</li>
-<li><p>自由树：不带简单回路的无向图，是连通的，并且具有 n-1 条边</p>
-</li>
-<li><p>网络：带权的连通图</p>
-</li>
-</ul>
-<p><img alt="数据结构与算法A 第七章图 · 6" decoding="async" height="556" loading="lazy" src="/media/3c3383a14429d7006c86.webp" tabindex="0" width="1348"/></p>
-<ul>
-<li><p>有向树：如果一个有向图只有一个顶点的入度为0，其余顶点的入度均为1</p>
-</li>
-<li><p>一个有向图的生成森林由若干个有向树组成</p>
-</li>
-</ul>
-<h2 id="图的ADT">图的ADT</h2><ul>
-<li><p>图的基本操作主要是插入、删除、查找等</p>
-</li>
-<li><p>与无序树一样，图的顶点之间没有次序。但是对于具体的图，根据制定的存储结构建立完成以后，图中的每一个顶点的所有邻接点之间就有了先后顺序</p>
-</li>
-</ul>
-<pre><span class="line"><span class="keyword">class</span> <span class="title class_">Graph</span></span><br/><span class="line">{</span><br/><span class="line"><span class="comment">// 图的ADT</span></span><br/><span class="line"><span class="keyword">public</span>:</span><br/><span class="line">    <span class="function"><span class="type">int</span> <span class="title">VerticesNum</span><span class="params">()</span></span>; <span class="comment">// 返回图的顶点个数</span></span><br/><span class="line">    <span class="function"><span class="type">int</span> <span class="title">EdgesNum</span><span class="params">()</span></span>; <span class="comment">// 返回图的边数</span></span><br/><span class="line">    <span class="function">Edge <span class="title">FirstEdge</span><span class="params">(<span class="type">int</span> oneVertex)</span></span>; <span class="comment">// 第一条关联边</span></span><br/><span class="line">    <span class="function">Edge <span class="title">NextEdge</span><span class="params">(Edge preEdge)</span></span>; <span class="comment">// 下一条兄弟边</span></span><br/><span class="line">    <span class="function"><span class="type">bool</span> <span class="title">setEdge</span><span class="params">(<span class="type">int</span> fromVertex,<span class="type">int</span> toVertex,<span class="type">int</span> weight)</span></span>; <span class="comment">// 添一条边</span></span><br/><span class="line">    <span class="function"><span class="type">bool</span> <span class="title">delEdge</span><span class="params">(<span class="type">int</span> fromVertex,<span class="type">int</span> toVertex)</span></span>; <span class="comment">// 删边</span></span><br/><span class="line">    <span class="function"><span class="type">bool</span> <span class="title">IsEdge</span><span class="params">(Edge oneEdge)</span></span>; <span class="comment">// 判断oneEdge是否int FromVertex</span></span><br/><span class="line">    <span class="function"><span class="type">int</span> <span class="title">FromVertex</span><span class="params">(Edge oneEdge)</span></span>; <span class="comment">// 返回边的始点</span></span><br/><span class="line">    <span class="function"><span class="type">int</span> <span class="title">ToVertex</span><span class="params">(Edge oneEdge)</span></span>; <span class="comment">// 返回边的终点</span></span><br/><span class="line">    <span class="function"><span class="type">int</span> <span class="title">Weight</span><span class="params">(Edge oneEdge)</span></span>; <span class="comment">// 返回边的权</span></span><br/><span class="line">};</span><br/></pre>
-<h2 id="图的存储结构">图的存储结构</h2><h3 id="相邻矩阵">相邻矩阵</h3><ul>
-<li><p>图的相邻矩阵(adjacency matrix，或邻接矩阵)表示顶点之间的邻接关系，即有没有边</p>
-</li>
-<li><p>设 G = &lt;V，E&gt; 是一个有 n 个顶点的图，则图的相邻矩阵是一个二维数组 A[n，n]，定义如下：</p>
-</li>
-</ul>
-<p><img alt="数据结构与算法A 第七章图 · 7" decoding="async" height="238" loading="lazy" src="/media/69d23f5d294b8a15dbae.webp" tabindex="0" width="1263"/></p>
-<ul>
-<li><p>对于 n 个顶点的图，相邻矩阵的空间代价都为O(n²)，与边数无关</p>
-</li>
-<li><p>无向图的相邻矩阵是对称的，顶点i的度是第i行元素或第i列元素累加之和。矩阵中1的个数的一半为图中边的数目</p>
-</li>
-<li><p>有向图的相邻矩阵不一定是对称的，第j列所有元素之和为顶底vj的入度ID(vj)；第i行的所有元素之和是顶点vi的出度OD(vi)。矩阵中1的个数为图的边数</p>
-</li>
-<li><p>网络(带权图)的相邻矩阵定义如下：</p>
-</li>
-</ul>
-<p></p>
-<ul>
-<li>对于带权有向图，第i行所有0 &lt; A[i,j] &lt; 无限 的元素个数之和就是顶点vi的出度，第j列中所有0 &lt; A[i,j] &lt; 无限 的元素数目之和为顶点vj的入度</li>
-</ul>
-<p></p>
-<pre><span class="line"><span class="comment">// 相邻矩阵</span></span><br/><span class="line"><span class="keyword">class</span> <span class="title class_">Edge</span> </span><br/><span class="line">{ <span class="comment">// 边类</span></span><br/><span class="line"><span class="keyword">public</span>:</span><br/><span class="line">    <span class="type">int</span> from,to,weight； <span class="comment">// 边的始点, 终点, 权</span></span><br/><span class="line">    <span class="built_in">Edge</span>() </span><br/><span class="line">    { <span class="comment">// 缺省构造函数</span></span><br/><span class="line">        from = <span class="number">-1</span>; to = <span class="number">-1</span>; weight = <span class="number">0</span>; </span><br/><span class="line">    }</span><br/><span class="line">    <span class="built_in">Edge</span>(<span class="type">int</span> f,<span class="type">int</span> t,<span class="type">int</span> w)</span><br/><span class="line">    { <span class="comment">// 给定参数的构造函数</span></span><br/><span class="line">        from = f; to = t; weight = w; </span><br/><span class="line">    }</span><br/><span class="line">};</span><br/><span class="line"><span class="keyword">class</span> <span class="title class_">Graph</span> </span><br/><span class="line">{</span><br/><span class="line"><span class="keyword">public</span>:</span><br/><span class="line">    <span class="type">int</span> numVertex; <span class="comment">// 图中顶点的个数</span></span><br/><span class="line">    <span class="type">int</span> numEdge; <span class="comment">// 图中边的条数</span></span><br/><span class="line">    <span class="type">int</span> *Mark; <span class="comment">// 图的顶点访问标记</span></span><br/><span class="line">    <span class="type">int</span> *Indegree; <span class="comment">// 存放图中顶点的入度</span></span><br/><span class="line">};</span><br/><span class="line"></span><br/><span class="line"><span class="keyword">class</span> <span class="title class_">Graphm</span> : <span class="keyword">public</span> Graph</span><br/><span class="line">{</span><br/><span class="line"><span class="keyword">private</span>:</span><br/><span class="line">    <span class="type">int</span> ** matrix;</span><br/><span class="line"><span class="keyword">public</span>:</span><br/><span class="line">    <span class="built_in">Graphm</span>(<span class="type">int</span> numVert) : <span class="built_in">Graph</span>(numVert) </span><br/><span class="line">    {  	<span class="comment">//构造函数</span></span><br/><span class="line">        <span class="type">int</span> i, j;</span><br/><span class="line">        matrix = (<span class="type">int</span> **) <span class="keyword">new</span> <span class="type">int</span>* [numVertex];    <span class="comment">//声明一个相邻矩阵；</span></span><br/><span class="line">        <span class="keyword">for</span> (<span class="type">int</span> i=<span class="number">0</span>; i&lt;numVertex; i++) 		<span class="comment">//构造一个相邻矩阵；</span></span><br/><span class="line">            matrix[i]= <span class="keyword">new</span> <span class="type">int</span>[numVertex];</span><br/><span class="line">        <span class="keyword">for</span> (<span class="type">int</span> i=<span class="number">0</span>; i&lt;numVertex; i++) 		<span class="comment">//初始化相邻矩阵；</span></span><br/><span class="line">            <span class="keyword">for</span> (<span class="type">int</span> j=<span class="number">0</span>; j&lt;numVertex; j++)</span><br/><span class="line">            matrix[i][j]=<span class="number">0</span>;</span><br/><span class="line">    }</span><br/><span class="line">    ～<span class="built_in">Graph</span>()</span><br/><span class="line">    {  			<span class="comment">//析构函数</span></span><br/><span class="line">        <span class="keyword">for</span> (<span class="type">int</span> i=<span class="number">0</span>; i&lt;numVertex; i++) 			</span><br/><span class="line">            <span class="keyword">delete</span>[] matrix[i];</span><br/><span class="line">        <span class="keyword">delete</span>[] matrix;</span><br/><span class="line">    }</span><br/><span class="line">    <span class="function">Edge <span class="title">FirstEdge</span><span class="params">(<span class="type">int</span> oneVertex)</span> </span></span><br/><span class="line"><span class="function">    </span>{ 	<span class="comment">//返回顶点oneVertex的第一条边；</span></span><br/><span class="line">        Edge  myEdge;</span><br/><span class="line">        myEdge.from = oneVertex;  myEdge.to = <span class="number">-1</span>;</span><br/><span class="line">        <span class="keyword">for</span> (<span class="type">int</span> i=<span class="number">0</span>; i&lt;numVertex; i++) </span><br/><span class="line">        {</span><br/><span class="line">            <span class="keyword">if</span> (matrix[oneVertex][i]!=<span class="number">0</span>)</span><br/><span class="line">            {</span><br/><span class="line">                myEdge.to=i;	myEdge.weight = matrix[oneVertex][i];</span><br/><span class="line">                <span class="keyword">break</span>;</span><br/><span class="line">            }</span><br/><span class="line">        }</span><br/><span class="line">        <span class="keyword">return</span> myEdge;</span><br/><span class="line">    }</span><br/><span class="line">    <span class="function">Edge <span class="title">NextEdge</span><span class="params">(Edge preEdge)</span> </span></span><br/><span class="line"><span class="function">    </span>{ <span class="comment">//返回与边preEdge有相同顶点的下一条边</span></span><br/><span class="line">        Edge  myEdge;</span><br/><span class="line">        myEdge.from = preEdge.from; </span><br/><span class="line">        myEdge.to = <span class="number">-1</span>;                         <span class="comment">//-1可以判断是非边</span></span><br/><span class="line">        <span class="keyword">for</span> (<span class="type">int</span> i=preEdge.to<span class="number">+1</span>; i&lt;numVertex; i++) </span><br/><span class="line">        {</span><br/><span class="line">            <span class="keyword">if</span> (matrix[preEdge.from][i]!=<span class="number">0</span>)</span><br/><span class="line">            {</span><br/><span class="line">                myEdge.to=i;	</span><br/><span class="line">                myEdge.weight = matrix[oneVertex][i];</span><br/><span class="line">                <span class="keyword">break</span>;</span><br/><span class="line">            }</span><br/><span class="line">        }</span><br/><span class="line">        <span class="keyword">return</span> myEdge;</span><br/><span class="line">    }</span><br/><span class="line">    <span class="function"><span class="type">void</span> <span class="title">setEdge</span><span class="params">(<span class="type">int</span> from, <span class="type">int</span> to, <span class="type">int</span> weight)</span> </span></span><br/><span class="line"><span class="function">    </span>{  	 <span class="comment">//为图设定一条边；</span></span><br/><span class="line">        <span class="keyword">if</span> (matrix[from][to]&lt;=<span class="number">0</span>)</span><br/><span class="line">        {</span><br/><span class="line">            numEdge++;	</span><br/><span class="line">            indegree[to]++;</span><br/><span class="line">        }</span><br/><span class="line">        matrix[from][to]=weight;</span><br/><span class="line">    }</span><br/><span class="line">    <span class="function"><span class="type">void</span> <span class="title">delEdge</span><span class="params">(<span class="type">int</span> from, <span class="type">int</span> to)</span> </span></span><br/><span class="line"><span class="function">    </span>{ 		<span class="comment">//删掉图的一条边；</span></span><br/><span class="line">        <span class="keyword">if</span> (matrix[from][to]&gt;<span class="number">0</span>)</span><br/><span class="line">        {</span><br/><span class="line">            numEdge--;	</span><br/><span class="line">            indegree[to]--;</span><br/><span class="line">        }</span><br/><span class="line">        matrix[from][to]=<span class="number">0</span>; <span class="comment">//0可以判断是非边</span></span><br/><span class="line">    }</span><br/><span class="line">};</span><br/></pre>
-<h3 id="邻接表">邻接表</h3><ul>
-<li><p>对于稀疏图，可以采用邻接表存储法:边较少，相邻矩阵就会出现大量的零元素,相邻矩阵的零元素将耗费大量的存储空间和时间</p>
-</li>
-<li><p>邻接表 ( adjacency list ) 链式存储结构，由顶点表和边表(依附于同一个顶点的边组织成一个单链表)组成</p>
-<ol>
-<li>顶点表：对应n个顶点，包括顶点数据和指向边表的指针</li>
-<li>边链表：对应m条边，包括与顶点 vi 邻接的另一顶点的序号和指向边表下一表目指针<br/> <img alt="数据结构与算法A 第七章图 · 10" decoding="async" height="274" loading="lazy" src="/media/425799ddfa1f57ed0030.webp" tabindex="0" width="1235"/><span class="scan" hidden="">自动识别，公式以原图为准
-顶点结点
-data
-firstarc
-adjvex
-Info</span></li>
-</ol>
-</li>
-<li><p>无向图的邻接表表示：需要|V|＋ 2|E|个存储单元，无向图同一条边在邻接表中出现两次</p>
-</li>
-</ul>
-<p><img alt="数据结构与算法A 第七章图 · 11" decoding="async" height="808" loading="lazy" src="/media/cb43335703c8f1370a1b.webp" tabindex="0" width="1903"/><span class="scan" hidden="">自动识别，公式以原图为准
-无向图的邻接表表示
-无向图同一条边在邻接表中出现两次</span></p>
-<ul>
-<li><p>有向图的邻接表（出边表）：需要|V|＋ |E|个存储单元，一条弧在邻接表中只出现一次，顶点vi边表的表目个数就是该顶点的出度。要知道顶点vi的入度则需遍历整个邻接表</p>
-</li>
-<li><p>有向图的逆邻接表（入边表）：顶点vi的边表中表示的是以该顶点为终点的边，顶点vi边表的表目个数就是该顶点的入度</p>
-</li>
-</ul>
-<p><img alt="数据结构与算法A 第七章图 · 12" decoding="async" height="868" loading="lazy" src="/media/1f719119ec7168af9350.webp" tabindex="0" width="1718"/><span class="scan" hidden="">自动识别，公式以原图为准
-有向图的邻接表（出边表）
-有向图的逆邻接表（入边表）</span></p>
-<ul>
-<li>带权图：每一个边结点需要设置一个域来保存权值信息</li>
-</ul>
-<p><img alt="数据结构与算法A 第七章图 · 13" decoding="async" height="686" loading="lazy" src="/media/ca9adde6df53cd5f2764.webp" tabindex="0" width="1806"/><span class="scan" hidden="">自动识别，公式以原图为准
-带权图的邻接表表示</span></p>
-<ul>
-<li>边表中的表目顺序按照顶点编号从小到大排序</li>
-</ul>
-<pre><span class="line"><span class="comment">// 用邻接表存储图代码见书p171</span></span><br/></pre>
-<h3 id="十字链表">十字链表</h3><ul>
-<li>十字链表是有向图的另一种链式存储结构，可以看成是邻接表和逆邻接表的结合：<ol>
-<li>每一条弧有一个表目，共有5个域：头 headvex、尾 tailvex 、下一条共尾弧 tailnextarc；下一条共头弧 headnextarc；弧权值等 info 域</li>
-<li>顶点表目由3个域组成：data 域；firstinarc 第一条以该顶点为终点的弧；firstoutarc 第一条以该顶点为始点的弧<br/> <img alt="数据结构与算法A 第七章图 · 14" decoding="async" height="205" loading="lazy" src="/media/fe9b8b577e6baea21773.webp" tabindex="0" width="1380"/><span class="scan" hidden="">自动识别，公式以原图为准
-data
-firstoutarc
-顶点结点
-tailvex
-tailnextarc
-headvex
-headnextarc
-info</span></li>
-</ol>
-</li>
-</ul>
-<p><img alt="数据结构与算法A 第七章图 · 15" decoding="async" height="653" loading="lazy" src="/media/a08ae42c6f92420fe177.webp" tabindex="0" width="1357"/><span class="scan" hidden="">自动识别，公式以原图为准
-顶点表</span></p>
-<ul>
-<li><p>十字链表中很容易找到以vi为始点和终点的弧</p>
-</li>
-<li><p>从顶点结点vi的firstoutaec出发，由tailnextarc域链接起来的链表正好是原来的邻接链表结构</p>
-</li>
-<li><p>从顶点结点vi的firstinarc出发，由headnextarc域连接起来的链表正好是原来的逆邻接表结构</p>
-</li>
-</ul>
-<h2 id="图的周游">图的周游</h2><ul>
-<li><p>图周游：定图G和任一顶点V0，从V0出发按照一定策略访问G中所有的顶点，每个顶点访问一次</p>
-</li>
-<li><p>图周游需要考虑：</p>
-<ol>
-<li>非连通图：从一顶点出发，可能不能到达所有其它的顶点</li>
-<li>存在回路的图：也有可能会陷入死循环</li>
-</ol>
-</li>
-<li><p>为了避免重复访问同一个顶点，在周游图的过程中应该几下顶点是否已经被访问过，若遇到已访问的顶点则不再访问：</p>
-<ol>
-<li>顶点保留一标志位，初始时标志位置未访问（UNVISITED）</li>
-<li>在周游过程中，当顶点被访问时，标志位置已访问（VISITED）</li>
-</ol>
-</li>
-<li><p>图的周游算法框架：</p>
-</li>
-</ul>
-<pre><span class="line"><span class="function"><span class="type">void</span> <span class="title">graph_traverse</span><span class="params">(Graph&amp; G)</span> </span></span><br/><span class="line"><span class="function"></span>{</span><br/><span class="line">    <span class="comment">// 对图所有顶点的标志位进行初始化</span></span><br/><span class="line">    <span class="keyword">for</span>(<span class="type">int</span> i=<span class="number">0</span>; i&lt;G.<span class="built_in">VerticesNum</span>(); i++)</span><br/><span class="line">        G.Mark[i] = UNVISITED;</span><br/><span class="line">    <span class="comment">// 检查图的所有顶点是否被标记过，如果未被标记，</span></span><br/><span class="line">    <span class="comment">// 则从该未被标记的顶点开始继续遍历</span></span><br/><span class="line">    <span class="comment">// do_traverse函数用深度优先或者广度优先</span></span><br/><span class="line">    <span class="keyword">for</span>(<span class="type">int</span> i=<span class="number">0</span>; i&lt;G.<span class="built_in">VerticesNum</span>(); i++)</span><br/><span class="line">        <span class="keyword">if</span>(G.Mark[i] == UNVISITED)</span><br/><span class="line">            <span class="built_in">do_traverse</span>(G, i);</span><br/><span class="line">}</span><br/></pre>
-<h3 id="深度优先搜索">深度优先搜索</h3><ul>
-<li><p>图的深度优先搜索(DFS)类似于树的先跟次序周游，深度优先周游方法的特点是尽可能先对纵深方向进行搜索</p>
-</li>
-<li><p>深度优先搜索的基本思想：</p>
-<ol>
-<li>访问顶点V，然后访问该顶点未被访问过的邻接顶点V’</li>
-<li>从V’出发递归地按照深度优先的方式周游下去</li>
-<li>直到当一所有邻接点都被访问过的顶点U时，则回到已访问顶点序列中最后一个拥有未被访问顶点的下一邻接点W</li>
-<li>再从W出发递归地按照深度优先的方式周游</li>
-<li>最后，当任何已被访问过的顶点都没有未被访问的相邻顶点时，则周游结束</li>
-<li>注：若G是连通图，则周游过程结束；否则选择一个尚未访问的顶点作为新的源点进行深度优先搜索，直到图中所有顶点均被访问</li>
-</ol>
-</li>
-</ul>
-<p><img alt="数据结构与算法A 第七章图 · 16" decoding="async" height="656" loading="lazy" src="/media/ddf52e31e83e44ab0bd4.webp" tabindex="0" width="1454"/><span class="scan" hidden="">自动识别，公式以原图为准
-深度优先搜索过程
-深度优先生成树</span></p>
-<pre><span class="line"><span class="comment">// 图的深度优先周游算法</span></span><br/><span class="line"><span class="function"><span class="type">void</span> <span class="title">DFS</span><span class="params">(Graph&amp; G, <span class="type">int</span> v)</span> </span></span><br/><span class="line"><span class="function"></span>{ <span class="comment">// 深度优先搜索的递归实现</span></span><br/><span class="line">    G.Mark[v] = VISITED; <span class="comment">// 把标记位设置为 VISITED</span></span><br/><span class="line">    <span class="built_in">Visit</span>(G,v); <span class="comment">// 访问顶点v</span></span><br/><span class="line">    <span class="keyword">for</span> (Edge e = G.<span class="built_in">FirstEdge</span>(v); G.<span class="built_in">IsEdge</span>(e);e = G.<span class="built_in">NextEdge</span>(e))</span><br/><span class="line">        <span class="keyword">if</span> (G.Mark[G.<span class="built_in">ToVertex</span>(e)] == UNVISITED)</span><br/><span class="line">            <span class="built_in">DFS</span>(G, G.<span class="built_in">ToVertex</span>(e));</span><br/><span class="line">    <span class="built_in">PostVisit</span>(G,v); <span class="comment">// 对顶点v的后访问</span></span><br/><span class="line">}</span><br/></pre>
-<ul>
-<li>时间复杂度分析：<ol>
-<li>用相邻矩阵表示图时，所需时间为O(n)</li>
-<li>用邻接表表示图，时间复杂度是O(n + e)</li>
-</ol>
-</li>
-</ul>
-<h3 id="广度优先搜索">广度优先搜索</h3><ul>
-<li>广度优先搜索(BFS)的遍历过程：<ol>
-<li>从图中的某个顶点 v0 出发，访问顶点V0</li>
-<li>问V0邻接到的所有未被访问过的邻居顶点V01，V02，…V0i</li>
-<li>再依次访问V01，V02，…V0i邻接到的所有未被访问的邻居顶点</li>
-<li>重复上述过程直到与源点v有路径想通的顶点都被访问过为止</li>
-<li>注：若G是连通图，则周游完成，否则在图G中选择一个尚未访问的顶点作为新源点进行BFS</li>
-</ol>
-</li>
-</ul>
-<p><img alt="数据结构与算法A 第七章图 · 17" decoding="async" height="765" loading="lazy" src="/media/00dcc9c3f145ad30396b.png" tabindex="0" width="1398"/><span class="scan" hidden="">自动识别，公式以原图为准
-（a）有向图
-（b）广度优先搜索树</span></p>
-<ul>
-<li>广度优先搜索的过程类似于树的按层次次序周游。可以使用FIFO队列保存已被访问过的结点，从而使得先访问的顶点的邻接点在下一轮被优先访问</li>
-</ul>
-<pre><span class="line"><span class="function"><span class="type">void</span> <span class="title">BFS</span><span class="params">(Graph&amp; G, <span class="type">int</span> v)</span> </span></span><br/><span class="line"><span class="function"></span>{</span><br/><span class="line">    <span class="keyword">using</span> std::queue; queue&lt;<span class="type">int</span>&gt; Q; <span class="comment">// 使用STL中的队列</span></span><br/><span class="line">    <span class="built_in">Visit</span>(G,v); <span class="comment">// 访问顶点v</span></span><br/><span class="line">    G.Mark[v] = VISITED; Q.<span class="built_in">push</span>(v); <span class="comment">// 标记,并入队列</span></span><br/><span class="line">    <span class="keyword">while</span> (!Q.<span class="built_in">empty</span>()) </span><br/><span class="line">    { <span class="comment">// 如果队列非空</span></span><br/><span class="line">        <span class="type">int</span> u = Q.<span class="built_in">front</span> (); <span class="comment">// 获得队列顶部元素</span></span><br/><span class="line">        Q.<span class="built_in">pop</span>(); <span class="comment">// 队列顶部元素出队</span></span><br/><span class="line">        <span class="keyword">for</span> (Edge e = G.<span class="built_in">FirstEdge</span>(u); G.<span class="built_in">IsEdge</span>(e);</span><br/><span class="line">            e = G.<span class="built_in">NextEdge</span>(e)) <span class="comment">// 所有未访问邻接点入队</span></span><br/><span class="line">        <span class="keyword">if</span> (G.Mark[G.<span class="built_in">ToVertex</span>(e)] == UNVISITED)</span><br/><span class="line">        {</span><br/><span class="line">            <span class="built_in">Visit</span>(G, G.<span class="built_in">ToVertex</span>(e));</span><br/><span class="line">            G.Mark[G.<span class="built_in">ToVertex</span>(e)] = VISITED;</span><br/><span class="line">            Q.<span class="built_in">push</span>(G.<span class="built_in">ToVertex</span>(e));</span><br/><span class="line">        }</span><br/><span class="line">    }</span><br/><span class="line">}</span><br/></pre>
-<ul>
-<li>广度优先搜索的时间复杂度同深度优先搜索</li>
-</ul>
-<h3 id="拓扑搜索">拓扑搜索</h3><ul>
-<li><p>对于有向无环图 G= (V，E) ，V 里顶点的线性序列称作一个拓扑序列，该顶点序列满足：若在有向无环图 G 中从顶点 vi 到 vj 有一条路径，则在序列中顶点 vi 必在顶点 vj 之前</p>
-</li>
-<li><p>拓扑排序 (topological sort)：将一个有向无环图中所有顶点在不违反 先决条件关系的前提下排成线性序列的过程称为拓扑排序</p>
-</li>
-<li><p>拓扑排序可以解决先决条件问题，即以某种线性顺序来组织多项任务，以便能够在满足先决条件的情况下逐个完成各项任务</p>
-</li>
-<li><p>拓扑排序的性质：</p>
-<ol>
-<li>一个有向无环图顶点的拓扑序列并不是唯一的</li>
-<li>若将图中顶点按拓扑次序排成一行，则图中所有的有向边均是从左指向右的</li>
-<li>环存在时不存在拓扑序列</li>
-</ol>
-</li>
-<li><p>进行有向图的拓扑排序的方法如下：</p>
-<ol>
-<li>从有向图中选出一个没有前驱(入度为0)的顶点并输出</li>
-<li>删除图中该顶点和所有以它为起点的弧</li>
-<li>重复1,2可能出现两种情况：<ol>
-<li>顶点全部被输出，则完成了有向无环图的拓扑排序</li>
-<li>不存在没有前驱的结点，当图中还有顶点没有输出时，说明有向图中有换</li>
-</ol>
-</li>
-</ol>
-</li>
-<li><p>拓扑排序可以检查有向图中是否存在环</p>
-</li>
-<li><p>用邻接表作为有向图的存储结构来实现有向图的拓扑排序：，诶个顶点中加入一个存放该顶点的入度的域。检查数组就可以方便的找出入度为0的顶点，即没有前驱的顶点。删除该顶点及以之为尾的弧，即将边表中所有弧头顶点的入度-1</p>
-</li>
-<li><p>可把入度为0的顶点构造成一个队列。删除入度为0的定嗲，如果此时某个顶点的入度减为0，则将其插入队列中</p>
-</li>
-</ul>
-<pre><span class="line"><span class="function"><span class="type">void</span> <span class="title">TopsortbyQueue</span><span class="params">(Graph&amp; G)</span> </span></span><br/><span class="line"><span class="function"></span>{</span><br/><span class="line">    <span class="keyword">for</span> (<span class="type">int</span> i = <span class="number">0</span>; i &lt; G.<span class="built_in">VerticesNum</span>(); i++) </span><br/><span class="line">        G.Mark[i] = UNVISITED; <span class="comment">// 初始化</span></span><br/><span class="line">    <span class="keyword">using</span> std::queue; queue&lt;<span class="type">int</span>&gt; Q; <span class="comment">// 使用STL中的队列</span></span><br/><span class="line">    <span class="keyword">for</span> (i = <span class="number">0</span>; i &lt; G.<span class="built_in">VerticesNum</span>(); i++) <span class="comment">// 入度为0的顶点入队</span></span><br/><span class="line">        <span class="keyword">if</span> (G.Indegree[i] == <span class="number">0</span>) Q.<span class="built_in">push</span>(i);</span><br/><span class="line">    <span class="keyword">while</span> (!Q.<span class="built_in">empty</span>()) </span><br/><span class="line">    { <span class="comment">// 如果队列非空</span></span><br/><span class="line">        <span class="type">int</span> v = Q.<span class="built_in">front</span>(); Q.<span class="built_in">pop</span>(); <span class="comment">// 获得队列顶部元素， 出队</span></span><br/><span class="line">        <span class="built_in">Visit</span>(G,v); G.Mark[v] = VISITED; <span class="comment">// 将标记位设置为VISITED</span></span><br/><span class="line">        <span class="keyword">for</span> (Edge e = G.<span class="built_in">FirstEdge</span>(v); G.<span class="built_in">IsEdge</span>(e); e = G.<span class="built_in">NextEdge</span>(e)) </span><br/><span class="line">        {</span><br/><span class="line">            G.Indegree[G.<span class="built_in">ToVertex</span>(e)]--; <span class="comment">// 相邻的顶点入度减1</span></span><br/><span class="line">            <span class="keyword">if</span> (G.Indegree[G.<span class="built_in">ToVertex</span>(e)] == <span class="number">0</span>) <span class="comment">// 顶点入度减为0则入队</span></span><br/><span class="line">                Q.<span class="built_in">push</span>(G.<span class="built_in">ToVertex</span>(e));</span><br/><span class="line">        } </span><br/><span class="line">    }</span><br/><span class="line">    <span class="keyword">for</span> (i = <span class="number">0</span>; i &lt; G.<span class="built_in">VerticesNum</span>(); i++) <span class="comment">// 判断图中是否有环</span></span><br/><span class="line">        <span class="keyword">if</span> (G.Mark[i] == UNVISITED) </span><br/><span class="line">        {</span><br/><span class="line">            cout&lt;&lt;“ 此图有环！”; </span><br/><span class="line">            <span class="keyword">break</span>;</span><br/><span class="line">        } </span><br/><span class="line">}</span><br/></pre>
-<ul>
-<li>时间复杂度：O(n + e)</li>
-</ul>
-<pre><span class="line"><span class="comment">// 深度优先搜索实现的拓扑排序</span></span><br/><span class="line"><span class="function"><span class="type">int</span> *<span class="title">TopsortbyDFS</span><span class="params">(Graph&amp; G)</span> </span></span><br/><span class="line"><span class="function"></span>{ <span class="comment">// 结果是颠倒的</span></span><br/><span class="line">    <span class="keyword">for</span>(<span class="type">int</span> i=<span class="number">0</span>; i&lt;G.<span class="built_in">VerticesNum</span>(); i++) <span class="comment">// 初始化</span></span><br/><span class="line">        G.Mark[i] = UNVISITED;</span><br/><span class="line">    <span class="type">int</span> *result=<span class="keyword">new</span> <span class="type">int</span>[G.<span class="built_in">VerticesNum</span>()];</span><br/><span class="line">    <span class="type">int</span> index=<span class="number">0</span>;</span><br/><span class="line">    <span class="keyword">for</span>(i=<span class="number">0</span>; i&lt;G.<span class="built_in">VerticesNum</span>(); i++) <span class="comment">// 对所有顶点</span></span><br/><span class="line">        <span class="keyword">if</span>(G.Mark[i] == UNVISITED)</span><br/><span class="line">            <span class="built_in">Do_topsort</span>(G, i, result, index); <span class="comment">// 递归函数</span></span><br/><span class="line">    <span class="keyword">for</span>(i=G.<span class="built_in">VerticesNum</span>()<span class="number">-1</span>; i&gt;=<span class="number">0</span>; i--) <span class="comment">// 逆序输出</span></span><br/><span class="line">        <span class="built_in">Visit</span>(G, result[i]);</span><br/><span class="line"><span class="keyword">return</span> result;</span><br/><span class="line">}</span><br/></pre>
-<pre><span class="line"><span class="comment">// 拓扑排序递归函数</span></span><br/><span class="line"><span class="function"><span class="type">void</span> <span class="title">Do_topsort</span><span class="params">(Graph&amp; G, <span class="type">int</span> V, <span class="type">int</span> *result, <span class="type">int</span>&amp;index)</span> </span></span><br/><span class="line"><span class="function"></span>{</span><br/><span class="line">    G.Mark[V] = VISITED;</span><br/><span class="line">    <span class="keyword">for</span> (Edge e = G.<span class="built_in">FirstEdge</span>(V);G.<span class="built_in">IsEdge</span>(e); e=G.<span class="built_in">NextEdge</span>(e)) {</span><br/><span class="line">        <span class="keyword">if</span> (G.Mark[G.<span class="built_in">ToVertex</span>(e)] == UNVISITED)</span><br/><span class="line">            <span class="built_in">Do_topsort</span>(G, G.<span class="built_in">ToVertex</span>(e),result, index);</span><br/><span class="line">    }</span><br/><span class="line">    result[index++]=V; <span class="comment">// 相当于后处理</span></span><br/><span class="line">}</span><br/></pre>
-<ul>
-<li>时间复杂度：<ol>
-<li>采用邻接表表示时，O(n + e)</li>
-<li>采用相邻矩阵表示时，O(n²)</li>
-</ol>
-</li>
-</ul>
-<h2 id="最短路径">最短路径</h2><ul>
-<li><p>最短路径问题：从带权图中找到A城市到B城市之间路径上的权值之和最小的方案</p>
-</li>
-<li><p>源点：路径上的第一个点；汇点、终点：路径上的最后一个点</p>
-</li>
-</ul>
-<h3 id="单源路径问题">单源路径问题</h3><ul>
-<li><p>单源最短路径(single-source shortest paths)：给定带权图 G = &lt;V，E&gt;，其中每条边 (vi，vj) 上的权W[vi，vj] 是一个 非负实数 。计算从任给的一个源点 s 到所有其他各结点的最短路径</p>
-</li>
-<li><p>Dijkstra算法基本思想：</p>
-<ol>
-<li>把所有结点分成两组<ol>
-<li>第一组 U 包括已确定最短路径的结</li>
-<li>第二组 V–U 包括尚未确定最路径的结点</li>
-</ol>
-</li>
-<li>按最短路径长度递增的顺序逐个把第二组的结点加到第一组中</li>
-<li>按最短路径长度递增的顺序逐个把第二组的结点加到第一组中，直至从s出发可以到达的所有顶点都包括进第一组</li>
-<li>在合并过程中，保持s到第一组各顶点的最短路径长度都不大于从s到第二组各顶点的最短路径长度<ol>
-<li>第一组顶点对应的距离值：从s到该顶点的最短路径长度</li>
-<li>第二组顶点对应的距离值：从s到该顶点的值包括第一组的顶点为中间顶点的最短路径长度</li>
-</ol>
-</li>
-</ol>
-</li>
-<li><p>具体过程：</p>
-<ol>
-<li>初始化：第一组只包括源点s，第二组包括其它所有顶点。s距离值为0，第二组顶点的距离值确定如下：若有边&lt;s，Vi&gt;或（s，Vi），则Vi的距离值为边所带的权，否则为∞</li>
-<li>过程：次从第二组的顶点中选一个其距离值为最小的顶点Vm加入到第一组中<ol>
-<li>每往第一组加入顶点Vm，要对第二组各顶点的距离值进行一次修正：若加进Vm做中间顶点，使从s到Vi的最短路径比不加Vm的短，则需要修改Vi的距离值</li>
-<li>修改后再选距离值最小的顶点加入到第一组中，重复上述过程</li>
-<li>结束条件：直到图的所有顶点都包括在第一组中或者再也没有可加入到第一组的顶点存在</li>
-</ol>
-</li>
-</ol>
-</li>
-</ul>
-<p><img alt="数据结构与算法A 第七章图 · 18" decoding="async" height="537" loading="lazy" src="/media/809ff05987c3ab3285f8.png" tabindex="0" width="1249"/></p>
-<p><img alt="数据结构与算法A 第七章图 · 19" decoding="async" height="552" loading="lazy" src="/media/2e33f5af23bcb7707bfa.png" tabindex="0" width="1268"/></p>
-<p><img alt="数据结构与算法A 第七章图 · 20" decoding="async" height="551" loading="lazy" src="/media/203e8d58d544bf87b899.png" tabindex="0" width="1283"/></p>
-<p><img alt="数据结构与算法A 第七章图 · 21" decoding="async" height="550" loading="lazy" src="/media/551e04d997fb32fa6c7a.png" tabindex="0" width="1305"/></p>
-<p><img alt="数据结构与算法A 第七章图 · 22" decoding="async" height="548" loading="lazy" src="/media/f74bc5a2a1716381795d.png" tabindex="0" width="1279"/></p>
-<p><img alt="数据结构与算法A 第七章图 · 23" decoding="async" height="549" loading="lazy" src="/media/aebf6bcfbf7843ce5532.png" tabindex="0" width="1315"/></p>
-<p><img alt="数据结构与算法A 第七章图 · 24" decoding="async" height="562" loading="lazy" src="/media/b1072cafcb888f6ad559.png" tabindex="0" width="1301"/></p>
-<p><img alt="数据结构与算法A 第七章图 · 25" decoding="async" height="574" loading="lazy" src="/media/1c35655bed9d7c9646ce.png" tabindex="0" width="1308"/></p>
-<p><img alt="数据结构与算法A 第七章图 · 26" decoding="async" height="572" loading="lazy" src="/media/4da17441102e62f26cb4.png" tabindex="0" width="1316"/></p>
-<p><img alt="数据结构与算法A 第七章图 · 27" decoding="async" height="557" loading="lazy" src="/media/1397d417155a159a5cf3.png" tabindex="0" width="1322"/></p>
-<p><img alt="数据结构与算法A 第七章图 · 28" decoding="async" height="559" loading="lazy" src="/media/3f5f0763e4c4bf4a069e.png" tabindex="0" width="1325"/></p>
-<p><img alt="数据结构与算法A 第七章图 · 29" decoding="async" height="726" loading="lazy" src="/media/94465cc038e0c6333759.png" tabindex="0" width="1355"/><span class="scan" hidden="">自动识别，公式以原图为准
-至此，从v1到其他所有点的路径就全部求出来了。</span></p>
-<p><img alt="数据结构与算法A 第七章图 · 30" decoding="async" height="626" loading="lazy" src="/media/e3e9f425b5da0d5440f2.webp" tabindex="0" width="1004"/></p>
-<p><img alt="数据结构与算法A 第七章图 · 31" decoding="async" height="758" loading="lazy" src="/media/8b9c7c31c149bdc2378b.png" tabindex="0" width="1639"/><span class="scan" hidden="">自动识别，公式以原图为准
-Length:0
-length:50
-length:10
-length：∞
-length:10
-length:25
-length：∞
-length:60</span></p>
-<ul>
-<li><p>Dijkstra算法是用贪心算法设计的一个典型。每次从V-S中选择具有最短特殊路径长度的顶点u，确定从源点到u的最短路径</p>
-</li>
-<li><p>Dijkstra单源最短路径算法</p>
-</li>
-</ul>
-<pre><span class="line"><span class="keyword">class</span> <span class="title class_">Dist</span> </span><br/><span class="line">{ <span class="comment">// Dist类，用于保存最短路径信息</span></span><br/><span class="line"><span class="keyword">public</span>:</span><br/><span class="line">    <span class="type">int</span> index; <span class="comment">// 结点的索引值，仅Dijkstra算法用到</span></span><br/><span class="line">    <span class="type">int</span> length; <span class="comment">// 当前最短路径长度</span></span><br/><span class="line">    <span class="type">int</span> pre; <span class="comment">// 路径最后经过的结点</span></span><br/><span class="line">};</span><br/><span class="line"></span><br/><span class="line"><span class="function"><span class="type">void</span> <span class="title">Dijkstra</span><span class="params">(Graph&amp; G, <span class="type">int</span> s, Dist* &amp;D)</span> </span></span><br/><span class="line"><span class="function"></span>{ <span class="comment">// s是源点</span></span><br/><span class="line">    D = <span class="keyword">new</span> Dist[G. <span class="built_in">VerticesNum</span>()]; <span class="comment">// 记录当前最短路径长度</span></span><br/><span class="line">    <span class="keyword">for</span> (<span class="type">int</span> i = <span class="number">0</span>; i &lt; G.<span class="built_in">VerticesNum</span>(); i++) </span><br/><span class="line">    { <span class="comment">// 初始化</span></span><br/><span class="line">        G.Mark[i] = UNVISITED;</span><br/><span class="line">        D[i].index = i; D[i].length = INFINITE; D[i].pre = s;</span><br/><span class="line">    }</span><br/><span class="line">    D[s].length = <span class="number">0</span>; <span class="comment">// 源点到自身的路径长度置为0</span></span><br/><span class="line">    <span class="function">MinHeap&lt;Dist&gt; <span class="title">H</span><span class="params">(G. EdgesNum())</span></span>; <span class="comment">// 最小值堆用于找出最短路径</span></span><br/><span class="line">    H.<span class="built_in">Insert</span>(D[s]);</span><br/><span class="line">    <span class="keyword">for</span> (i = <span class="number">0</span>; i &lt; G.<span class="built_in">VerticesNum</span>(); i++) </span><br/><span class="line">    {</span><br/><span class="line">        <span class="type">bool</span> FOUND = <span class="literal">false</span>;</span><br/><span class="line">        Dist d;</span><br/><span class="line">        <span class="keyword">while</span> (!H.<span class="built_in">isEmpty</span>()) </span><br/><span class="line">        {</span><br/><span class="line">            d = H.<span class="built_in">RemoveMin</span>(); <span class="comment">//获得到s路径长度最小的结点</span></span><br/><span class="line">            <span class="keyword">if</span> (G.Mark[d.index] == UNVISITED) </span><br/><span class="line">            { <span class="comment">//如果未访问过则跳出循环</span></span><br/><span class="line">                FOUND = <span class="literal">true</span>; <span class="keyword">break</span>;</span><br/><span class="line">            } </span><br/><span class="line">        }</span><br/><span class="line">        <span class="keyword">if</span> (!FOUND) <span class="keyword">break</span>; <span class="comment">// 若没有符合条件的最短路径则跳出本次循环</span></span><br/><span class="line">        <span class="type">int</span> v = d.index;</span><br/><span class="line">        G.Mark[v] = VISITED; <span class="comment">// 将标记位设置为 VISITED</span></span><br/><span class="line">        <span class="keyword">for</span> (Edge e = G.<span class="built_in">FirstEdge</span>(v); G.<span class="built_in">IsEdge</span>(e); e = G.<span class="built_in">NextEdge</span>(e)) <span class="comment">// 刷新最短路</span></span><br/><span class="line">            <span class="keyword">if</span> (D[G.<span class="built_in">ToVertex</span>(e)].length &gt; (D[v].length+G.<span class="built_in">Weight</span>(e))) </span><br/><span class="line">            {</span><br/><span class="line">                D[G.<span class="built_in">ToVertex</span>(e)].length = D[v].length + G.<span class="built_in">Weight</span>(e);</span><br/><span class="line">                D[G.<span class="built_in">ToVertex</span>(e)].pre = v;</span><br/><span class="line">                H.<span class="built_in">Insert</span>(D[G.<span class="built_in">ToVertex</span>(e)]);</span><br/><span class="line">            } </span><br/><span class="line">    }</span><br/><span class="line">}</span><br/></pre>
-<ul>
-<li><p>Dijkstra算法时间代价分析：O((n + e)loge)</p>
-</li>
-<li><p>Dijkstra算法不支持负权值：如果存在总权值为负的回路，则将出现权值为 -无穷 的情况</p>
-</li>
-</ul>
-<h3 id="每对顶点间的最短路径">每对顶点间的最短路径</h3><ul>
-<li><p>每对顶点间的最短路径：给定一个带权图G = &lt;V,E&gt;，其中每条边(vi,vj)上的权W[vi,vj]是一个非负实数。要求计算对任意的顶点有序对&lt;vi,vj&gt;找出从顶点vi到顶点vj的最短路径</p>
-<ol>
-<li>F1:每次以一个顶点为源点反复执行Dijkstra算法，时间复杂度为O(n^3)</li>
-<li>F2:Floyd算法，是典型的动态规划算法，时间复杂度为O(n^3)，但是形式上简单</li>
-</ol>
-</li>
-<li><p>Floyd算法用相邻矩阵adj表表示带权有向图，基本思路：</p>
-<ol>
-<li>初始化 adj(0) 为相邻矩阵 adj</li>
-<li>在矩阵 adj(0)上做 n 次迭代，递归地产生一个矩阵序列adj(1)，…，adj(k)，…，adj(n)</li>
-<li>其中经过第k次迭代，adj(k)[i，j] 的值等于从结点vi 到结点 vj 路径上所经过的结点序号不大于 k 的最短路径长度</li>
-</ol>
-</li>
-<li><p>动态规划情况分析：由于第 k 次迭代时已求得矩阵 adj(k-1)，那么从结点 vi 到 vj 中间结点的序号不大于 k 的最短路径有两种情况：</p>
-<ol>
-<li>中间不经过结点 vk，那么此时就有adj(k) [i，j] = adj(k-1)[i，j] </li>
-<li>中间经过结点 vk，此时 adj(k) [i，j] &lt; adj(k-1)[i，j]，那么这条由结点 vi 经过 vk 到结点 vj 的中间结点序号不大于k的最短路径由两段组成adj(k) [i，j] = adj(k-1)[i，k] + adj(k-1)[k，j]</li>
-</ol>
-</li>
-<li><p>确定最短路径：</p>
-<ol>
-<li>设置一个n×n的矩阵path，path[i，j]是由顶点vi到顶点vj的最短路径上排在顶点vj前面的那个顶点，即当k是使得adj(k)[i,j]达到最小值，那么就置path[i,j]=path[k,j]</li>
-<li>如果当前没有最短路径时，就将path[i，j]置为-1</li>
-</ol>
-</li>
-</ul>
-<p><img alt="数据结构与算法A 第七章图 · 32" decoding="async" height="857" loading="lazy" src="/media/791a8a4941c2d6d7ffce.webp" tabindex="0" width="1370"/><span class="scan" hidden="">自动识别，公式以原图为准
-path=</span></p>
-<p><img alt="数据结构与算法A 第七章图 · 33" decoding="async" height="859" loading="lazy" src="/media/bebe9360fbc63760262d.webp" tabindex="0" width="1376"/><span class="scan" hidden="">自动识别，公式以原图为准
-径长度为5
-顶点为v1</span></p>
-<ul>
-<li>Floyd算法用相邻矩阵adj表表示带权有向图</li>
-</ul>
-<pre><span class="line"><span class="function"><span class="type">void</span> <span class="title">Floyd</span><span class="params">(Graph&amp; G, Dist** &amp;D)</span> </span></span><br/><span class="line"><span class="function"></span>{</span><br/><span class="line">    <span class="type">int</span> i,j,v;</span><br/><span class="line">    D = <span class="keyword">new</span> Dist*[G.<span class="built_in">VerticesNum</span>()]; <span class="comment">// 申请空间</span></span><br/><span class="line">    <span class="keyword">for</span> (i = <span class="number">0</span>; i &lt; G.<span class="built_in">VerticesNum</span>(); i++)</span><br/><span class="line">        D[i] = <span class="keyword">new</span> Dist[G.<span class="built_in">VerticesNum</span>()];</span><br/><span class="line">    <span class="keyword">for</span> (i = <span class="number">0</span>; i &lt; G.<span class="built_in">VerticesNum</span>(); i++) <span class="comment">// 初始化数组D</span></span><br/><span class="line">        <span class="keyword">for</span> (j = <span class="number">0</span>; j &lt; G.<span class="built_in">VerticesNum</span>(); j++) </span><br/><span class="line">        {</span><br/><span class="line">            <span class="keyword">if</span> (i == j) </span><br/><span class="line">            {</span><br/><span class="line">                D[i][j].length = <span class="number">0</span>;</span><br/><span class="line">                D[i][j].pre = i;</span><br/><span class="line">            } </span><br/><span class="line">            <span class="keyword">else</span> </span><br/><span class="line">            {</span><br/><span class="line">                D[i][j].length = INFINITE;</span><br/><span class="line">                D[i][j].pre = <span class="number">-1</span>;</span><br/><span class="line">            }</span><br/><span class="line">        }</span><br/><span class="line">    <span class="keyword">for</span> (v = <span class="number">0</span>; v &lt; G.<span class="built_in">VerticesNum</span>(); v++)</span><br/><span class="line">        <span class="keyword">for</span> (Edge e = G.<span class="built_in">FirstEdge</span>(v); G.<span class="built_in">IsEdge</span>(e); e = G.<span class="built_in">NextEdge</span>(e)) </span><br/><span class="line">        {</span><br/><span class="line">            D[v][G.<span class="built_in">ToVertex</span>(e)].length = G.<span class="built_in">Weight</span>(e);</span><br/><span class="line">            D[v][G.<span class="built_in">ToVertex</span>(e)].pre = v;</span><br/><span class="line">        }</span><br/><span class="line">    <span class="comment">// 加入新结点后，更新那些变短的路径长度</span></span><br/><span class="line">    <span class="keyword">for</span> (v = <span class="number">0</span>; v &lt; G.<span class="built_in">VerticesNum</span>(); v++)</span><br/><span class="line">        <span class="keyword">for</span> (i = <span class="number">0</span>; i &lt; G.<span class="built_in">VerticesNum</span>(); i++)</span><br/><span class="line">            <span class="keyword">for</span> (j = <span class="number">0</span>; j &lt; G.<span class="built_in">VerticesNum</span>(); j++)</span><br/><span class="line">                <span class="keyword">if</span> (D[i][j].length &gt; (D[i][v].length+D[v][j].length)) </span><br/><span class="line">                {</span><br/><span class="line">                    D[i][j].length = D[i][v].length+D[v][j].length;</span><br/><span class="line">                    D[i][j].pre = D[v][j].pre;</span><br/><span class="line">                }</span><br/><span class="line">}</span><br/></pre>
-<h2 id="最小生成树">最小生成树</h2><ul>
-<li>图 G 的生成树是一棵包含 G 的所有顶点的树，树上所有权值总和表示代价，在 G 的所有的生成树中代价最小的生成树称为图 G 的 最小生成树</li>
-</ul>
-<p><img alt="数据结构与算法A 第七章图 · 34" decoding="async" height="517" loading="lazy" src="/media/8d1ea11bf8f6445d1240.webp" tabindex="0" width="1441"/></p>
-<ul>
-<li><p>两种生成最小生成树的算法：Prim算法和Kruskal算法都是贪心算法且都用到了最小生成树的MST性质</p>
-</li>
-<li><p>最小支撑树MST性质：对于带权的连通无向图G，其最小支撑树是一个包括G的所有顶点和部分边的图，这部分的边满足下列条件：</p>
-<ol>
-<li>保证图的连通性</li>
-<li>边权值总和最小</li>
-</ol>
-</li>
-<li><p>MST性质：设 T(V<em>，E</em>) 是一棵正在构造的生成树。E 中有边 e= (vx，vy)，其中vx∈v<em>，vy不属于V</em>。e 的权 w(e) 是所有一个端点在V* 里，另一端不在V* 里的边的权中最小者。则一定存在 G 的一棵包括 T 的 MST 包括边e= ( vx，vy)</p>
-</li>
-<li><p>MST不唯一，但是最小权值是确定的</p>
-</li>
-</ul>
-<h3 id="Prim算法">Prim算法</h3><ul>
-<li>Prim算法具体操作：<ol>
-<li>从图中任意一个顶点开始，把这个顶点包括在MST里</li>
-<li>然后，在那些其一个端点已在MST里，另一个端点还未在MST里的边中，找权最小的一条边（相同边存在，任选择其一），并把这条边和其不在MST里的那个端点包括进MST里</li>
-<li>如此进行下去，每次往MST里加一个顶点和一条权最小的边，直到把所有的顶点都包括进MST里</li>
-</ol>
-</li>
-</ul>
-<p><img alt="数据结构与算法A 第七章图 · 35" decoding="async" height="868" loading="lazy" src="/media/aea4b90768fae5b206a1.webp" tabindex="0" width="1381"/></p>
-<ul>
-<li>算法结束时 V* = V , E* 包含了 G 中的 n-1 条边</li>
-</ul>
-<pre><span class="line"><span class="comment">// Prim算法</span></span><br/><span class="line"><span class="function"><span class="type">void</span> <span class="title">Prim</span><span class="params">(Graph&amp; G, <span class="type">int</span> s, Edge* &amp;MST)</span> </span></span><br/><span class="line"><span class="function"></span>{ <span class="comment">// s是始点，MST存边</span></span><br/><span class="line">    <span class="type">int</span> MSTtag = <span class="number">0</span>; <span class="comment">// 最小生成树的边计数</span></span><br/><span class="line">    MST = <span class="keyword">new</span> Edge[G.<span class="built_in">VerticesNum</span>()<span class="number">-1</span>]; <span class="comment">// 为数组MST申请空间</span></span><br/><span class="line">    Dist *D;</span><br/><span class="line">    D = <span class="keyword">new</span> Dist[G. <span class="built_in">VerticesNum</span>()]; <span class="comment">// 为数组D申请空间</span></span><br/><span class="line">    <span class="keyword">for</span> (<span class="type">int</span> i = <span class="number">0</span>; i &lt; G.<span class="built_in">VerticesNum</span>(); i++) </span><br/><span class="line">    { <span class="comment">// 初始化Mark和D数组</span></span><br/><span class="line">        G.Mark[i] = UNVISITED;</span><br/><span class="line">        D[i].index = i;</span><br/><span class="line">        D[i].length = INFINITE;</span><br/><span class="line">        D[i].pre = s; <span class="comment">// D[i].pre = -1 呢？</span></span><br/><span class="line">    }</span><br/><span class="line">    D[s].length = <span class="number">0</span>;</span><br/><span class="line">    G.Mark[s]= VISITED; <span class="comment">// 开始顶点标记为VISITED</span></span><br/><span class="line">    <span class="type">int</span> v = s;</span><br/><span class="line">    <span class="keyword">for</span> (i = <span class="number">0</span>; i &lt; G.<span class="built_in">VerticesNum</span>()<span class="number">-1</span>; i++) </span><br/><span class="line">    {</span><br/><span class="line"><span class="comment">// 因为v的加入，需要刷新与v相邻接的顶点的D值</span></span><br/><span class="line">    <span class="keyword">for</span> (Edge e = G.<span class="built_in">FirstEdge</span>(v); G.<span class="built_in">IsEdge</span>(e); e = G.<span class="built_in">NextEdge</span>(e))</span><br/><span class="line">        <span class="keyword">if</span> (G.Mark[G.<span class="built_in">ToVertex</span>(e)] != VISITED &amp;&amp;(D[G.<span class="built_in">ToVertex</span>(e)].length &gt; e.weight)) </span><br/><span class="line">        {</span><br/><span class="line">            D[G.<span class="built_in">ToVertex</span>(e)].length = e.weight;</span><br/><span class="line">            D[G.<span class="built_in">ToVertex</span>(e)].pre = v;</span><br/><span class="line">        }</span><br/><span class="line">    v = <span class="built_in">minVertex</span>(G, D); <span class="comment">// 在D数组中找最小值记为v</span></span><br/><span class="line">    <span class="keyword">if</span> (v == <span class="number">-1</span>) <span class="keyword">return</span>; <span class="comment">// 非连通，有不可达顶点</span></span><br/><span class="line">    G.Mark[v] = VISITED; <span class="comment">// 标记访问过</span></span><br/><span class="line">    <span class="function">Edge <span class="title">edge</span><span class="params">(D[v].pre, D[v].index, D[v].length)</span></span>; <span class="comment">// 保存边</span></span><br/><span class="line">    <span class="built_in">AddEdgetoMST</span>(edge, MST, MSTtag++); <span class="comment">// 将边加入MST</span></span><br/><span class="line">    }</span><br/><span class="line">}</span><br/><span class="line"></span><br/><span class="line"><span class="comment">// 在 Dist 数组中找最小值</span></span><br/><span class="line"><span class="function"><span class="type">int</span> <span class="title">minVertex</span><span class="params">(Graph&amp; G, Dist* &amp; D)</span> </span></span><br/><span class="line"><span class="function"></span>{</span><br/><span class="line">    <span class="type">int</span> i, v = <span class="number">-1</span>;</span><br/><span class="line">    <span class="type">int</span> MinDist = INFINITY;</span><br/><span class="line">    <span class="keyword">for</span> (i = <span class="number">0</span>; i &lt; G.<span class="built_in">VerticesNum</span>(); i++)</span><br/><span class="line">        <span class="keyword">if</span> ((G.Mark[i] == UNVISITED) &amp;&amp; (D[i] &lt; MinDist))</span><br/><span class="line">        {</span><br/><span class="line">            v = i; <span class="comment">// 保存当前发现的最小距离顶点</span></span><br/><span class="line">            MinDist = D[i];</span><br/><span class="line">        }</span><br/><span class="line">    <span class="keyword">return</span> v;</span><br/><span class="line">}</span><br/></pre>
-<ul>
-<li>时间复杂度：Prim 算法非常类似于 Dijkstra 算法，O(n²)</li>
-</ul>
-<h3 id="Kruskal-算法">Kruskal 算法</h3><ul>
-<li><p>Kruskal算法使用贪心准则是从剩下的边中选择不会产生环路且具有最小权值的边加入到生成树中</p>
-</li>
-<li><p>Kruskal算法的构造思想：</p>
-<ol>
-<li>首先将 G 中的 n 个顶点看成是独立的 n 个连通分量，这时的状态是有 n 个顶点而无边的森林，可以记为 T = &lt;V，{}&gt;</li>
-<li>然后在 E 中选择代价最小的边，如果该边依附于两个不同的连通分支，那么将这条边加入到 T 中，否则舍去这条边而选择下一条代价最小的边</li>
-<li>依此类推，直到 T 中所有顶点都在同一个连通分量中为止，此时就得到图 G 的一棵最小生成树</li>
-</ol>
-</li>
-</ul>
-<p><img alt="数据结构与算法A 第七章图 · 36" decoding="async" height="995" loading="lazy" src="/media/f22d3f7f99d5d653fa40.webp" tabindex="0" width="1396"/></p>
-<ul>
-<li><p>Kruskal算法中，把连通分量重的顶点作为集合元素，采用并查集的Find算法确定边的两个关联顶点所属的连通分支，采用Union算法合并两个连通分量</p>
-</li>
-<li><p>Kruskal算法中，需要按照边权值递增的顺序依次查看边，可以把按边的权值组织优先队列。权值约小，优先级越高。用最小堆实现优先队列</p>
-</li>
-</ul>
-<pre><span class="line"><span class="comment">// Kruskal算法</span></span><br/><span class="line"><span class="function"><span class="type">void</span> <span class="title">Kruskal</span><span class="params">(Graph&amp; G, Edge* &amp;MST)</span> </span></span><br/><span class="line"><span class="function"></span>{ <span class="comment">// MST存最小生成树的边</span></span><br/><span class="line">    <span class="function">ParTree&lt;<span class="type">int</span>&gt; <span class="title">A</span><span class="params">(G.VerticesNum())</span></span>; <span class="comment">// 等价类</span></span><br/><span class="line">    <span class="function">MinHeap&lt;Edge&gt; <span class="title">H</span><span class="params">(G.EdgesNum())</span></span>; <span class="comment">// 最小堆</span></span><br/><span class="line">    MST = <span class="keyword">new</span> Edge[G.<span class="built_in">VerticesNum</span>()<span class="number">-1</span>]; <span class="comment">// 为数组MST申请空间</span></span><br/><span class="line">    <span class="type">int</span> MSTtag = <span class="number">0</span>; <span class="comment">// 最小生成树的边计数</span></span><br/><span class="line">    <span class="keyword">for</span> (<span class="type">int</span> i = <span class="number">0</span>; i &lt; G.<span class="built_in">VerticesNum</span>(); i++) <span class="comment">// 将所有边插入最小堆H中</span></span><br/><span class="line">        <span class="keyword">for</span> (Edge e = G. <span class="built_in">FirstEdge</span>(i); G.<span class="built_in">IsEdge</span>(e); e = G. <span class="built_in">NextEdge</span>(e))</span><br/><span class="line">            <span class="keyword">if</span> (G.<span class="built_in">FromVertex</span>(e) &lt; G.<span class="built_in">ToVertex</span>(e))<span class="comment">// 防重复边</span></span><br/><span class="line">                H.<span class="built_in">Insert</span>(e);</span><br/><span class="line">    <span class="type">int</span> EquNum = G.<span class="built_in">VerticesNum</span>(); <span class="comment">// 开始有n个独立顶点等价类</span></span><br/><span class="line">    <span class="keyword">while</span> (EquNum &gt; <span class="number">1</span>) </span><br/><span class="line">    { <span class="comment">// 当等价类的个数大于1时合并等价类</span></span><br/><span class="line">        <span class="keyword">if</span> (H.<span class="built_in">isEmpty</span>()) </span><br/><span class="line">        {</span><br/><span class="line">            cout &lt;&lt; <span class="string">"不存在最小生成树."</span> &lt;&lt;endl;</span><br/><span class="line">            <span class="keyword">delete</span> [] MST;</span><br/><span class="line">            MST = <span class="literal">NULL</span>; <span class="comment">// 释放空间</span></span><br/><span class="line">            <span class="keyword">return</span>;</span><br/><span class="line">        }</span><br/><span class="line">        Edge e = H.<span class="built_in">RemoveMin</span>(); <span class="comment">// 取权最小的边</span></span><br/><span class="line">        <span class="type">int</span> from = G.<span class="built_in">FromVertex</span>(e); <span class="comment">// 记录该条边的信息</span></span><br/><span class="line">        <span class="type">int</span> to = G.<span class="built_in">ToVertex</span>(e);</span><br/><span class="line">        <span class="keyword">if</span> (A.<span class="built_in">Different</span>(from,to)) </span><br/><span class="line">        { <span class="comment">// 边e的两个顶点不在一个等价类</span></span><br/><span class="line">            A.<span class="built_in">Union</span>(from,to); <span class="comment">// 合并边的两个顶点所在的等价类</span></span><br/><span class="line">            <span class="built_in">AddEdgetoMST</span>(e,MST,MSTtag++); <span class="comment">// 将边e加到MST</span></span><br/><span class="line">            EquNum--; <span class="comment">// 等价类的个数减1</span></span><br/><span class="line">        }</span><br/><span class="line">    }</span><br/><span class="line">}</span><br/></pre>
-<ul>
-<li>Kruskal算法的时间复杂度是O(eloge)，主要取决于边数，适合于构造稀疏图的最小生成树</li>
-</ul>
-<hr/>
-</article><nav class="neighbours" aria-label="前后篇"><a href="/post/c353c3c1.html">← 第六章树</a><a href="/post/aff45373.html">第八章内排序 →</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
- <a class="up" href="#top" hidden aria-label="回到开头">↑</a>
- <dialog id="zoom" aria-label="查看插图"><div class="zoom-body"><img alt=""></div><div class="zoom-tools"><button data-move="-1" aria-label="上一张">←</button><span></span><button data-move="1" aria-label="下一张">→</button><button id="actual" aria-label="切换原尺寸">放大</button><button id="exit" aria-label="关闭插图">×</button></div></dialog></body></html>
+<meta content="#fbf7ef" name="theme-color"/><link href="/favicon.svg" rel="icon"/>
+<link href="/design.css?v=18fa3490e7" rel="stylesheet"/><script defer="" src="/site.js?v=57789d0f14"></script><link href="/read.css?v=48001b0671" rel="stylesheet"/><link href="/math/katex.min.css" rel="stylesheet"/><script defer="" src="/math/katex.min.js"></script><link href="/sketches.css?v=e00c1d3fc5" rel="stylesheet"/><script defer="" src="/draw-structures.js?v=f901183085"></script><script defer="" src="/notebook.js?v=78896fb0fb"></script><script defer="" src="/read.js?v=ca457b8b08"></script><link href="/lecture.css?v=2f2e0a0f9c" rel="stylesheet"/><link href="/volumes.css?v=e4a6028856" rel="stylesheet"/></head>
+<body class="article-page learn lectures"><nav aria-label="站点" id="top"><div><a class="brand" href="/"><svg aria-hidden="true" fill="none" height="35" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85" viewbox="0 0 48 42" width="40"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"></path><path d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0" fill="#bc744a" stroke="none"></path></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a aria-current="page" href="/notes/">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a aria-label="搜索笔记" class="find" href="/notes/?search"><svg aria-hidden="true" fill="none" height="21" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" viewbox="0 0 24 24" width="21"><circle cx="10.5" cy="10.5" r="6.9"></circle><path d="m16 16 5.2 5.2"></path></svg></a></div></div></nav><main id="reader"><article data-course="structures" data-slug="c047bfd7"><header class="mast"><div><div class="crumb"><a href="/notes/#structures">← 数据结构与算法 A</a></div><h1>第七章图</h1></div><i aria-hidden="true" class="stamp" style="--x:25%;--y:75%"></i></header><nav aria-label="本篇目录" class="tabs"><div><div class="tablinks"><a href="#graph">图的基本术语</a><a href="#representation">ADT 与存储结构</a><a href="#traverse">图的周游</a><a href="#paths">最短路径</a><a href="#mst">最小生成树</a></div><button aria-pressed="false" class="spread" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section aria-label="图的基本术语" class="chapter" id="graph"><h2 class="part-label">图的基本术语</h2><h2 data-outline="" id="section-1">线性、层次和网状关系</h2>
+<p>线性结构中，一个元素至多有一个直接前驱和一个直接后继。树形结构中，非根结点有唯一的父结点，可以有多个孩子。图结构对前驱与后继的数目都不作这样的限制，能够表达网状关系。线性表与树都可以看作附有额外限制的图。</p>
+<h2 data-outline="" id="图的定义和基本术语">图的定义</h2>
+<p>记 <span class="math inline unit">G=(V,E)</span>。<span class="math inline unit">V</span> 是表示数据元素的顶点（Vertex）集合，<span class="math inline unit">E</span> 是表示它们之间关系的边（Edge）集合。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>类型</th>
+<th>一条边的记法与含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>无向图 Undirected Graph</td>
+<td data-col=""><span class="math inline unit">(v_1,v_2)</span> 为无序对，与 <span class="math inline unit">(v_2,v_1)</span> 是同一条边</td>
+</tr>
+<tr>
+<td>有向图 Directed Graph</td>
+<td data-col="">弧 <span class="math inline unit">\langle v_1,v_2\rangle</span> 为有序对。<span class="math inline unit">v_1</span> 是弧尾或始点，<span class="math inline unit">v_2</span> 是弧头或终点，反向弧另计</td>
+</tr>
+<tr>
+<td>带权图 Weighted Graph</td>
+<td data-col="">每条边或弧附有权值 <span class="math inline unit">w</span>，可表示距离、代价或耗费</td>
+</tr>
+</tbody>
+</table></div>
+<div class="pair">
+<div class="text">
+<h3 id="section-3">边数与完全图</h3>
+<p>本章限制为简单图，不考虑自环或同一对端点同方向的重边。记 <span class="math inline unit">n=\lvert V\rvert</span>，<span class="math inline unit">e=\lvert E\rvert</span>。无向图从 <span class="math inline unit">n</span> 个顶点中任取两个，有向图还区分两个端点的次序，所以</p>
+<div class="math equation">\begin{aligned}
+0\le e_{\mathrm{undirected}}&amp;\le\frac{n(n-1)}2,\\
+0\le e_{\mathrm{directed}}&amp;\le n(n-1).
+\end{aligned}</div><p>边数相对较少称稀疏图，较多称稠密图。任何两个不同顶点之间都具有全部允许边的图为完全图。它达到对应的边数上界。图中按手稿并列三、四个顶点的情形，有向完全图每一对顶点间都有方向相反的两条弧。</p>
+</div>
+<div class="sketch" data-args="" data-art-from="1" data-panel="stComplete" id="fig-1"></div>
+</div>
+<h3 id="section-4">子图与关联</h3>
+<p>若 <span class="math inline unit">V'\subseteq V</span>、<span class="math inline unit">E'\subseteq E</span>，且 <span class="math inline unit">E'</span> 中每条边的两个端点都在 <span class="math inline unit">V'</span> 内，称 <span class="math inline unit">G'=(V',E')</span> 为 <span class="math inline unit">G</span> 的子图（Subgraph）。连接两个邻接点 <span class="math inline unit">v_1,v_2</span> 的边与这两个顶点相关联，也说该边依附于这两个顶点。</p>
+<p>原稿的小图 <span class="math inline unit">G_1</span> 为无向图，有顶点 <span class="math inline unit">v_0</span> 至 <span class="math inline unit">v_4</span>，各边的下标对为 <span class="math inline">(0,2),(0,3),(1,3),(1,4),(2,3),(2,4)</span>。单独的 <span class="math inline unit">v_0</span>、边 <span class="math inline unit">(1,4)</span> 及其端点、三角形 <span class="math inline unit">\{v_0,v_2,v_3\}</span> 都是子图。原印刷示例把三角形标为 <span class="math inline unit">v_1,v_2,v_3</span>，但照旁边手绘的 <span class="math inline unit">G_1</span> 核对，缺少边 <span class="math inline unit">(1,2)</span>。</p>
+<p>有向图 <span class="math inline unit">G_2</span> 的弧为 <span class="math inline unit">0\to1,0\to2,2\to3,3\to0</span>。链 <span class="math inline unit">0\to2\to3</span>、弧 <span class="math inline unit">0\to1</span> 和单独的 <span class="math inline unit">v_3</span> 都是它的子图。下图另给出保留一对反向弧的例子。</p>
+<figure class="plate" id="fig-2"><img alt="图 2 · 蓝色部分保留了顶点 0、1、4 及三条弧。只要满足子图的条件，原图中其余顶点和边都可以删去。" data-index="2" decoding="async" height="514" loading="lazy" src="/media/53cb1cfc2cba1a6539e4.webp" tabindex="0" width="1468"/><figcaption id="figures"><em>02</em> 蓝色部分保留了顶点 0、1、4 及三条弧。只要满足子图的条件，原图中其余顶点和边都可以删去。</figcaption></figure>
+<h3 id="section-5">度、入度和出度</h3>
+<p>无向图顶点 <span class="math inline unit">v</span> 的度 <span class="math inline unit">D(v)</span> 是与它关联的边数。有向图中，以 <span class="math inline unit">v</span> 为终点的弧数称为入度 <span class="math inline unit">ID(v)</span>，以 <span class="math inline unit">v</span> 为始点的弧数称为出度 <span class="math inline unit">OD(v)</span>。总度数是二者之和。出度为零的顶点称为终端顶点或叶子。</p>
+<p>每条边给它的两个端点共贡献 2 度。在有向图中，每条弧又恰好贡献一次入度和一次出度，因而</p>
+<div class="math equation">\begin{aligned}
+\sum_i D(v_i)&amp;=2e,\\
+\sum_i ID(v_i)&amp;=\sum_i OD(v_i)=e.
+\end{aligned}</div><h3 id="section-6">路径与回路</h3>
+<p>顶点序列 <span class="math inline unit">v_p,v_{i_1},\ldots,v_{i_s},v_q</span> 中，每一对相邻顶点都由边连接，有向图中还应与弧的方向一致。这样的序列构成从 <span class="math inline unit">v_p</span> 到 <span class="math inline unit">v_q</span> 的路径，长度为所经边数。首尾相同、至少含一条边的闭合路径称为回路或环。无回路的图称为无环图，有向无环图简称 DAG（Directed Acyclic Graph）。</p>
+<figure class="plate" id="fig-3"><img alt="图 3 · 简单无向图中沿同一条边原路折返不构成简单环。有向图的两条反向弧是不同的边，可以组成长度为 2 的环。" data-index="3" decoding="async" height="388" loading="lazy" src="/media/55d4c500de7de87a0542.webp" tabindex="0" width="1525"/><figcaption><em>03</em> 简单无向图中沿同一条边原路折返不构成简单环。有向图的两条反向弧是不同的边，可以组成长度为 2 的环。</figcaption></figure>
+<p>顶点不重复的路径称为简单路径。除了首尾相同，其余顶点互异且没有重复边的回路称为简单回路。有向图中，若存在顶点 <span class="math inline unit">v_0</span> 能沿有向路径到达其余所有顶点，称它为图的根。</p>
+<div class="pair">
+<div class="text">
+<h3 id="section-7">连通性</h3>
+<p>无向图中，任意两个顶点之间都存在路径时称图连通。连通分量（Connected Component）是一个<strong>极大连通子图</strong>。极大指在保持连通且仍为原图子图的条件下不能再扩充。</p>
+<p>原稿的 <span class="math inline unit">G_3</span> 由 <span class="math inline unit">\{v_0,\ldots,v_4\}</span> 与 <span class="math inline unit">\{v_5,\ldots,v_8\}</span> 构成两个分量。两个分量在纸面上彼此嵌套，但没有跨越两组的边。将它们平移分开，并不会改变连通性。</p>
+<p>有向图需要检查两个方向。任意两点都能互相到达时称图强连通。强连通分量（Strongly Connected Component）是极大的强连通子图。</p>
+</div>
+<div class="sketch" data-args="" data-art-from="4" data-panel="stComponents" id="fig-4"></div>
+</div>
+<div class="pair">
+<div class="text">
+<h3 id="section-8">生成树与自由树</h3>
+<p>无向连通图的生成树（Spanning Tree）包含全部顶点，且是极小连通子图。它有 <span class="math inline unit">n-1</span> 条边。仅由边数等于 <span class="math inline unit">n-1</span> 不能推出它是树，例如三角形再加一个孤立顶点，四点三边却不连通。</p>
+<p>树中两点之间路径唯一。多加入一条边，该边就与已有路径构成环。反过来，从 <span class="math inline unit">n</span> 个分量开始，每条边至多减少一个分量，少于 <span class="math inline unit">n-1</span> 条边不可能连通。无简单回路的连通无向图也称自由树。</p>
+<p>手稿的 <span class="math inline unit">G_1</span> 有 5 个顶点，选取 4 条边即可得到图示生成树。<span class="math inline unit">G_2</span> 有 4 个顶点，保留 <span class="math inline unit">2\to3\to0\to1</span> 共 3 条弧得到有向树。</p>
+</div>
+<div class="sketch" data-args="" data-art-from="5" data-panel="stSpanning" id="fig-5"></div>
+</div>
+<p>带权的连通图称为网络。对一个从根向外展开的有向树，根的入度为 0，其他各顶点的入度均为 1，还要能从根到达其余所有顶点，以排除另有独立回路的情形。若干棵互不相交的有向树覆盖所有顶点，构成有向图的一片生成森林。</p>
+<figure class="plate" id="fig-6"><img alt="图 6 · 边权可以表示费用或距离。这里从 0 到 3 的直接边权为 15，经 1、2 的路径权重为 3 + 4 + 6 = 13。" data-index="6" decoding="async" height="556" loading="lazy" src="/media/3c3383a14429d7006c86.webp" tabindex="0" width="1348"/><figcaption><em>06</em> 边权可以表示费用或距离。这里从 0 到 3 的直接边权为 15，经 1、2 的路径权重为 3 + 4 + 6 = 13。</figcaption></figure><a class="continue" href="#representation">ADT 与存储结构 →</a></section><section aria-label="ADT 与存储结构" class="chapter" id="representation"><h2 class="part-label">ADT 与存储结构</h2><h2 data-outline="" id="图的ADT">图的 ADT</h2>
+<p>基本操作包括添加、删除、查找与枚举边。图本身通常不规定顶点次序。选定存储结构后，每个顶点的邻接点会有具体的枚举次序，进而影响遍历输出。</p>
+<p>以下各段 C++17 代码可以按顺序组合。<code>Edge</code> 记录始点、终点和权值。<code>FirstEdge</code> 与 <code>NextEdge</code> 枚举同一始点的出边，终点为 <span class="math inline unit">-1</span> 表示结束。无向边以两条反向记录存储，此时 <code>EdgesNum()</code> 返回的是记录总数 <span class="math inline unit">2e</span>。</p>
+<details class="fold"><summary>Graph 与 Edge · 共同接口、访问标志与入度</summary><div>
+<pre><code class="language-cpp"><span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;algorithm&gt;</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;functional&gt;</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;iostream&gt;</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;limits&gt;</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;list&gt;</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;numeric&gt;</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;optional&gt;</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;queue&gt;</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;stdexcept&gt;</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;tuple&gt;</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;utility&gt;</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;vector&gt;</span></span>
+
+<span class="line" style="--hanging:3ch"><span class="keyword">enum</span> { UNVISITED,<wbr/> VISITED,<wbr/> ACTIVE };</span>
+
+<span class="line" style="--hanging:3ch"><span class="keyword">struct</span> <span class="type">Arc</span> { <span class="type">int</span> to,<wbr/> weight; };</span>
+<span class="line" style="--hanging:3ch"><span class="keyword">struct</span> <span class="type">Edge</span> {</span>
+<span class="line" style="--hanging:7ch">    <span class="type">int</span> from = <span class="number">-1</span>,<wbr/> to = <span class="number">-1</span>,<wbr/> weight = <span class="number">0</span>;</span>
+<span class="line" style="--hanging:7ch">    <span class="comment">// 仅邻接表遍历使用游标，枚举期间不要增删边。</span></span>
+<span class="line" style="--hanging:7ch">    std::list&lt;Arc&gt;::const_iterator cursor{};</span>
+<span class="line" style="--hanging:7ch">    Edge(<wbr/>) = <span class="keyword">default</span>;</span>
+<span class="line" style="--hanging:7ch">    Edge(<wbr/><span class="type">int</span> f,<wbr/> <span class="type">int</span> t,<wbr/> <span class="type">int</span> w) : from(<wbr/>f),<wbr/> to(<wbr/>t),<wbr/> weight(<wbr/>w) {}</span>
+<span class="line" style="--hanging:3ch">};</span>
+
+<span class="line" style="--hanging:3ch"><span class="keyword">class</span> <span class="type">Graph</span> {</span>
+<span class="line" style="--hanging:3ch"><span class="keyword">protected</span>:</span>
+<span class="line" style="--hanging:7ch">    <span class="type">int</span> numVertex;</span>
+<span class="line" style="--hanging:7ch">    <span class="type">long</span> <span class="type">long</span> numEdge = <span class="number">0</span>;</span>
+<span class="line" style="--hanging:7ch">    <span class="type">void</span> <span class="type">validate</span>(<wbr/><span class="type">int</span> i) <span class="keyword">const</span> {</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">if</span> (<wbr/>i &lt; <span class="number">0</span> || i &gt;= numVertex) <span class="keyword">throw</span> std::out_of_range(<wbr/><span class="string">"</span><span class="string">vertex</span><span class="string">"</span>);</span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:7ch">    <span class="type">void</span> <span class="type">endpoints</span>(<wbr/><span class="type">int</span> u,<wbr/> <span class="type">int</span> v) <span class="keyword">const</span> {</span>
+<span class="line" style="--hanging:11ch">        validate(<wbr/>u);</span>
+<span class="line" style="--hanging:11ch">        validate(<wbr/>v);</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">if</span> (<wbr/>u == v) <span class="keyword">throw</span> std::invalid_argument(<wbr/><span class="string">"</span><span class="string">loop</span><span class="string">"</span>);</span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:3ch"><span class="keyword">public</span>:</span>
+<span class="line" style="--hanging:7ch">    std::vector&lt;<span class="type">int</span>&gt; Mark,<wbr/> Indegree;</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">explicit</span> Graph(<wbr/><span class="type">int</span> n) : numVertex(<wbr/>n) {</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">if</span> (<wbr/>n &lt; <span class="number">0</span>) <span class="keyword">throw</span> std::invalid_argument(<wbr/><span class="string">"</span><span class="string">negative size</span><span class="string">"</span>);</span>
+<span class="line" style="--hanging:11ch">        Mark.assign(<wbr/>n,<wbr/> UNVISITED);</span>
+<span class="line" style="--hanging:11ch">        Indegree.assign(<wbr/>n,<wbr/> <span class="number">0</span>);</span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">virtual</span> ~Graph(<wbr/>) = <span class="keyword">default</span>;</span>
+<span class="line" style="--hanging:7ch">    <span class="type">int</span> <span class="type">VerticesNum</span>(<wbr/>) <span class="keyword">const</span> { <span class="keyword">return</span> numVertex; }</span>
+<span class="line" style="--hanging:7ch">    <span class="type">long</span> <span class="type">long</span> <span class="type">EdgesNum</span>(<wbr/>) <span class="keyword">const</span> { <span class="keyword">return</span> numEdge; } <span class="comment">// 有向记录数</span></span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">virtual</span> Edge <span class="type">FirstEdge</span>(<wbr/><span class="type">int</span> u) <span class="keyword">const</span> = <span class="number">0</span>;</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">virtual</span> Edge <span class="type">NextEdge</span>(<wbr/>Edge e) <span class="keyword">const</span> = <span class="number">0</span>;</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">virtual</span> <span class="type">bool</span> <span class="type">setEdge</span>(<wbr/><span class="type">int</span> u,<wbr/> <span class="type">int</span> v,<wbr/> <span class="type">int</span> w) = <span class="number">0</span>;</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">virtual</span> <span class="type">bool</span> <span class="type">delEdge</span>(<wbr/><span class="type">int</span> u,<wbr/> <span class="type">int</span> v) = <span class="number">0</span>;</span>
+<span class="line" style="--hanging:7ch">    <span class="type">bool</span> <span class="type">IsEdge</span>(<wbr/>Edge e) <span class="keyword">const</span> { <span class="keyword">return</span> e.to &gt;= <span class="number">0</span>; }</span>
+<span class="line" style="--hanging:7ch">    <span class="type">int</span> <span class="type">FromVertex</span>(<wbr/>Edge e) <span class="keyword">const</span> { <span class="keyword">return</span> e.from; }</span>
+<span class="line" style="--hanging:7ch">    <span class="type">int</span> <span class="type">ToVertex</span>(<wbr/>Edge e) <span class="keyword">const</span> { <span class="keyword">return</span> e.to; }</span>
+<span class="line" style="--hanging:7ch">    <span class="type">int</span> <span class="type">Weight</span>(<wbr/>Edge e) <span class="keyword">const</span> { <span class="keyword">return</span> e.weight; }</span>
+<span class="line" style="--hanging:7ch">    <span class="type">void</span> <span class="type">undirected</span>(<wbr/><span class="type">int</span> u,<wbr/> <span class="type">int</span> v,<wbr/> <span class="type">int</span> w) {</span>
+<span class="line" style="--hanging:11ch">        setEdge(<wbr/>u,<wbr/> v,<wbr/> w);</span>
+<span class="line" style="--hanging:11ch">        setEdge(<wbr/>v,<wbr/> u,<wbr/> w);</span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:3ch">};</span>
+</code></pre>
+</div></details>
+<h2 data-outline="" id="图的存储结构"><span class="group-anchor" id="相邻矩阵"></span>相邻矩阵 Adjacency Matrix</h2>
+<p>给定有 <span class="math inline unit">n</span> 个顶点的图，用二维数组 <span class="math inline unit">A</span> 表示顶点间的邻接关系。无权图中，若存在边 <span class="math inline unit">(v_i,v_j)</span> 或相应方向的弧 <span class="math inline unit">\langle v_i,v_j\rangle</span>，置 <span class="math inline unit">A[i,j]=1</span>，否则为 0。</p>
+<figure class="plate source-eq" id="fig-7"><img alt="图 7 · 无权图的矩阵项。无向边需要同时填入两个对称位置。" data-index="7" decoding="async" height="238" loading="lazy" src="/media/69d23f5d294b8a15dbae.webp" tabindex="0" width="1263"/><figcaption><em>07</em> 无权图的矩阵项。无向边需要同时填入两个对称位置。</figcaption></figure>
+<p>矩阵的空间代价总为 <span class="math inline unit">O(n^2)</span>，与实际边数无关。无向图的矩阵对称，任意顶点的度既等于它所在行的和，也等于所在列的和。所有 1 的个数是边数的两倍。有向图的矩阵未必对称，所有 1 的个数就是弧数，且</p>
+<div class="math equation">\begin{aligned}
+OD(v_i)&amp;=\sum_{j=0}^{n-1} A[i,j],\\
+ID(v_j)&amp;=\sum_{i=0}^{n-1} A[i,j].
+\end{aligned}</div>
+<div class="pair">
+<div class="text">
+<h3 id="section-11">带权矩阵</h3>
+<p>设 <span class="math inline unit">i\sim j</span> 表示从 <span class="math inline unit">i</span> 到 <span class="math inline unit">j</span> 的边存在。在不含自环的网络中，最短路径算法常采用如下约定。</p>
+<div class="math equation">A[i,j]=
+\begin{cases}
+0&amp;i=j,\\
+w[i,j]&amp;i\ne j,\ i\sim j,\\
++\infty&amp;i\ne j,\ i\not\sim j.
+\end{cases}</div><p>对角线 0 表示原地停留，非对角线的 <span class="math inline unit">+\infty</span> 表示无直接边。图中按手稿的 3、4、6、9、15 五个权值选择一对端点。</p>
+</div>
+<div class="sketch" data-args="" data-art-from="8" data-panel="stWeight" id="fig-8"></div>
+</div>
+<div class="pair">
+<div class="text">
+<h3 id="section-12">从矩阵读出度数</h3>
+<p>对手稿中边权全正的带权图，可以统计每行满足 <span class="math inline unit">0&lt;A[i,j]&lt;\infty</span> 的项数得到出度，逐列统计得到入度。若允许零权边或负权边，改为统计所有非对角且边确实存在的项。把权值直接求和会得到权的总和。</p>
+<p>依次选择 <span class="math inline unit">G_1</span>、<span class="math inline unit">G_2</span> 和带权网络。<span class="math inline unit">G_1</span> 的度数为 <span class="math inline unit">(2,2,3,3,2)</span>，总和为 12。<span class="math inline unit">G_2</span> 的出度为 <span class="math inline unit">(2,0,1,1)</span>，入度为 <span class="math inline unit">(1,1,1,1)</span>。带权网络还多了一条权为 9 的边 <span class="math inline unit">(1,3)</span>，相应两项必须同时填入。</p>
+</div>
+<div class="sketch" data-args="" data-art-from="9" data-panel="stMatrix" id="fig-9"></div>
+</div>
+<details class="fold"><summary>Graphm · 行扫描、增删边和零权边的表示</summary><div>
+<pre><code class="language-cpp"><span class="line" style="--hanging:3ch"><span class="keyword">class</span> <span class="type">Graphm</span> : <span class="keyword">public</span> Graph {</span>
+<span class="line" style="--hanging:7ch">    <span class="comment">// nullopt 表示没有边，0 仍可表示一条有效的零权边。</span></span>
+<span class="line" style="--hanging:7ch">    std::vector&lt;std::vector&lt;std::optional&lt;<span class="type">int</span>&gt;&gt;&gt; matrix;</span>
+<span class="line" style="--hanging:7ch">    Edge <span class="type">scan</span>(<wbr/><span class="type">int</span> u,<wbr/> <span class="type">int</span> begin) <span class="keyword">const</span> {</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">for</span> (<wbr/><span class="type">int</span> i = begin; i &lt; numVertex; ++i)</span>
+<span class="line" style="--hanging:14ch">            <span class="keyword">if</span> (<wbr/>matrix[u][i]) <span class="keyword">return</span> Edge(<wbr/>u,<wbr/> i,<wbr/> *matrix[u][i]);</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">return</span> Edge(<wbr/>u,<wbr/> <span class="number">-1</span>,<wbr/> <span class="number">0</span>);</span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:3ch"><span class="keyword">public</span>:</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">explicit</span> Graphm(<wbr/><span class="type">int</span> n)</span>
+<span class="line" style="--hanging:11ch">        : Graph(<wbr/>n),<wbr/> matrix(<wbr/>n,<wbr/> std::vector&lt;std::optional&lt;<span class="type">int</span>&gt;&gt;(<wbr/>n)) {}</span>
+<span class="line" style="--hanging:7ch">    Edge FirstEdge(<wbr/><span class="type">int</span> u) <span class="keyword">const</span> <span class="keyword">override</span> {</span>
+<span class="line" style="--hanging:11ch">        validate(<wbr/>u);</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">return</span> scan(<wbr/>u,<wbr/> <span class="number">0</span>);</span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:7ch">    Edge NextEdge(<wbr/>Edge e) <span class="keyword">const</span> <span class="keyword">override</span> {</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">return</span> IsEdge(<wbr/>e) ? scan(<wbr/>e.from,<wbr/> e.to + <span class="number">1</span>) : e;</span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:7ch">    <span class="type">bool</span> setEdge(<wbr/><span class="type">int</span> u,<wbr/> <span class="type">int</span> v,<wbr/> <span class="type">int</span> w) <span class="keyword">override</span> {</span>
+<span class="line" style="--hanging:11ch">        endpoints(<wbr/>u,<wbr/> v);</span>
+<span class="line" style="--hanging:11ch">        <span class="type">bool</span> inserted = !matrix[u][v].has_value(<wbr/>);</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">if</span> (<wbr/>inserted) {</span>
+<span class="line" style="--hanging:14ch">            ++numEdge;</span>
+<span class="line" style="--hanging:14ch">            ++Indegree[v];</span>
+<span class="line" style="--hanging:11ch">        }</span>
+<span class="line" style="--hanging:11ch">        matrix[u][v] = w;</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">return</span> inserted;</span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:7ch">    <span class="type">bool</span> delEdge(<wbr/><span class="type">int</span> u,<wbr/> <span class="type">int</span> v) <span class="keyword">override</span> {</span>
+<span class="line" style="--hanging:11ch">        endpoints(<wbr/>u,<wbr/> v);</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">if</span> (<wbr/>!matrix[u][v]) <span class="keyword">return</span> <span class="built_in">false</span>;</span>
+<span class="line" style="--hanging:11ch">        matrix[u][v].reset(<wbr/>);</span>
+<span class="line" style="--hanging:11ch">        --numEdge;</span>
+<span class="line" style="--hanging:11ch">        --Indegree[v];</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">return</span> <span class="built_in">true</span>;</span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:3ch">};</span>
+</code></pre>
+</div></details>
+<h2 data-outline="" id="邻接表">邻接表 Adjacency List</h2>
+<p>稀疏图的邻接矩阵含有大量空项。链式存储将依附于同一顶点的边组织成边表，再用顶点表保存各表头。顶点表有 <span class="math inline unit">n</span> 项，每一项包括顶点数据和指向边表的指针。边表的表项记录另一端顶点的编号以及指向下一项的指针，带权图再加权值域。</p>
+<figure class="plate" id="fig-10"><img alt="图 10 · 顶点结点的 data、firstarc 与边结点的 adjvex、nextarc、Info。" data-index="10" decoding="async" height="274" loading="lazy" src="/media/425799ddfa1f57ed0030.webp" tabindex="0" width="1235"/><figcaption><em>10</em> 顶点结点的 data、firstarc 与边结点的 adjvex、nextarc、Info。</figcaption></figure>
+<h3 id="section-14">无向图的邻接表</h3>
+<p>每条边分别出现在两个端点的边表中。计入顶点表，共需 <span class="math inline unit">\lvert V\rvert+2\lvert E\rvert</span> 个表项。顶点 <span class="math inline unit">v</span> 的链长就是 <span class="math inline unit">D(v)</span>。</p>
+<figure class="plate" id="fig-11"><img alt="图 11 · 顶点 0 的边表按编号递增指向 2、3。边 (0,2) 也出现在顶点 2 的表中。" data-index="11" decoding="async" height="808" loading="lazy" src="/media/cb43335703c8f1370a1b.webp" tabindex="0" width="1903"/><figcaption><em>11</em> 顶点 0 的边表按编号递增指向 2、3。边 (0,2) 也出现在顶点 2 的表中。</figcaption></figure>
+<h3 id="section-15">有向图的出边表与入边表</h3>
+<p>出边表中一条弧只出现一次，共需 <span class="math inline unit">\lvert V\rvert+\lvert E\rvert</span> 项。边表长度等于出度。若没有额外的入度数组，查询入度需要遍历所有出边表。逆邻接表则把具有同一终点的弧组织在一起，直接给出该点的入度。</p>
+<figure class="plate" id="fig-12"><img alt="图 12 · 弧 3 → 0 在顶点 3 的出边表中记录 0，在顶点 0 的入边表中记录 3。" data-index="12" decoding="async" height="868" loading="lazy" src="/media/1f719119ec7168af9350.webp" tabindex="0" width="1718"/><figcaption><em>12</em> 弧 3 → 0 在顶点 3 的出边表中记录 0，在顶点 0 的入边表中记录 3。</figcaption></figure>
+<h3 id="section-16">带权图的邻接表</h3>
+<p>边表中的表项按邻接顶点编号从小到大排列。对于有向图，找一条指定出边所花的时间与该顶点的出度有关。顺序枚举所有邻接点只需访问实际的表项。</p>
+<figure class="plate" id="fig-13"><img alt="图 13 · 顶点 1 的边表包含 (0,3)、(2,4)、(3,9)，每对数分别给出邻点和权值。" data-index="13" decoding="async" height="686" loading="lazy" src="/media/ca9adde6df53cd5f2764.webp" tabindex="0" width="1806"/><figcaption><em>13</em> 顶点 1 的边表包含 (0,3)、(2,4)、(3,9)，每对数分别给出邻点和权值。</figcaption></figure>
+<details class="fold"><summary>Graphl · 按编号有序的出边表与遍历游标</summary><div>
+<pre><code class="language-cpp"><span class="line" style="--hanging:3ch"><span class="comment">// 讲义在此处指向教材第 171 页。下面将表项按终点编号递增链接。</span></span>
+<span class="line" style="--hanging:3ch"><span class="keyword">class</span> <span class="type">Graphl</span> : <span class="keyword">public</span> Graph {</span>
+<span class="line" style="--hanging:7ch">    std::vector&lt;std::list&lt;Arc&gt;&gt; out;</span>
+<span class="line" style="--hanging:7ch">    Edge <span class="type">current</span>(<wbr/><span class="type">int</span> u,<wbr/> std::list&lt;Arc&gt;::const_iterator it) <span class="keyword">const</span> {</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">if</span> (<wbr/>it == out[u].end(<wbr/>)) <span class="keyword">return</span> Edge(<wbr/>u,<wbr/> <span class="number">-1</span>,<wbr/> <span class="number">0</span>);</span>
+<span class="line" style="--hanging:11ch">        Edge e(<wbr/>u,<wbr/> it-&gt;to,<wbr/> it-&gt;weight);</span>
+<span class="line" style="--hanging:11ch">        e.cursor = it;</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">return</span> e;</span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:3ch"><span class="keyword">public</span>:</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">explicit</span> Graphl(<wbr/><span class="type">int</span> n) : Graph(<wbr/>n),<wbr/> out(<wbr/>n) {}</span>
+<span class="line" style="--hanging:7ch">    Edge FirstEdge(<wbr/><span class="type">int</span> u) <span class="keyword">const</span> <span class="keyword">override</span> {</span>
+<span class="line" style="--hanging:11ch">        validate(<wbr/>u);</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">return</span> current(<wbr/>u,<wbr/> out[u].begin(<wbr/>));</span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:7ch">    Edge NextEdge(<wbr/>Edge e) <span class="keyword">const</span> <span class="keyword">override</span> {</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">if</span> (<wbr/>!IsEdge(<wbr/>e)) <span class="keyword">return</span> e;</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">return</span> current(<wbr/>e.from,<wbr/> ++e.cursor);</span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:7ch">    <span class="type">bool</span> setEdge(<wbr/><span class="type">int</span> u,<wbr/> <span class="type">int</span> v,<wbr/> <span class="type">int</span> w) <span class="keyword">override</span> {</span>
+<span class="line" style="--hanging:11ch">        endpoints(<wbr/>u,<wbr/> v);</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">auto</span> it = out[u].begin(<wbr/>);</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">while</span> (<wbr/>it != out[u].end(<wbr/>) &amp;&amp; it-&gt;to &lt; v) ++it;</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">if</span> (<wbr/>it != out[u].end(<wbr/>) &amp;&amp; it-&gt;to == v) {</span>
+<span class="line" style="--hanging:14ch">            it-&gt;weight = w;</span>
+<span class="line" style="--hanging:14ch">            <span class="keyword">return</span> <span class="built_in">false</span>;</span>
+<span class="line" style="--hanging:11ch">        }</span>
+<span class="line" style="--hanging:11ch">        out[u].insert(<wbr/>it,<wbr/> {v,<wbr/>w});</span>
+<span class="line" style="--hanging:11ch">        ++numEdge;</span>
+<span class="line" style="--hanging:11ch">        ++Indegree[v];</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">return</span> <span class="built_in">true</span>;</span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:7ch">    <span class="type">bool</span> delEdge(<wbr/><span class="type">int</span> u,<wbr/> <span class="type">int</span> v) <span class="keyword">override</span> {</span>
+<span class="line" style="--hanging:11ch">        endpoints(<wbr/>u,<wbr/> v);</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">auto</span> it = out[u].begin(<wbr/>);</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">while</span> (<wbr/>it != out[u].end(<wbr/>) &amp;&amp; it-&gt;to &lt; v) ++it;</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">if</span> (<wbr/>it == out[u].end(<wbr/>) || it-&gt;to != v) <span class="keyword">return</span> <span class="built_in">false</span>;</span>
+<span class="line" style="--hanging:11ch">        out[u].erase(<wbr/>it);</span>
+<span class="line" style="--hanging:11ch">        --numEdge;</span>
+<span class="line" style="--hanging:11ch">        --Indegree[v];</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">return</span> <span class="built_in">true</span>;</span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:3ch">};</span>
+</code></pre>
+</div></details>
+<h2 data-outline="" id="十字链表">十字链表 Orthogonal List</h2>
+<p>把出边表与入边表结合起来，同一条弧只分配一个记录，同时接入两条链。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>记录</th>
+<th>字段及含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>顶点</td>
+<td data-col="">data，第一条入弧 firstinarc，第一条出弧 firstoutarc</td>
+</tr>
+<tr>
+<td>弧的端点</td>
+<td data-col="">tailvex 是弧尾，headvex 是弧头</td>
+</tr>
+<tr>
+<td>两条链</td>
+<td data-col="">tailnextarc 指向下一条共尾弧，headnextarc 指向下一条共头弧</td>
+</tr>
+<tr>
+<td>附加信息</td>
+<td data-col="">info 可保存边权等信息</td>
+</tr>
+</tbody>
+</table></div>
+<figure class="plate" id="fig-14"><img alt="图 14 · 十字链表的顶点结点与弧结点。一个弧结点同时持有两个方向的后继指针。" data-index="14" decoding="async" height="205" loading="lazy" src="/media/fe9b8b577e6baea21773.webp" tabindex="0" width="1380"/><figcaption><em>14</em> 十字链表的顶点结点与弧结点。一个弧结点同时持有两个方向的后继指针。</figcaption></figure>
+<p>从 <code>firstoutarc</code> 出发沿 <code>tailnextarc</code> 走，就得到普通邻接表中的出弧。由 <code>firstinarc</code> 沿 <code>headnextarc</code> 走，得到逆邻接表中的入弧。这使得查询同一顶点的两类关联弧都很直接。</p>
+<figure class="plate" id="fig-15"><img alt="图 15 · 以顶点 0 为例。共尾链依次经过 0 → 1 和 0 → 2，共头链中为 3 → 0。" data-index="15" decoding="async" height="653" loading="lazy" src="/media/a08ae42c6f92420fe177.webp" tabindex="0" width="1357"/><figcaption><em>15</em> 以顶点 0 为例。共尾链依次经过 0 → 1 和 0 → 2，共头链中为 3 → 0。</figcaption></figure><a class="continue" href="#traverse">图的周游 →</a></section><section aria-label="图的周游" class="chapter" id="traverse"><h2 class="part-label">图的周游</h2><h2 data-outline="" id="图的周游">通用框架</h2>
+<p>从任意一个源点 <span class="math inline unit">v_0</span> 出发，按一定策略访问图中顶点，使每个顶点恰好被访问一次。与树相比，图可能不连通，从一处出发未必能到达所有顶点。又可能有回路，必须防止重复进入同一结点。</p>
+<p>开始时将所有访问标志设为 <code>UNVISITED</code>。发现顶点便改为 <code>VISITED</code>，以后再次遇到时跳过它。一次搜索结束后，顺序检查顶点表。若还有未访问的顶点，就选它作为新的搜索起点。外层扫描与单次搜索的策略相互独立。</p>
+<details class="fold"><summary>graph_traverse · 传入 DFS 或 BFS，覆盖所有分量</summary><div>
+<pre><code class="language-cpp"><span class="line" style="--hanging:3ch"><span class="type">void</span> <span class="type">Visit</span>(<wbr/>Graph&amp;,<wbr/> <span class="type">int</span> v) { std::cout &lt;&lt; v &lt;&lt; <span class="string">'</span><span class="string"> </span><span class="string">'</span>; }</span>
+<span class="line" style="--hanging:3ch"><span class="type">void</span> <span class="type">PostVisit</span>(<wbr/>Graph&amp;,<wbr/> <span class="type">int</span>) {} <span class="comment">// 可改为记录退出次序</span></span>
+<span class="line" style="--hanging:3ch"><span class="type">void</span> <span class="type">DFS</span>(<wbr/>Graph&amp;,<wbr/> <span class="type">int</span>);</span>
+<span class="line" style="--hanging:3ch"><span class="type">void</span> <span class="type">BFS</span>(<wbr/>Graph&amp;,<wbr/> <span class="type">int</span>);</span>
+
+<span class="line" style="--hanging:3ch"><span class="type">void</span> <span class="type">graph_traverse</span>(<wbr/>Graph&amp; G,<wbr/> <span class="type">void</span> (<wbr/>*do_traverse)(<wbr/>Graph&amp;,<wbr/> <span class="type">int</span>) = DFS) {</span>
+<span class="line" style="--hanging:7ch">    std::fill(<wbr/>G.Mark.begin(<wbr/>),<wbr/> G.Mark.end(<wbr/>),<wbr/> UNVISITED);</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">for</span> (<wbr/><span class="type">int</span> i = <span class="number">0</span>; i &lt; G.VerticesNum(<wbr/>); ++i)</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">if</span> (<wbr/>G.Mark[i] == UNVISITED) do_traverse(<wbr/>G,<wbr/> i);</span>
+<span class="line" style="--hanging:3ch">}</span>
+</code></pre>
+</div></details>
+<h2 data-outline="" id="深度优先搜索">深度优先搜索 DFS</h2>
+<p>深度优先搜索（Depth-First Search）类似树的先根周游。先访问 <span class="math inline unit">v</span>，选一个尚未访问的邻接顶点 <span class="math inline unit">v'</span>，递归地由 <span class="math inline unit">v'</span> 继续向深处搜索。遇到所有邻接点都已访问的顶点 <span class="math inline unit">u</span> 时沿递归调用链回退，直到最近一个还有未访问邻接点 <span class="math inline unit">w</span> 的顶点，再从 <span class="math inline unit">w</span> 展开。</p>
+<p>当已访问顶点都没有未访问的邻接点时，这次搜索结束。无向连通图此时已访问完毕。非连通图还需由外层扫描选择新的源点。</p>
+<figure class="plate" id="fig-16"><img alt="图 16 · 按图中邻接次序，从 A 得到 A B C G E F D H I。G 无新邻点，回退到 C 再到 B，才从 B 进入 E。" data-index="16" decoding="async" height="656" loading="lazy" src="/media/ddf52e31e83e44ab0bd4.webp" tabindex="0" width="1454"/><figcaption><em>16</em> 按图中邻接次序，从 A 得到 A B C G E F D H I。G 无新邻点，回退到 C 再到 B，才从 B 进入 E。</figcaption></figure>
+<p>进入递归时的 <code>Visit</code> 记录发现次序。所有可能的递归访问完成后，<code>PostVisit</code> 才记录退出次序。首次发现每个非根顶点的边组成深度优先生成树，多次启动则得到森林。</p>
+<details class="fold"><summary>DFS · 递归访问与后访问</summary><div>
+<pre><code class="language-cpp"><span class="line" style="--hanging:3ch"><span class="comment">// 图的深度优先周游算法</span></span>
+<span class="line" style="--hanging:3ch"><span class="type">void</span> <span class="type">DFS</span>(<wbr/>Graph&amp; G,<wbr/> <span class="type">int</span> v)</span>
+<span class="line" style="--hanging:3ch">{ <span class="comment">// 深度优先搜索的递归实现</span></span>
+<span class="line" style="--hanging:7ch">    G.Mark[v] = VISITED; <span class="comment">// 把标记位设置为 VISITED</span></span>
+<span class="line" style="--hanging:7ch">    Visit(<wbr/>G,<wbr/>v); <span class="comment">// 访问顶点v</span></span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">for</span> (<wbr/>Edge e = G.FirstEdge(<wbr/>v); G.IsEdge(<wbr/>e);e = G.NextEdge(<wbr/>e))</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">if</span> (<wbr/>G.Mark[G.ToVertex(<wbr/>e)] == UNVISITED)</span>
+<span class="line" style="--hanging:14ch">            DFS(<wbr/>G,<wbr/> G.ToVertex(<wbr/>e));</span>
+<span class="line" style="--hanging:7ch">    PostVisit(<wbr/>G,<wbr/>v); <span class="comment">// 对顶点v的后访问</span></span>
+<span class="line" style="--hanging:3ch">}</span>
+</code></pre>
+</div></details>
+<h3 id="section-20">时间代价</h3>
+<p>每个顶点访问一次，需要 <span class="math inline unit">O(n)</span>。此外还须枚举它的邻接点。邻接矩阵中，即使一行只有一个非零项，搜索也可能扫完整行。扫描一次是 <span class="math inline unit">O(n)</span>，完整周游要扫描 <span class="math inline unit">n</span> 行，共 <span class="math inline unit">O(n^2)</span>。邻接表只扫描实有的边记录，有向图为 <span class="math inline unit">e</span> 项，无向图为 <span class="math inline unit">2e</span> 项，时间均为 <span class="math inline unit">O(n+e)</span>。</p>
+<h2 data-outline="" id="广度优先搜索">广度优先搜索 BFS</h2>
+<p>广度优先搜索（Breadth-First Search）类似按层周游树。访问源点 <span class="math inline unit">v_0</span>，再访问它全部未访问的邻接点 <span class="math inline unit">v_{01},\ldots,v_{0i}</span>，随后依次处理这些邻接点各自尚未被发现的邻点。重复这一过程直到所有从源点可达的顶点都已访问。必要时从图中另选一个未访问源点。</p>
+<figure class="plate" id="fig-17"><img alt="图 17 · 有向图中 a 首先发现 b、d、e、f。b 发现 c，d 再遇到 c 时不重复入队。e 发现 g，输出为 a b d e f c g。" data-index="17" decoding="async" height="765" loading="lazy" src="/media/00dcc9c3f145ad30396b.png" tabindex="0" width="1398"/><figcaption><em>17</em> 有向图中 a 首先发现 b、d、e、f。b 发现 c，d 再遇到 c 时不重复入队。e 发现 g，输出为 a b d e f c g。</figcaption></figure>
+<p>先进先出队列（FIFO Queue）保证先发现的顶点先被展开。入队时就标记顶点，可防止多个前驱重复将同一顶点送入队列。按层处理也保证首次到达顶点时，使用的边数最少。存储方式相同时，BFS 与 DFS 的完整周游同阶。</p>
+<details class="fold"><summary>BFS · FIFO 队列与发现标记</summary><div>
+<pre><code class="language-cpp"><span class="line" style="--hanging:3ch"><span class="type">void</span> <span class="type">BFS</span>(<wbr/>Graph&amp; G,<wbr/> <span class="type">int</span> v)</span>
+<span class="line" style="--hanging:3ch">{</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">using</span> std::queue; queue&lt;<span class="type">int</span>&gt; Q; <span class="comment">// 使用STL中的队列</span></span>
+<span class="line" style="--hanging:7ch">    Visit(<wbr/>G,<wbr/>v); <span class="comment">// 访问顶点v</span></span>
+<span class="line" style="--hanging:7ch">    G.Mark[v] = VISITED; Q.push(<wbr/>v); <span class="comment">// 标记,并入队列</span></span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">while</span> (<wbr/>!Q.empty(<wbr/>))</span>
+<span class="line" style="--hanging:7ch">    { <span class="comment">// 如果队列非空</span></span>
+<span class="line" style="--hanging:11ch">        <span class="type">int</span> u = Q.front (<wbr/>); <span class="comment">// 获得队列顶部元素</span></span>
+<span class="line" style="--hanging:11ch">        Q.pop(<wbr/>); <span class="comment">// 队列顶部元素出队</span></span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">for</span> (<wbr/>Edge e = G.FirstEdge(<wbr/>u); G.IsEdge(<wbr/>e);</span>
+<span class="line" style="--hanging:14ch">            e = G.NextEdge(<wbr/>e)) <span class="comment">// 所有未访问邻接点入队</span></span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">if</span> (<wbr/>G.Mark[G.ToVertex(<wbr/>e)] == UNVISITED)</span>
+<span class="line" style="--hanging:11ch">        {</span>
+<span class="line" style="--hanging:14ch">            Visit(<wbr/>G,<wbr/> G.ToVertex(<wbr/>e));</span>
+<span class="line" style="--hanging:14ch">            G.Mark[G.ToVertex(<wbr/>e)] = VISITED;</span>
+<span class="line" style="--hanging:14ch">            Q.push(<wbr/>G.ToVertex(<wbr/>e));</span>
+<span class="line" style="--hanging:11ch">        }</span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:3ch">}</span>
+</code></pre>
+</div></details>
+<h2 data-outline="" id="拓扑搜索">拓扑排序 Topological Sort</h2>
+<p>把一个有向无环图的顶点排成线性序列。若从 <span class="math inline unit">v_i</span> 到 <span class="math inline unit">v_j</span> 有非空有向路径，则 <span class="math inline unit">v_i</span> 必须排在 <span class="math inline unit">v_j</span> 前面。相应地，把顶点按拓扑次序从左到右排好，每一条弧都向右。因此它适合组织具有先决条件的任务。</p>
+<p>拓扑次序未必唯一。若两个当前可执行的任务互不依赖，可以选择其中任意一个。若存在环，沿环前进要求起点严格先于自身，故不存在拓扑次序。</p>
+<div class="pair">
+<div class="text">
+<h3 id="section-23">用队列维护入度为零的顶点</h3>
+<p>将所有入度为 0 的顶点放入队列。取出并输出一个顶点，相当于删除它和它的全部出弧。沿其邻接表，将各弧头的剩余入度减一，刚好减为 0 的顶点随即入队。</p>
+<p>若所有顶点都已输出，便得到一个拓扑序。若队列为空而仍有顶点未输出，剩余图中每个顶点至少有一个前驱。不断向前追溯必会遇到重复顶点，说明图中存在环。未输出的顶点还可能只是依赖于环的后继。</p>
+<p>邻接表上，每个顶点至多进出队一次，每条弧至多处理一次，时间为 <span class="math inline unit">O(n+e)</span>。</p>
+</div>
+<div class="sketch" data-args="" data-panel="stTopo"></div>
+</div>
+<details class="fold"><summary>TopsortbyQueue · 复制入度数组，检查输出顶点数</summary><div>
+<pre><code class="language-cpp"><span class="line" style="--hanging:3ch">std::vector&lt;<span class="type">int</span>&gt; TopsortbyQueue(<wbr/>Graph&amp; G) {</span>
+<span class="line" style="--hanging:7ch">    std::fill(<wbr/>G.Mark.begin(<wbr/>),<wbr/> G.Mark.end(<wbr/>),<wbr/> UNVISITED);</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">auto</span> degree = G.Indegree;  <span class="comment">// 保留原图，便于再次排序</span></span>
+<span class="line" style="--hanging:7ch">    std::queue&lt;<span class="type">int</span>&gt; Q;</span>
+<span class="line" style="--hanging:7ch">    std::vector&lt;<span class="type">int</span>&gt; result;</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">for</span> (<wbr/><span class="type">int</span> i = <span class="number">0</span>; i &lt; G.VerticesNum(<wbr/>); ++i)</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">if</span> (<wbr/>degree[i] == <span class="number">0</span>) Q.push(<wbr/>i);</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">while</span> (<wbr/>!Q.empty(<wbr/>)) {</span>
+<span class="line" style="--hanging:11ch">        <span class="type">int</span> v = Q.front(<wbr/>);</span>
+<span class="line" style="--hanging:11ch">        Q.pop(<wbr/>);</span>
+<span class="line" style="--hanging:11ch">        result.push_back(<wbr/>v);</span>
+<span class="line" style="--hanging:11ch">        G.Mark[v] = VISITED;</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">for</span> (<wbr/>Edge e = G.FirstEdge(<wbr/>v); G.IsEdge(<wbr/>e); e = G.NextEdge(<wbr/>e))</span>
+<span class="line" style="--hanging:14ch">            <span class="keyword">if</span> (<wbr/>--degree[e.to] == <span class="number">0</span>) Q.push(<wbr/>e.to);</span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">if</span> (<wbr/><span class="keyword">static_cast</span>&lt;<span class="type">int</span>&gt;(<wbr/>result.size(<wbr/>)) != G.VerticesNum(<wbr/>))</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">throw</span> std::domain_error(<wbr/><span class="string">"</span><span class="string">cycle</span><span class="string">"</span>);</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">return</span> result;</span>
+<span class="line" style="--hanging:3ch">}</span>
+</code></pre>
+</div></details>
+<h3 id="section-24">用 DFS 的逆后序排序</h3>
+<p>对每个未访问的顶点执行深度优先搜索。在所有后继处理完毕时将当前顶点追加到结果中，最后把整个数组反向。对于每条弧 <span class="math inline unit">u\to v</span>，若 <span class="math inline unit">v</span> 尚未被发现，递归会让它先于 <span class="math inline unit">u</span> 退出。若它已经完成，退出次序同样成立。若它仍在当前调用栈上，这条弧就闭合了一个环。</p>
+<p>因此应区分未访问、正在访问和已退出三种状态。单个访问标志足以避免重复遍历，却无法直接区分后两种情况。用邻接表实现，时间为 <span class="math inline unit">O(n+e)</span>，用邻接矩阵为 <span class="math inline unit">O(n^2)</span>。</p>
+<details class="fold"><summary>TopsortbyDFS · 从各未访问顶点出发，逆转完成次序</summary><div>
+<pre><code class="language-cpp"><span class="line" style="--hanging:3ch"><span class="type">void</span> <span class="type">Do_topsort</span>(<wbr/>Graph&amp; G,<wbr/> <span class="type">int</span> v,<wbr/> std::vector&lt;<span class="type">int</span>&gt;&amp; result);</span>
+
+<span class="line" style="--hanging:3ch">std::vector&lt;<span class="type">int</span>&gt; TopsortbyDFS(<wbr/>Graph&amp; G) {</span>
+<span class="line" style="--hanging:7ch">    std::fill(<wbr/>G.Mark.begin(<wbr/>),<wbr/> G.Mark.end(<wbr/>),<wbr/> UNVISITED);</span>
+<span class="line" style="--hanging:7ch">    std::vector&lt;<span class="type">int</span>&gt; result;</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">for</span> (<wbr/><span class="type">int</span> i = <span class="number">0</span>; i &lt; G.VerticesNum(<wbr/>); ++i)</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">if</span> (<wbr/>G.Mark[i] == UNVISITED) Do_topsort(<wbr/>G,<wbr/> i,<wbr/> result);</span>
+<span class="line" style="--hanging:7ch">    std::reverse(<wbr/>result.begin(<wbr/>),<wbr/> result.end(<wbr/>));</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">return</span> result;</span>
+<span class="line" style="--hanging:3ch">}</span>
+</code></pre>
+</div></details>
+<details class="fold"><summary>Do_topsort · 活动状态、回边与后处理</summary><div>
+<pre><code class="language-cpp"><span class="line" style="--hanging:3ch"><span class="type">void</span> <span class="type">Do_topsort</span>(<wbr/>Graph&amp; G,<wbr/> <span class="type">int</span> v,<wbr/> std::vector&lt;<span class="type">int</span>&gt;&amp; result) {</span>
+<span class="line" style="--hanging:7ch">    G.Mark[v] = ACTIVE; <span class="comment">// 正在当前递归栈上</span></span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">for</span> (<wbr/>Edge e = G.FirstEdge(<wbr/>v); G.IsEdge(<wbr/>e); e = G.NextEdge(<wbr/>e)) {</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">if</span> (<wbr/>G.Mark[e.to] == ACTIVE) <span class="keyword">throw</span> std::domain_error(<wbr/><span class="string">"</span><span class="string">cycle</span><span class="string">"</span>);</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">if</span> (<wbr/>G.Mark[e.to] == UNVISITED) Do_topsort(<wbr/>G,<wbr/> e.to,<wbr/> result);</span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:7ch">    G.Mark[v] = VISITED; <span class="comment">// 已完成所有后继</span></span>
+<span class="line" style="--hanging:7ch">    result.push_back(<wbr/>v);</span>
+<span class="line" style="--hanging:3ch">}</span>
+</code></pre>
+</div></details><a class="continue" href="#paths">最短路径 →</a></section><section aria-label="最短路径" class="chapter" id="paths"><h2 class="part-label">最短路径</h2><h2 data-outline="" id="最短路径"><span class="group-anchor" id="单源路径问题"></span>单源最短路径</h2>
+<p>在带权图上，把城市 A 到城市 B 表示成从源点（Source）到终点或汇点（Destination）的路径。目标是让途经各边的权值之和最小。单源最短路径（Single-Source Shortest Paths）固定起点 <span class="math inline unit">s</span>，求从 <span class="math inline unit">s</span> 到其余所有顶点的最短距离和对应路径。以下 Dijkstra 算法要求边权非负。</p>
+<h3 id="section-26">Dijkstra 算法的两个集合</h3>
+<p>将所有顶点分为已确定最短距离的 <span class="math inline unit">U</span> 和尚未确定的 <span class="math inline unit">V\setminus U</span>。维护数组 <span class="math inline unit">d</span>，并按最短距离非降的次序逐个把第二组顶点移入第一组。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>顶点所属集合</th>
+<th><span class="math inline unit">d[v]</span> 的含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><span class="math inline unit">v\in U</span></td>
+<td data-col="">从 <span class="math inline unit">s</span> 到 <span class="math inline unit">v</span> 的真实最短距离</td>
+</tr>
+<tr>
+<td><span class="math inline unit">v\notin U</span></td>
+<td data-col="">从 <span class="math inline unit">s</span> 到 <span class="math inline unit">v</span>、中间顶点均属于 <span class="math inline unit">U</span> 的最短路径长度。尚无这种路径时为 <span class="math inline unit">+\infty</span></td>
+</tr>
+</tbody>
+</table></div>
+<p>任意已确定顶点的距离不大于未确定顶点的最短距离。在维护过程中，第二类暂定值可能被多次缩短。记录产生当前最小值的前驱 <code>pre[v]</code>，便可以在最后恢复路径。</p>
+<h3 id="section-27">从初始化到松弛</h3>
+<p>初始 <span class="math inline unit">U=\{s\}</span>，<span class="math inline unit">d[s]=0</span>。从 <span class="math inline unit">s</span> 可直接到达的顶点先记边权，其余为 <span class="math inline unit">+\infty</span>。每步选第二组中暂定值最小且有限的 <span class="math inline unit">v_m</span>，将其加入 <span class="math inline unit">U</span>。对它的每个尚未确定的邻点 <span class="math inline unit">v_i</span> 考虑途经 <span class="math inline unit">v_m</span> 的路径，作松弛（Relaxation）。</p>
+<div class="math equation">\begin{aligned}
+a&amp;=d[v_m]+w(v_m,v_i),\\
+d[v_i]&amp;\gets\min\{d[v_i],a\}.
+\end{aligned}</div><p>只有在 <span class="math inline unit">a</span> 严格更小时才修改距离并令 <code>pre[i]=m</code>。继续选出最小值，直到所有顶点都被确定或剩余距离均为无穷。</p>
+<h3 id="section-28">例一 · 从 <span class="math inline unit">v_1</span> 出发的十一顶点网络</h3>
+<p>图中的方框表示已确定的最短距离，圆圈表示暂定值。先只看源点的三条出边。<span class="math inline unit">v_2,v_3,v_4</span> 的暂定距离分别为 2、8、1，故最先选择 <span class="math inline unit">v_4</span>。</p>
+<div class="pair">
+<figure class="plate" id="fig-18"><img alt="图 18 · 原网络。顶点从 1 开始编号，目标顶点为最右侧的 11。" data-index="18" decoding="async" height="537" loading="lazy" src="/media/809ff05987c3ab3285f8.png" tabindex="0" width="1249"/><figcaption><em>18</em> 原网络。顶点从 1 开始编号，目标顶点为最右侧的 11。</figcaption></figure>
+<figure class="plate" id="fig-19"><img alt="图 19 · 加入 1。更新 2、3、4，其余暂时不可达。" data-index="19" decoding="async" height="552" loading="lazy" src="/media/2e33f5af23bcb7707bfa.png" tabindex="0" width="1268"/><figcaption><em>19</em> 加入 1。更新 2、3、4，其余暂时不可达。</figcaption></figure>
+</div>
+<div class="pair">
+<figure class="plate" id="fig-20"><img alt="图 20 · 加入 4。到 7 的暂定值由无穷降为 1 + 9 = 10。" data-index="20" decoding="async" height="551" loading="lazy" src="/media/203e8d58d544bf87b899.png" tabindex="0" width="1283"/><figcaption><em>20</em> 加入 4。到 7 的暂定值由无穷降为 1 + 9 = 10。</figcaption></figure>
+<figure class="plate" id="fig-21"><img alt="图 21 · 加入 2。到 5 的暂定值为 2 + 1 = 3，到 3 的距离仍为 8。" data-index="21" decoding="async" height="550" loading="lazy" src="/media/551e04d997fb32fa6c7a.png" tabindex="0" width="1305"/><figcaption><em>21</em> 加入 2。到 5 的暂定值为 2 + 1 = 3，到 3 的距离仍为 8。</figcaption></figure>
+</div>
+<p>此时 <span class="math inline unit">v_5</span> 的距离最小。经 <span class="math inline unit">v_5</span> 分别到 <span class="math inline unit">v_8,v_6,v_9</span>，得到 5、6、12。最右端 <span class="math inline unit">v_{11}</span> 第一次得到有限的距离 14，但还未确定。</p>
+<div class="pair">
+<figure class="plate" id="fig-22"><img alt="图 22 · 加入 5。注意 8、6、9 三个候选点的变化。" data-index="22" decoding="async" height="548" loading="lazy" src="/media/f74bc5a2a1716381795d.png" tabindex="0" width="1279"/><figcaption><em>22</em> 加入 5。注意 8、6、9 三个候选点的变化。</figcaption></figure>
+<figure class="plate" id="fig-23"><img alt="图 23 · 加入 8。第一次到达 11，距离为 5 + 9 = 14。" data-index="23" decoding="async" height="549" loading="lazy" src="/media/aebf6bcfbf7843ce5532.png" tabindex="0" width="1315"/><figcaption><em>23</em> 加入 8。第一次到达 11，距离为 5 + 9 = 14。</figcaption></figure>
+</div>
+<div class="pair">
+<figure class="plate" id="fig-24"><img alt="图 24 · 加入 6。到 3 的距离由 8 改为 6 + 1 = 7。" data-index="24" decoding="async" height="562" loading="lazy" src="/media/b1072cafcb888f6ad559.png" tabindex="0" width="1301"/><figcaption><em>24</em> 加入 6。到 3 的距离由 8 改为 6 + 1 = 7。</figcaption></figure>
+<figure class="plate" id="fig-25"><img alt="图 25 · 加入 3。到 7 的距离由 10 改为 7 + 2 = 9。" data-index="25" decoding="async" height="574" loading="lazy" src="/media/1c35655bed9d7c9646ce.png" tabindex="0" width="1308"/><figcaption><em>25</em> 加入 3。到 7 的距离由 10 改为 7 + 2 = 9。</figcaption></figure>
+</div>
+<p>下侧路径使目标的距离继续下降。<span class="math inline unit">v_7</span> 的距离确定后，借助 <span class="math inline unit">v_{10}</span> 把 <span class="math inline unit">d[9]</span> 改为 11，最后经 <span class="math inline unit">v_9</span> 将 <span class="math inline unit">d[11]</span> 改为 13。</p>
+<div class="pair">
+<figure class="plate" id="fig-26"><img alt="图 26 · 加入 7。到 10 的距离为 9 + 1 = 10。" data-index="26" decoding="async" height="572" loading="lazy" src="/media/4da17441102e62f26cb4.png" tabindex="0" width="1316"/><figcaption><em>26</em> 加入 7。到 10 的距离为 9 + 1 = 10。</figcaption></figure>
+<figure class="plate" id="fig-27"><img alt="图 27 · 加入 10。到 9 的距离降为 10 + 1 = 11。" data-index="27" decoding="async" height="557" loading="lazy" src="/media/1397d417155a159a5cf3.png" tabindex="0" width="1322"/><figcaption><em>27</em> 加入 10。到 9 的距离降为 10 + 1 = 11。</figcaption></figure>
+</div>
+<div class="pair">
+<figure class="plate" id="fig-28"><img alt="图 28 · 加入 9。到 11 的距离降为 11 + 2 = 13。" data-index="28" decoding="async" height="559" loading="lazy" src="/media/3f5f0763e4c4bf4a069e.png" tabindex="0" width="1325"/><figcaption><em>28</em> 加入 9。到 11 的距离降为 11 + 2 = 13。</figcaption></figure>
+<figure class="plate" id="fig-29"><img alt="图 29 · 加入 11。所有距离均已确定，结束。" data-index="29" decoding="async" height="726" loading="lazy" src="/media/94465cc038e0c6333759.png" tabindex="0" width="1355"/><figcaption><em>29</em> 加入 11。所有距离均已确定，结束。</figcaption></figure>
+</div>
+<div class="pair">
+<div class="text">
+<h3 id="section-29">从前驱恢复路径</h3>
+<p>按顶点下标 1 至 11 排列，最后的距离为 <span class="math inline unit">(0,2,7,1,3,6,9,5,11,10,13)</span>。从 11 依次取前驱，反向读出</p>
+<div class="math equation">\begin{aligned}
+1&amp;\to2\to5\to6\to3\\
+&amp;\to7\to10\to9\to11.
+\end{aligned}</div><p>图中调整已确定的顶点个数和终点。每个圆内写顶点编号，图下按编号列出当前距离。赭色边显示当前前驱链，可观察到 11 的候选路径如何从上方换到下方。</p>
+</div>
+<div class="sketch" data-args="" data-panel="stDijkstra"></div>
+</div>
+<h3 id="section-30">例二 · 有向图与距离记录表</h3>
+<p>下图的权值从 <span class="math inline unit">v_0</span> 出发。先由 <span class="math inline unit">v_1</span> 把 <span class="math inline unit">v_3</span> 的距离从 30 改为 <span class="math inline unit">10+10=20</span>，再由 <span class="math inline unit">v_3</span> 把 <span class="math inline unit">v_2</span> 的距离从 60 改为 <span class="math inline unit">20+20=40</span>。最后 <span class="math inline unit">v_2</span> 将 <span class="math inline unit">d[4]</span> 改为 50。蓝色边就是相应的最短路径树。</p>
+<figure class="plate" id="fig-30"><img alt="图 30 · 该网络按 0、1、3、2、4 的顺序确定距离。按下标排列的结果为 0、10、40、20、50。" data-index="30" decoding="async" height="626" loading="lazy" src="/media/e3e9f425b5da0d5440f2.webp" tabindex="0" width="1004"/><figcaption><em>30</em> 该网络按 0、1、3、2、4 的顺序确定距离。按下标排列的结果为 0、10、40、20、50。</figcaption></figure>
+<p>原稿随后给出的表使用<strong>另一组初始距离</strong>。表中从 <span class="math inline unit">v_0</span> 到 <span class="math inline unit">v_1,v_2</span> 的暂定值分别是 50、10。选出 <span class="math inline unit">v_2</span> 后得到 <span class="math inline unit">d[3]=25</span>，再经 <span class="math inline unit">v_3</span> 把 <span class="math inline unit">d[1]</span> 降为 45，并得到 <span class="math inline unit">d[4]=60</span>。表中 <code>length</code> 对应暂定距离，<code>pre</code> 是前驱。</p>
+<figure class="plate" id="fig-31"><img alt="图 31 · 该表按 0、2、3、1、4 的次序确定距离。到 1 的路径可逆查为 1 ← 3 ← 2 ← 0。" data-index="31" decoding="async" height="758" loading="lazy" src="/media/8b9c7c31c149bdc2378b.png" tabindex="0" width="1639"/><figcaption><em>31</em> 该表按 0、2、3、1、4 的次序确定距离。到 1 的路径可逆查为 1 ← 3 ← 2 ← 0。</figcaption></figure>
+<h3 id="section-31">贪心选择的依据与适用条件</h3>
+<p>设当前最小的暂定值属于 <span class="math inline unit">u</span>。若另有更短路径，沿它从 <span class="math inline unit">s</span> 出发，取第一个不属于 <span class="math inline unit">U</span> 的顶点 <span class="math inline unit">x</span>。到 <span class="math inline unit">x</span> 之前的顶点都已确定，故前缀的长度至少为 <span class="math inline unit">d[x]</span>。又有 <span class="math inline unit">d[x]\ge d[u]</span>，余下边权均非负，全路径不可能短于 <span class="math inline unit">d[u]</span>。所以每次选出的最小值可以直接确定。</p>
+<details class="fold"><summary>Dijkstra · 最小堆、跳过过期项与记录前驱</summary><div>
+<pre><code class="language-cpp"><span class="line" style="--hanging:3ch"><span class="keyword">constexpr</span> <span class="type">long</span> <span class="type">long</span> INF_DIST = std::numeric_limits&lt;<span class="type">long</span> <span class="type">long</span>&gt;::max(<wbr/>);</span>
+<span class="line" style="--hanging:3ch"><span class="keyword">struct</span> <span class="type">Dist</span> {</span>
+<span class="line" style="--hanging:7ch">    <span class="type">int</span> index = <span class="number">-1</span>;</span>
+<span class="line" style="--hanging:7ch">    <span class="type">long</span> <span class="type">long</span> length = INF_DIST;</span>
+<span class="line" style="--hanging:7ch">    <span class="type">int</span> <span class="keyword">pre</span> = <span class="number">-1</span>;</span>
+<span class="line" style="--hanging:3ch">};</span>
+<span class="line" style="--hanging:3ch">std::vector&lt;Dist&gt; Dijkstra(<wbr/>Graph&amp; G,<wbr/> <span class="type">int</span> s) {</span>
+<span class="line" style="--hanging:7ch">    <span class="type">int</span> n = G.VerticesNum(<wbr/>);</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">if</span> (<wbr/>s &lt; <span class="number">0</span> || s &gt;= n) <span class="keyword">throw</span> std::out_of_range(<wbr/><span class="string">"</span><span class="string">source</span><span class="string">"</span>);</span>
+<span class="line" style="--hanging:7ch">    std::fill(<wbr/>G.Mark.begin(<wbr/>),<wbr/> G.Mark.end(<wbr/>),<wbr/> UNVISITED);</span>
+<span class="line" style="--hanging:7ch">    std::vector&lt;Dist&gt; D(<wbr/>n);</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">for</span> (<wbr/><span class="type">int</span> i = <span class="number">0</span>; i &lt; n; ++i) D[i].index = i;</span>
+<span class="line" style="--hanging:7ch">    D[s].length = <span class="number">0</span>;</span>
+<span class="line" style="--hanging:7ch">    D[s].<span class="keyword">pre</span> = s;</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">using</span> Item = std::pair&lt;<span class="type">long</span> <span class="type">long</span>,<wbr/><span class="type">int</span>&gt;;</span>
+<span class="line" style="--hanging:7ch">    std::priority_queue&lt;Item,<wbr/> std::vector&lt;Item&gt;,<wbr/> std::greater&lt;Item&gt;&gt; H;</span>
+<span class="line" style="--hanging:7ch">    H.emplace(<wbr/><span class="number">0</span>,<wbr/>s);</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">while</span> (<wbr/>!H.empty(<wbr/>)) {</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">auto</span> [d,<wbr/>v] = H.top(<wbr/>);</span>
+<span class="line" style="--hanging:11ch">        H.pop(<wbr/>);</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">if</span> (<wbr/>G.Mark[v] == VISITED || d != D[v].length) <span class="keyword">continue</span>;</span>
+<span class="line" style="--hanging:11ch">        G.Mark[v] = VISITED;</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">for</span> (<wbr/>Edge e = G.FirstEdge(<wbr/>v); G.IsEdge(<wbr/>e); e = G.NextEdge(<wbr/>e)) {</span>
+<span class="line" style="--hanging:14ch">            <span class="keyword">if</span> (<wbr/>e.weight &lt; <span class="number">0</span>) <span class="keyword">throw</span> std::domain_error(<wbr/><span class="string">"</span><span class="string">negative edge</span><span class="string">"</span>);</span>
+<span class="line" style="--hanging:14ch">            <span class="type">long</span> <span class="type">long</span> next = d + e.weight;</span>
+<span class="line" style="--hanging:14ch">            <span class="keyword">if</span> (<wbr/>next &lt; D[e.to].length) {</span>
+<span class="line" style="--hanging:14ch">                D[e.to].length = next;</span>
+<span class="line" style="--hanging:14ch">                D[e.to].<span class="keyword">pre</span> = v;</span>
+<span class="line" style="--hanging:14ch">                H.emplace(<wbr/>next,<wbr/> e.to);</span>
+<span class="line" style="--hanging:14ch">            }</span>
+<span class="line" style="--hanging:11ch">        }</span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">return</span> D;</span>
+<span class="line" style="--hanging:3ch">}</span>
+</code></pre>
+</div></details>
+<p>代码从仅有源点的堆开始，第一次取出源点后等价于上述初始化。若暂定值变小，则把新值再入堆，旧项出堆时跳过。邻接表中至多扫描 <span class="math inline unit">e</span> 条弧，堆里最多有 <span class="math inline unit">O(e+1)</span> 项。讲义将时间界写作 <span class="math inline unit">O((n+e)\log e)</span>，含空图时可写成 <span class="math inline unit">O(n+e\log(e+2))</span>。</p>
+<aside class="pitfall"><h3>负边与负环</h3>
+<p>一条负边就可能使“距离已确定”失效。若 <span class="math inline unit">s\to u</span> 权为 2，<span class="math inline unit">s\to v</span> 权为 5，<span class="math inline unit">v\to u</span> 权为 <span class="math inline unit">-4</span>，提前固定 <span class="math inline unit">u</span> 会错过长度为 1 的路径。这里甚至没有环。若还存在源点可达的负权环，则反复绕行可使到该环及其可达后继的代价趋于 <span class="math inline unit">-\infty</span>。详见 <a href="https://algs4.cs.princeton.edu/44sp/">Princeton Algorithms · Shortest Paths</a>。</p>
+</aside>
+<h2 data-outline="" id="每对顶点间的最短路径">每对顶点间的最短路径</h2>
+<p>对任意有序对 <span class="math inline unit">\langle v_i,v_j\rangle</span> 求最短路径，称为 All-Pairs Shortest Paths。对非负权图，可以依次以每个顶点为源点运行 Dijkstra。若采用每次 <span class="math inline unit">O(n^2)</span> 的矩阵实现，总时间是 <span class="math inline unit">O(n^3)</span>。Floyd 算法同样为 <span class="math inline unit">O(n^3)</span>，直接在矩阵上做动态规划。</p>
+<h3 id="section-33">Floyd 的状态</h3>
+<p>讲义从 1 编号。令 <span class="math inline unit">D^{(0)}</span> 为带权邻接矩阵。第 <span class="math inline unit">k</span> 轮后，<span class="math inline unit">D^{(k)}_{ij}</span> 是从 <span class="math inline unit">v_i</span> 到 <span class="math inline unit">v_j</span>、<strong>中间顶点</strong>只允许来自 <span class="math inline unit">\{v_1,\ldots,v_k\}</span> 的最短距离。端点 <span class="math inline unit">i,j</span> 不受这一编号限制。</p>
+<h3 id="section-34">状态转移与前驱</h3>
+<p>新增的可用中间顶点是 <span class="math inline unit">v_k</span>。若最短路不经过它，继承上一轮的值。若经过它，路径拆成 <span class="math inline unit">i</span> 到 <span class="math inline unit">k</span> 和 <span class="math inline unit">k</span> 到 <span class="math inline unit">j</span> 两段，两段的内部都只需用编号小于 <span class="math inline unit">k</span> 的点。无负环时总可以选择一条不重复经过 <span class="math inline unit">k</span> 的最短路。</p>
+<div class="math equation">\begin{aligned}
+a&amp;=D^{(k-1)}_{ij},\\
+b&amp;=D^{(k-1)}_{ik}+D^{(k-1)}_{kj},\\
+D^{(k)}_{ij}&amp;=\min(a,b).
+\end{aligned}</div><p>另设 <span class="math inline unit">n\times n</span> 矩阵 <code>path</code>。<code>path[i][j]</code> 表示从 <span class="math inline unit">i</span> 出发到达 <span class="math inline unit">j</span> 前紧邻的顶点，不可达时为 <span class="math inline unit">-1</span>。若 <span class="math inline unit">b&lt;a</span>，新路径的最后一条边必定来自第二段，于是令 <code>path[i][j]=path[k][j]</code>。相等时可以保留原记录。</p>
+<figure class="plate" id="fig-32"><img alt="图 32 · 依次允许 1、2、3 作为中间点。红圈同时标出缩短的距离和改变的前驱。" data-index="32" decoding="async" height="857" loading="lazy" src="/media/791a8a4941c2d6d7ffce.webp" tabindex="0" width="1370"/><figcaption><em>32</em> 依次允许 1、2、3 作为中间点。红圈同时标出缩短的距离和改变的前驱。</figcaption></figure>
+<div class="table"><table>
+<thead>
+<tr>
+<th>轮次</th>
+<th>被更新的方向</th>
+<th>候选值</th>
+<th>新前驱</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><span class="math inline unit">k=1</span></td>
+<td data-col="被更新的方向"><span class="math inline unit">2\to3</span></td>
+<td data-col="候选值"><span class="math inline unit">5+2=7&lt;8</span></td>
+<td data-col="新前驱">1</td>
+</tr>
+<tr>
+<td><span class="math inline unit">k=2</span></td>
+<td data-col="被更新的方向"><span class="math inline unit">3\to1</span></td>
+<td data-col="候选值"><span class="math inline unit">3+5=8&lt;\infty</span></td>
+<td data-col="新前驱">2</td>
+</tr>
+<tr>
+<td><span class="math inline unit">k=3</span></td>
+<td data-col="被更新的方向"><span class="math inline unit">1\to2</span></td>
+<td data-col="候选值"><span class="math inline unit">2+3=5&lt;\infty</span></td>
+<td data-col="新前驱">3</td>
+</tr>
+</tbody>
+</table></div>
+<div class="pair">
+<div class="text">
+<h3 id="section-35">从 1 到 2 的最短路径</h3>
+<p>末轮 <span class="math inline unit">D^{(3)}_{12}=5</span>。固定起点 1，查 <code>path[1][2]=3</code>，再查 <code>path[1][3]=1</code>，于是得到 <span class="math inline unit">1\to3\to2</span>。前驱回溯始终在起点对应的同一行上进行。</p>
+</div>
+<figure class="plate" id="fig-33"><img alt="图 33 · 距离矩阵给出长度，前驱矩阵给出路径。这里使用从 1 开始的图号，程序数组从 0 开始。" data-index="33" decoding="async" height="859" loading="lazy" src="/media/bebe9360fbc63760262d.webp" tabindex="0" width="1376"/><figcaption><em>33</em> 距离矩阵给出长度，前驱矩阵给出路径。这里使用从 1 开始的图号，程序数组从 0 开始。</figcaption></figure>
+</div>
+<details class="fold"><summary>Floyd · 跳过不可达项，原地更新距离与前驱</summary><div>
+<pre><code class="language-cpp"><span class="line" style="--hanging:3ch">std::vector&lt;std::vector&lt;Dist&gt;&gt; Floyd(<wbr/>Graph&amp; G) {</span>
+<span class="line" style="--hanging:7ch">    <span class="type">int</span> n = G.VerticesNum(<wbr/>);</span>
+<span class="line" style="--hanging:7ch">    std::vector&lt;std::vector&lt;Dist&gt;&gt; D(<wbr/>n,<wbr/> std::vector&lt;Dist&gt;(<wbr/>n));</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">for</span> (<wbr/><span class="type">int</span> i = <span class="number">0</span>; i &lt; n; ++i) {</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">for</span> (<wbr/><span class="type">int</span> j = <span class="number">0</span>; j &lt; n; ++j) D[i][j].index = j;</span>
+<span class="line" style="--hanging:11ch">        D[i][i] = {i,<wbr/><span class="number">0</span>,<wbr/>i};</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">for</span> (<wbr/>Edge e = G.FirstEdge(<wbr/>i); G.IsEdge(<wbr/>e); e = G.NextEdge(<wbr/>e))</span>
+<span class="line" style="--hanging:14ch">            D[i][e.to] = {e.to,<wbr/>e.weight,<wbr/>i};</span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">for</span> (<wbr/><span class="type">int</span> k = <span class="number">0</span>; k &lt; n; ++k)</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">for</span> (<wbr/><span class="type">int</span> i = <span class="number">0</span>; i &lt; n; ++i) {</span>
+<span class="line" style="--hanging:14ch">            <span class="keyword">if</span> (<wbr/>D[i][k].length == INF_DIST) <span class="keyword">continue</span>;</span>
+<span class="line" style="--hanging:14ch">            <span class="keyword">for</span> (<wbr/><span class="type">int</span> j = <span class="number">0</span>; j &lt; n; ++j) {</span>
+<span class="line" style="--hanging:14ch">                <span class="keyword">if</span> (<wbr/>D[k][j].length == INF_DIST) <span class="keyword">continue</span>;</span>
+<span class="line" style="--hanging:14ch">                <span class="type">long</span> <span class="type">long</span> alt = D[i][k].length + D[k][j].length;</span>
+<span class="line" style="--hanging:14ch">                <span class="keyword">if</span> (<wbr/>alt &lt; D[i][j].length) {</span>
+<span class="line" style="--hanging:14ch">                    <span class="keyword">if</span> (<wbr/>i == j) <span class="keyword">throw</span> std::domain_error(<wbr/><span class="string">"</span><span class="string">negative cycle</span><span class="string">"</span>);</span>
+<span class="line" style="--hanging:14ch">                    D[i][j].length = alt;</span>
+<span class="line" style="--hanging:14ch">                    D[i][j].<span class="keyword">pre</span> = D[k][j].<span class="keyword">pre</span>;</span>
+<span class="line" style="--hanging:14ch">                }</span>
+<span class="line" style="--hanging:14ch">            }</span>
+<span class="line" style="--hanging:11ch">        }</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">return</span> D;</span>
+<span class="line" style="--hanging:3ch">}</span>
+</code></pre>
+</div></details>
+<p><span class="math inline unit">k</span> 必须放在最外层。无负环时 <span class="math inline unit">D_{kk}=0</span>，这一轮的第 <span class="math inline unit">k</span> 行和第 <span class="math inline unit">k</span> 列不会缩短，因而可复用同一张矩阵。代码也可处理没有负环的负权图，若某个对角项将被降为负数则报告负环。</p>
+<a class="continue" href="#mst">最小生成树 →</a></section><section aria-label="最小生成树" class="chapter" id="mst"><h2 class="part-label">最小生成树</h2><h2 data-outline="" id="最小生成树">定义与代价</h2>
+<p>在带权连通无向图中，生成树覆盖所有顶点，有 <span class="math inline unit">n-1</span> 条边。以树上各边权值的总和为代价，代价最小的生成树称为最小生成树（Minimum Spanning Tree，MST），也称最小支撑树。</p>
+<div class="math equation">T^*\in\arg\min_{T\text{ 为生成树}}\sum_{e\in T}w(e).</div>
+<figure class="plate" id="fig-34"><img alt="图 34 · 七个顶点保留六条边。右图的总权为 1 + 15 + 10 + 2 + 6 + 4 = 38。" data-index="34" decoding="async" height="517" loading="lazy" src="/media/8d1ea11bf8f6445d1240.webp" tabindex="0" width="1441"/><figcaption><em>34</em> 七个顶点保留六条边。右图的总权为 1 + 15 + 10 + 2 + 6 + 4 = 38。</figcaption></figure>
+<p>Prim 与 Kruskal 都采用贪心选择。最短路径树关心某个源点到每个顶点的距离，MST 关心把所有顶点连起来所需的边权总和。两者的目标不同。</p>
+<h2 data-outline="" id="section-37">MST 性质与割</h2>
+<p>设已经选取的边集 <span class="math inline unit">E^*</span> 包含在某棵 MST 中。取一个顶点集合 <span class="math inline unit">V^*</span>，使已选边都不横跨 <span class="math inline unit">(V^*,V\setminus V^*)</span> 这个割。在端点分居两侧的全部边中，选取最轻的一条 <span class="math inline unit">e=(v_x,v_y)</span>。存在一棵最小生成树同时包含 <span class="math inline unit">E^*</span> 与 <span class="math inline unit">e</span>。</p>
+<aside class="case"><h3>交换论证</h3>
+<p>取一棵包含 <span class="math inline unit">E^*</span> 的 MST，记为 <span class="math inline unit">T</span>。若 <span class="math inline unit">e\in T</span> 则结束。否则把 <span class="math inline unit">e</span> 加到 <span class="math inline unit">T</span> 上形成唯一环。环从割的一侧走到另一侧后还要返回，故另有一条跨割边 <span class="math inline unit">f</span>。它不会属于 <span class="math inline unit">E^*</span>。删掉 <span class="math inline unit">f</span> 后仍是生成树，并且</p>
+<div class="math equation" data-small="\small w(T')=w(T)+w(e)-w(f)\le w(T).">w(T')=w(T)+w(e)-w(f)\le w(T).</div><p>由于 <span class="math inline unit">T</span> 已最优，等号成立。若有相同权值，替换后可能得到另一棵 MST。最小总代价始终确定，树形可以不唯一。</p>
+</aside>
+<h2 data-outline="" id="Prim算法">Prim 算法</h2>
+<p>任取一个顶点开始，将其放入 <span class="math inline unit">V^*</span>。每次只在一端位于 <span class="math inline unit">V^*</span> 内、另一端位于外部的边中，取权最小的一条。若并列，任取其一。把新边及它的外部端点一同加入，重复直到 <span class="math inline unit">V^*=V</span>。</p>
+<p>对外部顶点 <span class="math inline unit">v</span>，维护它连接到已选树的一条最轻边。新顶点 <span class="math inline unit">u</span> 加入后，更新</p>
+<div class="math equation">\mathrm{key}[v]\gets\min(\mathrm{key}[v],w(u,v)).</div><p>与 Dijkstra 松弛式相比，这里没有加上从源点到 <span class="math inline unit">u</span> 的路径长度。</p>
+<figure class="plate" id="fig-35"><img alt="图 35 · 从 0 出发，依次取 (0,2)、(2,5)、(5,3)。接下来 (2,1) 和 (2,4) 权均为 5，作两种选择都能以权为 3 的边 (1,4) 完成连接。" data-index="35" decoding="async" height="868" loading="lazy" src="/media/aea4b90768fae5b206a1.webp" tabindex="0" width="1381"/><figcaption><em>35</em> 从 0 出发，依次取 (0,2)、(2,5)、(5,3)。接下来 (2,1) 和 (2,4) 权均为 5，作两种选择都能以权为 3 的边 (1,4) 完成连接。</figcaption></figure>
+<p>结束时共选择 <span class="math inline unit">n-1</span> 条边。上图两种选择的总代价都是 <span class="math inline unit">1+4+2+5+3=15</span>。若已无有限候选边但仍有顶点在树外，说明原图不连通。代码让尚未找到连接边的 <code>pre</code> 为 <span class="math inline unit">-1</span>，只有发现实际的边时才写入前驱。</p>
+<details class="fold"><summary>Prim 与 minVertex · 选择最小连接边并记录前驱</summary><div>
+<pre><code class="language-cpp"><span class="line" style="--hanging:3ch"><span class="type">int</span> <span class="type">minVertex</span>(<wbr/><span class="keyword">const</span> Graph&amp; G,<wbr/> <span class="keyword">const</span> std::vector&lt;Dist&gt;&amp; D) {</span>
+<span class="line" style="--hanging:7ch">    <span class="type">int</span> best = <span class="number">-1</span>;</span>
+<span class="line" style="--hanging:7ch">    <span class="type">long</span> <span class="type">long</span> d = INF_DIST;</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">for</span> (<wbr/><span class="type">int</span> i = <span class="number">0</span>; i &lt; G.VerticesNum(<wbr/>); ++i)</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">if</span> (<wbr/>G.Mark[i] == UNVISITED &amp;&amp; D[i].length &lt; d) {</span>
+<span class="line" style="--hanging:14ch">            best = i;</span>
+<span class="line" style="--hanging:14ch">            d = D[i].length;</span>
+<span class="line" style="--hanging:11ch">        }</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">return</span> best;</span>
+<span class="line" style="--hanging:3ch">}</span>
+
+<span class="line" style="--hanging:3ch"><span class="comment">// 前提为无向图，每条边已双向存放。</span></span>
+<span class="line" style="--hanging:3ch">std::vector&lt;Edge&gt; Prim(<wbr/>Graph&amp; G,<wbr/> <span class="type">int</span> s) {</span>
+<span class="line" style="--hanging:7ch">    <span class="type">int</span> n = G.VerticesNum(<wbr/>);</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">if</span> (<wbr/>s &lt; <span class="number">0</span> || s &gt;= n) <span class="keyword">throw</span> std::out_of_range(<wbr/><span class="string">"</span><span class="string">source</span><span class="string">"</span>);</span>
+<span class="line" style="--hanging:7ch">    std::vector&lt;Edge&gt; MST;</span>
+<span class="line" style="--hanging:7ch">    std::vector&lt;Dist&gt; D(<wbr/>n);</span>
+<span class="line" style="--hanging:7ch">    std::fill(<wbr/>G.Mark.begin(<wbr/>),<wbr/> G.Mark.end(<wbr/>),<wbr/> UNVISITED);</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">for</span> (<wbr/><span class="type">int</span> i = <span class="number">0</span>; i &lt; n; ++i) D[i].index = i;</span>
+<span class="line" style="--hanging:7ch">    D[s] = {s,<wbr/><span class="number">0</span>,<wbr/>s};</span>
+<span class="line" style="--hanging:7ch">    <span class="type">int</span> v = s;</span>
+<span class="line" style="--hanging:7ch">    G.Mark[s] = VISITED;</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">for</span> (<wbr/><span class="type">int</span> i = <span class="number">0</span>; i &lt; n<span class="number">-1</span>; ++i) {</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">for</span> (<wbr/>Edge e = G.FirstEdge(<wbr/>v); G.IsEdge(<wbr/>e); e = G.NextEdge(<wbr/>e))</span>
+<span class="line" style="--hanging:14ch">            <span class="keyword">if</span> (<wbr/>G.Mark[e.to] == UNVISITED &amp;&amp; D[e.to].length &gt; e.weight) {</span>
+<span class="line" style="--hanging:14ch">                D[e.to].length = e.weight;</span>
+<span class="line" style="--hanging:14ch">                D[e.to].<span class="keyword">pre</span> = v;</span>
+<span class="line" style="--hanging:14ch">            }</span>
+<span class="line" style="--hanging:11ch">        v = minVertex(<wbr/>G,<wbr/>D);</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">if</span> (<wbr/>v == <span class="number">-1</span>) <span class="keyword">throw</span> std::domain_error(<wbr/><span class="string">"</span><span class="string">disconnected</span><span class="string">"</span>);</span>
+<span class="line" style="--hanging:11ch">        G.Mark[v] = VISITED;</span>
+<span class="line" style="--hanging:11ch">        MST.emplace_back(<wbr/>D[v].<span class="keyword">pre</span>,<wbr/> v,<wbr/> <span class="keyword">static_cast</span>&lt;<span class="type">int</span>&gt;(<wbr/>D[v].length));</span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">return</span> MST;</span>
+<span class="line" style="--hanging:3ch">}</span>
+</code></pre>
+</div></details>
+<p>用数组反复扫描寻找最小值，时间为 <span class="math inline unit">O(n^2)</span>。</p>
+<h2 data-outline="" id="Kruskal-算法">Kruskal 算法</h2>
+<p>初始森林 <span class="math inline unit">T=(V,\varnothing)</span> 有 <span class="math inline unit">n</span> 个独立连通分量。按权值从小到大考察边。若两个端点属于不同分量，加入该边并合并分量。若已在同一分量中，加入后必成环，故跳过它。只剩一个分量时，得到一棵最小生成树。</p>
+<figure class="plate" id="fig-36"><img alt="图 36 · 原图选择 (2,3)、(3,4)、(1,2)、(2,6)、(4,5)，总代价 5 + 6 + 10 + 11 + 18 = 50。等权的 (2,4) 若在 (3,4) 之后检查，便因成环而舍弃。" data-index="36" decoding="async" height="995" loading="lazy" src="/media/f22d3f7f99d5d653fa40.webp" tabindex="0" width="1396"/><figcaption><em>36</em> 原图选择 (2,3)、(3,4)、(1,2)、(2,6)、(4,5)，总代价 5 + 6 + 10 + 11 + 18 = 50。等权的 (2,4) 若在 (3,4) 之后检查，便因成环而舍弃。</figcaption></figure>
+<div class="pair">
+<div class="text">
+<h3 id="section-40">用并查集检查端点</h3>
+<p>用 <code>Find</code> 取得两个端点的代表，代表不同才执行 <code>Union</code>。用最小堆实现优先队列，权值越小越先处理。无向图的两条记录只入堆一次。</p>
+<p>互动图沿用上面的六顶点网络。逐条比较时，红褐色标出本轮边。若两端已经连通，累计权值不变。切换两个权为 6 的候选边的处理次序，可以得到不同的 MST。</p>
+</div>
+<div class="sketch" data-args="" data-panel="stKruskal"></div>
+</div>
+<details class="fold"><summary>Kruskal · 用最小堆依次取边，用并查集排除环</summary><div>
+<pre><code class="language-cpp"><span class="line" style="--hanging:3ch"><span class="keyword">struct</span> <span class="type">Components</span> {</span>
+<span class="line" style="--hanging:7ch">    std::vector&lt;<span class="type">int</span>&gt; parent,<wbr/> size;</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">explicit</span> Components(<wbr/><span class="type">int</span> n) : parent(<wbr/>n),<wbr/> size(<wbr/>n,<wbr/><span class="number">1</span>) {</span>
+<span class="line" style="--hanging:11ch">        std::iota(<wbr/>parent.begin(<wbr/>),<wbr/> parent.end(<wbr/>),<wbr/> <span class="number">0</span>);</span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:7ch">    <span class="type">int</span> Find(<wbr/><span class="type">int</span> x) {</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">if</span> (<wbr/>parent[x] != x) parent[x] = Find(<wbr/>parent[x]);</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">return</span> parent[x];</span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:7ch">    <span class="type">bool</span> Union(<wbr/><span class="type">int</span> u,<wbr/> <span class="type">int</span> v) {</span>
+<span class="line" style="--hanging:11ch">        u = Find(<wbr/>u);</span>
+<span class="line" style="--hanging:11ch">        v = Find(<wbr/>v);</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">if</span> (<wbr/>u == v) <span class="keyword">return</span> <span class="built_in">false</span>;</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">if</span> (<wbr/>size[u] &lt; size[v]) std::swap(<wbr/>u,<wbr/>v);</span>
+<span class="line" style="--hanging:11ch">        parent[v] = u;</span>
+<span class="line" style="--hanging:11ch">        size[u] += size[v];</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">return</span> <span class="built_in">true</span>;</span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:3ch">};</span>
+
+<span class="line" style="--hanging:3ch">std::vector&lt;Edge&gt; Kruskal(<wbr/>Graph&amp; G) {</span>
+<span class="line" style="--hanging:7ch">    <span class="type">int</span> EquNum = G.VerticesNum(<wbr/>);</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">if</span> (<wbr/>!EquNum) <span class="keyword">throw</span> std::domain_error(<wbr/><span class="string">"</span><span class="string">empty graph</span><span class="string">"</span>);</span>
+<span class="line" style="--hanging:7ch">    Components <span class="type">A</span>(<wbr/>EquNum);</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">using</span> Item = std::tuple&lt;<span class="type">int</span>,<wbr/><span class="type">int</span>,<wbr/><span class="type">int</span>&gt;; <span class="comment">// 权，始点，终点</span></span>
+<span class="line" style="--hanging:7ch">    std::priority_queue&lt;Item,<wbr/> std::vector&lt;Item&gt;,<wbr/> std::greater&lt;Item&gt;&gt; H;</span>
+<span class="line" style="--hanging:7ch">    std::vector&lt;Edge&gt; MST;</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">for</span> (<wbr/><span class="type">int</span> i = <span class="number">0</span>; i &lt; G.VerticesNum(<wbr/>); ++i)</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">for</span> (<wbr/>Edge e = G.FirstEdge(<wbr/>i); G.IsEdge(<wbr/>e); e = G.NextEdge(<wbr/>e))</span>
+<span class="line" style="--hanging:14ch">            <span class="keyword">if</span> (<wbr/>e.from &lt; e.to) H.emplace(<wbr/>e.weight,<wbr/> e.from,<wbr/> e.to);</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">while</span> (<wbr/>EquNum &gt; <span class="number">1</span>) {</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">if</span> (<wbr/>H.empty(<wbr/>)) <span class="keyword">throw</span> std::domain_error(<wbr/><span class="string">"</span><span class="string">disconnected</span><span class="string">"</span>);</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">auto</span> [weight,<wbr/>u,<wbr/>v] = H.top(<wbr/>);</span>
+<span class="line" style="--hanging:11ch">        H.pop(<wbr/>);</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">if</span> (<wbr/>A.Union(<wbr/>u,<wbr/>v)) {</span>
+<span class="line" style="--hanging:14ch">            MST.emplace_back(<wbr/>u,<wbr/>v,<wbr/>weight);</span>
+<span class="line" style="--hanging:14ch">            --EquNum;</span>
+<span class="line" style="--hanging:11ch">        }</span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">return</span> MST;</span>
+<span class="line" style="--hanging:3ch">}</span>
+</code></pre>
+</div></details>
+<p>时间主要耗在对 <span class="math inline unit">e</span> 条边排序或维护堆上，为 <span class="math inline unit">O(e\log e)</span>，适用于稀疏图。若堆提前为空而分量数仍大于 1，原图不存在生成树。两种算法对割的不同选择可参阅 <a href="https://algs4.cs.princeton.edu/43mst/">Princeton Algorithms · Minimum Spanning Trees</a>。</p>
+<div class="related"><a href="/post/c353c3c1.html">数据结构与算法 A · 第六章树 ↗</a><a href="/post/ef4da500.html">数据结构与算法 A · 第五章二叉树 ↗</a><a href="/post/5990a231.html">数据结构与算法 A · 第三章栈与队列 ↗</a></div>
+</section></div></article><nav aria-label="前后篇" class="neighbours"><a href="/post/c353c3c1.html">← 第六章树</a><a href="/post/aff45373.html">第八章内排序 →</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
+<a aria-label="回到开头" class="up" hidden="" href="#top">↑</a>
+<dialog aria-label="查看插图" id="zoom"><div class="zoom-body"><img alt=""/></div><div class="zoom-tools"><button aria-label="上一张" data-move="-1">←</button><span></span><button aria-label="下一张" data-move="1">→</button><button aria-label="切换原尺寸" id="actual">放大</button><button aria-label="关闭插图" id="exit">×</button></div></dialog></body></html>
