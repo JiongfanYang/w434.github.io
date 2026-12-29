@@ -1860,24 +1860,27 @@ experiments.coverRead=c=>{
 };
 experiments.clipBatch=c=>{
  let mode=0;
- const graph=diagram(c,'三个图像裁剪和三个词组成小批量。对行或列做归一化，高亮当前查询。错配时观察双向交叉熵。',351,[['查看配对',1,3,1],['温度 τ',.05,1,.3,.01],['相似度扰动',0,1,0,.01]],(i,t,z)=>{
+ const graph=diagram(c,'三个图像裁剪和三个词组成小批量。对行或列做归一化，高亮当前查询。可逐格查看双向交叉熵对 logits 的梯度。',351,[['查看配对',1,3,1],['温度 τ',.05,1,.3,.01],['相似度扰动',0,1,0,.01]],(i,t,z)=>{
   const norms=v=>v.map(x=>x/Math.sqrt(sum(v.map(e=>e*e))));
   const vectors=[[1-z,.2,z],[.55,1,.1],[z,.05,1-z]].map(norms);
   const raw=vectors.map(row=>row.map(v=>v/t)),sm=row=>row.map(v=>Math.exp(v)/sum(row.map(w=>Math.exp(w))));
   const rows=raw.map(sm),cols=N(3,j=>sm(raw.map(row=>row[j])));
   const a=avg(rows.map((row,j)=>-Math.log(row[j]))),b=avg(cols.map((row,j)=>-Math.log(row[j])));
-  let g=text(45,48,'图像','secondary')+text(254,17,'文字','secondary');
+  let g=text(45,48,'图像','secondary')+text(254,17,mode===3?'∂L / ∂Sᵢⱼ':'文字','secondary');
   for(let j=0;j<3;j++){
    const x=90+115*j,y=67+92*j;
    g+=text(x+54,48,captions[j],mode===1&&i-1===j?'accent':'legend')+coverChip(j,5,y+4,75);
    for(let k=0;k<3;k++){
-    const X=90+115*k,p=mode===1?cols[k][j]:mode===0?rows[j][k]:vectors[j][k],on=mode===1?k===i-1:j===i-1,yes=j===k;
-    g+=rect(X,y,108,83,palette(p,[249,245,230],yes?[148,194,164]:[238,161,124]),5,on?'stroke="'+ink+'" stroke-width="2"':'')+text(X+54,y+47,fmt(p,3),'legend');
+    const X=90+115*k,yes=j===k;
+    const gradient=(rows[j][k]+cols[k][j]-(yes?2:0))/6;
+    const p=mode===3?gradient:mode===1?cols[k][j]:mode===0?rows[j][k]:vectors[j][k];
+    const on=mode===3?k===i-1||j===i-1:mode===1?k===i-1:j===i-1;
+    g+=rect(X,y,108,83,palette(mode===3?3*Math.abs(p):p,[249,245,230],yes?[148,194,164]:[238,161,124]),5,on?'stroke="'+ink+'" stroke-width="2"':'')+text(X+54,y+47,fmt(p,3),'legend');
     if(yes)g+=text(X+16,y+21,'✓')
    }
   }
   return [g,stats(['图 → 词',fmt(a,3)],['词 → 图',fmt(b,3)],['平均损失',fmt(.5*(a+b),3),true]),mode]
- },[['图找词',()=>{mode=0}],['词找图',()=>{mode=1}],['余弦值',()=>{mode=2}],['交换猫与书',()=>{mode=0;return [1,.3,1]}],['恢复匹配',()=>{mode=0;return [1,.3,0]}]]);
+ },[['图找词',()=>{mode=0}],['词找图',()=>{mode=1}],['余弦值',()=>{mode=2}],['损失梯度',()=>{mode=3}],['交换猫与书',()=>{mode=0;return [1,.3,1]}],['恢复匹配',()=>{mode=0;return [1,.3,0]}]]);
  pointOn(graph,(x,y)=>{
   if(y<65&&x>=89){mode=1;return [1+Math.floor((x-89)/115)]}
   if(y>=65){if(x<86)mode=0;return [1+Math.floor((mode===1?x-89:y-65)/(mode===1?115:92))]}
