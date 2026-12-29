@@ -1,283 +1,629 @@
-<!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!DOCTYPE html>
+
+<html lang="zh-CN"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
 <title>多智能体基础 深度强化学习部分考试复习 · w434</title>
-<meta name="theme-color" content="#fbf7ef"><link rel="icon" href="/favicon.svg">
-<link rel="stylesheet" href="/design.css?v=18fa3490e7"><script defer src="/site.js?v=57789d0f14"></script><link rel="stylesheet" href="/read.css?v=48001b0671"><link rel="stylesheet" href="/math/katex.min.css"><script defer src="/math/katex.min.js"></script><link rel="stylesheet" href="/sketches.css?v=e00c1d3fc5"><script defer src="/sketches.js?v=c9d94ef7d1"></script><script defer src="/read.js?v=ca457b8b08"></script></head>
-<body class="article-page learn"><nav id="top" aria-label="站点"><div><a class="brand" href="/"><svg viewBox="0 0 48 42" width="40" height="35" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"/><path fill="#bc744a" stroke="none" d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0"/></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a href="/notes/" aria-current="page">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a href="/notes/?search" aria-label="搜索笔记" class="find"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.9"/><path d="m16 16 5.2 5.2"/></svg></a></div></div></nav><main id="reader"><article><header class="mast"><div><div class="crumb"><a href="/notes/#agents">← 多智能体基础</a></div><h1>深度强化学习复习</h1><p class="question">同一条经验，为什么能教出不同的策略？</p></div><i class="stamp" aria-hidden="true" style="--x:25%;--y:0%"></i></header><nav class="tabs" aria-label="本篇目录"><div><div class="tablinks"><a href="#return">回报与规划</a><a href="#targets">哪一种目标</a><a href="#actor">改变动作概率</a><a href="#trust">更新幅度</a><a href="#practice">换一个问题检验</a></div><button class="spread" aria-pressed="false" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section class="chapter" id="return" aria-label="回报与规划"><h2 class="part-label">回报与规划</h2><div class="standfirst"><p>走出一步，拿到奖励，后面还没发生。可以等回合结束再结算，也可以拿手里的估计先抵一部分。每一种算法都在回答“目标值从哪里来，谁该为它改变”。</p>
-</div><section class="topic" id="page-1" data-num="01"><h2 data-num="01"><span>占用度量为什么能把整条轨迹写成一张表？</span></h2><div class="cue" hidden>把不同时间访问同一状态动作对的概率按折扣相加，就得到该格的权重。每格乘条件期望奖励并求和，恰好是策略期望回报。</div>
+<meta content="#fbf7ef" name="theme-color"/><link href="/favicon.svg" rel="icon"/>
+<link href="/design.css?v=18fa3490e7" rel="stylesheet"/><script defer="" src="/site.js?v=57789d0f14"></script><link href="/read.css?v=48001b0671" rel="stylesheet"/><link href="/math/katex.min.css" rel="stylesheet"/><script defer="" src="/math/katex.min.js"></script><link href="/sketches.css?v=e00c1d3fc5" rel="stylesheet"/><script defer="" src="/illustrations.js?v=f54aba39a2"></script><script defer="" src="/draw-agents.js?v=c72e0fb0b9"></script><script defer="" src="/notebook.js?v=78896fb0fb"></script><script defer="" src="/read.js?v=ca457b8b08"></script><link href="/lecture.css?v=2f2e0a0f9c" rel="stylesheet"/><link href="/volumes.css?v=e4a6028856" rel="stylesheet"/></head>
+<body class="article-page learn lectures"><nav aria-label="站点" id="top"><div><a class="brand" href="/"><svg aria-hidden="true" fill="none" height="35" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85" viewbox="0 0 48 42" width="40"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"></path><path d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0" fill="#bc744a" stroke="none"></path></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a aria-current="page" href="/notes/">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a aria-label="搜索笔记" class="find" href="/notes/?search"><svg aria-hidden="true" fill="none" height="21" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" viewbox="0 0 24 24" width="21"><circle cx="10.5" cy="10.5" r="6.9"></circle><path d="m16 16 5.2 5.2"></path></svg></a></div></div></nav><main id="reader"><article data-course="agents" data-slug="588ac659"><header class="mast"><div><div class="crumb"><a href="/notes/#agents">← 多智能体基础</a></div><h1>深度强化学习复习 <em>Deep Reinforcement Learning</em></h1></div><i aria-hidden="true" class="stamp" style="--x:25%;--y:0%"></i></header><nav aria-label="本篇目录" class="tabs"><div><div class="tablinks"><a href="#return">MDP 与动态规划</a><a href="#targets">MC、TD 与控制</a><a href="#actor">DQN 与策略梯度</a><a href="#trust">DPG 与 TRPO</a><a href="#preference">PPO 与偏好优化</a><a href="#practice">公式整理</a></div><button aria-pressed="false" class="spread" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section aria-label="MDP 与动态规划" class="chapter" id="return"><h2 class="part-label">MDP 与动态规划</h2><section class="topic" data-num="01" id="page-1"><h2 data-num="01" id="section-1"><span>Markov Decision Process 与占用度量</span></h2>
+<h3 class="subheading" id="section-2">MDP 五元组</h3>
+<p>一个 Markov Decision Process 由 <span class="math inline unit">(S,A,\{P_{sa}\},\gamma,R)</span> 描述。<span class="math inline unit">S</span> 是状态集合，<span class="math inline unit">A</span> 是动作集合，<span class="math inline unit">P_{sa}(s')</span> 是在 <span class="math inline unit">s</span> 采取 <span class="math inline unit">a</span> 后进入 <span class="math inline unit">s'</span> 的条件概率。折扣因子 <span class="math inline unit">\gamma\in[0,1]</span> 决定未来奖励的权重，奖励函数 <span class="math inline unit">R:S\times A\to\mathbb R</span> 给出即时奖励的条件期望。</p>
+<p>从初始分布 <span class="math inline unit">p_0</span> 出发，按策略 <span class="math inline unit">A_t\sim\pi(\cdot\mid S_t)</span> 选动作，环境给出 <span class="math inline unit">R_{t+1}</span>，按 <span class="math inline unit">P_{S_t A_t}</span> 转移。轨迹与累积奖励分别写为</p>
+<div class="math equation">s_0\xrightarrow{a_0,R_1}s_1\xrightarrow{a_1,R_2}\cdots\to s_T,</div><div class="math equation">G_0=R_1+\gamma R_2+\gamma^2R_3+\cdots.</div>
 <div class="pair">
 <div class="text">
-<h2>先看一条轨迹</h2>
-<p>假设接下来依次拿到 <span class="math inline">0,-1,2,0,5</span>。从 <span class="math inline">t=0</span> 看，末笔奖励前面有四次折扣。把起点移到 <span class="math inline">t=2</span>，它只再折两次。</p>
-<div class="math equation">G_t=\sum_{k=0}^{T-t-1}\gamma^kR_{t+k+1}.</div><p>当 <span class="math inline">\gamma=0.9</span>，起点回报为 <span class="math inline">-0.9+2(0.9)^2+5(0.9)^4=4.0005</span>。</p>
-
+<h3 id="section-3">Discounted Return</h3>
+<p>同一条轨迹上，从 <span class="math inline unit">t</span> 开始重新折扣，</p>
+<div class="math equation" data-narrow="\begin{gathered}G_t=R_{t+1}+\gamma G_{t+1},\\G_T=0.\end{gathered}">G_t=R_{t+1}+\gamma G_{t+1},\quad G_T=0.</div><p>例如奖励序列为 <span class="math inline unit">(0,-1,2,0,5)</span>，<span class="math inline unit">\gamma=0.9</span>。末项 <span class="math inline unit">5</span> 对起点的贡献为 <span class="math inline unit">5\gamma^4</span>，因此</p>
+<div class="math equation">G_0=-0.9+1.62+3.2805=4.0005.</div><p>起点移到 <span class="math inline unit">t=2</span>，只剩下三步，<span class="math inline unit">G_2=2+0.9^2\times5=6.05</span>。</p>
 </div>
-<div class="sketch" data-demo="discount" data-args=""></div>
+<div class="sketch" data-args="" data-demo="discount"></div>
 </div>
-<p>马尔可夫决策过程给定 <span class="math inline">(\mathcal S,\mathcal A,P,R,\gamma)</span>。从初始分布 <span class="math inline">\mu</span> 出发，按策略 <span class="math inline">\pi</span> 选动作，按转移核 <span class="math inline">P</span> 进入下一状态。记 <span class="math inline">R(s,a)</span> 为即时奖励的条件均值。无限时域、<span class="math inline">0\le\gamma&lt;1</span> 时可定义</p>
-<div class="math equation">\rho^\pi(s,a)=\sum_{t\ge0}\gamma^tP_\pi(S_t=s,A_t=a),\qquad
-J(\pi)=\sum_{s,a}\rho^\pi(s,a)R(s,a).</div>
-<details class="fold"><summary>一张表还能还原策略吗？</summary><div>
-<p>对平稳策略，<span class="math inline">\rho^\pi(s)=\sum_a\rho^\pi(s,a)</span>。若这一行总和为正，就有 <span class="math inline">\pi(a\mid s)=\rho^\pi(s,a)/\rho^\pi(s)</span>。从没访问过的状态可以任意改策略，表不会变。因此唯一性需要限制在正占用的状态上。</p>
-<p>无限持续任务中表的总和是 <span class="math inline">1/(1-\gamma)</span>，乘 <span class="math inline">1-\gamma</span> 才得到归一化分布。若将终止状态补成零奖励吸收态，也可用同一记法。</p>
-
-</div></details>
-</section>
-<section class="topic" id="page-2" data-num="02"><h2 data-num="02"><span>已知转移概率、只见过样本，各能做什么？</span></h2><div class="cue" hidden>模型已知时能把每个后继加权求和。只有样本时，可以先估计模型再规划，也可以用实际回报或单步目标直接更新价值。</div>
-<p>记 <span class="math inline">V^\pi(s)=\E_\pi[G_t\mid S_t=s]</span>。把第一步单列出来，Bellman 期望方程和最优方程分别为</p>
+<h3 class="subheading" id="section-4">Occupancy Measure</h3>
+<p>把每个时刻访问 <span class="math inline unit">(s,a)</span> 的概率按折扣求和，得到策略的状态动作占用度量。令 <span class="math inline unit">\mathbf 1</span> 为指示函数，</p>
 <div class="math equation">\begin{aligned}
-Q^\pi(s,a)&amp;=R(s,a)+\gamma\sum_{s&#x27;}P(s&#x27;\mid s,a)V^\pi(s&#x27;),\\
-V^\pi(s)&amp;=\sum_a\pi(a\mid s)Q^\pi(s,a),\\
-V^*(s)&amp;=\max_a\left[R(s,a)+\gamma\sum_{s&#x27;}P(s&#x27;\mid s,a)V^*(s&#x27;)\right].
-\end{aligned}</div>
-<div class="choice">
-<section class="choice-pane" data-name="有模型，做规划"><h3>有模型，做规划</h3>
-<p>值迭代以 <span class="math inline">V_0=0</span> 开始，每一轮把旧 <span class="math inline">V_k</span> 放进最后一行右侧，输出最大<strong>数值</strong>。收敛后用 <span class="math inline">\argmax</span> 读出动作。策略迭代则显式保留策略，在“固定策略估计价值”和“按价值贪心改进”之间切换。有限状态动作且折扣小于 1 时可以用压缩性质理解收敛。</p>
-
+\rho^\pi(s,a)&amp;=\mathbb E_\pi\!\sum_{t\ge0}\gamma^t\mathbf1\{S_t=s,A_t=a\}\\
+&amp;=\sum_{t\ge0}\gamma^t\Pr_\pi(S_t=s,A_t=a).
+\end{aligned}</div><p>状态占用度量由动作边缘化得到，</p>
+<div class="math equation">\rho^\pi(s)=\sum_a\rho^\pi(s,a)=\sum_{t\ge0}\gamma^t\Pr_\pi(S_t=s).</div><p>有限轨迹只求和到 <span class="math inline unit">T-1</span>。继续型任务取 <span class="math inline unit">\gamma&lt;1</span>，此时总质量为 <span class="math inline unit">1/(1-\gamma)</span>，乘以 <span class="math inline unit">1-\gamma</span> 才是概率分布。</p>
+<aside class="note"><h3>占用度量与策略的对应</h3>
+<p>固定 MDP 和初始分布，对平稳 Markov 策略有 <span class="math inline">\rho^\pi(s,a)=\rho^\pi(s)\pi(a\mid s)</span>。给定一个可行的占用度量，在 <span class="math inline unit">\rho(s)&gt;0</span> 的状态上唯一恢复</p>
+<div class="math equation">\pi_\rho(a\mid s)=\frac{\rho(s,a)}{\sum_{a'}\rho(s,a')}.</div><p>因而 <span class="math inline unit">\rho^{\pi_1}=\rho^{\pi_2}</span> 等价于两策略在所有正占用状态上一致。不可达状态上分母为零，动作分布可任意指定。</p>
+</aside>
+<h3 id="section-5">策略的累积奖励</h3>
+<p>将每一步的期望奖励按状态和动作展开，交换求和次序，</p>
+<div class="math equation" data-small="\small \begin{aligned}
+J(\pi)&amp;=\mathbb E_\pi\sum_{t\ge0}\gamma^tR(S_t,A_t)\\
+&amp;=\sum_{s,a}R(s,a)\sum_{t\ge0}\gamma^t\Pr_\pi(S_t=s,A_t=a)\\
+&amp;=\sum_{s,a}\rho^\pi(s,a)R(s,a).
+\end{aligned}">\begin{aligned}
+J(\pi)&amp;=\mathbb E_\pi\sum_{t\ge0}\gamma^tR(S_t,A_t)\\
+&amp;=\sum_{s,a}R(s,a)\sum_{t\ge0}\gamma^t\Pr_\pi(S_t=s,A_t=a)\\
+&amp;=\sum_{s,a}\rho^\pi(s,a)R(s,a).
+\end{aligned}</div><p>这就是将轨迹上的期望改写成对占用度量的积分。若使用归一化分布，期望奖励前要补回总质量。</p>
+<h3 class="subheading" id="section-6">§1 · Dynamic Programming</h3>
+<p>先考虑奖励只依赖状态的情形。目标是最大化 <span class="math inline">\mathbb E[R(s_0)+\gamma R(s_1)+\cdots]</span>。固定起点和策略后，</p>
+<div class="math equation">V^\pi(s)=\mathbb E_\pi[G_0\mid S_0=s].</div><p>对确定性策略 <span class="math inline unit">a=\pi(s)</span>，利用回报递推，并对后继状态求条件期望，得到 Bellman Equation，</p>
+<div class="math equation">V^\pi(s)=R(s)+\gamma\sum_{s'}P_{s,\pi(s)}(s')V^\pi(s').</div><p>随机策略还要对 <span class="math inline unit">a</span> 按 <span class="math inline unit">\pi(a\mid s)</span> 取平均。令 <span class="math inline unit">V^*(s)=\max_\pi V^\pi(s)</span>，相应的 Bellman Optimality Equation 和最优策略为</p>
+<div class="math equation">V^*(s)=R(s)+\gamma\max_a\sum_{s'}P_{sa}(s')V^*(s'),</div><div class="math equation">\pi^*(s)\in\arg\max_a\sum_{s'}P_{sa}(s')V^*(s').</div><p>当即时奖励与动作有关，比较时必须把 <span class="math inline unit">R(s,a)</span> 一并放到最大化内部。记</p>
+<div class="math equation">Q_V(s,a)=R(s,a)+\gamma\sum_{s'}P_{sa}(s')V(s').</div><h3 id="section-7">① Value Iteration</h3>
+<p>有限状态、动作空间内，对每个状态初始化 <span class="math inline unit">V_0(s)=0</span>，无需显式维护策略。反复更新</p>
+<div class="math equation">V_{k+1}(s)=\max_a Q_{V_k}(s,a)</div><p>直至收敛，再用 <span class="math inline unit">\arg\max</span> 提取策略。<span class="math inline unit">\max</span> 返回价值，<span class="math inline unit">\arg\max</span> 返回达到该价值的动作集合。折扣型问题中 Bellman 最优算子是 <span class="math inline unit">\gamma</span>-压缩映射。</p>
 </section>
-<section class="choice-pane" data-name="从样本估计模型"><h3>从样本估计模型</h3>
-<p>记录 <span class="math inline">(s,a)</span> 被访问的次数、去往各个后继的次数和即时奖励总和。</p>
-<div class="math equation">\hat P(s&#x27;\mid s,a)=\frac{N(s,a,s&#x27;)}{N(s,a)},\qquad
-\hat R(s,a)=\frac{\sum_{k:(s_k,a_k)=(s,a)}r_{k+1}}{N(s,a)}.</div><p>用这张经验模型规划，再用改进的策略继续采集。没有试过的动作不能直接相除，还要探索或引入合适的先验。</p>
-
-</section>
-<section class="choice-pane" data-name="等回合结束"><h3>等回合结束</h3>
-<p>蒙特卡洛估计把同一状态出发的完整回报取平均。可累计次数与回报之和，也可递推</p>
-<div class="math equation">V(s_t)\gets V(s_t)+\alpha[G_t-V(s_t)].</div><p>第 <span class="math inline">n</span> 次取 <span class="math inline">\alpha=1/n</span> 就是样本均值。固定策略下，从该状态独立采完整回报是无偏的，但后续随机性都会传回来。首次访问和每次访问要区分统计口径。连续任务若强行截断回报，需要考虑尾项偏差。</p>
-
-</section>
-</div>
-</section>
-<div class="related"><a href="/post/d4adf774.html">人工智能基础 · 马尔可夫决策过程与动态规划 ↗</a><a href="/post/6bc54a9.html">人工智能基础 · 强化学习与问题建模 ↗</a></div><a class="continue" href="#targets">哪一种目标 →</a></section><section class="chapter" id="targets" aria-label="哪一种目标"><h2 class="part-label">哪一种目标</h2><section class="topic" id="page-3" data-num="03"><h2 data-num="03"><span>用探索策略走到下一格，更新时应该相信谁？</span></h2><div class="cue" hidden>SARSA 信任下一步实际选的动作，Q-learning 采用下一状态当前估计中的最大值。两者都能边探索边更新，目标策略不同。</div>
-<div class="pair">
-<div class="sketch" data-demo="qrooms" data-args=""></div>
+<section class="topic" data-num="02" id="page-2"><h2 data-num="02" id="section-8"><span>Policy Iteration、Model-based RL 与 Monte Carlo</span></h2>
+<h3 class="subheading" id="section-9">② Policy Iteration</h3>
+<p>随机初始化策略 <span class="math inline unit">\pi_0</span>，交替进行 Evaluation 与 Improvement。</p>
+<div class="twin">
 <div class="text">
-<h2>让终点奖励传回起点</h2>
-<p>六个房间，进入 5 得 100，其余移动得零。初值全零，<span class="math inline">\alpha=1,\gamma=0.8</span>。先走 <span class="math inline">1\to5</span>，第一次目标是 100。再观察 <span class="math inline">3\to1</span>，即时奖仍是零，但下一格已能拿到 100，故 <span class="math inline">Q(3,1)=80</span>。</p>
-<p>图里将房间 5 视为可继续行动，最后一步展示带奖励的自环。若 5 是终点，后续价值直接置零，就不应再更新这条自环。</p>
-
+<h3 id="section-10">E · 策略评估</h3>
+<p>固定 <span class="math inline unit">\pi_k</span> 求解 <span class="math inline unit">V_k=V^{\pi_k}</span>。可以解线性方程组，也可以迭代计算</p>
+<div class="math equation">V(s)\leftarrow\sum_a\pi_k(a\mid s)Q_V(s,a).</div>
 </div>
-</div>
-<div class="choice">
-<section class="choice-pane" data-name="TD 与 SARSA"><h3>TD 与 SARSA</h3>
-<p>TD(0) 用 <span class="math inline">Y=R_{t+1}+\gamma V(S_{t+1})</span> 替代完整回报，<span class="math inline">\delta_t=Y-V(S_t)</span> 是时序差分误差。用估计替代部分未来称为自举，常降低方差，也可能带入估计偏差。</p>
-<p>对行动价值，SARSA 依次用到 <span class="math inline">(S,A,R,S&#x27;,A&#x27;)</span>。若探索刚好选择了估值 2 的动作，目标就用 2，即使另一个动作估值为 10。</p>
-<div class="math equation">Q(S,A)\gets Q(S,A)+\alpha[R+\gamma Q(S&#x27;,A&#x27;)-Q(S,A)].</div>
-</section>
-<section class="choice-pane" data-name="Q-learning"><h3>Q-learning</h3>
-<p>行为策略 <span class="math inline">\mu</span> 可以是 <span class="math inline">\epsilon</span>-贪心，概率 <span class="math inline">\epsilon</span> 随机选，余下选择贪心动作。目标则取当前最优动作的估值。</p>
-<div class="math equation">Q(S,A)\gets Q(S,A)+\alpha[R+\gamma\max_b Q(S&#x27;,b)-Q(S,A)].</div><p>给定当前状态动作，环境的下一步转移不因策略名称而改变，取最大值也不使用实际的 <span class="math inline">A&#x27;</span>。因此这个单步更新通常无须为下一动作乘重要性比率，但仍需让训练数据覆盖相关状态动作。</p>
-
-</section>
-<section class="choice-pane" data-name="重要性采样"><h3>重要性采样</h3>
-<p>若要用行为策略 <span class="math inline">\mu</span> 产生的<strong>完整轨迹</strong>评估另一个策略 <span class="math inline">\pi</span>，后续动作来自不同分布。由 <span class="math inline">\E_p f=\E_q[(p/q)f]</span> 可得</p>
-<div class="math equation">w_{t:T-1}=\prod_{k=t}^{T-1}\frac{\pi(A_k\mid S_k)}{\mu(A_k\mid S_k)},\qquad
-G_t^{\rm IS}=w_{t:T-1}G_t.</div><p>需满足目标策略可能采取的动作在行为策略下也有正概率。长串比率连乘可能产生极高方差。有条件地评估某个已固定的首动作时，权重从后一步算起。</p>
-
-</section>
-</div>
-</section>
-<section class="topic" id="page-4" data-num="04"><h2 data-num="04"><span>GAE 如何在一步 TD 和完整回报之间移动？</span></h2><div class="cue" hidden>把时序差分误差按 <span class="math inline">(\gamma\lambda)^l</span> 叠加。<span class="math inline">\lambda=0</span> 只看第一步，完整终止段取 <span class="math inline">\lambda=1</span> 时，中间价值项相消，留下回报减当前基线。</div>
-<div class="pair">
 <div class="text">
-<p>取奖励 <span class="math inline">(1,0,3)</span>，估计值依次为 <span class="math inline">(2,2,1,0)</span>。折扣 0.9 时，三个误差分别是 <span class="math inline">0.8,-1.1,2</span>。</p>
-<div class="math equation">\hat A_0=0.8-1.1(0.9\lambda)+2(0.9\lambda)^2.</div><p>当 <span class="math inline">\lambda=1</span>，它变成 <span class="math inline">1+0.9^2\cdot3-2=1.43</span>。切到“单步 TD”就只剩 0.8。</p>
-
-</div>
-<div class="sketch" data-demo="gae" data-args=""></div>
-</div>
-<details class="fold"><summary>从多步回报推到指数加权</summary><div>
-<div class="math equation">G_t^{(n)}=\sum_{k=0}^{n-1}\gamma^kR_{t+k+1}+\gamma^n V(S_{t+n}).</div><p>有限段剩 <span class="math inline">m</span> 步时，最后一项要接住所有剩余权重。</p>
-<div class="math equation">G_t^\lambda=(1-\lambda)\sum_{n=1}^{m-1}\lambda^{n-1}G_t^{(n)}
-+\lambda^{m-1}G_t^{(m)}.</div><p>对固定的一组价值估计，<span class="math inline">G_t^{(n)}-V(S_t)=\sum_{l=0}^{n-1}\gamma^l\delta_{t+l}</span>。交换求和就得到 <a href="https://arxiv.org/abs/1506.02438">GAE</a></p>
-<div class="math equation">\hat A_t=G_t^\lambda-V(S_t)=\sum_{l=0}^{m-1}(\gamma\lambda)^l\delta_{t+l}.</div><p>实际可由后向前递推 <span class="math inline">\hat A_t=\delta_t+\gamma\lambda\hat A_{t+1}</span>。真正终止时末端价值为零。若只因采样批次到头，通常要用末态估值自举，且不能跨入下一条无关轨迹。</p>
-
-</div></details>
-</section>
-<section class="topic" id="page-5" data-num="05"><h2 data-num="05"><span>Double DQN 为什么让两张网分两次看动作？</span></h2><div class="cue" hidden>在线网络先选出后继动作，目标网络只评价这个选中的动作。把选择与估值分开，有助于减少最大化带来的过估计。</div>
-<div class="pair">
-<div class="sketch" data-demo="pickQ" data-args=""></div>
-<div class="text">
-<h2>相同状态，两个排序</h2>
-<p>在线网络认为 B 最好，目标网络认为 A 最好。取 <span class="math inline">r=1,\gamma=0.9</span>，下一状态非终止。</p>
-<p>DQN 在目标网络上直接取 8，目标为 8.2。<a href="https://arxiv.org/abs/1509.06461">Double DQN</a> 用在线网络选 B，却去目标网络查 B 的分数 4，得到 4.6。调高在线网络对 B 的估值，只要排序不变，后一个目标就不动。</p>
-
+<h3 id="section-11">I · 策略改进</h3>
+<p>对每个状态根据 <span class="math inline unit">V_k</span> 作贪心更新，</p>
+<div class="math equation">\pi_{k+1}(s)\in\arg\max_a Q_{V_k}(s,a).</div><p>若旧动作仍最优则保留。策略不再变化时停止。</p>
 </div>
 </div>
-<ol class="route"><li>探索并存入回放池</li><li>随机抽一批转移</li><li>固定目标做回归</li><li>定期同步目标网</li></ol>
-<details class="fold"><summary>网络到底沿哪一边求导？</summary><div>
-<p>价值函数逼近先写 <span class="math inline">\frac12\E[(V^\pi(s)-\hat V_w(s))^2]</span>。用 <span class="math inline">G_t</span>、一步 TD 目标或 <span class="math inline">\lambda</span> 回报代替真实值，固定目标 <span class="math inline">Y</span>，更新 <span class="math inline">w\gets w+\alpha(Y-\hat V_w)\nabla_w\hat V_w</span>。目标也来自估计器时，这种做法称为半梯度。</p>
-<p>DQN 的在线网络参数为 <span class="math inline">\theta</span>，目标网络参数为 <span class="math inline">\bar\theta</span>，终止指示为 <span class="math inline">d</span>。</p>
-<div class="math equation">Y=r+\gamma(1-d)\max_{a&#x27;}Q_{\bar\theta}(s&#x27;,a&#x27;),\qquad
-L=\tfrac12\E_{\mathcal D}[(Q_\theta(s,a)-\sg(Y))^2].</div><p><span class="math inline">\sg</span> 表示停止梯度。回放减少相邻样本的强相关性，延迟同步减缓目标漂移。Dueling DQN 改的是输出结构，可使用 <span class="math inline">Q=V+A-\operatorname{mean}_a A</span> 消除两项间的平移歧义，它和 Double DQN 可以同时使用。</p>
-
-</div></details>
-</section><a class="continue" href="#actor">改变动作概率 →</a></section><section class="chapter" id="actor" aria-label="改变动作概率"><h2 class="part-label">改变动作概率</h2><section class="topic" id="page-6" data-num="06"><h2 data-num="06"><span>为什么减掉基线，平均梯度不变？</span></h2><div class="cue" hidden>固定状态下，基线与所选动作无关。各动作的概率之和恒为 1，求导为零，所以基线项的期望恰好消失。</div>
-<div class="pair">
-<div class="text">
-<h2>两个动作，三种基线</h2>
-<p>抽到 A 得 5，抽到 B 得 1。以 <span class="math inline">p=\sigma(\theta)</span> 选择 A。一次采样得到的梯度只有两种可能</p>
-<div class="math equation">g_A=(1-p)(5-b),\quad g_B=-p(1-b).</div><p>令 <span class="math inline">p=1/2</span>，不减基线时分别是 <span class="math inline">2.5,-0.5</span>，基线为 3 时都变成 1。把 <span class="math inline">p</span> 调离一半，再比较“减状态价值”和“该例最小方差”。</p>
-
-</div>
-<div class="sketch" data-demo="baseVar" data-args=""></div>
-</div>
-<p>先考虑固定状态分布的一步决策。<span class="math inline">\nabla_\theta\pi_\theta=\pi_\theta\nabla_\theta\log\pi_\theta</span> 把概率的导数改写成可以通过采样估计的期望。在多步问题里，当前动作会改变以后访问哪些状态，必须计入未来影响。</p>
-
-<details class="fold"><summary>展开轨迹似然，得到策略梯度</summary><div>
-<p>轨迹概率是初始概率、每一步动作概率与环境转移概率的乘积。若环境不直接依赖 <span class="math inline">\theta</span>，只有动作概率贡献对数导数。</p>
-<div class="math equation">\nabla_\theta\log p_\theta(\tau)=\sum_t\nabla_\theta\log\pi_\theta(a_t\mid s_t).</div><p>将它乘以整段折扣回报再取期望。当前动作无法改变过去，过去奖励对应的项条件期望为零。于是</p>
-<div class="math equation">\nabla J=\E_\pi\sum_t\gamma^t\nabla\log\pi_\theta(A_t\mid S_t)\,G_t.</div><p>把 <span class="math inline">G_t</span> 换成条件期望 <span class="math inline">Q^\pi(S_t,A_t)</span>，得到策略梯度定理的回报形式。若用折扣占用度量来取期望，权重 <span class="math inline">\gamma^t</span> 已并进状态权重。详见 <a href="https://spinningup.openai.com/en/latest/spinningup/rl_intro3.html">Spinning Up 的轨迹推导</a>。</p>
-
-</div></details>
-<details class="fold"><summary>基线的抵消与最小方差的区别</summary><div>
-<div class="math equation">\E_{a\sim\pi}[\nabla\log\pi(a\mid s)b(s)]=b(s)\nabla\sum_a\pi(a\mid s)=0.</div><p>这里基线只作为梯度估计的乘数，不沿策略损失对它求导。取 <span class="math inline">V^\pi(s)</span> 后得到优势 <span class="math inline">A^\pi=Q^\pi-V^\pi</span>。在图中的确定回报例子里，令两种梯度相等可求得 <span class="math inline">b=5-4p</span>，而状态价值是 <span class="math inline">1+4p</span>。后者有直观意义，却未必是给定参数化下使梯度方差最小的数。</p>
-
-</div></details>
-<div class="choice">
-<section class="choice-pane" data-name="REINFORCE"><h3>REINFORCE</h3>
-<p>用 softmax 把可学习打分变成动作概率，抽样完成一个回合。对每步用实际回报加权 <span class="math inline">\nabla\log\pi</span> 并做梯度上升。无需知道环境梯度，但等待结局、利用率低与高方差会拖慢训练。</p>
-
-</section>
-<section class="choice-pane" data-name="Actor–Critic"><h3>Actor–Critic</h3>
-<p>Actor 负责选择，Critic 估计 <span class="math inline">Q</span> 或 <span class="math inline">V</span>。若 Critic 准确，则 <span class="math inline">r+\gamma V(s&#x27;)-V(s)</span> 在给定 <span class="math inline">s,a</span> 后的期望就是优势。若估计有误，会用一部分偏差换取更及时的反馈。Actor 和 Critic 可以共享主干，也可以各用一张网。</p>
-
-</section>
-<section class="choice-pane" data-name="A2C 与 A3C"><h3>A2C 与 A3C</h3>
-<p>A2C 汇总并行环境的轨迹，同步更新优势加权的策略目标和价值回归。A3C 的多个工作进程异步更新，同一批梯度可能对应稍早版本的参数。两者都可以利用多步回报。</p>
-
-</section>
-</div>
-</section>
-<section class="topic" id="page-7" data-num="07"><h2 data-num="07"><span>连续动作如何绕过离散的取最大值？</span></h2><div class="cue" hidden>令可导的确定性策略直接输出动作。Critic 给出分数对动作的梯度，再通过动作对策略参数的雅可比回传。</div>
-<div class="choice">
-<section class="choice-pane" data-name="确定性策略梯度"><h3>确定性策略梯度</h3>
-<p>离散动作可以逐项比较 <span class="math inline">Q(s,a)</span>。连续控制让 <span class="math inline">a=\mu_\theta(s)</span>，通过链式法则获得方向</p>
-<div class="math equation">\nabla_\theta J=\E_{s\sim\rho^\mu}
-\left[(\nabla_\theta\mu_\theta(s))^\top
-\nabla_a Q^\mu(s,a)\big|_{a=\mu_\theta(s)}\right].</div><p>若 <span class="math inline">Q(s,a)=-(a-2)^2</span>，当前动作 0.5，动作方向的导数为 3。策略无需枚举无穷多个动作，就知道附近往哪个方向会提分。</p>
-
-</section>
-<section class="choice-pane" data-name="DDPG 与 TD3"><h3>DDPG 与 TD3</h3>
-<p>DDPG 采样时可用 <span class="math inline">a_t=\mu_\theta(s_t)+\mathcal N_t</span> 做探索，利用回放池、目标网络和确定性策略梯度。它没有直接给连续空间的确定性动作套离散概率比。</p>
-<p><a href="https://arxiv.org/abs/1802.09477">TD3</a> 用两份 Critic 的目标较小值抑制虚高估计，延迟策略更新，并对目标动作施加平滑噪声。三项改动分别处理估值偏乐观、策略追着不稳定估值跑、局部尖峰被利用的问题。</p>
-
-</section>
-<section class="choice-pane" data-name="异策略的分布差"><h3>异策略的分布差</h3>
-<p>若行为策略为 <span class="math inline">\mu</span>、目标策略为 <span class="math inline">\pi</span>，固定状态下可以用 <span class="math inline">\pi(a\mid s)/\mu(a\mid s)</span> 修正动作分布。完整的 on-policy 目标还涉及状态占用分布，把动作比率乘上去不会自动修正状态差异。严格换测度要补足相应的历史或状态权重。</p>
-
-</section>
-</div>
-</section><a class="continue" href="#trust">更新幅度 →</a></section><section class="chapter" id="trust" aria-label="更新幅度"><h2 class="part-label">更新幅度</h2><section class="topic" id="page-8" data-num="08"><h2 data-num="08"><span>TRPO 为什么用旧策略的数据评价新策略？</span></h2><div class="cue" hidden>性能差恒等式在新策略的访问分布下累计旧策略优势。为复用旧样本，局部用旧状态分布近似新分布，再用概率比修正动作，最后限制策略改变的幅度。</div>
-<p>令旧策略为 <span class="math inline">\pi</span>，候选为 <span class="math inline">\pi&#x27;</span>。沿<strong>新策略的轨迹</strong>，用旧价值估计一步改善。每个 <span class="math inline">+\gamma V^\pi(S_{t+1})</span> 恰好抵消下一项的负价值。</p>
+<p>策略改进定理给出 <span class="math inline unit">V^{\pi_{k+1}}(s)\ge V^{\pi_k}(s)</span>。Value Iteration 每轮只作一次最优备份，Policy Iteration 则显式维护策略并在改进前评估它。</p>
+<h3 class="subheading" id="section-12">§2 · Model-based Reinforcement Learning</h3>
+<p>实际环境往往没有给出 <span class="math inline unit">P_{sa}(s')</span> 和奖励表达式。可以从经验中学习 MDP。记 <span class="math inline unit">N(s,a)</span> 为执行次数，<span class="math inline unit">N(s,a,s')</span> 为随后到达 <span class="math inline unit">s'</span> 的次数，对于已有观测的状态动作对，</p>
+<div class="math equation" data-narrow="\begin{gathered}\widehat P_{sa}(s')=\frac{N(s,a,s')}{N(s,a)},\\\widehat R(s,a)=\frac{\sum_{t:(S_t,A_t)=(s,a)}R_{t+1}}{N(s,a)}.\end{gathered}">\widehat P_{sa}(s')=\frac{N(s,a,s')}{N(s,a)},\qquad
+\widehat R(s,a)=\frac{\sum_{t:(S_t,A_t)=(s,a)}R_{t+1}}{N(s,a)}.</div><p>若奖励仅依赖状态，直接平均该状态下观测到的奖励，得到 <span class="math inline unit">\widehat R(s)</span>。</p>
+<ol class="route"><li>初始化策略</li><li>交互并收集经验</li><li>估计 <span class="math inline unit">\widehat P,\widehat R</span></li><li>Value Iteration</li><li>贪心改进策略</li></ol>
+<p>用新策略继续收集数据并重复这一过程。未访问的状态动作对无法以频数直接估计，需保留探索机会。<strong>Model-free RL</strong> 从经验直接估计 <span class="math inline unit">V,Q</span> 或学习策略，省去显式建模和模型内规划。</p>
+<h3 class="subheading" id="section-13">§3 · Monte Carlo Methods</h3>
+<p>在策略 <span class="math inline unit">\pi</span> 下重复随机采样完整 episode。若 <span class="math inline unit">S_t=s</span>，从此时刻到终止的回报</p>
+<div class="math equation">G_t=R_{t+1}+\gamma R_{t+2}+\cdots+\gamma^{T-t-1}R_T</div><p>是 <span class="math inline">V^\pi(s)=\mathbb E_\pi[G_t\mid S_t=s]</span> 的一次采样。从多次独立回合的首次访问取平均，</p>
+<div class="math equation">V(s)=\frac1N\sum_{i=1}^N G_{t_i}^{(i)}\approx V^\pi(s).</div><p>这用经验均值估计期望回报，不需要知道环境的转移概率。</p>
+<h3 id="section-14">每次访问与增量更新</h3>
+<p>对一次轨迹中每个访问 <span class="math inline unit">s</span> 的时刻，把访问次数 <span class="math inline unit">N(s)</span> 加一，累计量 <span class="math inline unit">S(s)</span> 加上 <span class="math inline unit">G_t</span>，再令 <span class="math inline unit">V(s)=S(s)/N(s)</span>。设第 <span class="math inline unit">n</span> 次更新前均值为 <span class="math inline unit">V_{n-1}</span>，</p>
 <div class="math equation">\begin{aligned}
-J(\pi&#x27;)-J(\pi)
-&amp;=\E_{\pi&#x27;}\sum_t\gamma^t[R_{t+1}+\gamma V^\pi(S_{t+1})-V^\pi(S_t)]\\
-&amp;=\sum_s\rho^{\pi&#x27;}(s)\sum_a\pi&#x27;(a\mid s)A^\pi(s,a).
-\end{aligned}</div><p>需要两者初始分布相同、末端为零或折扣尾项消失。到这里仍是等式。接着才做近似。</p>
-
+V_n&amp;=\frac{(n-1)V_{n-1}+G_t}{n}\\
+&amp;=V_{n-1}+\frac1n(G_t-V_{n-1}).
+\end{aligned}</div><p>因此只需保存当前估计和步长，</p>
+<div class="math equation">V(S_t)\leftarrow V(S_t)+\alpha[G_t-V(S_t)].</div><p>取 <span class="math inline unit">\alpha=1/N(s)</span> 对应算术平均，固定步长对近期样本赋予更大权重。完整回报对给定状态的价值是无偏目标，但包含后续所有随机性，通常方差较高。这里的完整回合 MC 需要等到终止后才能确定目标。</p>
+</section><a class="continue" href="#targets">MC、TD 与控制 →</a></section><section aria-label="MC、TD 与控制" class="chapter" id="targets"><h2 class="part-label">MC、TD 与控制</h2><section class="topic" data-num="03" id="page-3"><h2 data-num="03" id="section-15"><span>重要性采样、Temporal Difference 与两种控制方法</span></h2>
+<h3 class="subheading" id="section-16">Importance Sampling</h3>
+<p>若样本来自 <span class="math inline unit">q</span>，目标是在 <span class="math inline unit">p</span> 下求期望，且 <span class="math inline unit">p(x)&gt;0</span> 时 <span class="math inline unit">q(x)&gt;0</span>，则</p>
+<div class="math equation">\mathbb E_p[f(X)]=\mathbb E_q\!\left[\frac{p(X)}{q(X)}f(X)\right].</div><p>权重 <span class="math inline unit">\beta(x)=p(x)/q(x)</span> 重新分配了各样本的贡献。以行为策略 <span class="math inline unit">\mu</span> 的数据评估目标策略 <span class="math inline unit">\pi</span> 时，在给定 <span class="math inline unit">S_t</span> 的轨迹概率比中，两者共享的环境转移项相消，只余各步动作概率比的乘积，</p>
+<div class="math equation" data-narrow="\begin{gathered}W_{t:T-1}=\prod_{k=t}^{T-1}\frac{\pi(A_k\mid S_k)}{\mu(A_k\mid S_k)},\\G_t^{\pi/\mu}=W_{t:T-1}G_t.\end{gathered}">W_{t:T-1}=\prod_{k=t}^{T-1}\frac{\pi(A_k\mid S_k)}{\mu(A_k\mid S_k)},\qquad
+G_t^{\pi/\mu}=W_{t:T-1}G_t.</div><p>代入 MC 更新，</p>
+<div class="math equation">V(S_t)\leftarrow V(S_t)+\alpha[G_t^{\pi/\mu}-V(S_t)].</div><p>长轨迹上概率比连乘可能极大，导致估计方差显著增加。</p>
+<h3 class="subheading" id="section-17">§4 · Temporal-Difference Learning</h3>
+<p>回报分解为 <span class="math inline unit">R_{t+1}+\gamma G_{t+1}</span>。保留观测到的第一项，用当前估计替代后续回报，就得到 TD(0) 的一步目标，</p>
+<div class="math equation">\begin{aligned}
+Y_t&amp;=\underbrace{R_{t+1}}_{\text{观测奖励}}+\gamma\underbrace{V(S_{t+1})}_{\text{后继估计}},\\
+\delta_t&amp;=Y_t-V(S_t),\\
+V(S_t)&amp;\leftarrow V(S_t)+\alpha\delta_t.
+\end{aligned}</div><p>TD 是 Model-free 方法。利用估计更新估计称为 <strong>Bootstrapping</strong>，每走一步都能在线学习，无需等待 <span class="math inline unit">S_T</span>。和完整回报相比，一步目标通常方差较小，但会带入后继价值的偏差，因而也对初始值更敏感。终止状态的后继价值取零。</p>
+<p>若已知转移且奖励只依赖状态，贪心动作可以最大化 <span class="math inline unit">\sum_{s'}P_{sa}(s')V(s')</span>。未知模型时可直接学习 <span class="math inline unit">Q(s,a)</span>，再取 <span class="math inline unit">\arg\max_a Q(s,a)</span>。</p>
+<h3 class="subheading" id="section-18">§5 · SARSA</h3>
+<p>一条更新使用五元组 <span class="math inline unit">(S_t,A_t,R_{t+1},S_{t+1},A_{t+1})</span>。在下一状态先按当前策略抽出实际将执行的 <span class="math inline unit">a'</span>，再更新</p>
+<div class="math equation">\begin{aligned}
+Y^{\rm SARSA}&amp;=r+\gamma Q(s',a'),\\
+Q(s,a)&amp;\leftarrow Q(s,a)+\alpha[Y^{\rm SARSA}-Q(s,a)].
+\end{aligned}</div><p>每一步中，SARSA 进行策略评估，<span class="math inline unit">\varepsilon</span>-greedy 完成策略改进。以概率 <span class="math inline unit">\varepsilon</span> 均匀探索，以 <span class="math inline unit">1-\varepsilon</span> 选贪心动作。评估的策略正是产生经验的策略，所以是 <strong>On-policy TD Control</strong>。</p>
+<h3 class="subheading" id="section-19">§6 · Q-learning</h3>
+<p>Q-learning 通过动作价值间接改进策略。行为策略 <span class="math inline unit">\mu</span> 负责探索并采集 <span class="math inline unit">(s,a,r,s')</span>，目标策略 <span class="math inline unit">\pi</span> 对当前 <span class="math inline unit">Q</span> 贪心，</p>
+<div class="math equation" data-narrow="\begin{gathered}a^*\in\arg\max_b Q(s',b),\\Y^{\rm Q}=r+\gamma\max_b Q(s',b).\end{gathered}">a^*\in\arg\max_b Q(s',b),\qquad Y^{\rm Q}=r+\gamma\max_b Q(s',b).</div><div class="math equation">Q(s,a)\leftarrow Q(s,a)+\alpha[Y^{\rm Q}-Q(s,a)].</div><p>两种策略可以不同，属于 <strong>Off-policy Control</strong>。即便下一步实际探索了次优动作，本次目标仍使用后继状态的最大动作价值。</p>
+</section>
+<section class="topic" data-num="04" id="page-4"><h2 data-num="04" id="section-20"><span>六房间算例、TD(λ)、GAE 与价值逼近</span></h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>方法</th>
+<th>当前动作</th>
+<th>后继动作价值</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SARSA</td>
+<td data-col="当前动作"><span class="math inline unit">a\sim\pi(\cdot\mid s)</span></td>
+<td data-col="后继动作价值">抽取 <span class="math inline unit">a'\sim\pi(\cdot\mid s')</span>，使用 <span class="math inline unit">Q(s',a')</span></td>
+</tr>
+<tr>
+<td>Q-learning</td>
+<td data-col="当前动作"><span class="math inline unit">a\sim\mu(\cdot\mid s)</span></td>
+<td data-col="后继动作价值">直接计算 <span class="math inline unit">\max_b Q(s',b)</span></td>
+</tr>
+</tbody>
+</table></div>
+<p>一步 Q-learning 在给定 <span class="math inline unit">(s,a)</span> 后只对环境的 <span class="math inline unit">(r,s')</span> 采样，目标里的下一动作由最大化直接确定，因此无需对后续行为轨迹作重要性采样。充分探索各状态动作对仍然必要。</p>
+<h3 class="subheading" id="section-21">例 · 六个房间的 Q 表</h3>
+<p>状态为 <span class="math inline unit">0</span> 到 <span class="math inline unit">5</span>，动作以到达的房间编号表示。可双向通行的边为 <span class="math inline unit">0\leftrightarrow4</span>、<span class="math inline unit">1\leftrightarrow3</span>、<span class="math inline unit">1\leftrightarrow5</span>、<span class="math inline unit">2\leftrightarrow3</span>、<span class="math inline unit">3\leftrightarrow4</span>、<span class="math inline unit">4\leftrightarrow5</span>，另有 <span class="math inline unit">5\to5</span>。进入 5 得到 100，其他合法转移得 0。</p>
 <div class="pair">
-<aside class="case"><h3>用谁的状态</h3>
-<p>以 <span class="math inline">\rho^\pi</span> 替换 <span class="math inline">\rho^{\pi&#x27;}</span>，对动作再乘 <span class="math inline">r=\pi&#x27;/\pi</span>，得到代理改进量</p>
-<div class="math equation">L_\pi(\pi&#x27;)=\E_{s\sim\rho^\pi,a\sim\pi}[rA^\pi].</div><p>这里用未归一化占用度量的加权和。策略相隔很远时，状态访问的误差可能很大。</p>
-
-</aside>
-<aside class="note"><h3>如何限制步长</h3>
-<p><a href="https://arxiv.org/abs/1502.05477">TRPO</a> 的常见实现最大化代理项，同时限制旧状态样本上的平均 <span class="math inline">\KL(\pi\Vert\pi&#x27;)\le\delta</span>。KL 有方向，局部二阶近似相同不等于远处数值也相同。平均约束比逐状态的最坏情形约束弱。</p>
-
-</aside>
-</div>
-<details class="fold"><summary>Fisher 度量如何给出自然梯度？</summary><div>
-<p>在旧参数附近，代理项取线性近似 <span class="math inline">g^\top d</span>，平均 KL 取二阶近似 <span class="math inline">\frac12 d^\top Fd</span>。Fisher 矩阵为</p>
-<div class="math equation">F=\E[\nabla\log\pi_\theta\,\nabla\log\pi_\theta^\top].</div><p>可逆时，约束问题的解为</p>
-<div class="math equation">d=\sqrt{\frac{2\delta}{g^\top F^{-1}g}}\,F^{-1}g.</div><p>这里假定 <span class="math inline">g\ne0</span>。实际可利用共轭梯度近似解 <span class="math inline">Fx=g</span>，配合阻尼和回溯线搜索。自然梯度衡量策略分布的变化，比直接比较参数距离更有意义。牛顿法则使用目标函数自身的 Hessian，二者一般不同。ACKTR 利用结构近似降低 Fisher 的计算成本。</p>
-
-</div></details>
-<details class="fold"><summary>三个常用 KL 估计量</summary><div>
-<p>对相互绝对连续的分布，令 <span class="math inline">x\sim q</span>、<span class="math inline">r=p(x)/q(x)</span>。目标为 <span class="math inline">\KL(q\Vert p)</span>。<span class="math inline">-\log r</span> 无偏，但单个样本可为负。<span class="math inline">\tfrac12(\log r)^2</span> 非负，通常有偏。利用 <span class="math inline">\E_q(r-1)=0</span>，可得另一个无偏估计 <span class="math inline">r-1-\log r</span>，由 <span class="math inline">\log r\le r-1</span> 知它逐项非负。是否降低方差取决于分布。</p>
-
-</div></details>
-</section>
-<section class="topic" id="page-9" data-num="09"><h2 data-num="09"><span>PPO 是把概率比强行限制在区间内吗？</span></h2><div class="cue" hidden>裁剪的是目标中有利方向的额外收益。正优势时截掉过大的比率，负优势时截掉过小的比率。参数共享仍能把概率比推到区间外。</div>
-<div class="tour">
-<div class="sketch" data-demo="ppo" data-args=""></div>
-<div class="stops">
-<details class="stop" data-act="正优势 +1" data-values="1.35"><summary><span>好动作已经增加得够多</span></summary><div>
-<p><span class="math inline">\epsilon=0.2</span>，优势为 1，概率比为 1.35。原目标 1.35，裁剪版 1.2，取较小值为 1.2。继续提高这个动作的概率，不再从该样本得到额外奖励。</p>
-
-</div></details>
-<details class="stop" data-act="负优势 −1" data-values="0.55"><summary><span>坏动作已经减少得够多</span></summary><div>
-<p>两项分别是 <span class="math inline">-0.55</span> 与 <span class="math inline">-0.8</span>。取最小得到 <span class="math inline">-0.8</span>。优势为负时，平台移到了左边。</p>
-
-</div></details>
-<details class="stop" data-act="负优势 −1" data-values="1.45"><summary><span>朝错误方向移动</span></summary><div>
-<p>一个差动作的概率反而变大。此时目标保留 <span class="math inline">-1.45</span>，梯度仍要推动纠正。若先把所有比率硬夹住再乘优势，这条反馈就丢了。</p>
-
-</div></details>
-</div>
-</div>
-<div class="math equation">L^{\rm clip}=\E_t\min\{r_t\hat A_t,\ \operatorname{clip}(r_t,1-\epsilon,1+\epsilon)\hat A_t\}.</div><p><a href="https://arxiv.org/abs/1707.06347">原论文</a> 还讨论 KL 惩罚版本，目标为 <span class="math inline">\E_t[r_t\hat A_t]-\beta \bar D_{\rm KL}</span>。可按目标距离动态调整惩罚系数，例如低于目标的 <span class="math inline">1/1.5</span> 时减半，高于目标的 1.5 倍时翻倍。若采用约束的拉格朗日写法，也可按 <span class="math inline">\beta\gets[\beta+\eta(\bar D_{\rm KL}-\delta)]_+</span> 更新。两种规则不要重复套用。</p>
-
-</section>
-<div class="related"><a href="/post/30f06d20.html">论文 · DeepSeek-R1 ↗</a><a href="/post/9307eccf.html">论文 · Llama 2 ↗</a></div><a class="continue" href="#practice">换一个问题检验 →</a></section><section class="chapter" id="practice" aria-label="换一个问题检验"><h2 class="part-label">换一个问题检验</h2><section class="topic" id="page-10" data-num="10"><h2 data-num="10"><span>不看算法名，只看目标能分清 MC、TD 和 DQN 吗？</span></h2><div class="cue" hidden>先看预测的是状态还是动作，再看目标末尾接真实结局、估计的状态价值、下一实际动作，还是最大行动价值。最后查目标有没有被当成常数。</div>
-<p>假设当前估计为 3，先拿奖励 1，下一状态估值为 4，全部未来回报已经算出 <span class="math inline">G_t=8</span>。下一状态实际动作估值为 2，最佳动作估值为 7。设 <span class="math inline">\gamma=0.9,\alpha=0.2</span>。这里分别给不同价值函数相同的起始数，便于横向比较。</p>
-
-<div class="choice">
-<section class="choice-pane" data-name="只给一条完整轨迹"><h3>只给一条完整轨迹</h3>
-<p>MC 的目标是 8。更新为 <span class="math inline">3+0.2(8-3)=4</span>。若把条件改成只知道下一状态估值，TD(0) 的目标是 <span class="math inline">1+0.9\times4=4.6</span>，更新为 3.32。</p>
-
-</section>
-<section class="choice-pane" data-name="选了一个探索动作"><h3>选了一个探索动作</h3>
-<p>SARSA 的目标为 <span class="math inline">1+0.9\times2=2.8</span>，更新后为 2.96。Q-learning 的目标为 <span class="math inline">1+0.9\times7=7.3</span>，更新后为 3.86。真实探索动作估值很低，前者下调、后者上调，两种方向都合乎各自的目标。</p>
-
-</section>
-<section class="choice-pane" data-name="换成神经网络"><h3>换成神经网络</h3>
-<p>若目标网的最大值也为 7，DQN 的目标仍为 7.3。平方损失对当前估计的导数为 <span class="math inline">3-7.3=-4.3</span>。再乘 <span class="math inline">Q_\theta(s,a)</span> 对网络参数的梯度，用它更新参数。参数共享还会影响其他状态。</p>
-
-</section>
-</div>
-<fieldset class="quiz"><legend>上面那一步若真的终止，TD、SARSA 与 DQN 的单步目标是多少？</legend><div><button data-answer="0">0</button><button data-answer="1">1</button><button data-answer="0">4.6</button></div><p aria-live="polite" hidden>终止后没有后继价值，但这一动作得到的即时奖励仍在。</p></fieldset>
-</section>
-<section class="topic" id="page-11" data-num="11"><h2 data-num="11"><span>采样回报、Critic、优势和自然梯度分别改了哪一部分？</span></h2><div class="cue" hidden>前三者影响给策略对数梯度乘什么权重，或如何估计它。自然梯度则改变把平均梯度转成参数步长时使用的局部度量。</div>
-<div class="triptych">
-<aside class="case"><h3>给动作打分</h3>
-<p><span class="math inline">G_t</span> 来自真实后缀，<span class="math inline">Q_\phi</span> 来自预测，<span class="math inline">\hat A_t</span> 扣掉状态基线。估计方式会改变偏差与方差。</p>
-
-</aside>
-<aside class="hint"><h3>把分数变成方向</h3>
-<p>随机策略用 <span class="math inline">\nabla\log\pi</span> 乘分数。确定性连续策略通过 <span class="math inline">\nabla_aQ</span> 回传到输出动作的函数。</p>
-
-</aside>
-<aside class="note"><h3>决定走多远</h3>
-<p>可用普通梯度步、Fisher 度量下的信赖域，也可用 PPO 裁剪代理目标。裁剪与显式 KL 约束不等价。</p>
-
-</aside>
-</div>
-<fieldset class="quiz"><legend>同一个动作拿了 6 分，但这个状态平均能拿 8 分。策略会如何看待它？</legend><div><button data-answer="0">6 分为正，应当鼓励</button><button data-answer="1">估计优势为负，倾向降低概率</button><button data-answer="0">与状态价值无关</button></div><p aria-live="polite" hidden><span class="math inline">6-8=-2</span>。状态条件不同，一样的绝对回报所传递的学习信号也会不同。</p></fieldset>
-</section>
-<section class="topic" id="page-12" data-num="12"><h2 data-num="12"><span>只有两份回答的偏好排序，如何更新策略？</span></h2><div class="cue" hidden>DPO 比较偏好答案和另一答案相对于参考策略的对数概率变化。用这个差预测偏好标签，可以直接训练策略，无需再拟合一张独立奖励网络。</div>
-<div class="pair">
-<div class="sketch" data-demo="dpo" data-args=""></div>
 <div class="text">
-<h2>70% 的偏好概率还不够吗？</h2>
-<p>设只有两种完整回答。训练中的策略给较好回答 70% 的概率。若参考只给 40%，它已经把胜算推高。若参考原本给了 90%，同样的 70% 反而代表相对退步。</p>
-<p>两者完全一致时，模型相对参考的两项变化都是零，预测偏好率为 50%，损失为 <span class="math inline">\log2</span>。</p>
-
+<p>从全零表出发，<span class="math inline unit">\gamma=0.8</span>，<span class="math inline unit">\alpha=1</span>。</p>
+<p><strong>第一次</strong>，从 1 到 5。此时 <span class="math inline unit">Q(5,1),Q(5,4),Q(5,5)</span> 都为零，</p>
+<div class="math equation">Q(1,5)=100+0.8\times0=100.</div><p><strong>第二次</strong>，从 3 到 1。利用刚写入的值，</p>
+<div class="math equation">\begin{aligned}
+Q(3,1)&amp;=0+0.8\max\{Q(1,3),Q(1,5)\}\\
+&amp;=0.8\times100=80.
+\end{aligned}</div><p>当前状态变为 1。动作 <span class="math inline unit">3\to1</span> 的即时奖励为 0，得到的 80 来自后继状态的价值。</p>
 </div>
+<div class="sketch" data-args="" data-demo="qrooms"></div>
 </div>
-<p>记偏好的回答为 <span class="math inline">y_w</span>，另一份为 <span class="math inline">y_l</span>，定义 <span class="math inline">u_\theta(y)=\log\pi_\theta(y\mid x)-\log\pi_{\rm ref}(y\mid x)</span>。则 <a href="https://arxiv.org/abs/2305.18290">DPO</a> 最小化</p>
-<div class="math equation">L=-\E\log\sigma\big(\beta[u_\theta(y_w)-u_\theta(y_l)]\big).</div>
-<details class="fold"><summary>参考策略为什么会出现在分母？</summary><div>
-<p>对固定提示，考虑 <span class="math inline">\max_\pi \E_\pi r(x,y)-\beta\KL(\pi\Vert\pi_{\rm ref})</span>，<span class="math inline">\beta&gt;0</span>。对概率加总为 1 的约束引入乘子，解一阶条件得到</p>
-<div class="math equation">\pi^*(y\mid x)=\frac{\pi_{\rm ref}(y\mid x)\exp(r(x,y)/\beta)}{Z(x)}.</div><p>反解奖励为 <span class="math inline">r=\beta\log(\pi^*/\pi_{\rm ref})+\beta\log Z(x)</span>。同一提示下相减，未知归一化项消失。用两份回答的奖励差建模成对偏好，再以当前策略参数化，就得到上面的目标。</p>
-
-</div></details>
-<details class="fold"><summary>与最大熵强化学习的联系</summary><div>
-<p>最大熵目标在预期回报之外鼓励保留动作多样性，例如</p>
-<div class="math equation">\E_\pi\sum_t\gamma^t[R_{t+1}+\alpha H(\pi(\cdot\mid S_t))].</div><p>有限动作空间中，若参考是均匀分布，负 KL 等于策略熵减去常数 <span class="math inline">\log|\mathcal A|</span>。一般参考策略还有对特定动作的偏好，不能简单等同于熵奖励。PPO 的旧策略、DPO 的参考策略、GAE 的价值基线承担的角色各不相同。</p>
-
-</div></details>
+<p>两次更新后按行读出当前状态，列为目的房间。未更新或不可达位置暂记为零，取最大值时只考虑合法动作，</p>
+<div class="math equation">Q_2=\begin{bmatrix}
+0&amp;0&amp;0&amp;0&amp;0&amp;0\\
+0&amp;0&amp;0&amp;0&amp;0&amp;100\\
+0&amp;0&amp;0&amp;0&amp;0&amp;0\\
+0&amp;80&amp;0&amp;0&amp;0&amp;0\\
+0&amp;0&amp;0&amp;0&amp;0&amp;0\\
+0&amp;0&amp;0&amp;0&amp;0&amp;0
+\end{bmatrix}.</div><h3 class="subheading" id="section-22">§7 · TD(λ) 与 Generalized Advantage Estimation</h3>
+<p><span class="math inline unit">n</span>-step Return 先使用 <span class="math inline unit">n</span> 个真实奖励，再接上一次价值估计，</p>
+<div class="math equation">G_t^{(n)}=\sum_{k=0}^{n-1}\gamma^kR_{t+k+1}+\gamma^nV(S_{t+n}).</div><p>以 <span class="math inline unit">(1-\lambda)\lambda^{n-1}</span> 为权重，<span class="math inline unit">0\le\lambda&lt;1</span> 时得到</p>
+<div class="math equation">G_t^\lambda=(1-\lambda)\sum_{n=1}^\infty\lambda^{n-1}G_t^{(n)}.</div><p>有限回合令 <span class="math inline unit">m=T-t</span>，所有 <span class="math inline unit">n\ge m</span> 对应相同的 <span class="math inline unit">G_t</span>。尾部权重之和为 <span class="math inline unit">\lambda^{m-1}</span>，从而</p>
+<div class="math equation">G_t^\lambda=(1-\lambda)\sum_{n=1}^{m-1}\lambda^{n-1}G_t^{(n)}+\lambda^{m-1}G_t.</div><p><span class="math inline unit">\lambda=0</span> 只取一步 TD，<span class="math inline unit">\lambda=1</span> 得到 MC 的完整目标。TD(1) 也可以通过 Eligibility Traces 在线累积更新。</p>
+<h3 id="section-23">从 TD Residual 到优势估计</h3>
+<p>优势函数 <span class="math inline">A^{\pi,\gamma}(s,a)=Q^{\pi,\gamma}(s,a)-V^{\pi,\gamma}(s)</span> 衡量固定状态下动作相对策略平均水平的增益。减去与动作无关的基线，保持期望策略梯度不变，并可降低方差。</p>
+<p>展开 <span class="math inline unit">n</span> 步误差时，中间价值项正负抵消，</p>
+<div class="math equation">G_t^{(n)}-V(S_t)=\sum_{l=0}^{n-1}\gamma^l\delta_{t+l}.</div><p>对所有 <span class="math inline unit">n</span> 加权，第 <span class="math inline unit">l</span> 个残差出现在 <span class="math inline unit">n\ge l+1</span> 的各项中，累积权重为 <span class="math inline unit">\lambda^l</span>。这给出 <a href="https://arxiv.org/abs/1506.02438">GAE</a>，</p>
+<div class="math equation">\widehat A_t^{\rm GAE(\gamma,\lambda)}
+=G_t^\lambda-V(S_t)=\sum_{l=0}^{m-1}(\gamma\lambda)^l\delta_{t+l}.</div>
+<div class="pair">
+<div class="text">
+<p>三步奖励 <span class="math inline unit">(1,0,3)</span>，估值序列 <span class="math inline unit">(2,2,1,0)</span>，取 <span class="math inline unit">\gamma=0.9</span>，三项残差分别为 <span class="math inline unit">0.8,-1.1,2</span>。于是</p>
+<div class="math equation">\widehat A_t=0.8-1.1(0.9\lambda)+2(0.9\lambda)^2.</div><p><span class="math inline unit">\lambda=0</span> 时为一步误差 <span class="math inline unit">0.8</span>。<span class="math inline unit">\lambda=1</span> 时为 <span class="math inline unit">1+0.9^2\cdot3-2=1.43</span>。若轨迹仅被截断而未真正终止，末端仍需保留 Bootstrap 项。</p>
+</div>
+<div class="sketch" data-args="" data-demo="gae"></div>
+</div>
+<h3 class="subheading" id="section-24">§8 · Deep Reinforcement Learning</h3>
+<p>当状态过多，使用参数 <span class="math inline unit">w</span> 的函数 <span class="math inline unit">\widehat V(s,w)</span> 逼近 <span class="math inline unit">V^\pi(s)</span>。对给定的状态采样分布最小化</p>
+<div class="math equation">J(w)=\mathbb E_\pi[(V^\pi(S)-\widehat V(S,w))^2].</div><p>对平方误差求导，</p>
+<div class="math equation">\begin{aligned}
+\Delta w&amp;=-\tfrac{\alpha}{2}\nabla_w J(w)\\
+&amp;=\alpha\,\mathbb E_\pi[(V^\pi-\widehat V)\nabla_w\widehat V].
+\end{aligned}</div><p>MC 用 <span class="math inline unit">G_t</span> 代替未知真值，一次随机更新为</p>
+<div class="math equation">\Delta w=\alpha[G_t-\widehat V(S_t,w)]\nabla_w\widehat V(S_t,w).</div>
+</section><a class="continue" href="#actor">DQN 与策略梯度 →</a></section><section aria-label="DQN 与策略梯度" class="chapter" id="actor"><h2 class="part-label">DQN 与策略梯度</h2><section class="topic" data-num="05" id="page-5"><h2 data-num="05" id="section-25"><span>从深度 Q 网络到 Policy Gradient</span></h2>
+<p>记 <span class="math inline unit">v_t=\widehat V(S_t,w)</span>。将 MC 中的 <span class="math inline unit">G_t</span> 换成一步或多步目标，</p>
+<div class="math equation">\begin{aligned}
+\mathrm{TD}(0):\ \Delta w&amp;=\alpha(R_{t+1}+\gamma v_{t+1}-v_t)\nabla_w v_t,\\
+\mathrm{TD}(\lambda):\ \Delta w&amp;=\alpha(G_t^\lambda-v_t)\nabla_w v_t.
+\end{aligned}</div><p>目标中也有依赖 <span class="math inline unit">w</span> 的估计值，但本次只对预测端求导，称为 Semi-gradient。</p>
+<h3 class="subheading" id="section-26">§9 · Deep Q-Network</h3>
+<p>表格型 Q-learning 的更新为 <span class="math inline">Q(s,a)\leftarrow Q(s,a)+\alpha(y_t-Q(s,a))</span>。在大规模问题中用网络 <span class="math inline unit">Q_\theta</span> 表示整张表，输入状态，输出每个离散动作的估值。DQN 使用两套参数，在线网络 <span class="math inline unit">\theta</span> 负责拟合，目标网络 <span class="math inline unit">\theta^-</span> 在一段时间内固定。</p>
+<p>设 <span class="math inline unit">d_t</span> 表示是否到达真正终止状态。对一批样本 <span class="math inline unit">\mathcal B</span>，</p>
+<div class="math equation">\begin{aligned}
+y_t&amp;=R_{t+1}+\gamma(1-d_t)\max_{a'}Q_{\theta^-}(S_{t+1},a'),\\
+L(\theta)&amp;=\frac1{2|\mathcal B|}\sum_{t\in\mathcal B}
+[Q_\theta(S_t,A_t)-\operatorname{sg}(y_t)]^2.
+\end{aligned}</div><p>这里 <span class="math inline unit">\operatorname{sg}</span> 表示 Stop Gradient。<span class="math inline unit">\theta^*=\arg\min_\theta L(\theta)</span> 在训练中通过小批量梯度下降近似求解。</p>
+<ol>
+<li>用 <span class="math inline unit">\varepsilon</span>-greedy 探索，将 <span class="math inline unit">(S_t,A_t,R_{t+1},S_{t+1},d_t)</span> 放入 Replay Buffer。</li>
+<li>从经验池随机抽取 <span class="math inline unit">K</span> 组样本，降低相邻样本相关性并复用历史数据。</li>
+<li>计算目标与损失，更新 <span class="math inline unit">\theta</span>。每隔 <span class="math inline unit">C</span> 次迭代将 <span class="math inline unit">\theta^-\leftarrow\theta</span>，使拟合期间目标相对稳定。</li>
+</ol>
+<h3 id="section-27">Double DQN 与 Dueling DQN</h3>
+<p>最大化带来过估计。若各动作估计存在零均值噪声，<span class="math inline">\mathbb E[\max_a\widehat Q_a]\ge\max_a\mathbb E[\widehat Q_a]</span>。估计较高的动作更容易被选中。<a href="https://arxiv.org/abs/1509.06461">Double DQN</a> 用在线网络选动作，再由目标网络给该动作估值，</p>
+<div class="math equation" data-narrow="\begin{gathered}a^*=\arg\max_b Q_\theta(s',b),\\y^{\rm DDQN}=r+\gamma Q_{\theta^-}(s',a^*).\end{gathered}">a^*=\arg\max_b Q_\theta(s',b),\qquad y^{\rm DDQN}=r+\gamma Q_{\theta^-}(s',a^*).</div>
+<div class="pair">
+<div class="text">
+<p>后继状态下，在线网络给出 <span class="math inline unit">(5,6,3)</span>，目标网络给出 <span class="math inline unit">(8,4,2)</span>。取 <span class="math inline unit">r=1,\gamma=0.9</span>。</p>
+<p><strong>DQN</strong> 由目标网络选 A 并估值，目标为 <span class="math inline unit">1+0.9\times8=8.2</span>。</p>
+<p><strong>Double DQN</strong> 由在线网络选 B，目标网络对 B 的估值为 4，目标为 <span class="math inline unit">4.6</span>。这里只说明选择和评估的分工，单个样本不足以判断估计偏差的大小。</p>
+</div>
+<div class="sketch" data-args="" data-demo="pickQ"></div>
+</div>
+<p><strong>Dueling DQN</strong> 处理网络结构问题。共享特征后分成状态价值和动作优势两支，减去优势均值以消除任意常量平移，</p>
+<div class="math equation">Q(s,a)=V(s)+A(s,a)-\frac1{|A|}\sum_b A(s,b).</div><h3 class="subheading" id="section-28">§10 · Policy Gradient</h3>
+<p>参数化的确定性策略直接给出 <span class="math inline unit">a=\mu_\theta(s)</span>，随机策略给出 <span class="math inline unit">\pi_\theta(a\mid s)=f(a,s;\theta)</span>。直接优化策略便于表达随机策略和高维连续动作，动作概率可随参数平滑变化。代价是梯度估计方差较大、样本效率可能较低，非凸问题通常只能期待局部改进。</p>
+<h3 id="section-29">从一步期望到对数导数</h3>
+<p>先固定状态分布 <span class="math inline unit">d(s)</span>，令 <span class="math inline unit">r_{sa}</span> 为一步条件期望奖励，</p>
+<div class="math equation">J(\theta)=\mathbb E_{\pi_\theta}[r]=\sum_s d(s)\sum_a\pi_\theta(a\mid s)r_{sa}.</div><p>在概率为正处，<span class="math inline">\nabla_\theta\pi_\theta=\pi_\theta\nabla_\theta\log\pi_\theta</span>。代入得到</p>
+<div class="math equation" data-small="\small \begin{aligned}
+\nabla_\theta J
+&amp;=\sum_s d(s)\sum_a\nabla_\theta\pi_\theta(a\mid s)r_{sa}\\
+&amp;=\sum_s d(s)\sum_a\pi_\theta(a\mid s)
+   \nabla_\theta\log\pi_\theta(a\mid s)\,r_{sa}\\
+&amp;=\mathbb E_{d,\pi_\theta}[\nabla_\theta\log\pi_\theta(A\mid S)\,r_{SA}].
+\end{aligned}">\begin{aligned}
+\nabla_\theta J
+&amp;=\sum_s d(s)\sum_a\nabla_\theta\pi_\theta(a\mid s)r_{sa}\\
+&amp;=\sum_s d(s)\sum_a\pi_\theta(a\mid s)
+   \nabla_\theta\log\pi_\theta(a\mid s)\,r_{sa}\\
+&amp;=\mathbb E_{d,\pi_\theta}[\nabla_\theta\log\pi_\theta(A\mid S)\,r_{SA}].
+\end{aligned}</div><p>多步任务中，动作还会影响后续访问的状态，因而要把一步奖励推广到长期价值 <span class="math inline unit">Q^{\pi_\theta}</span>。</p>
 </section>
-<div class="related"><a href="/post/7a2cfc2f.html">多智能体基础 · 博弈论复习 ↗</a><a href="/post/6ecc9b34.html">大模型基础与对齐 · DeepSeek 与 LLaMA ↗</a><a href="/post/30f06d20.html">论文 · DeepSeek-R1 ↗</a></div></section></div></article><nav class="neighbours" aria-label="前后篇"><a href="/post/7a2cfc2f.html">← 博弈论复习</a><a href="/notes/#agents">多智能体基础目录</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
- <a class="up" href="#top" hidden aria-label="回到开头">↑</a>
- <dialog id="zoom" aria-label="查看插图"><div class="zoom-body"><img alt=""></div><div class="zoom-tools"><button data-move="-1" aria-label="上一张">←</button><span></span><button data-move="1" aria-label="下一张">→</button><button id="actual" aria-label="切换原尺寸">放大</button><button id="exit" aria-label="关闭插图">×</button></div></dialog></body></html>
+<section class="topic" data-num="06" id="page-6"><h2 data-num="06" id="section-30"><span>Policy Gradient Theorem、REINFORCE 与 Baseline</span></h2>
+<h3 class="subheading" id="section-31">策略梯度定理</h3>
+<p>记 <span class="math inline">\psi_\theta(s,a)=\nabla_\theta\log\pi_\theta(a\mid s)</span>。初始分布和转移模型与 <span class="math inline unit">\theta</span> 无关时，对 <span class="math inline">J(\theta)=\mathbb E_{\pi_\theta}G_0</span> 有</p>
+<div class="math equation">\nabla_\theta J=\sum_s\rho^{\pi_\theta}(s)\mathbb E_{a\sim\pi_\theta}[\psi_\theta(s,a)Q^{\pi_\theta}(s,a)].</div><p>常简记为 <span class="math inline">\mathbb E_{\pi_\theta}[\psi_\theta Q^{\pi_\theta}]</span>，此处状态按折扣访问权重求和。若按归一化占用分布取平均，会相差固定因子。</p>
+<details class="fold"><summary>多步状态分布的处理</summary><div>
+<p>对 <span class="math inline">V^\pi(s)=\sum_a\pi_\theta(a\mid s)Q^\pi(s,a)</span> 使用乘法法则。由 <span class="math inline unit">Q^\pi=R+\gamma PV^\pi</span>，令 <span class="math inline">g(s)=\sum_a\nabla_\theta\pi_\theta(a\mid s)Q^\pi(s,a)</span>，便有</p>
+<div class="math equation" data-small="\small \nabla_\theta V^\pi(s)=g(s)+\gamma\sum_{s'}P_\pi(s'\mid s)\nabla_\theta V^\pi(s').">\nabla_\theta V^\pi(s)=g(s)+\gamma\sum_{s'}P_\pi(s'\mid s)\nabla_\theta V^\pi(s').</div><p>递归展开并对 <span class="math inline unit">S_0</span> 取平均，得到 <span class="math inline unit">\sum_t\gamma^t\mathbb E[g(S_t)]</span>。按状态合并便产生 <span class="math inline unit">\rho^\pi(s)</span>。这一步已计入策略对未来状态分布的影响。</p>
+</div></details>
+<h3 class="subheading" id="section-32">Monte Carlo Policy Gradient · REINFORCE</h3>
+<p>给定 <span class="math inline unit">(S_t,A_t)</span>，完整回报的条件均值为 <span class="math inline unit">Q^{\pi_\theta}(S_t,A_t)</span>。用 <span class="math inline unit">G_t</span> 作无偏采样，按随机梯度<strong>上升</strong>更新，</p>
+<div class="math equation">\Delta\theta_t=\alpha\,\psi_\theta(S_t,A_t)G_t.</div><p>若逐回合显式估计从起点出发的折扣目标，整条轨迹的更新还要按 <span class="math inline unit">\gamma^t</span> 加权。</p>
+<ol class="route"><li>随机初始化 <span class="math inline unit">\theta</span></li><li>按 <span class="math inline unit">\pi_\theta</span> 采样轨迹</li><li>逆序求 <span class="math inline unit">G_t</span></li><li>累加各步梯度</li><li>更新并重新采样</li></ol>
+<p>多次 Rollout 可对同一状态动作的回报取平均。离散动作常用 Softmax 随机策略，网络 <span class="math inline unit">f_\theta</span> 输出每个状态动作对的分数，</p>
+<div class="math equation">\pi_\theta(a\mid s)=\frac{e^{f_\theta(s,a)}}{\sum_b e^{f_\theta(s,b)}}.</div><p>完整回合版 REINFORCE 需要终止条件、大量训练数据，且回报的方差较高。</p>
+<h3 class="subheading" id="section-33">§11 · Critic 与 The Baseline Trick</h3>
+<p>选择与给定状态下所抽动作无关的 <span class="math inline unit">b(s)</span>，则</p>
+<div class="math equation">\begin{aligned}
+\mathbb E_{a\sim\pi_\theta}[\psi_\theta(s,a)b(s)]
+&amp;=b(s)\sum_a\nabla_\theta\pi_\theta(a\mid s)\\
+&amp;=b(s)\nabla_\theta 1=0.
+\end{aligned}</div><p>因而可保持梯度期望不变，将 <span class="math inline unit">Q^\pi</span> 替换为 <span class="math inline unit">Q^\pi-b</span>。选 <span class="math inline unit">b=V^\pi</span> 得到 Advantage Function，</p>
+<div class="math equation" data-narrow="\begin{gathered}A^\pi(s,a)=Q^\pi(s,a)-V^\pi(s),\\\nabla_\theta J=\mathbb E_\pi[\psi_\theta A^\pi].\end{gathered}">A^\pi(s,a)=Q^\pi(s,a)-V^\pi(s),\qquad
+\nabla_\theta J=\mathbb E_\pi[\psi_\theta A^\pi].</div>
+<div class="pair">
+<div class="text">
+<h3 id="section-34">基线对方差的影响</h3>
+<p>两个动作回报为 <span class="math inline unit">5,1</span>，选 A 的概率 <span class="math inline unit">p=\sigma(\theta)</span>。抽到两动作时的梯度分别为</p>
+<div class="math equation" data-narrow="\begin{gathered}g_A=(1-p)(5-b),\\g_B=-p(1-b).\end{gathered}">g_A=(1-p)(5-b),\quad g_B=-p(1-b).</div><p>均值始终为 <span class="math inline unit">4p(1-p)</span>。当 <span class="math inline unit">p=1/2</span>，取 <span class="math inline unit">b=3</span>，两种采样梯度都等于 1。一般情况下，使 <span class="math inline unit">g_A=g_B</span> 的 <span class="math inline unit">b=5-4p</span> 和状态价值 <span class="math inline unit">1+4p</span> 可不同。</p>
+</div>
+<div class="sketch" data-args="" data-demo="baseVar"></div>
+</div>
+<h3 id="section-35">Actor–Critic</h3>
+<p>由 Critic 估计 <span class="math inline unit">Q_w\approx Q^\pi</span> 或 <span class="math inline unit">V_v\approx V^\pi</span>，从而 <span class="math inline unit">\widehat A=Q_w-V_v</span>。也可用 TD 更新 <span class="math inline unit">V_v</span>，以</p>
+<div class="math equation">\delta_t=R_{t+1}+\gamma V_v(S_{t+1})-V_v(S_t)</div><p>代替优势。若 <span class="math inline unit">V_v=V^\pi</span>，给定 <span class="math inline unit">(s,a)</span> 的残差期望就是 <span class="math inline unit">A^\pi(s,a)</span>。近似 Critic 可能引入偏差，这与基线项本身的零期望是两个问题。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>模块</th>
+<th>训练依据</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Critic <span class="math inline unit">Q_\phi</span></td>
+<td data-col="">Bellman 目标 <span class="math inline">r+\gamma\mathbb E_{s',a'}Q_\phi(s',a')</span>，其中 <span class="math inline">s'\sim P_{sa},a'\sim\pi_\theta(\cdot\mid s')</span></td>
+</tr>
+<tr>
+<td>Actor <span class="math inline unit">\pi_\theta</span></td>
+<td data-col="">固定 Critic 和采样状态，优化 <span class="math inline">\mathbb E_s\sum_a\pi_\theta(a\mid s)Q_\phi(s,a)</span>，梯度为 <span class="math inline unit">\mathbb E_\pi[\psi_\theta Q_\phi]</span></td>
+</tr>
+</tbody>
+</table></div>
+<p>两组网络可同时学习。<strong>A2C</strong>（Advantage Actor–Critic）用优势作为策略更新权重，正优势提高所选动作的对数概率，负优势降低它，合适的基线还可降低估计方差。</p>
+</section><a class="continue" href="#trust">DPG 与 TRPO →</a></section><section aria-label="DPG 与 TRPO" class="chapter" id="trust"><h2 class="part-label">DPG 与 TRPO</h2><section class="topic" data-num="07" id="page-7"><h2 data-num="07" id="section-36"><span>深度策略梯度、确定性策略与自然梯度</span></h2>
+<h3 class="subheading" id="section-37">Critic 更新的三种形式</h3>
+<p>在线性情形 <span class="math inline unit">V_w(s)=w^\top\phi(s)</span> 中，<span class="math inline unit">\nabla_w V_w(s)=\phi(s)</span>。令 <span class="math inline unit">v_t=V_w(S_t)</span>，可把更新写成 <span class="math inline unit">\Delta w=\alpha(Y_t-v_t)\phi(S_t)</span>。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>估计方法</th>
+<th>目标 <span class="math inline unit">Y_t</span></th>
+<th>误差信号</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>MC</td>
+<td data-col="目标 Y_t"><span class="math inline unit">G_t</span></td>
+<td data-col="误差信号"><span class="math inline unit">G_t-v_t</span></td>
+</tr>
+<tr>
+<td>TD(0)</td>
+<td data-col="目标 Y_t"><span class="math inline unit">R_{t+1}+\gamma v_{t+1}</span></td>
+<td data-col="误差信号"><span class="math inline unit">\delta_t</span></td>
+</tr>
+<tr>
+<td>TD(<span class="math inline unit">\lambda</span>)</td>
+<td data-col="目标 Y_t"><span class="math inline unit">G_t^\lambda</span></td>
+<td data-col="误差信号"><span class="math inline">\sum_{l\ge0}(\gamma\lambda)^l\delta_{t+l}</span></td>
+</tr>
+</tbody>
+</table></div>
+<p>Actor 统一写为 <span class="math inline">\mathbb E_\pi[\psi_\theta(S_t,A_t)U_t]</span>。权重 <span class="math inline unit">U_t</span> 可取 <span class="math inline unit">G_t</span>、<span class="math inline unit">Q_w</span>、<span class="math inline unit">A_w</span>、单步 TD 误差或多步残差。对应的后向视角可用资格迹 <span class="math inline">e_t=\gamma\lambda e_{t-1}+\phi(S_t)</span>，更新 <span class="math inline unit">\Delta w=\alpha\delta_t e_t</span>，使较早访问过的特征也得到调整。</p>
+<h3 class="subheading" id="section-38">§12 · Deep Policy Gradient Methods</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>学习对象或更新方式</th>
+<th>典型算法</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>以价值为主</td>
+<td data-col="">DQN</td>
+</tr>
+<tr>
+<td>随机策略与神经网络</td>
+<td data-col="">A2C、A3C。A3C 在多个环境中异步采样、异步更新</td>
+</tr>
+<tr>
+<td>连续动作的可微策略</td>
+<td data-col="">DPG、DDPG、TD3。SVG 则将路径导数推广到可重参数化的随机情形</td>
+</tr>
+<tr>
+<td>自然梯度与策略变化量</td>
+<td data-col="">NPG、TRPO，以及简化近端更新的 PPO</td>
+</tr>
+</tbody>
+</table></div>
+<h3 class="subheading" id="section-39">一 · Deterministic Policy Gradient</h3>
+<p>离散策略 <span class="math inline">\pi(s;\theta)\in\arg\max_a Q_\theta(s,a)</span> 的动作选择通常不可微。连续动作可直接由可微网络 <span class="math inline unit">a=\mu_\theta(s)</span> 输出。Critic 模块以 <span class="math inline unit">Q^w(s,a)</span> 逼近 <span class="math inline unit">Q^\mu(s,a)</span>，理想目标是</p>
+<div class="math equation">L(w)=\mathbb E_{s,a}\big[(Q^w(s,a)-Q^\mu(s,a))^2\big].</div><p>实际用 Bellman 目标训练。固定采样状态分布和 Critic 时，Actor 的局部目标为 <span class="math inline unit">\mathbb E_s Q^w(s,\mu_\theta(s))</span>。确定性策略梯度定理用当前策略占用度量加权，真值由 <span class="math inline unit">Q^w</span> 近似后有</p>
+<div class="math equation">\nabla_\theta J\approx\mathbb E_{\rho^\mu}
+\left[\nabla_\theta\mu_\theta(s)\,\nabla_a Q^w(s,a)\big|_{a=\mu_\theta(s)}\right].</div><p>这里按参数分量排列动作梯度。先对动作求导，再经 Actor 的 Jacobian 回传，即链式法则。第 <span class="math inline unit">k</span> 次迭代用当前的 <span class="math inline unit">\mu_{\theta^k},Q^{w_k}</span> 计算该方向 <span class="math inline unit">g_k</span>，取 <span class="math inline unit">\theta^{k+1}=\theta^k+\alpha g_k</span>。</p>
+<h3 id="section-40">Off-policy 采样</h3>
+<p>固定状态时，随机策略梯度若通过 <span class="math inline unit">\beta</span> 抽动作，需要概率比</p>
+<div class="math equation">\mathbb E_{a\sim\beta}\!\left[
+\frac{\pi_\theta(a\mid s)}{\beta(a\mid s)}
+\psi_\theta(s,a)Q^\pi(s,a)\right].</div><p>该比率校正动作条件分布，若还要求精确复原原目标，需另处理状态分布的偏移。DDPG 用行为策略 <span class="math inline unit">a_t=\mu_\theta(s_t)+\mathcal N_t</span> 加噪探索，复用经验池中的状态，在当前确定性动作处直接求导，省去随机动作的概率比。TD3 的 Critic 更新更频繁，策略延迟更新，同时采用两个 Critic 取小值和目标动作平滑。</p>
+<h3 class="subheading" id="section-41">二 · Natural Policy Gradient</h3>
+<p>普通梯度的步长依赖参数坐标。若用策略分布的 KL 散度衡量局部改变，二阶近似对应 Fisher Information Matrix。记 <span class="math inline">u_k=\nabla_\theta\log\pi_\theta(a\mid s)|_{\theta_k}</span>，</p>
+<div class="math equation" data-narrow="\begin{gathered}F_k=\mathbb E_{s,a\sim\pi_k}[u_ku_k^\top],\\\Delta\theta=\alpha F_k^{-1}\nabla_\theta J(\theta_k).\end{gathered}">F_k=\mathbb E_{s,a\sim\pi_k}[u_ku_k^\top],\qquad
+\Delta\theta=\alpha F_k^{-1}\nabla_\theta J(\theta_k).</div><p>自然梯度在光滑可逆重参数化下表示相同的局部策略变化方向。实际求解可对 Fisher 矩阵加阻尼。</p>
+<aside class="note"><h3>与 Newton's Method 的联系</h3>
+<p>设 <span class="math inline unit">H_f=\nabla^2 f</span>。Newton 更新为 <span class="math inline unit">x^{(k)}=x^{(k-1)}-H_f^{-1}\nabla f</span>，右端导数均在 <span class="math inline unit">x^{(k-1)}</span> 处计算。Newton 法取目标的曲率，自然梯度取分布空间的局部度量。两者都可以通过求解线性方程得到方向。</p>
+</aside>
+</section>
+<section class="topic" data-num="08" id="page-8"><h2 data-num="08" id="section-42"><span>Trust Region Policy Optimization</span></h2>
+<h3 class="subheading" id="section-43">Performance Difference · 从恒等式到近似</h3>
+<p>记旧策略 <span class="math inline unit">\pi=\pi_\theta</span>，候选策略 <span class="math inline unit">\pi'=\pi_{\theta'}</span>。目标 <span class="math inline">J(\pi)=\mathbb E_{S_0\sim p_0}V^\pi(S_0)</span>。初始分布相同，所以旧策略的起点价值也可在新策略轨迹上求平均。对任意轨迹，</p>
+<div class="math equation">\begin{aligned}
+&amp;\sum_{t=0}^{T-1}\gamma^t[\gamma V^\pi(S_{t+1})-V^\pi(S_t)]\\
+&amp;=-V^\pi(S_0)+\gamma^T V^\pi(S_T).
+\end{aligned}</div><p>终止时最后一项为零，或在有界价值、<span class="math inline unit">\gamma&lt;1</span> 下令 <span class="math inline unit">T\to\infty</span>。将其加到 <span class="math inline unit">J(\pi')</span> 中，</p>
+<div class="math equation">\begin{aligned}
+&amp;J(\pi')-J(\pi)\\&amp;=J(\pi')-\mathbb E_{\tau\sim\pi'}V^\pi(S_0)\\
+&amp;=\mathbb E_{\tau\sim\pi'}\sum_t\gamma^t\big[R_{t+1}+\gamma V^\pi(S_{t+1})\\&amp;\hspace{9em}-V^\pi(S_t)\big]\\
+&amp;=\mathbb E_{\tau\sim\pi'}\sum_t\gamma^t A^\pi(S_t,A_t).
+\end{aligned}</div><p>最后一步先固定 <span class="math inline unit">(S_t,A_t)</span>，对奖励和后继取条件期望。<strong>轨迹由新策略产生，优势按旧策略计算。</strong></p>
+<h3 id="section-44">复用旧策略样本</h3>
+<p>令 <span class="math inline unit">p_t^{\pi'}</span> 表示新策略在时刻 <span class="math inline unit">t</span> 的状态分布，<span class="math inline unit">w(s,a)=\pi'(a\mid s)/\pi(a\mid s)</span>。只对动作做重要性采样，仍是精确等式，</p>
+<div class="math equation" data-small="\footnotesize J(\pi')-J(\pi)=\sum_t\gamma^t
+\mathbb E_{s\sim p_t^{\pi'},a\sim\pi}[w(s,a)A^\pi(s,a)].">J(\pi')-J(\pi)=\sum_t\gamma^t
+\mathbb E_{s\sim p_t^{\pi'},a\sim\pi}[w(s,a)A^\pi(s,a)].</div><p>但每次改变候选策略就重新采集状态，代价较高。在 <span class="math inline unit">\pi'</span> 接近 <span class="math inline unit">\pi</span> 时，用 <span class="math inline unit">p_t^\pi</span> 近似 <span class="math inline unit">p_t^{\pi'}</span> 得到 Surrogate Objective，</p>
+<div class="math equation" data-small="\footnotesize L_\pi(\pi')=J(\pi)+\sum_t\gamma^t
+\mathbb E_{s\sim p_t^\pi,a\sim\pi}[w(s,a)A^\pi(s,a)].">L_\pi(\pi')=J(\pi)+\sum_t\gamma^t
+\mathbb E_{s\sim p_t^\pi,a\sim\pi}[w(s,a)A^\pi(s,a)].</div><p>两式的差来自状态访问分布。Pinsker 不等式 <span class="math inline">D_{\rm TV}(P,Q)\le\sqrt{D_{\rm KL}(P\Vert Q)/2}</span> 给出用 KL 控制分布改变的依据。</p>
+<h3 id="section-45">Trust Region Objective ★</h3>
+<p>记 <span class="math inline unit">d^\pi=(1-\gamma)\rho^\pi</span>。用 <span class="math inline unit">\bar D</span> 表示对 <span class="math inline unit">s\sim d^\pi</span> 求平均的策略 KL，讲义的约束形式为</p>
+<div class="math equation" data-narrow="\begin{gathered}\max_{\theta'} L_\pi(\pi_{\theta'})\\\text{s.t.}\\\bar D_{\rm KL}(\pi_{\theta'}\Vert\pi_\theta)\le\varepsilon.\end{gathered}">\max_{\theta'} L_\pi(\pi_{\theta'})\quad\text{s.t.}\quad
+\bar D_{\rm KL}(\pi_{\theta'}\Vert\pi_\theta)\le\varepsilon.</div><p><a href="https://arxiv.org/abs/1502.05477">TRPO 原文</a> 实际算法采用旧到新的平均 KL。两个方向在相同策略处有相同的二阶局部展开，有限步长下数值可不同。理论界中的最大状态偏差与实践中的平均约束也有区别。</p>
+<h3 id="section-46">KL 散度的三种样本估计</h3>
+<p>取 <span class="math inline unit">x\sim q</span>，<span class="math inline unit">r=p(x)/q(x)</span>，假设两分布同支撑，目标为 <span class="math inline unit">D_{\rm KL}(q\Vert p)</span>。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>估计量</th>
+<th>表达式</th>
+<th>性质</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><span class="math inline unit">k_1</span></td>
+<td data-col="表达式"><span class="math inline unit">-\log r</span></td>
+<td data-col="性质">无偏，单个样本可为负</td>
+</tr>
+<tr>
+<td><span class="math inline unit">k_2</span></td>
+<td data-col="表达式"><span class="math inline unit">\tfrac12(\log r)^2</span></td>
+<td data-col="性质">非负，分布接近时为二阶近似，一般有偏</td>
+</tr>
+<tr>
+<td><span class="math inline unit">k_3</span></td>
+<td data-col="表达式"><span class="math inline unit">(r-1)-\log r</span></td>
+<td data-col="性质"><span class="math inline unit">\mathbb E_q[r-1]=0</span>，故无偏。由 <span class="math inline unit">\log r\le r-1</span> 得非负</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="section-47">将约束违反量作为惩罚</h3>
+<p>设 <span class="math inline unit">\bar D</span> 为选定方向的平均 KL。用拉格朗日乘子调节惩罚强度，</p>
+<div class="math equation">\theta'\leftarrow\arg\max_{\vartheta}
+\{L_\pi(\pi_\vartheta)-\lambda(\bar D-\varepsilon)\},</div><div class="math equation">\lambda\leftarrow[\lambda+\alpha(\bar D-\varepsilon)]_+.</div><p>当更新超出约束时增大乘子，后续对 KL 的惩罚更强。</p>
+<h3 id="section-48">自然梯度步长</h3>
+<p>令 <span class="math inline unit">g=\nabla L</span>，<span class="math inline unit">H</span> 为 KL 在旧参数处的 Hessian。对目标作一阶展开、约束作二阶展开，得到</p>
+<div class="math equation" data-narrow="\begin{gathered}\max_z g^\top z\\\text{s.t.}\\\tfrac12 z^\top H z\le\delta.\end{gathered}">\max_z g^\top z\quad\text{s.t.}\quad\tfrac12 z^\top H z\le\delta.</div><p>驻点满足 <span class="math inline unit">g=\eta Hz</span>。将 <span class="math inline unit">z=\eta^{-1}H^{-1}g</span> 代回边界，</p>
+<div class="math equation">\theta_{k+1}=\theta_k+\sqrt{\frac{2\delta}{g^\top H^{-1}g}}\ H^{-1}g.</div><p>用 Conjugate Gradient 解 <span class="math inline unit">Hu=g</span> 可避免显式求逆。ACKTR 进一步用 Kronecker 分解近似 Fisher 块。TRPO 的困难在于局部近似有误差，约束优化和线搜索也增加了计算量。</p>
+</section><a class="continue" href="#preference">PPO 与偏好优化 →</a></section><section aria-label="PPO 与偏好优化" class="chapter" id="preference"><h2 class="part-label">PPO 与偏好优化</h2><section class="topic" data-num="09" id="page-9"><h2 data-num="09" id="section-49"><span>PPO、DPO 与 Maximum Entropy RL</span></h2>
+<h3 class="subheading" id="section-50">Proximal Policy Optimization</h3>
+<p>旧策略产生一批数据，定义 <span class="math inline">r_t(\theta)=\pi_\theta(a_t\mid s_t)/\pi_{\rm old}(a_t\mid s_t)</span>。对同一批数据进行多轮训练时，限制相对旧策略过大的改动。<a href="https://arxiv.org/abs/1707.06347">PPO</a> 给出截断目标和自适应 KL 惩罚两种办法。</p>
+<h3 id="section-51">① Clipped Surrogate Objective</h3>
+<p>令 <span class="math inline">\bar r_t=\operatorname{clip}(r_t,1-\varepsilon,1+\varepsilon)</span>，最大化</p>
+<div class="math equation">L^{\rm CLIP}(\theta)=\widehat{\mathbb E}_t
+[\min(r_t\widehat A_t,\bar r_t\widehat A_t)].</div>
+<div class="pair">
+<div class="text">
+<p>当 <span class="math inline unit">\widehat A_t&gt;0</span>，单项是 <span class="math inline">\min(r_t,1+\varepsilon)\widehat A_t</span>。提高动作概率超过上界后，这一项不再增长。</p>
+<p>当 <span class="math inline unit">\widehat A_t&lt;0</span>，乘负数后顺序反转，单项为 <span class="math inline">\max(r_t,1-\varepsilon)\widehat A_t</span>。降低概率超过下界后，同样没有额外收益。</p>
+<p>图中 <span class="math inline unit">\varepsilon=0.2</span>。裁剪针对目标中改善过大的方向，概率比本身仍可越界。</p>
+</div>
+<div class="sketch" data-args="" data-demo="ppo"></div>
+</div>
+<h3 id="section-52">② 多步优势估计</h3>
+<p>在时刻 <span class="math inline unit">T</span> 截断一段轨迹，使用加 Bootstrap 的多步回报减去基线，</p>
+<div class="math equation" data-small="\small \widehat A_t=-V(s_t)+\sum_{l=0}^{T-t-1}\gamma^lR_{t+l+1}+\gamma^{T-t}V(s_T).">\widehat A_t=-V(s_t)+\sum_{l=0}^{T-t-1}\gamma^lR_{t+l+1}+\gamma^{T-t}V(s_T).</div><p>如果 <span class="math inline unit">T</span> 是真正的终止点则 <span class="math inline unit">V(s_T)=0</span>。也可按前述 GAE 混合不同长度的估计。</p>
+<h3 id="section-53">③ Adaptive KL Penalty</h3>
+<p>令 <span class="math inline">D_t=D_{\rm KL}(\pi_{\rm old}(\cdot\mid s_t)\Vert\pi_\theta(\cdot\mid s_t))</span>，</p>
+<div class="math equation">L^{\rm KLPEN}(\theta)=\widehat{\mathbb E}_t[r_t(\theta)\widehat A_t-\beta D_t].</div><p>测量一次更新后的平均 KL，再按与目标值的距离调整 <span class="math inline unit">\beta</span>。</p>
+<h3 class="subheading" id="section-54">§13 · Direct Preference Optimization</h3>
+<p>对于同一输入 <span class="math inline unit">x</span>，偏好对 <span class="math inline unit">(y_w,y_l)</span> 分别为被偏好回答和另一回答。以参考策略 <span class="math inline unit">\pi_{\rm ref}</span> 为基准，定义</p>
+<div class="math equation">u_\theta(x,y)=\beta\log\frac{\pi_\theta(y\mid x)}{\pi_{\rm ref}(y\mid x)}.</div><p><a href="https://arxiv.org/abs/2305.18290">DPO</a> 直接在偏好数据上最小化</p>
+<div class="math equation">\mathcal L_{\rm DPO}=-\mathbb E_{\mathcal D}
+\log\sigma\big(u_\theta(x,y_w)-u_\theta(x,y_l)\big).</div><h3 id="section-55">从 RLHF 目标推导</h3>
+<p>固定输入，考虑带 KL 正则的奖励最大化，</p>
+<div class="math equation" data-small="\small \max_\pi\left\{\sum_y\pi(y\mid x)r(x,y)
+-\beta D_{\rm KL}(\pi\Vert\pi_{\rm ref})\right\}.">\max_\pi\left\{\sum_y\pi(y\mid x)r(x,y)
+-\beta D_{\rm KL}(\pi\Vert\pi_{\rm ref})\right\}.</div><p>令</p>
+<div class="math equation" data-narrow="\begin{gathered}Z(x)=\sum_y\pi_{\rm ref}(y\mid x)e^{r(x,y)/\beta},\\\pi^*(y\mid x)=\frac{\pi_{\rm ref}(y\mid x)e^{r(x,y)/\beta}}{Z(x)}.\end{gathered}">Z(x)=\sum_y\pi_{\rm ref}(y\mid x)e^{r(x,y)/\beta},\qquad
+\pi^*(y\mid x)=\frac{\pi_{\rm ref}(y\mid x)e^{r(x,y)/\beta}}{Z(x)}.</div><p>把 <span class="math inline unit">\log\pi^*</span> 代回，目标化为 <span class="math inline">\beta\log Z(x)-\beta D_{\rm KL}(\pi\Vert\pi^*)</span>，因此最优分布正是 <span class="math inline unit">\pi^*</span>。反解奖励，</p>
+<div class="math equation">r(x,y)=\beta\log\frac{\pi^*(y\mid x)}{\pi_{\rm ref}(y\mid x)}+\beta\log Z(x).</div><p>同一 <span class="math inline unit">x</span> 的两回答作差时 <span class="math inline unit">\beta\log Z(x)</span> 抵消。将差值代入 Bradley–Terry 偏好模型 <span class="math inline">\Pr(y_w\succ y_l\mid x)=\sigma(r_w-r_l)</span>，用 <span class="math inline unit">\pi_\theta</span> 参数化最优策略，即可得到上面的负对数似然，省去单独拟合奖励模型的步骤。</p>
+<div class="pair">
+<div class="text">
+<h3 id="section-56">相对参考策略的变化</h3>
+<p>在只有两个候选的例子中，模型与参考策略分别给 <span class="math inline unit">y_w</span> 概率 <span class="math inline unit">p,q</span>。偏好分数为</p>
+<div class="math equation">m=\beta\left(\log\frac p{1-p}-\log\frac q{1-q}\right).</div><p>若 <span class="math inline unit">p=q</span>，预测偏好率为 <span class="math inline unit">1/2</span>，损失为 <span class="math inline unit">\log2</span>。在真实语言模型中使用完整回答的条件对数概率，两回答的概率之和一般小于 1。</p>
+</div>
+<div class="sketch" data-args="" data-demo="dpo"></div>
+</div>
+<h3 class="subheading" id="section-57">§14 · Maximum Entropy Reinforcement Learning</h3>
+<p>给每个状态下的策略熵附加权重 <span class="math inline unit">\lambda</span>，有限回合的目标为</p>
+<div class="math equation" data-small="\footnotesize \pi^*\in\arg\max_\pi\mathbb E_{\tau\sim\pi}\sum_t
+\left[r(s_t,a_t)+\lambda\mathcal H(\pi(\cdot\mid s_t))\right].">\pi^*\in\arg\max_\pi\mathbb E_{\tau\sim\pi}\sum_t
+\left[r(s_t,a_t)+\lambda\mathcal H(\pi(\cdot\mid s_t))\right].</div><p><span class="math inline">\mathcal H(\pi)=-\sum_a\pi(a)\log\pi(a)</span>。高回报动作之间保留随机性，有助于探索。最大熵鼓励策略自身保持多样性，Trust Region 则限制相邻两轮策略的差异。</p>
+<h3 id="section-58">策略变化的惩罚与约束</h3>
+<p>令 <span class="math inline">D=\mathbb E_{s\sim d^\pi}D_{\rm KL}(\pi'(\cdot\mid s)\Vert\pi(\cdot\mid s))</span>。由分布偏差界可写出惩罚式 <span class="math inline unit">L_\pi(\pi')-C\sqrt D</span>，与约束式 <span class="math inline unit">\max_{\pi'}L_\pi(\pi')</span>、<span class="math inline unit">D\le\delta</span> 对照。前者解释近端惩罚的动机，实际 PPO-Clip 使用分段目标，PPO-Penalty 常直接惩罚平均 KL。</p>
+</section><a class="continue" href="#practice">公式整理 →</a></section><section aria-label="公式整理" class="chapter" id="practice"><h2 class="part-label">公式整理</h2><section class="topic" data-num="10" id="page-10"><h2 data-num="10" id="section-59"><span>价值估计与控制公式</span></h2>
+<h3 class="subheading" id="section-60">样本更新</h3>
+<p>统一取 <span class="math inline unit">X\leftarrow X+\alpha(Y-X)</span>。下表给出完整更新所需的当前预测 <span class="math inline unit">X</span> 与目标 <span class="math inline unit">Y</span>。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>方法</th>
+<th><span class="math inline unit">X</span></th>
+<th><span class="math inline unit">Y</span></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>MC</td>
+<td data-col="X"><span class="math inline unit">V(S_t)</span></td>
+<td data-col="Y"><span class="math inline unit">G_t</span></td>
+</tr>
+<tr>
+<td>TD(0)</td>
+<td data-col="X"><span class="math inline unit">V(S_t)</span></td>
+<td data-col="Y"><span class="math inline unit">R_{t+1}+\gamma V(S_{t+1})</span></td>
+</tr>
+<tr>
+<td>SARSA</td>
+<td data-col="X"><span class="math inline unit">Q(s,a)</span></td>
+<td data-col="Y"><span class="math inline unit">r+\gamma Q(s',a')</span>，<span class="math inline unit">a'</span> 为实际动作</td>
+</tr>
+<tr>
+<td>Q-learning</td>
+<td data-col="X"><span class="math inline unit">Q(s,a)</span></td>
+<td data-col="Y"><span class="math inline unit">r+\gamma\max_b Q(s',b)</span></td>
+</tr>
+<tr>
+<td>TD(<span class="math inline unit">\lambda</span>)</td>
+<td data-col="X"><span class="math inline unit">V(S_t)</span></td>
+<td data-col="Y"><span class="math inline">\sum_{n\ge1}(1-\lambda)\lambda^{n-1}G_t^{(n)}</span>，<span class="math inline unit">\lambda&lt;1</span></td>
+</tr>
+</tbody>
+</table></div>
+<h3 class="subheading" id="section-61">占用度量与 Bellman 等式</h3>
+<div class="math equation">\begin{aligned}
+\rho^\pi(s,a)&amp;=\sum_{t\ge0}\gamma^t\Pr_\pi(S_t=s,A_t=a),\\
+J(\pi)&amp;=\mathbb E_\pi[R_1+\gamma R_2+\gamma^2R_3+\cdots]\\
+&amp;=\sum_{s,a}\rho^\pi(s,a)R(s,a).
+\end{aligned}</div><p>对于状态奖励和确定性策略，</p>
+<div class="math equation">\begin{aligned}
+V^\pi(s)&amp;=R(s)+\gamma\sum_{s'}P_{s,\pi(s)}(s')V^\pi(s'),\\
+V^*(s)&amp;=R(s)+\gamma\max_a\sum_{s'}P_{sa}(s')V^*(s'),\\
+\pi^*(s)&amp;\in\arg\max_a\sum_{s'}P_{sa}(s')V^*(s').
+\end{aligned}</div><h3 class="subheading" id="section-62">GAE 的两个端点</h3>
+<p><span class="math inline unit">n</span> 步目标权重为 <span class="math inline unit">(1-\lambda)\lambda^{n-1}</span>，在终止点合并尾部权重。记 <span class="math inline unit">V_t=V(S_t)</span>，</p>
+<div class="math equation">\begin{aligned}
+\widehat A_t^{\rm GAE(\gamma,0)}&amp;=R_{t+1}+\gamma V_{t+1}-V_t,\\
+\widehat A_t^{\rm GAE(\gamma,1)}&amp;=\sum_{l=0}^{T-t-1}\gamma^lR_{t+l+1}-V_t.
+\end{aligned}</div><h3 class="subheading" id="section-63">函数逼近与 DQN</h3>
+<div class="math equation">\begin{aligned}
+J(w)&amp;=\mathbb E_\pi[(V^\pi-\widehat V_w)^2],\\
+-\tfrac\alpha2\nabla J&amp;=\alpha\mathbb E_\pi[(V^\pi-\widehat V_w)\nabla_w\widehat V_w].
+\end{aligned}</div><p>采样时把 <span class="math inline unit">V^\pi</span> 换成 <span class="math inline unit">G_t</span>、<span class="math inline unit">G_t^\lambda</span> 或 <span class="math inline">R_{t+1}+\gamma\widehat V_w(S_{t+1})</span>。DQN 的非终止样本有</p>
+<div class="math equation">\begin{aligned}
+y_t&amp;=R_{t+1}+\gamma\max_b Q_{\theta^-}(S_{t+1},b),\\
+\Delta Q_t&amp;=\alpha[y_t-Q_\theta(S_t,A_t)],\\
+\theta^*&amp;\in\arg\min_\theta\tfrac12\sum_{t\in\mathcal B}
+[Q_\theta(S_t,A_t)-y_t]^2.
+\end{aligned}</div><p>中间一式表示希望值函数移动的方向，最后一式通过共享参数近似实现这一更新。</p>
+</section>
+<section class="topic" data-num="11" id="page-11"><h2 data-num="11" id="section-64"><span>策略梯度与 Trust Region 公式</span></h2>
+<h3 class="subheading" id="section-65">从 Score Function 到 Critic</h3>
+<div class="math equation">\begin{aligned}
+J_1&amp;=\sum_s d(s)\sum_a\pi_\theta(a\mid s)r_{sa},\\
+\nabla J_1&amp;=\sum_s d(s)\sum_a\nabla\pi_\theta(a\mid s)r_{sa}\\
+&amp;=\mathbb E_{d,\pi_\theta}[\psi_\theta r_{sa}],\\
+\nabla J&amp;=\mathbb E_{\pi_\theta}[\psi_\theta Q^\pi]
+=\mathbb E_{\pi_\theta}[\psi_\theta A^\pi].
+\end{aligned}</div><p><span class="math inline">\psi_\theta=\nabla_\theta\log\pi_\theta(a\mid s)</span>。REINFORCE 用 <span class="math inline">\Delta\theta_t=\alpha\psi_\theta G_t</span>。Actor–Critic 更新两套参数，</p>
+<div class="math equation">\begin{aligned}
+Q_\phi(s,a)&amp;\approx r(s,a)+\gamma\mathbb E_{s',a'}Q_\phi(s',a'),\\
+J_{\rm actor}&amp;=\mathbb E_s\sum_a\pi_\theta(a\mid s)Q_\phi(s,a),\\
+\nabla_\theta J_{\rm actor}&amp;=\mathbb E_{\pi_\theta}[\psi_\theta Q_\phi].
+\end{aligned}</div><h3 id="section-66">Deterministic 与 Off-policy</h3>
+<p>DPG 的局部目标和梯度分别为</p>
+<div class="math equation">\begin{aligned}
+J_{\rm actor}&amp;=\mathbb E_s Q^w(s,\mu_\theta(s)),\\
+g&amp;=\mathbb E_s[\nabla_\theta\mu_\theta(s)\nabla_a Q^w(s,a)|_{a=\mu_\theta(s)}].
+\end{aligned}</div><p>若动作由随机行为策略 <span class="math inline unit">\beta</span> 采样，给定目标状态权重时使用 <span class="math inline">\mathbb E_{s,a\sim\beta}[(\pi_\theta/\beta)\psi_\theta Q^\pi]</span> 校正条件动作分布。</p>
+<h3 id="section-67">Natural Policy Gradient</h3>
+<div class="math equation" data-narrow="\begin{gathered}F=\mathbb E_{\pi_k}[\psi_{\theta_k}\psi_{\theta_k}^\top],\\\Delta\theta=\alpha F^{-1}\nabla_\theta J.\end{gathered}">F=\mathbb E_{\pi_k}[\psi_{\theta_k}\psi_{\theta_k}^\top],\qquad
+\Delta\theta=\alpha F^{-1}\nabla_\theta J.</div><p>给定 KL 预算 <span class="math inline unit">\delta</span> 和局部度量 <span class="math inline unit">H</span>，令 <span class="math inline unit">g=\nabla_\theta J</span>，</p>
+<div class="math equation">\theta_{k+1}=\theta_k+\sqrt{\frac{2\delta}{g^\top H^{-1}g}}H^{-1}g.</div>
+<div class="pair">
+<div class="text">
+<p>取 <span class="math inline unit">g=(1,1)^\top</span>，<span class="math inline unit">H=\operatorname{diag}(1,h)</span>。椭圆边界满足 <span class="math inline unit">\Delta_1^2+h\Delta_2^2=2\delta</span>。同一预算下，沿普通梯度有 <span class="math inline unit">\Delta_2=\Delta_1</span>，沿自然梯度有 <span class="math inline unit">\Delta_2=\Delta_1/h</span>。虚线是与椭圆相切的等收益线。</p>
+</div>
+<div class="sketch" data-args="" data-panel="trustEllipse"></div>
+</div>
+<h3 class="subheading" id="section-68">TRPO</h3>
+<p>记 <span class="math inline">w_t=\pi'(a_t\mid s_t)/\pi(a_t\mid s_t)</span>，</p>
+<div class="math equation">\begin{aligned}
+&amp;J(\pi')-J(\pi)\\&amp;=\mathbb E_{\tau\sim\pi'}\sum_t\gamma^t
+[R_{t+1}+\gamma V^\pi_{t+1}-V^\pi_t]\\
+&amp;=\mathbb E_{\tau\sim\pi'}\sum_t\gamma^t A^\pi_t\\
+&amp;=\sum_t\gamma^t\mathbb E_{s_t\sim p_t^{\pi'},a_t\sim\pi}[w_t A^\pi_t]\\
+&amp;\approx\sum_t\gamma^t\mathbb E_{s_t\sim p_t^\pi,a_t\sim\pi}[w_t A^\pi_t].
+\end{aligned}</div><p>对最后一行最大化，同时约束 <span class="math inline unit">\bar D_{\rm KL}\le\varepsilon</span>。惩罚形式为 <span class="math inline">\max_{\theta'}[L_\pi(\pi_{\theta'})-\lambda(\bar D_{\rm KL}-\varepsilon)]</span>，乘子按 <span class="math inline">\lambda\leftarrow[\lambda+\alpha(\bar D_{\rm KL}-\varepsilon)]_+</span> 更新。</p>
+</section>
+<section class="topic" data-num="12" id="page-12"><h2 data-num="12" id="section-69"><span>PPO、DPO 与策略更新汇总</span></h2>
+<h3 class="subheading" id="section-70">PPO 的两种目标</h3>
+<div class="math equation" data-narrow="\begin{gathered}r_t=\frac{\pi_\theta(a_t\mid s_t)}{\pi_{\rm old}(a_t\mid s_t)},\\\bar r_t=\operatorname{clip}(r_t,1-\epsilon,1+\epsilon).\end{gathered}">r_t=\frac{\pi_\theta(a_t\mid s_t)}{\pi_{\rm old}(a_t\mid s_t)},\qquad
+\bar r_t=\operatorname{clip}(r_t,1-\epsilon,1+\epsilon).</div><div class="math equation" data-small="\footnotesize \begin{aligned}
+\widehat A_t&amp;=-V(s_t)+\sum_{j=t}^{T-1}\gamma^{j-t}R_{j+1}+\gamma^{T-t}V(s_T),\\
+L^{\rm CLIP}&amp;=\widehat{\mathbb E}_t\min(r_t\widehat A_t,\bar r_t\widehat A_t),\\
+L^{\rm KLPEN}&amp;=\widehat{\mathbb E}_t[r_t\widehat A_t-\beta D_t].
+\end{aligned}">\begin{aligned}
+\widehat A_t&amp;=-V(s_t)+\sum_{j=t}^{T-1}\gamma^{j-t}R_{j+1}+\gamma^{T-t}V(s_T),\\
+L^{\rm CLIP}&amp;=\widehat{\mathbb E}_t\min(r_t\widehat A_t,\bar r_t\widehat A_t),\\
+L^{\rm KLPEN}&amp;=\widehat{\mathbb E}_t[r_t\widehat A_t-\beta D_t].
+\end{aligned}</div><p>其中 <span class="math inline">D_t=D_{\rm KL}(\pi_{\rm old}(\cdot\mid s_t)\Vert\pi_\theta(\cdot\mid s_t))</span>。每轮结束后令 <span class="math inline unit">d=\widehat{\mathbb E}_tD_t</span>，目标为 <span class="math inline unit">d_{\rm targ}</span>，自适应调整系数，</p>
+<div class="math equation">\beta\leftarrow\begin{cases}
+\beta/2&amp;d&lt;d_{\rm targ}/1.5,\\
+2\beta&amp;d&gt;1.5d_{\rm targ},\\
+\beta&amp;\text{其余情形}.
+\end{cases}</div><h3 class="subheading" id="section-71">DPO 与最大熵</h3>
+<p>以 <span class="math inline">u(y)=\beta\log[\pi_\theta(y\mid x)/\pi_{\rm ref}(y\mid x)]</span> 记相对得分，</p>
+<div class="math equation">\begin{aligned}
+L_{\rm DPO}&amp;=-\mathbb E_{x,y_w,y_l}\log\sigma(u(y_w)-u(y_l)),\\
+\pi^*(y\mid x)&amp;=\frac1{Z(x)}\pi_{\rm ref}(y\mid x)e^{r(x,y)/\beta}.
+\end{aligned}</div><p>最大熵强化学习则最大化 <span class="math inline">\mathbb E_{\tau\sim\pi}\sum_t[r(s_t,a_t)+\lambda\mathcal H(\pi(\cdot\mid s_t))]</span>。</p>
+<h3 class="subheading" id="section-72">策略更新的推导链</h3>
+<p>由 <span class="math inline">\nabla\pi_\theta=\pi_\theta\nabla\log\pi_\theta</span> 得 <span class="math inline">\sum_s d(s)\sum_a \nabla\pi_\theta(a\mid s)r_{sa}=\mathbb E[\psi_\theta r_{sa}]</span>。多步任务把 <span class="math inline unit">r_{sa}</span> 换成 <span class="math inline unit">Q^\pi</span>，获得 <span class="math inline">\nabla J=\mathbb E[\psi_\theta Q^\pi]</span>。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>方法</th>
+<th>实际计算</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>REINFORCE</td>
+<td data-col="">用完整 <span class="math inline unit">G_t</span>，<span class="math inline">\Delta\theta_t=\alpha\psi_\theta G_t</span></td>
+</tr>
+<tr>
+<td>Critic</td>
+<td data-col="">Bellman 备份 <span class="math inline">Q_\phi(s,a)\approx r+\gamma\mathbb E_{s',a'}Q_\phi(s',a')</span></td>
+</tr>
+<tr>
+<td>Actor</td>
+<td data-col=""><span class="math inline">\nabla_\theta J\approx\mathbb E_\pi[\psi_\theta Q_\phi]</span></td>
+</tr>
+<tr>
+<td>Trust Region</td>
+<td data-col="">按 <span class="math inline unit">\pi'</span> 采样时，旧策略 TD 残差的条件期望为 <span class="math inline unit">A^\pi</span>。以 <span class="math inline unit">w_t</span> 转换动作分布，再用旧状态分布近似，限制平均 KL</td>
+</tr>
+<tr>
+<td>DPG</td>
+<td data-col="">优化 <span class="math inline unit">\mathbb E_s Q^w(s,\mu_\theta(s))</span>。对动作求导，再经策略网络回传 <span class="math inline">\mathbb E_s[\nabla_\theta\mu_\theta\nabla_a Q^w]</span></td>
+</tr>
+</tbody>
+</table></div>
+<div class="related"><a href="/post/7a2cfc2f.html">多智能体基础 · 博弈论复习 ↗</a><a href="/post/d4adf774.html">人工智能基础 · 马尔可夫决策过程与动态规划 ↗</a><a href="/post/6bc54a9.html">人工智能基础 · 强化学习与问题建模 ↗</a></div>
+</section></section></div></article><nav aria-label="前后篇" class="neighbours"><a href="/post/7a2cfc2f.html">← 博弈论复习</a><a href="/notes/#agents">多智能体基础目录</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
+<a aria-label="回到开头" class="up" hidden="" href="#top">↑</a>
+<dialog aria-label="查看插图" id="zoom"><div class="zoom-body"><img alt=""/></div><div class="zoom-tools"><button aria-label="上一张" data-move="-1">←</button><span></span><button aria-label="下一张" data-move="1">→</button><button aria-label="切换原尺寸" id="actual">放大</button><button aria-label="关闭插图" id="exit">×</button></div></dialog></body></html>
