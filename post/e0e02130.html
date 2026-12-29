@@ -1,256 +1,404 @@
-<!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!DOCTYPE html>
+
+<html lang="zh-CN"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
 <title>计算机视觉 22 Image Generation · w434</title>
-<meta name="theme-color" content="#fbf7ef"><link rel="icon" href="/favicon.svg">
-<link rel="stylesheet" href="/design.css?v=18fa3490e7"><script defer src="/site.js?v=57789d0f14"></script><link rel="stylesheet" href="/read.css?v=48001b0671"><link rel="stylesheet" href="/math/katex.min.css"><script defer src="/math/katex.min.js"></script><link rel="stylesheet" href="/sketches.css?v=e00c1d3fc5"><script defer src="/sketches.js?v=c9d94ef7d1"></script><script defer src="/read.js?v=ca457b8b08"></script></head>
-<body class="article-page learn"><nav id="top" aria-label="站点"><div><a class="brand" href="/"><svg viewBox="0 0 48 42" width="40" height="35" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"/><path fill="#bc744a" stroke="none" d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0"/></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a href="/notes/" aria-current="page">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a href="/notes/?search" aria-label="搜索笔记" class="find"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.9"/><path d="m16 16 5.2 5.2"/></svg></a></div></div></nav><main id="reader"><article><header class="mast"><div><div class="crumb"><a href="/notes/#vision">← 计算机视觉 · 22</a></div><h1>图像生成 <em>Image Generation</em></h1><p class="question">同样画一只猫，模型先决定什么？</p></div><i class="stamp" aria-hidden="true" style="--x:0%;--y:0%"></i></header><nav class="tabs" aria-label="本篇目录"><div><div class="tablinks"><a href="#paths">四种起笔</a><a href="#ar">像素似然</a><a href="#latent">隐空间和对手</a><a href="#diffusion">逐步去噪</a><a href="#figures">图集</a></div><button class="spread" aria-pressed="false" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section class="chapter" id="paths" aria-label="四种起笔"><h2 class="part-label">四种起笔</h2><div class="standfirst"><p>有的模型先给左上角涂色，有的先抽一个隐变量，有的从满屏噪声开始。换一种生成顺序，需要学习的条件分布、训练时能拿到的答案、采样要付出的计算量都会变。</p>
-</div><div class="choice">
-<section class="choice-pane" data-name="从第一格开始"><h3>从第一格开始</h3>
+<meta content="#fbf7ef" name="theme-color"/><link href="/favicon.svg" rel="icon"/>
+<link href="/design.css?v=18fa3490e7" rel="stylesheet"/><script defer="" src="/site.js?v=57789d0f14"></script><link href="/read.css?v=48001b0671" rel="stylesheet"/><link href="/math/katex.min.css" rel="stylesheet"/><script defer="" src="/math/katex.min.js"></script><link href="/sketches.css?v=e00c1d3fc5" rel="stylesheet"/><script defer="" src="/illustrations.js?v=f54aba39a2"></script><script defer="" src="/notebook.js?v=78896fb0fb"></script><script defer="" src="/read.js?v=ca457b8b08"></script><link href="/lecture.css?v=2f2e0a0f9c" rel="stylesheet"/><link href="/volumes.css?v=e4a6028856" rel="stylesheet"/></head>
+<body class="article-page learn lectures"><nav aria-label="站点" id="top"><div><a class="brand" href="/"><svg aria-hidden="true" fill="none" height="35" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85" viewbox="0 0 48 42" width="40"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"></path><path d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0" fill="#bc744a" stroke="none"></path></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a aria-current="page" href="/notes/">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a aria-label="搜索笔记" class="find" href="/notes/?search"><svg aria-hidden="true" fill="none" height="21" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" viewbox="0 0 24 24" width="21"><circle cx="10.5" cy="10.5" r="6.9"></circle><path d="m16 16 5.2 5.2"></path></svg></a></div></div></nav><main id="reader"><article data-course="vision" data-slug="e0e02130"><header class="mast"><div><div class="crumb"><a href="/notes/#vision">← 计算机视觉 · 22</a></div><h1>图像生成 <em>Image Generation</em></h1></div><i aria-hidden="true" class="stamp" style="--x:0%;--y:0%"></i></header><nav aria-label="本篇目录" class="tabs"><div><div class="tablinks"><a href="#ar">Autoregressive Models</a><a href="#latent">VAE</a><a href="#gan">GAN</a><a href="#diffusion">Diffusion Models</a><a href="#paths">图像生成架构</a></div><button aria-pressed="false" class="spread" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section aria-label="Autoregressive Models" class="chapter" id="ar"><h2 class="part-label">Autoregressive Models</h2><h2 data-outline="" id="显式概率密度估计-Explicit-Density-Estimation-Autoregressive-Models">Explicit Density Estimation</h2>
+<p>目标是得到一个显式的概率模型 <span class="math inline unit">p_W(x)=f(x,W)</span>。给定独立样本 <span class="math inline unit">x^{(1)},\ldots,x^{(n)}</span>，用 Maximum Likelihood Estimation 求参数，</p>
+<div class="math equation">W^*=\arg\max_W\sum_{i=1}^n\log p_W(x^{(i)}).</div>
+<figure class="plate source-eq" id="fig-1"><img alt="图 1 · 最大化训练集上的对数似然" data-index="1" decoding="async" height="97" loading="lazy" src="/media/8878e81ba2275b512ba6.webp" tabindex="0" width="1317"/><figcaption id="figures"><em>01</em> 最大化训练集上的对数似然</figcaption></figure>
+<p>将每个样本分解为 <span class="math inline unit">x=(x_1,\ldots,x_T)</span>，由概率链式法则，</p>
+<div class="math equation">\begin{aligned}
+p_W(x)&amp;=p_W(x_1)p_W(x_2\mid x_1)\cdots\\
+&amp;=\prod_{t=1}^Tp_W(x_t\mid x_{&lt;t}).
+\end{aligned}</div>
+<figure class="plate source-eq" id="fig-2"><img alt="图 2 · 用已知历史预测下一项" data-index="2" decoding="async" height="120" loading="lazy" src="/media/c04f10289868ecbd7624.png" tabindex="0" width="1666"/><figcaption><em>02</em> 用已知历史预测下一项</figcaption></figure>
+<p>代入目标函数后，负对数似然化为一组条件预测的损失之和，</p>
+<div class="math equation">\mathcal L(W)=-\sum_{i=1}^n\sum_{t=1}^T\log p_W(x_t^{(i)}\mid x_{&lt;t}^{(i)}).</div><p>分解本身没有引入独立性假设，关键在于模型能利用多长的上下文来估计条件概率。</p>
+<h2 data-outline="" id="PixelCNN-and-PixelRNN">PixelCNN and PixelRNN</h2>
+<p>从左上角开始，按行逐像素生成。PixelRNN 用递归状态整合历史，<a href="https://arxiv.org/abs/1601.06759">PixelCNN</a> 用 masked convolution 限制感受野，使当前预测只能读取已生成的上方、左侧像素及允许的通道。</p>
+<figure class="plate source-eq" id="fig-3"><img alt="图 3 · 按光栅扫描顺序分解图像的联合概率" data-index="3" decoding="async" height="123" loading="lazy" src="/media/72e2d5c472ae484d46fd.png" tabindex="0" width="1273"/><figcaption><em>03</em> 按光栅扫描顺序分解图像的联合概率</figcaption></figure>
+<div class="exhibit">
+<div class="text">
+<p>同一像素内也可以规定生成次序。讲义以红、蓝、绿为例，令 <span class="math inline unit">h</span> 表示之前的像素，则</p>
+<div class="math equation">p(r\mid h)p(b\mid h,r)p(g\mid h,r,b).</div><p>常见实现也按 R、G、B 排序。每个通道在 0 到 255 的 256 个离散强度上做 Softmax，掩码与训练标签必须采用同一顺序。</p>
+</div>
+<figure class="plate" id="fig-4"><img alt="图 4 · 每个通道预测 256 个强度的分类分布" data-index="4" decoding="async" height="456" loading="lazy" src="/media/06139b9e726ec84e14f5.webp" tabindex="0" width="704"/><figcaption><em>04</em> 每个通道预测 256 个强度的分类分布</figcaption></figure>
+</div>
 <div class="front">
 <div class="text">
-<h2>下一个像素是什么颜色？</h2>
-<p>点一格，右边会显示它的预测分布。每种颜色先拿 10% 的概率，上方颜色再加 32%，左侧颜色再加 28%。边界以米白色填充。这个玩具预测器只读已经揭开的格子。</p>
-<p>点“眼睛”。上方和左边都是毛色，此处却出现深色的眼睛，预测付出的代价就很大。“逐格揭开”展示固定真值下的打分过程。</p>
-
+<h3 id="section-3">条件概率与逐像素损失</h3>
+<p>示例只保留四种颜色，每种先分配 0.1，上方颜色再加 0.32，左侧再加 0.28。边界以米白色填充。</p>
+<p>点击格子可以比较各位置的负对数似然。揭开的是真实前缀，演示的是训练打分。真正生成时需从预测分布采样，并将新值写入历史。</p>
 </div>
-<div class="sketch" data-demo="raster" data-args=""></div>
+<div class="sketch" data-args="" data-demo="raster"></div>
 </div>
-</section>
-<section class="choice-pane" data-name="从一个坐标开始"><h3>从一个坐标开始</h3>
+<h2 data-outline="" id="Generative-Pretraining-from-Pixels">Generative Pretraining from Pixels</h2>
+<p>Transformer 也可以用同一个自回归目标。将图像离散化为一串颜色 token，错开一位构造输入和目标，用因果注意力限制可见范围。训练可以并行计算损失，采样仍按顺序进行。</p>
+<figure class="plate" id="fig-5"><img alt="图 5 · 像素离散化、右移输入与下一位置预测" data-index="5" decoding="async" height="610" loading="lazy" src="/media/765ac61198a330e31858.webp" tabindex="0" width="1908"/><figcaption><em>05</em> 像素离散化、右移输入与下一位置预测</figcaption></figure>
+<div class="related"><a href="/post/68bc60d9.html">生成模型基础 · 自回归模型 ↗</a><a href="/post/3b6aa2ce.html">计算机视觉 · 循环网络与 Transformer ↗</a><a href="/post/2412426.html">论文 · VARGPT ↗</a></div><a class="continue" href="#latent">VAE →</a></section><section aria-label="VAE" class="chapter" id="latent"><h2 class="part-label">VAE</h2><h2 data-outline="" id="Autoencoder">Autoencoder</h2>
+<p>无标签数据可以先经编码器 <span class="math inline unit">e</span> 压缩到低维 <span class="math inline unit">z=e(x)</span>，再由解码器 <span class="math inline unit">d</span> 重构 <span class="math inline unit">\hat x=d(z)</span>。对图像，编码端常用 CNN 与下采样，解码端逐级上采样。两个网络共同最小化重构误差，</p>
+<div class="math equation">(e^*,d^*)=\arg\min_{e,d}\sum_i\ell(x^{(i)},d(e(x^{(i)}))).</div>
+<figure class="plate source-eq" id="fig-6"><img alt="图 6 · 比较输入和重构结果" data-index="6" decoding="async" height="121" loading="lazy" src="/media/7d3e583364a19bf7c123.webp" tabindex="0" width="908"/><figcaption><em>06</em> 比较输入和重构结果</figcaption></figure>
+<p><span class="math inline unit">\ell</span> 可按数据模型取平方 <span class="math inline unit">L_2</span> 损失或交叉熵。对中心化数据、线性瓶颈和平方损失，最优线性重构对应 PCA 的主子空间。</p>
+<figure class="plate" id="fig-7"><img alt="图 7 · 从输入到低维表示，再从表示还原输入" data-index="7" decoding="async" height="442" loading="lazy" src="/media/5bd11bf40a133851350c.webp" tabindex="0" width="1058"/><figcaption><em>07</em> 从输入到低维表示，再从表示还原输入</figcaption></figure>
+<p>图中黄色标记对应非线性 Autoencoder，蓝色对应 PCA。这个手写数字例子中，非线性表示呈现更清晰的类别结构，重构也更可辨认。</p>
+<figure class="plate" id="fig-8"><img alt="图 8 · 二维潜空间分布和数字重构的对照" data-index="8" decoding="async" height="570" loading="lazy" src="/media/d57b8b7ee5c1a06342e9.webp" tabindex="0" width="1898"/><figcaption><em>08</em> 二维潜空间分布和数字重构的对照</figcaption></figure>
+<h3 id="自回归模型-Autoregressive-Models"><span class="group-anchor" id="Autoencoder-is-not-a-Generative-Model"></span>Autoencoder is not a Generative Model</h3>
+<p>重构损失只约束训练样本实际编码到的位置。若在潜空间任取一点，可能落在样本之间未被训练覆盖的区域，解码器在这里的输出没有保证。</p>
+<figure class="plate" id="fig-9"><img alt="图 9 · 样本编码之间存在缺少重构约束的区域" data-index="9" decoding="async" height="445" loading="lazy" src="/media/a06f2815f123b25587bc.webp" tabindex="0" width="1903"/><figcaption><em>09</em> 样本编码之间存在缺少重构约束的区域</figcaption></figure>
+<h2 data-outline="" id="变分自编码器-Variational-Autoencoder">Variational Autoencoder</h2>
+<p>将点编码改为条件分布 <span class="math inline">q_\phi(z\mid x)=\mathcal N(\mu_x,\operatorname{diag}\sigma_x^2)</span>。用 Reparameterization Trick 把采样的随机性放到一个与模型参数无关的变量里，</p>
+<div class="math equation" data-narrow="\begin{gathered}\delta\sim\mathcal N(0,I),\\z=\mu_x+\sigma_x\odot\delta.\end{gathered}">\delta\sim\mathcal N(0,I),\qquad z=\mu_x+\sigma_x\odot\delta.</div><p>固定一次抽取的噪声，<span class="math inline unit">z</span> 对 <span class="math inline unit">\mu_x,\sigma_x</span> 的逐分量导数分别为 1 和 <span class="math inline unit">\delta</span>，重构误差便能反传到编码器。每个样本附近一片区域都有机会被解码，有助于学习连续过渡。</p>
+<p>只要求重构时，编码器仍可能把方差压得很小或让不同样本的均值远离。用先验 <span class="math inline unit">p(z)=\mathcal N(0,I)</span> 正则化，</p>
+<div class="math equation">D_{\rm KL}(q_\phi\Vert p)=\frac12\sum_j(\mu_j^2+\sigma_j^2-1-\log\sigma_j^2).</div>
+<figure class="plate" id="fig-10"><img alt="图 10 · 约束各样本的近似后验向共同先验靠拢" data-index="10" decoding="async" height="541" loading="lazy" src="/media/020db4cd609653c4ced5.webp" tabindex="0" width="1899"/><figcaption><em>10</em> 约束各样本的近似后验向共同先验靠拢</figcaption></figure>
+<p>这个代价在 <span class="math inline unit">\mu=0,\sigma=1</span> 时为零。图中若使用 <span class="math inline unit">1+\log\sigma^2-\mu^2-\sigma^2</span>，它对应的是 ELBO 中的负 KL 项。最小化损失时应使用正 KL。</p>
 <div class="front">
 <div class="text">
-<h2>在哪里抽样才有意义？</h2>
-<p>自编码器可以把猫压缩成一个点，又能从这个点还原它。但随便在旁边选一个点，解码器未必见过。VAE 让每个样本对应一片有宽度的区域，同时让编码分布靠近预设先验。</p>
-<p>调均值与标准差，比较重叠程度和 KL。这里用一维代替整条潜变量向量，噪声滑块范围为 <span class="math inline">[-1.5,1.5]</span>。</p>
-
+<h3 id="section-8">重构与先验的平衡</h3>
+<div class="math equation">\mathcal L=-E_{q_\phi}\log p_\theta(x\mid z)+D_{\rm KL}(q_\phi\Vert p).</div><p>第一项鼓励保留样本差别，第二项限制编码偏离先验。若所有样本的后验都与先验完全相同，解码器就无法从 <span class="math inline unit">z</span> 获得样本特有信息。</p>
+<p>图中改变噪声 <span class="math inline unit">\delta</span> 只移动一次采样的位置，调整均值或标准差才会改变 KL。</p>
 </div>
-<div class="sketch" data-demo="normal" data-args=""></div>
+<div class="sketch" data-args="" data-demo="normal"></div>
 </div>
-</section>
-<section class="choice-pane" data-name="从真假反馈开始"><h3>从真假反馈开始</h3>
+<p>生成时不再需要输入图像。直接按先验抽取 <span class="math inline unit">z</span>，送入解码器即可。</p>
+<figure class="plate" id="fig-11"><img alt="图 11 · 随机编码、重参数化与联合训练目标" data-index="11" decoding="async" height="568" loading="lazy" src="/media/2d8b37bcd6f38740579a.webp" tabindex="0" width="1905"/><figcaption><em>11</em> 随机编码、重参数化与联合训练目标</figcaption></figure>
+<div class="related"><a href="/post/b0093abe.html">生成模型基础 · 自编码器 ↗</a><a href="/post/ef41028b.html">生成模型基础 · 期中考试复习 ↗</a></div><a class="continue" href="#gan">GAN →</a></section><section aria-label="GAN" class="chapter" id="gan"><h2 class="part-label">GAN</h2><h2 data-outline="" id="section-9">从均匀随机数到目标分布</h2>
+<p>线性同余法用递推式生成一列整数。以 <span class="math inline unit">m</span> 为模，取 <span class="math inline unit">U_n=s_n/m</span>，可得到 <span class="math inline unit">[0,1)</span> 上的伪随机数。</p>
+<div class="math equation">s_n=(as_{n-1}+c)\bmod m.</div>
+<figure class="plate source-eq" id="fig-12"><img alt="图 12 · 线性同余递推中的整数状态" data-index="12" decoding="async" height="80" loading="lazy" src="/media/3eda8eac3f32828b3c2c.webp" tabindex="0" width="1136"/><figcaption><em>12</em> 线性同余递推中的整数状态</figcaption></figure>
+<div class="exhibit">
+<div class="text">
+<p>对其他一维分布，若已知累积分布函数 <span class="math inline unit">F</span>，令 <span class="math inline unit">U\sim\mathcal U(0,1)</span>，取广义逆 <span class="math inline unit">X=F^{-1}(U)</span>，即满足 <span class="math inline unit">F(x)\ge U</span> 的最小分位点。于是</p>
+<div class="math equation">P(X\le x)=P(U\le F(x))=F(x).</div><p>只从样本观察到的高维图像分布没有现成的逆分布函数。GAN 将这个抽样思路推广为学习一个神经网络映射 <span class="math inline unit">G</span>，把简单随机变量变换为图像，不要求它真的可逆。</p>
+</div>
+<figure class="plate" id="fig-13"><img alt="图 13 · 由均匀随机数沿累积分布反查分位点" data-index="13" decoding="async" height="761" loading="lazy" src="/media/af10182d1c035b70390f.webp" tabindex="0" width="874"/><figcaption><em>13</em> 由均匀随机数沿累积分布反查分位点</figcaption></figure>
+</div>
+<h2 data-outline="" id="Generative-Adversarial-Network-GAN">Generative Adversarial Network</h2>
+<p>Generator 从噪声 <span class="math inline unit">z</span> 生成 <span class="math inline unit">x_g=G(z)</span>，目标是让生成样本服从真实数据分布。Discriminator 通过二分类学习区分两种样本。标签可以互换，下文与代码一致，约定真实为 1，生成为 0，<span class="math inline unit">D(x)</span> 为判真的概率。</p>
+<div class="math equation" data-narrow="\begin{aligned}
+\min_G\max_D V(D,G)\\=E_{x\sim p_{\rm data}}\log D(x)\\
+{}+E_{z\sim p_z}\log(1-D(G(z))).
+\end{aligned}">\begin{aligned}
+\min_G\max_D V(D,G)&amp;=E_{x\sim p_{\rm data}}\log D(x)\\
+&amp;\quad+E_{z\sim p_z}\log(1-D(G(z))).
+\end{aligned}</div><p>在真假等概率、生成分布与数据分布相同且判别器最优的均衡下，<span class="math inline unit">D^*=1/2</span>。实际训练中准确率为一半也可能只是判别器训练不足。</p>
 <div class="front">
 <div class="text">
-<h2>两堆样本相距多远？</h2>
-<p>GAN 的生成器一次把随机数变成整张图，判别器则学习区别真假。假如两堆一维样本的范围完全分开，判别器很容易得满分。把橙色再往右移，JS 散度不再变化，搬运距离还会继续增加。</p>
-<p>这一维例子解释了为什么“判得准”未必能给生成器有用的方向。</p>
+<h3 id="section-11">判别与分布距离</h3>
+<p>将两个宽为 1 的均匀分布相对平移 <span class="math inline unit">a\ge0</span>。完全分开以后，最优判别器已能无误分类，JS 散度保持 <span class="math inline unit">\log 2</span>，而 Wasserstein 距离仍随 <span class="math inline unit">a</span> 增加。</p>
+<p>这解释了判别准确率为何不足以描述生成分布与目标分布之间的距离。</p>
+</div>
+<div class="sketch" data-args="" data-demo="transport"></div>
+</div>
+<h3 id="section-12">MNIST · 交替更新</h3>
+<p>下方网络将 100 维噪声映射到 784 维图像，用 Tanh 限制在 <span class="math inline unit">[-1,1]</span>。先在已有本地 MNIST 数据的环境中定义 <code>train_loader</code>，再运行训练代码。若尚无该数据集，可将读取参数改为 <code>download=True</code>。</p>
+<details class="fold"><summary>为下方原例补全 DataLoader</summary><div>
+<pre><code class="language-python"><span class="line" style="--hanging:3ch"><span class="keyword">from</span> <span class="built_in">torch</span>.<wbr/>utils.<wbr/>data <span class="keyword">import</span> <span class="type">DataLoader</span></span>
+<span class="line" style="--hanging:3ch"><span class="keyword">from</span> torchvision <span class="keyword">import</span> datasets,<wbr/> transforms</span>
 
+<span class="line" style="--hanging:3ch">transform = transforms.<wbr/><span class="type">Compose</span>(<wbr/>[</span>
+<span class="line" style="--hanging:7ch">    transforms.<wbr/><span class="type">ToTensor</span>(<wbr/>),<wbr/> transforms.<wbr/><span class="type">Normalize</span>(<wbr/>(<wbr/><span class="number">0.5</span>,<wbr/>),<wbr/> (<wbr/><span class="number">0.5</span>,<wbr/>))</span>
+<span class="line" style="--hanging:3ch">])</span>
+<span class="line" style="--hanging:3ch">dataset = datasets.<wbr/><span class="type">MNIST</span>(<wbr/><span class="string">"data"</span>,<wbr/> train=<span class="keyword">True</span>,<wbr/> transform=transform,<wbr/></span>
+<span class="line" style="--hanging:14ch">                         download=<span class="keyword">False</span>)</span>
+<span class="line" style="--hanging:3ch">train_loader = <span class="type">DataLoader</span>(<wbr/>dataset,<wbr/> batch_size=<span class="number">128</span>,<wbr/> shuffle=<span class="keyword">True</span>)</span>
+</code></pre>
+</div></details>
+<details class="listing"><summary>Generator、Discriminator、100 轮训练与 8 × 8 采样图</summary><pre><span class="line" style="--hanging:3ch"><span class="keyword">import</span> torch</span>
+<span class="line" style="--hanging:3ch"><span class="keyword">import</span> torch.nn <span class="keyword">as</span> nn</span>
+<span class="line" style="--hanging:3ch"><span class="keyword">import</span> torch.optim <span class="keyword">as</span> optim</span>
+<span class="line" style="--hanging:3ch"><span class="keyword">import</span> torch.utils.data <span class="keyword">as</span> Data</span>
+<span class="line" style="--hanging:3ch"><span class="keyword">import</span> torchvision</span>
+<span class="line" style="--hanging:3ch"><span class="keyword">import</span> torchvision.transforms <span class="keyword">as</span> transforms</span>
+<span class="line" style="--hanging:3ch"><span class="keyword">import</span> matplotlib.pyplot <span class="keyword">as</span> plt</span>
+<span class="line" style="--hanging:3ch"><span class="keyword">import</span> numpy <span class="keyword">as</span> np</span>
+<span class="line" style="--hanging:3ch"></span>
+<span class="line" style="--hanging:3ch"><span class="keyword">class</span> <span class="title class_">Generator</span>(nn.Module):</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">def</span> <span class="title function_">__init__</span>(<span class="params">self, input_dim, output_dim</span>):</span>
+<span class="line" style="--hanging:11ch">        <span class="built_in">super</span>(Generator, <span class="variable language_">self</span>).__init__()</span>
+<span class="line" style="--hanging:11ch">        <span class="variable language_">self</span>.model = nn.Sequential(</span>
+<span class="line" style="--hanging:14ch">            nn.Linear(input_dim, <span class="number">128</span>),</span>
+<span class="line" style="--hanging:14ch">            nn.ReLU(<span class="literal">True</span>),</span>
+<span class="line" style="--hanging:14ch">            nn.Linear(<span class="number">128</span>, <span class="number">256</span>),</span>
+<span class="line" style="--hanging:14ch">            nn.ReLU(<span class="literal">True</span>),</span>
+<span class="line" style="--hanging:14ch">            nn.Linear(<span class="number">256</span>, <span class="number">512</span>),</span>
+<span class="line" style="--hanging:14ch">            nn.ReLU(<span class="literal">True</span>),</span>
+<span class="line" style="--hanging:14ch">            nn.Linear(<span class="number">512</span>, <span class="number">1024</span>),</span>
+<span class="line" style="--hanging:14ch">            nn.ReLU(<span class="literal">True</span>),</span>
+<span class="line" style="--hanging:14ch">            nn.Linear(<span class="number">1024</span>, output_dim),</span>
+<span class="line" style="--hanging:14ch">            nn.Tanh()</span>
+<span class="line" style="--hanging:11ch">        )</span>
+<span class="line" style="--hanging:3ch"></span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">def</span> <span class="title function_">forward</span>(<span class="params">self, z</span>):</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">return</span> <span class="variable language_">self</span>.model(z)</span>
+<span class="line" style="--hanging:3ch"></span>
+<span class="line" style="--hanging:3ch"><span class="keyword">class</span> <span class="title class_">Discriminator</span>(nn.Module):</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">def</span> <span class="title function_">__init__</span>(<span class="params">self, input_dim</span>):</span>
+<span class="line" style="--hanging:11ch">        <span class="built_in">super</span>(Discriminator, <span class="variable language_">self</span>).__init__()</span>
+<span class="line" style="--hanging:11ch">        <span class="variable language_">self</span>.model = nn.Sequential(</span>
+<span class="line" style="--hanging:14ch">            nn.Linear(input_dim, <span class="number">1024</span>),</span>
+<span class="line" style="--hanging:14ch">            nn.LeakyReLU(<span class="number">0.2</span>, inplace=<span class="literal">True</span>),</span>
+<span class="line" style="--hanging:14ch">            nn.Linear(<span class="number">1024</span>, <span class="number">512</span>),</span>
+<span class="line" style="--hanging:14ch">            nn.LeakyReLU(<span class="number">0.2</span>, inplace=<span class="literal">True</span>),</span>
+<span class="line" style="--hanging:14ch">            nn.Linear(<span class="number">512</span>, <span class="number">256</span>),</span>
+<span class="line" style="--hanging:14ch">            nn.LeakyReLU(<span class="number">0.2</span>, inplace=<span class="literal">True</span>),</span>
+<span class="line" style="--hanging:14ch">            nn.Linear(<span class="number">256</span>, <span class="number">1</span>),</span>
+<span class="line" style="--hanging:14ch">            nn.Sigmoid()</span>
+<span class="line" style="--hanging:11ch">        )</span>
+<span class="line" style="--hanging:3ch"></span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">def</span> <span class="title function_">forward</span>(<span class="params">self, x</span>):</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">return</span> <span class="variable language_">self</span>.model(x)</span>
+<span class="line" style="--hanging:3ch"></span>
+<span class="line" style="--hanging:3ch">device = torch.device(<span class="string">"cuda"</span> <span class="keyword">if</span> torch.cuda.is_available() <span class="keyword">else</span> <span class="string">"cpu"</span>)</span>
+<span class="line" style="--hanging:3ch"></span>
+<span class="line" style="--hanging:3ch">z_dim = <span class="number">100</span>  <span class="comment"># 潜在空间的维度</span></span>
+<span class="line" style="--hanging:3ch">image_dim = <span class="number">784</span>  <span class="comment"># MNIST图像的维度（28x28）</span></span>
+<span class="line" style="--hanging:3ch"></span>
+<span class="line" style="--hanging:3ch">generator = Generator(z_dim, image_dim).to(device)</span>
+<span class="line" style="--hanging:3ch">discriminator = Discriminator(image_dim).to(device)</span>
+<span class="line" style="--hanging:3ch"></span>
+<span class="line" style="--hanging:3ch">criterion = nn.BCELoss()</span>
+<span class="line" style="--hanging:3ch">optimizer_g = optim.Adam(generator.parameters(), lr=<span class="number">0.0002</span>, betas=(<span class="number">0.5</span>, <span class="number">0.999</span>))</span>
+<span class="line" style="--hanging:3ch">optimizer_d = optim.Adam(discriminator.parameters(), lr=<span class="number">0.0002</span>, betas=(<span class="number">0.5</span>, <span class="number">0.999</span>))</span>
+<span class="line" style="--hanging:3ch"></span>
+<span class="line" style="--hanging:3ch">num_epochs = <span class="number">100</span></span>
+<span class="line" style="--hanging:3ch"><span class="keyword">for</span> epoch <span class="keyword">in</span> <span class="built_in">range</span>(num_epochs):</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">for</span> i, (real_images, _) <span class="keyword">in</span> <span class="built_in">enumerate</span>(train_loader):</span>
+<span class="line" style="--hanging:11ch">        real_images = real_images.view(-<span class="number">1</span>, image_dim).to(device)</span>
+<span class="line" style="--hanging:11ch">        batch_size = real_images.size(<span class="number">0</span>)</span>
+<span class="line" style="--hanging:3ch"></span>
+<span class="line" style="--hanging:11ch">        <span class="comment"># 标签</span></span>
+<span class="line" style="--hanging:11ch">        real_labels = torch.ones(batch_size, <span class="number">1</span>).to(device)</span>
+<span class="line" style="--hanging:11ch">        fake_labels = torch.zeros(batch_size, <span class="number">1</span>).to(device)</span>
+<span class="line" style="--hanging:3ch"></span>
+<span class="line" style="--hanging:11ch">        <span class="comment"># 训练判别器</span></span>
+<span class="line" style="--hanging:11ch">        optimizer_d.zero_grad()</span>
+<span class="line" style="--hanging:3ch"></span>
+<span class="line" style="--hanging:11ch">        <span class="comment"># 真实图像</span></span>
+<span class="line" style="--hanging:11ch">        outputs = discriminator(real_images)</span>
+<span class="line" style="--hanging:11ch">        d_loss_real = criterion(outputs, real_labels)</span>
+<span class="line" style="--hanging:11ch">        d_loss_real.backward()</span>
+<span class="line" style="--hanging:3ch"></span>
+<span class="line" style="--hanging:11ch">        <span class="comment"># 生成假图像</span></span>
+<span class="line" style="--hanging:11ch">        z = torch.randn(batch_size, z_dim).to(device)</span>
+<span class="line" style="--hanging:11ch">        fake_images = generator(z)</span>
+<span class="line" style="--hanging:11ch">        outputs = discriminator(fake_images.detach())</span>
+<span class="line" style="--hanging:11ch">        d_loss_fake = criterion(outputs, fake_labels)</span>
+<span class="line" style="--hanging:11ch">        d_loss_fake.backward()</span>
+<span class="line" style="--hanging:3ch"></span>
+<span class="line" style="--hanging:11ch">        d_loss = d_loss_real + d_loss_fake</span>
+<span class="line" style="--hanging:11ch">        optimizer_d.step()</span>
+<span class="line" style="--hanging:3ch"></span>
+<span class="line" style="--hanging:11ch">        <span class="comment"># 训练生成器</span></span>
+<span class="line" style="--hanging:11ch">        optimizer_g.zero_grad()</span>
+<span class="line" style="--hanging:11ch">        outputs = discriminator(fake_images)</span>
+<span class="line" style="--hanging:11ch">        g_loss = criterion(outputs, real_labels)</span>
+<span class="line" style="--hanging:11ch">        g_loss.backward()</span>
+<span class="line" style="--hanging:11ch">        optimizer_g.step()</span>
+<span class="line" style="--hanging:3ch"></span>
+<span class="line" style="--hanging:7ch">    <span class="built_in">print</span>(<span class="string">f'Epoch [<span class="subst">{epoch+<span class="number">1</span>}</span>/<span class="subst">{num_epochs}</span>], d_loss: <span class="subst">{d_loss.item()}</span>, g_loss: <span class="subst">{g_loss.item()}</span>'</span>)</span>
+<span class="line" style="--hanging:3ch"></span>
+<span class="line" style="--hanging:3ch">z = torch.randn(<span class="number">64</span>, z_dim).to(device)</span>
+<span class="line" style="--hanging:3ch">fake_images = generator(z)</span>
+<span class="line" style="--hanging:3ch">fake_images = fake_images.view(-<span class="number">1</span>, <span class="number">1</span>, <span class="number">28</span>, <span class="number">28</span>)</span>
+<span class="line" style="--hanging:3ch">fake_images = fake_images.cpu().detach().numpy()</span>
+<span class="line" style="--hanging:3ch"></span>
+<span class="line" style="--hanging:3ch">fig, axes = plt.subplots(<span class="number">8</span>, <span class="number">8</span>, figsize=(<span class="number">8</span>, <span class="number">8</span>))</span>
+<span class="line" style="--hanging:3ch"><span class="keyword">for</span> i, ax <span class="keyword">in</span> <span class="built_in">enumerate</span>(axes.flatten()):</span>
+<span class="line" style="--hanging:7ch">    ax.imshow(fake_images[i][<span class="number">0</span>], cmap=<span class="string">'gray'</span>)</span>
+<span class="line" style="--hanging:7ch">    ax.axis(<span class="string">'off'</span>)</span>
+<span class="line" style="--hanging:3ch">plt.show()</span>
+</pre></details>
+<p>更新 <span class="math inline unit">D</span> 时用 <code>fake_images.detach()</code>，避免梯度流入 <span class="math inline unit">G</span>。更新 <span class="math inline unit">G</span> 时重新通过更新后的判别器，以真实标签计算 BCE，即采用非饱和损失 <span class="math inline unit">-E_z\log D(G(z))</span>。</p>
+<figure class="plate" id="fig-14"><img alt="图 14 · 真实与生成样本进入同一判别器，生成器利用判别反馈更新" data-index="14" decoding="async" height="608" loading="lazy" src="/media/797d4f724dda7d36c9d6.webp" tabindex="0" width="1898"/><figcaption><em>14</em> 真实与生成样本进入同一判别器，生成器利用判别反馈更新</figcaption></figure>
+<h2 data-outline="" id="The-Generator-of-DCGAN">The Generator of DCGAN</h2>
+<p>DCGAN 先把噪声向量投影、重排成小尺寸多通道特征，再通过多层转置卷积扩大空间尺寸并逐渐变为 RGB 输出。</p>
+<figure class="plate" id="fig-15"><img alt="图 15 · 从低分辨率特征到完整图像" data-index="15" decoding="async" height="497" loading="lazy" src="/media/ded3aeba2e14c79e3ea1.webp" tabindex="0" width="1906"/><figcaption><em>15</em> 从低分辨率特征到完整图像</figcaption></figure>
+<h2 data-outline="" id="StyleGAN">StyleGAN</h2>
+<p><a href="https://arxiv.org/abs/1812.04948">StyleGAN</a> 先经 Mapping Network 把输入 <span class="math inline unit">z</span> 变换到中间空间 <span class="math inline unit">w</span>。合成网络从学习到的常量出发，原版按层通过仿射变换和 AdaIN 注入风格，并在各分辨率上引入随机噪声。</p>
+<div class="pair">
+<figure class="plate" id="fig-16"><img alt="图 16 · StyleGAN 的逐层控制" data-index="16" decoding="async" height="894" loading="lazy" src="/media/0538501e271aeef1c61c.webp" tabindex="0" width="1903"/><figcaption><em>16</em> StyleGAN 的逐层控制</figcaption></figure>
+<figure class="plate" id="fig-17"><img alt="图 17 · 风格生成的样例" data-index="17" decoding="async" height="734" loading="lazy" src="/media/fb89c072117dc4f561ea.webp" tabindex="0" width="1898"/><figcaption><em>17</em> 风格生成的样例</figcaption></figure>
 </div>
-<div class="sketch" data-demo="transport" data-args=""></div>
-</div>
-</section>
-<section class="choice-pane" data-name="从噪声开始"><h3>从噪声开始</h3>
+<div class="related"><a href="/post/c7f70a00.html">生成模型基础 · 生成对抗网络 ↗</a><a href="/post/f256404c.html">生成模型基础 · 归一化流 ↗</a></div><a class="continue" href="#diffusion">Diffusion Models →</a></section><section aria-label="Diffusion Models" class="chapter" id="diffusion"><h2 class="part-label">Diffusion Models</h2><h2 data-outline="" id="section-15">两个方向的 Markov Chain</h2>
+<p>前向过程从 <span class="math inline unit">x_0</span> 逐步添加高斯噪声，使 <span class="math inline unit">x_T</span> 接近标准高斯。逆向过程以噪声为起点，反复估计较干净的状态，最终生成图像。</p>
+<figure class="plate" id="fig-18"><img alt="图 18 · 从右向左为固定加噪过程，从左向右为学习到的逆向链" data-index="18" decoding="async" height="237" loading="lazy" src="/media/06b841dfa98acedd2c3f.webp" tabindex="0" width="1892"/><figcaption><em>18</em> 从右向左为固定加噪过程，从左向右为学习到的逆向链</figcaption></figure>
+<p>训练时拥有真实图像，可以构造任意时刻的带噪输入。采样时只有当前状态与时刻，需要借助去噪网络逐步更新。</p>
+<figure class="plate" id="fig-19"><img alt="图 19 · DDPM 的训练与采样算法" data-index="19" decoding="async" height="381" loading="lazy" src="/media/9688ffcfd37b0f0bf428.webp" tabindex="0" width="1905"/><figcaption><em>19</em> DDPM 的训练与采样算法</figcaption></figure>
+<h2 data-outline="" id="Forward-Process">Forward Process</h2>
+<p>令 <span class="math inline unit">\alpha_t=1-\beta_t</span>，<span class="math inline unit">\bar\alpha_t=\prod_{s=1}^t\alpha_s</span>，<span class="math inline unit">\bar\alpha_0=1</span>。给定 <span class="math inline unit">x_{t-1}</span>，下一步与更早的状态条件独立，</p>
+<div class="math equation">q(x_t\mid x_{t-1})=\mathcal N(\sqrt{\alpha_t}x_{t-1},\beta_t I).</div>
+<figure class="plate source-eq" id="fig-20"><img alt="图 20 · 单步转移的信号保留量与噪声方差" data-index="20" decoding="async" height="116" loading="lazy" src="/media/f3655cd8dbf293bdf07c.webp" tabindex="0" width="1746"/><figcaption><em>20</em> 单步转移的信号保留量与噪声方差</figcaption></figure>
+<p>将前一步代入，取相互独立的标准高斯 <span class="math inline unit">\epsilon_t,\epsilon_{t-1}</span>，</p>
+<div class="math equation">\begin{aligned}
+x_t&amp;=\sqrt{\alpha_t}x_{t-1}+\sqrt{\beta_t}\epsilon_t\\
+&amp;=\sqrt{\alpha_t\alpha_{t-1}}x_{t-2}\\
+&amp;\quad+\sqrt{\alpha_t\beta_{t-1}}\epsilon_{t-1}+\sqrt{\beta_t}\epsilon_t .
+\end{aligned}</div><p>后两项的方差系数之和是 <span class="math inline">\alpha_t\beta_{t-1}+\beta_t=1-\alpha_t\alpha_{t-1}</span>。继续递推，得到一次采样的闭式表达，</p>
+<div class="math equation" data-narrow="\begin{gathered}x_t=\sqrt{\bar\alpha_t}x_0+\sqrt{1-\bar\alpha_t}\epsilon,\\\epsilon\sim\mathcal N(0,I).\end{gathered}">x_t=\sqrt{\bar\alpha_t}x_0+\sqrt{1-\bar\alpha_t}\epsilon,\qquad\epsilon\sim\mathcal N(0,I).</div>
+<figure class="plate" id="fig-21"><img alt="图 21 · 合并独立高斯噪声，从原图直接采样任意时刻" data-index="21" decoding="async" height="790" loading="lazy" src="/media/c69d20951adc4e5d5d52.webp" tabindex="0" width="1902"/><figcaption><em>21</em> 合并独立高斯噪声，从原图直接采样任意时刻</figcaption></figure>
 <div class="front">
 <div class="text">
-<h2>同一张图有很多个难度</h2>
-<p>扩散模型把一步生成拆成一连串较小的去噪问题。拖动时刻，橙线是随机噪声的系数，绿线是原图的系数。两者的平方和为 1。</p>
-<p>训练时知道往干净图里加了什么，采样时只有当前状态和时刻。这种信息差决定了去噪器如何学习。</p>
+<h3 id="section-17">Noise Schedule</h3>
+<p>随 <span class="math inline unit">t</span> 增加趋于零的是累计信号系数 <span class="math inline unit">\bar\alpha_t</span>。当它很小时，<span class="math inline unit">q(x_t\mid x_0)</span> 近似标准高斯。图中绿线和橙线分别为信号、噪声的系数，二者平方和恒为 1。</p>
+</div>
+<div class="sketch" data-args="" data-demo="ddpm"></div>
+</div>
+<h2 data-outline="" id="Inverse-Process">Inverse Process</h2>
+<p>希望估计 <span class="math inline unit">q(x_{t-1}\mid x_t)</span>。边缘化掉未知的原图后，这个分布一般不严格是高斯。<a href="https://arxiv.org/abs/2006.11239">DDPM</a> 在噪声步长足够小时用高斯近似每一步逆转移。关键观察是，训练时额外给定 <span class="math inline unit">x_0</span>，条件后验可精确写出。</p>
+<p>令 <span class="math inline unit">u=x_{t-1}</span>。由 Bayes 公式，</p>
+<div class="math equation">q(u\mid x_t,x_0)=\frac{q(x_t\mid u)q(u\mid x_0)}{q(x_t\mid x_0)}.</div><p>忽略与 <span class="math inline unit">u</span> 无关的项，负对数后验为</p>
+<div class="math equation">\frac{\Vert x_t-\sqrt{\alpha_t}u\Vert ^2}{2\beta_t}+\frac{\Vert u-\sqrt{\bar\alpha_{t-1}}x_0\Vert ^2}{2(1-\bar\alpha_{t-1})}.</div><p>对 <span class="math inline unit">t&gt;1</span> 展开平方，<span class="math inline unit">u</span> 的二次项给出精度，线性项乘以方差得到均值，</p>
+<div class="math equation">\begin{aligned}
+\tilde\beta_t^{-1}&amp;=\frac{\alpha_t}{\beta_t}+\frac{1}{1-\bar\alpha_{t-1}},\\
+\tilde\beta_t&amp;=\frac{1-\bar\alpha_{t-1}}{1-\bar\alpha_t}\beta_t,\\
+\tilde\mu_t&amp;=\frac{\sqrt{\bar\alpha_{t-1}}\beta_t}{1-\bar\alpha_t}x_0\\
+&amp;\quad+\frac{\sqrt{\alpha_t}(1-\bar\alpha_{t-1})}{1-\bar\alpha_t}x_t.
+\end{aligned}</div>
+<figure class="plate" id="fig-22"><img alt="图 22 · 用两个高斯相乘配方，得到以原图为条件的精确后验" data-index="22" decoding="async" height="594" loading="lazy" src="/media/15b8b4c97a1c506c596e.webp" tabindex="0" width="1897"/><figcaption><em>22</em> 用两个高斯相乘配方，得到以原图为条件的精确后验</figcaption></figure>
+<p>从加噪闭式解出 <span class="math inline">x_0=(x_t-\sqrt{1-\bar\alpha_t}\epsilon)/\sqrt{\bar\alpha_t}</span>。代回上式，将未知噪声替换为网络预测，</p>
+<div class="math equation">\mu_\theta(x_t,t)=\frac{1}{\sqrt{\alpha_t}}\left(x_t-\frac{\beta_t\epsilon_\theta(x_t,t)}{\sqrt{1-\bar\alpha_t}}\right).</div><p>训练随机抽取 <span class="math inline unit">x_0,t,\epsilon</span>，最小化 <span class="math inline">E\Vert \epsilon-\epsilon_\theta(x_t,t)\Vert _2^2</span>。采样从 <span class="math inline unit">x_T\sim\mathcal N(0,I)</span> 出发，按 <span class="math inline">x_{t-1}=\mu_\theta+\sqrt{\tilde\beta_t}z</span> 迭代。<span class="math inline unit">t&gt;1</span> 时 <span class="math inline unit">z</span> 为新抽的标准高斯，最后一步设为零。</p>
+<figure class="plate" id="fig-23"><img alt="图 23 · 消去未知原图后，以噪声预测表示逆向均值" data-index="23" decoding="async" height="749" loading="lazy" src="/media/353368fd30598eca15f9.webp" tabindex="0" width="1911"/><figcaption><em>23</em> 消去未知原图后，以噪声预测表示逆向均值</figcaption></figure>
+<h3 id="section-19">PyTorch · DDPM</h3>
+<p>下例沿用三层卷积和线性噪声日程，增加一个时间通道。<code>forward</code> 保留逐步加噪的写法，训练时用 <code>q_sample</code> 直接到随机时刻，比较预测噪声和真实噪声。如果只比较加噪图与原图，损失不经过网络就无法更新参数。</p>
+<details class="fold"><summary>DiffusionModel · 前向加噪、训练、反向采样与梯度检验</summary><div>
+<pre><code class="language-python"><span class="line" style="--hanging:3ch"><span class="keyword">import</span> <span class="built_in">torch</span></span>
+<span class="line" style="--hanging:3ch"><span class="keyword">import</span> <span class="built_in">torch</span>.<wbr/><span class="built_in">nn</span> <span class="keyword">as</span> <span class="built_in">nn</span></span>
+<span class="line" style="--hanging:3ch"><span class="keyword">import</span> <span class="built_in">torch</span>.<wbr/><span class="built_in">nn</span>.<wbr/>functional <span class="keyword">as</span> <span class="type">F</span></span>
 
-</div>
-<div class="sketch" data-demo="ddpm" data-args=""></div>
-</div>
-</section>
-</div>
+<span class="line" style="--hanging:3ch"><span class="keyword">class</span> <span class="type">DiffusionModel</span>(<wbr/><span class="built_in">nn</span>.<wbr/><span class="type">Module</span>):</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">def</span> <span class="type">__init__</span>(<wbr/><span class="built_in">self</span>,<wbr/> image_size,<wbr/> channels,<wbr/> num_timesteps,<wbr/> betas=<span class="keyword">None</span>):</span>
+<span class="line" style="--hanging:11ch">        <span class="built_in">super</span>(<wbr/>).<wbr/>__init__(<wbr/>)</span>
+<span class="line" style="--hanging:11ch">        <span class="built_in">self</span>.<wbr/>image_size = image_size</span>
+<span class="line" style="--hanging:11ch">        <span class="built_in">self</span>.<wbr/>channels = channels</span>
+<span class="line" style="--hanging:11ch">        <span class="built_in">self</span>.<wbr/>num_timesteps = num_timesteps</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">if</span> betas <span class="keyword">is</span> <span class="keyword">None</span>:</span>
+<span class="line" style="--hanging:14ch">            betas = <span class="built_in">torch</span>.<wbr/>linspace(<wbr/><span class="number">1e-4</span>,<wbr/> <span class="number">0.02</span>,<wbr/> num_timesteps)</span>
+<span class="line" style="--hanging:11ch">        b = <span class="built_in">torch</span>.<wbr/>as_tensor(<wbr/>betas,<wbr/> dtype=<span class="built_in">torch</span>.<wbr/>float32)</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">assert</span> b.<wbr/>shape == (<wbr/>num_timesteps,<wbr/>) <span class="keyword">and</span> (<wbr/>(<wbr/>b &gt; <span class="number">0</span>) &amp; (<wbr/>b &lt; <span class="number">1</span>)).<wbr/>all(<wbr/>)</span>
+<span class="line" style="--hanging:11ch">        <span class="built_in">self</span>.<wbr/>register_buffer(<wbr/><span class="string">"betas"</span>,<wbr/> b)</span>
+<span class="line" style="--hanging:11ch">        <span class="built_in">self</span>.<wbr/>register_buffer(<wbr/><span class="string">"abar"</span>,<wbr/> (<wbr/><span class="number">1</span> - b).<wbr/>cumprod(<wbr/><span class="number">0</span>))</span>
+<span class="line" style="--hanging:11ch">        <span class="built_in">self</span>.<wbr/>network = <span class="built_in">nn</span>.<wbr/><span class="type">Sequential</span>(<wbr/></span>
+<span class="line" style="--hanging:14ch">            <span class="built_in">nn</span>.<wbr/><span class="type">Conv2d</span>(<wbr/>channels + <span class="number">1</span>,<wbr/> <span class="number">64</span>,<wbr/> <span class="number">3</span>,<wbr/> padding=<span class="number">1</span>),<wbr/></span>
+<span class="line" style="--hanging:14ch">            <span class="built_in">nn</span>.<wbr/><span class="type">ReLU</span>(<wbr/>),<wbr/></span>
+<span class="line" style="--hanging:14ch">            <span class="built_in">nn</span>.<wbr/><span class="type">Conv2d</span>(<wbr/><span class="number">64</span>,<wbr/> <span class="number">128</span>,<wbr/> <span class="number">3</span>,<wbr/> padding=<span class="number">1</span>),<wbr/></span>
+<span class="line" style="--hanging:14ch">            <span class="built_in">nn</span>.<wbr/><span class="type">ReLU</span>(<wbr/>),<wbr/></span>
+<span class="line" style="--hanging:14ch">            <span class="built_in">nn</span>.<wbr/><span class="type">Conv2d</span>(<wbr/><span class="number">128</span>,<wbr/> channels,<wbr/> <span class="number">3</span>,<wbr/> padding=<span class="number">1</span>)</span>
+<span class="line" style="--hanging:11ch">        )</span>
+
+<span class="line" style="--hanging:7ch">    <span class="keyword">def</span> <span class="type">forward</span>(<wbr/><span class="built_in">self</span>,<wbr/> x_0,<wbr/> noise_schedule=<span class="keyword">None</span>):</span>
+<span class="line" style="--hanging:11ch">        schedule = <span class="built_in">self</span>.<wbr/>betas <span class="keyword">if</span> noise_schedule <span class="keyword">is</span> <span class="keyword">None</span> <span class="keyword">else</span> noise_schedule</span>
+<span class="line" style="--hanging:11ch">        x_t = x_0</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">for</span> b <span class="keyword">in</span> <span class="built_in">torch</span>.<wbr/>as_tensor(<wbr/>schedule,<wbr/> device=x_0.<wbr/>device):</span>
+<span class="line" style="--hanging:14ch">            noise = <span class="built_in">torch</span>.<wbr/>randn_like(<wbr/>x_t)</span>
+<span class="line" style="--hanging:14ch">            x_t = (<wbr/><span class="number">1</span> - b).<wbr/>sqrt(<wbr/>) * x_t + b.<wbr/>sqrt(<wbr/>) * noise</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">return</span> x_t</span>
+
+<span class="line" style="--hanging:7ch">    <span class="keyword">def</span> <span class="type">q_sample</span>(<wbr/><span class="built_in">self</span>,<wbr/> x_0,<wbr/> t,<wbr/> noise):</span>
+<span class="line" style="--hanging:11ch">        a = <span class="built_in">self</span>.<wbr/>abar[t].<wbr/>view(<wbr/>-<span class="number">1</span>,<wbr/> <span class="number">1</span>,<wbr/> <span class="number">1</span>,<wbr/> <span class="number">1</span>)</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">return</span> a.<wbr/>sqrt(<wbr/>) * x_0 + (<wbr/><span class="number">1</span> - a).<wbr/>sqrt(<wbr/>) * noise</span>
+
+<span class="line" style="--hanging:7ch">    <span class="keyword">def</span> <span class="type">predict</span>(<wbr/><span class="built_in">self</span>,<wbr/> x_t,<wbr/> t):</span>
+<span class="line" style="--hanging:11ch">        tau = (<wbr/>(<wbr/>t + <span class="number">1</span>) / <span class="built_in">self</span>.<wbr/>num_timesteps).<wbr/>view(<wbr/>-<span class="number">1</span>,<wbr/> <span class="number">1</span>,<wbr/> <span class="number">1</span>,<wbr/> <span class="number">1</span>)</span>
+<span class="line" style="--hanging:11ch">        clock = tau.<wbr/>expand_as(<wbr/>x_t[:,<wbr/> :<span class="number">1</span>])</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">return</span> <span class="built_in">self</span>.<wbr/>network(<wbr/><span class="built_in">torch</span>.<wbr/>cat(<wbr/>[x_t,<wbr/> clock],<wbr/> dim=<span class="number">1</span>))</span>
+
+<span class="line" style="--hanging:7ch">    @<span class="built_in">torch</span>.<wbr/>no_grad(<wbr/>)</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">def</span> <span class="type">reverse_process</span>(<wbr/><span class="built_in">self</span>,<wbr/> x_t,<wbr/> t,<wbr/> noise=<span class="keyword">None</span>):</span>
+<span class="line" style="--hanging:11ch">        <span class="comment"># t 为数组下标，0 对应公式中的第 1 步</span></span>
+<span class="line" style="--hanging:11ch">        times = <span class="built_in">torch</span>.<wbr/>full(<wbr/>(<wbr/><span class="built_in">len</span>(<wbr/>x_t),<wbr/>),<wbr/> t,<wbr/> device=x_t.<wbr/>device)</span>
+<span class="line" style="--hanging:11ch">        eps = <span class="built_in">self</span>.<wbr/>predict(<wbr/>x_t,<wbr/> times)</span>
+<span class="line" style="--hanging:11ch">        b,<wbr/> a = <span class="built_in">self</span>.<wbr/>betas[t],<wbr/> <span class="built_in">self</span>.<wbr/>abar[t]</span>
+<span class="line" style="--hanging:11ch">        mean = (<wbr/>x_t - b * eps / (<wbr/><span class="number">1</span> - a).<wbr/>sqrt(<wbr/>)) / (<wbr/><span class="number">1</span> - b).<wbr/>sqrt(<wbr/>)</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">if</span> t == <span class="number">0</span>:</span>
+<span class="line" style="--hanging:14ch">            <span class="keyword">return</span> mean</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">if</span> noise <span class="keyword">is</span> <span class="keyword">None</span>:</span>
+<span class="line" style="--hanging:14ch">            noise = <span class="built_in">torch</span>.<wbr/>randn_like(<wbr/>x_t)</span>
+<span class="line" style="--hanging:11ch">        var = b * (<wbr/><span class="number">1</span> - <span class="built_in">self</span>.<wbr/>abar[t-<span class="number">1</span>]) / (<wbr/><span class="number">1</span> - a)</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">return</span> mean + var.<wbr/>sqrt(<wbr/>) * noise</span>
+
+<span class="line" style="--hanging:3ch"><span class="keyword">def</span> <span class="type">train_diffusion_model</span>(<wbr/>model,<wbr/> dataloader,<wbr/> optimizer,<wbr/> num_epochs=<span class="number">10</span>):</span>
+<span class="line" style="--hanging:7ch">    device = model.<wbr/>betas.<wbr/>device</span>
+<span class="line" style="--hanging:7ch">    model.<wbr/>train(<wbr/>)</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">for</span> epoch <span class="keyword">in</span> <span class="built_in">range</span>(<wbr/>num_epochs):</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">for</span> batch_idx,<wbr/> (<wbr/>images,<wbr/> _) <span class="keyword">in</span> <span class="built_in">enumerate</span>(<wbr/>dataloader):</span>
+<span class="line" style="--hanging:14ch">            images = images.<wbr/>to(<wbr/>device)</span>
+<span class="line" style="--hanging:14ch">            t = <span class="built_in">torch</span>.<wbr/>randint(<wbr/>model.<wbr/>num_timesteps,<wbr/> (<wbr/><span class="built_in">len</span>(<wbr/>images),<wbr/>),<wbr/> device=device)</span>
+<span class="line" style="--hanging:14ch">            noise = <span class="built_in">torch</span>.<wbr/>randn_like(<wbr/>images)</span>
+<span class="line" style="--hanging:14ch">            noisy_images = model.<wbr/>q_sample(<wbr/>images,<wbr/> t,<wbr/> noise)</span>
+<span class="line" style="--hanging:14ch">            optimizer.<wbr/>zero_grad(<wbr/>set_to_none=<span class="keyword">True</span>)</span>
+<span class="line" style="--hanging:14ch">            loss = <span class="type">F</span>.<wbr/>mse_loss(<wbr/>model.<wbr/>predict(<wbr/>noisy_images,<wbr/> t),<wbr/> noise)</span>
+<span class="line" style="--hanging:14ch">            loss.<wbr/>backward(<wbr/>)</span>
+<span class="line" style="--hanging:14ch">            optimizer.<wbr/>step(<wbr/>)</span>
+<span class="line" style="--hanging:14ch">            <span class="keyword">if</span> batch_idx % <span class="number">100</span> == <span class="number">0</span>:</span>
+<span class="line" style="--hanging:14ch">                <span class="built_in">print</span>(<wbr/>epoch,<wbr/> batch_idx,<wbr/> loss.<wbr/>item(<wbr/>))</span>
+
+<span class="line" style="--hanging:3ch">@<span class="built_in">torch</span>.<wbr/>no_grad(<wbr/>)</span>
+<span class="line" style="--hanging:3ch"><span class="keyword">def</span> <span class="type">sample_from_diffusion</span>(<wbr/>model,<wbr/> shape=(<wbr/><span class="number">1</span>,<wbr/> <span class="number">3</span>,<wbr/> <span class="number">32</span>,<wbr/> <span class="number">32</span>)):</span>
+<span class="line" style="--hanging:7ch">    model.<wbr/>eval(<wbr/>)</span>
+<span class="line" style="--hanging:7ch">    x_t = <span class="built_in">torch</span>.<wbr/>randn(<wbr/>shape,<wbr/> device=model.<wbr/>betas.<wbr/>device)</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">for</span> t <span class="keyword">in</span> reversed(<wbr/><span class="built_in">range</span>(<wbr/>model.<wbr/>num_timesteps)):</span>
+<span class="line" style="--hanging:11ch">        x_t = model.<wbr/>reverse_process(<wbr/>x_t,<wbr/> t)</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">return</span> x_t</span>
+
+<span class="line" style="--hanging:3ch">device = <span class="built_in">torch</span>.<wbr/>device(<wbr/><span class="string">"cuda"</span> <span class="keyword">if</span> <span class="built_in">torch</span>.<wbr/>cuda.<wbr/>is_available(<wbr/>) <span class="keyword">else</span> <span class="string">"cpu"</span>)</span>
+<span class="line" style="--hanging:3ch">model = <span class="type">DiffusionModel</span>(<wbr/><span class="number">32</span>,<wbr/> <span class="number">3</span>,<wbr/> <span class="number">1000</span>).<wbr/>to(<wbr/>device)</span>
+<span class="line" style="--hanging:3ch">optimizer = <span class="built_in">torch</span>.<wbr/>optim.<wbr/><span class="type">Adam</span>(<wbr/>model.<wbr/>parameters(<wbr/>),<wbr/> lr=<span class="number">1e-4</span>)</span>
+<span class="line" style="--hanging:3ch"><span class="comment"># 仅检查计算路径。正式训练换用已归一化的 RGB 图像 DataLoader。</span></span>
+<span class="line" style="--hanging:3ch">images = <span class="number">2</span> * <span class="built_in">torch</span>.<wbr/>rand(<wbr/><span class="number">4</span>,<wbr/> <span class="number">3</span>,<wbr/> <span class="number">32</span>,<wbr/> <span class="number">32</span>) - <span class="number">1</span></span>
+<span class="line" style="--hanging:3ch">dataloader = [(<wbr/>images,<wbr/> <span class="keyword">None</span>)]</span>
+<span class="line" style="--hanging:3ch">train_diffusion_model(<wbr/>model,<wbr/> dataloader,<wbr/> optimizer,<wbr/> num_epochs=<span class="number">1</span>)</span>
+<span class="line" style="--hanging:3ch"><span class="keyword">assert</span> all(<wbr/>p.<wbr/>grad <span class="keyword">is</span> <span class="keyword">not</span> <span class="keyword">None</span> <span class="keyword">and</span> <span class="built_in">torch</span>.<wbr/>isfinite(<wbr/>p.<wbr/>grad).<wbr/>all(<wbr/>)</span>
+<span class="line" style="--hanging:14ch">           <span class="keyword">for</span> p <span class="keyword">in</span> model.<wbr/>parameters(<wbr/>))</span>
+<span class="line" style="--hanging:3ch">generated_images = sample_from_diffusion(<wbr/>model,<wbr/> (<wbr/><span class="number">1</span>,<wbr/> <span class="number">3</span>,<wbr/> <span class="number">32</span>,<wbr/> <span class="number">32</span>))</span>
+<span class="line" style="--hanging:3ch"><span class="keyword">assert</span> generated_images.<wbr/>shape == (<wbr/><span class="number">1</span>,<wbr/> <span class="number">3</span>,<wbr/> <span class="number">32</span>,<wbr/> <span class="number">32</span>)</span>
+<span class="line" style="--hanging:3ch"><span class="keyword">assert</span> <span class="built_in">torch</span>.<wbr/>isfinite(<wbr/>generated_images).<wbr/>all(<wbr/>)</span>
+</code></pre>
+</div></details>
+<p>随机数据只用于检验梯度和尺寸。正式训练可在真实数据集上调用默认 10 个 epoch 的训练循环，并把采样 shape 改为 <code>(16, 3, 32, 32)</code> 批量生成。生成效果取决于数据、网络容量和训练程度。</p>
+<a class="continue" href="#paths">图像生成架构 →</a></section><section aria-label="图像生成架构" class="chapter" id="paths"><h2 class="part-label">图像生成架构</h2><h2 data-outline="" id="DDPM-2020">DDPM · 2020</h2>
+<p>DDPM 直接在像素空间预测各噪声水平下的噪声。每一步输入输出都保留图像的空间尺寸。</p>
+<figure class="plate" id="fig-24"><img alt="图 24 · 像素空间扩散模型的生成结果" data-index="24" decoding="async" height="765" loading="lazy" src="/media/e017aac78675e21ae35f.webp" tabindex="0" width="1909"/><figcaption><em>24</em> 像素空间扩散模型的生成结果</figcaption></figure>
+<h2 data-outline="" id="DALL·E-2022">DALL·E 2 · 2022</h2>
+<p><a href="https://arxiv.org/abs/2204.06125">分层文本条件生成</a> 用 CLIP 的图文表示连接文字和图像。prior 根据文字预测 CLIP 图像嵌入，decoder 再以它为条件生成具体图像。</p>
+<figure class="plate" id="fig-25"><img alt="图 25 · CLIP 对齐表示、条件先验与图像解码" data-index="25" decoding="async" height="699" loading="lazy" src="/media/240e0530faeb127804de.webp" tabindex="0" width="1908"/><figcaption><em>25</em> CLIP 对齐表示、条件先验与图像解码</figcaption></figure>
+<h2 data-outline="" id="Diffusion-Models"><span class="group-anchor" id="Stable-Diffusion-2022"></span>Stable Diffusion · 2022</h2>
+<p><a href="https://arxiv.org/abs/2112.10752">Latent Diffusion</a> 先用编码器压缩空间分辨率，在潜空间逐步去噪，通过交叉注意力加入文本等条件，最后解码回像素。计算量下降的同时，重建精度也受到自编码器的限制。</p>
+<figure class="plate" id="fig-26"><img alt="图 26 · 感知压缩、潜空间去噪与条件输入" data-index="26" decoding="async" height="515" loading="lazy" src="/media/fcc441d8616e71158180.webp" tabindex="0" width="1905"/><figcaption><em>26</em> 感知压缩、潜空间去噪与条件输入</figcaption></figure>
 <div class="table"><table>
 <thead>
 <tr>
 <th>模型</th>
-<th>训练时可用的信号</th>
-<th>常见采样方式</th>
+<th>训练信号</th>
+<th>典型采样过程</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>自回归</td>
-<td>真实前缀和下一项</td>
-<td>顺序生成</td>
+<td>Autoregressive</td>
+<td data-col="训练信号">真实历史和下一项</td>
+<td data-col="典型采样过程">顺序生成</td>
 </tr>
 <tr>
 <td>VAE</td>
-<td>重构误差和后验约束</td>
-<td>抽先验，解码</td>
+<td data-col="训练信号">重构误差与后验约束</td>
+<td data-col="典型采样过程">抽先验后解码</td>
 </tr>
 <tr>
 <td>GAN</td>
-<td>判别器反馈</td>
-<td>抽噪声，生成</td>
+<td data-col="训练信号">判别器反馈</td>
+<td data-col="典型采样过程">抽噪声后前馈生成</td>
 </tr>
 <tr>
-<td>扩散</td>
-<td>各个噪声水平的回归目标</td>
-<td>反复更新带噪状态</td>
+<td>Diffusion</td>
+<td data-col="训练信号">随机时刻的噪声回归</td>
+<td data-col="典型采样过程">多次逆向更新</td>
 </tr>
 </tbody>
 </table></div>
-<a class="continue" href="#ar">像素似然 →</a></section><section class="chapter" id="ar" aria-label="像素似然"><h2 class="part-label">像素似然</h2><p>对独立训练样本最大化 <span class="math inline">\sum_n\log p_\theta(x^{(n)})</span>。用链式法则即可把一整张图的联合概率拆成小分类问题。</p>
-<div class="math equation">p_\theta(x)=\prod_{t=1}^T p_\theta(x_t\mid x_{&lt;t}),\qquad
--\log p_\theta(x)=-\sum_t\log p_\theta(x_t\mid x_{&lt;t}).</div>
-<div class="pair">
-<figure class="plate" id="fig-4"><img alt="图 4 · 选定扫描次序后，每个通道可输出 256 个离散强度的概率" data-index="4" decoding="async" height="456" loading="lazy" src="/media/06139b9e726ec84e14f5.webp" tabindex="0" width="704"/><figcaption><em>04</em> 选定扫描次序后，每个通道可输出 256 个离散强度的概率</figcaption></figure>
-<div class="text">
-<h2>颜色内部也可以有先后</h2>
-<p>令 <span class="math inline">h</span> 表示所有更早的像素。<a href="https://arxiv.org/abs/1601.06759">PixelRNN</a> 一类方法还可在一个像素内部写成</p>
-<div class="math equation">p(r\mid h)p(g\mid h,r)p(b\mid h,r,g).</div><p>训练时已知整幅图，但预测红色不能偷看这个位置的绿、蓝。PixelCNN 让掩码限制卷积能接触的输入，许多位置的训练损失可并行计算。采样仍需按依赖顺序前进。</p>
-
-</div>
-</div>
-<details class="fold"><summary>同一目标换成 Transformer</summary><div>
-<figure class="plate" id="fig-5"><img alt="图 5 · 图像先离散化为序列，再用因果注意力做生成式预训练" data-index="5" decoding="async" height="610" loading="lazy" src="/media/765ac61198a330e31858.webp" tabindex="0" width="1908"/><figcaption><em>05</em> 图像先离散化为序列，再用因果注意力做生成式预训练</figcaption></figure>
-<p>选择词元的粒度决定了序列长短与表示精度。直接建模像素容易定义似然，却要处理很长的序列。也可以学习图块码本，再预测码字，最后用解码器还原像素。</p>
-
-</div></details>
-<div class="related"><a href="/post/68bc60d9.html">生成模型基础 · 自回归模型 ↗</a><a href="/post/3b6aa2ce.html">计算机视觉 · 循环网络与 Transformer ↗</a><a href="/post/2412426.html">论文 · VARGPT ↗</a></div><a class="continue" href="#latent">隐空间和对手 →</a></section><section class="chapter" id="latent" aria-label="隐空间和对手"><h2 class="part-label">隐空间和对手</h2><div class="choice">
-<section class="choice-pane" data-name="AE 到 VAE"><h3>AE 到 VAE</h3>
-<div class="pair">
-<figure class="plate" id="fig-9"><img alt="图 9 · 有限样本的编码点之间可能留下解码器没有学过的空隙" data-index="9" decoding="async" height="445" loading="lazy" src="/media/a06f2815f123b25587bc.webp" tabindex="0" width="1903"/><figcaption><em>09</em> 有限样本的编码点之间可能留下解码器没有学过的空隙</figcaption></figure>
-<div class="text">
-<p>平方误差下，线性瓶颈网络的最优重构可对应 PCA 主子空间。非线性模型能学弯曲结构，但重构好不等于容易采样。VAE 引入 <span class="math inline">q_\phi(z\mid x)</span>，让编码器输出均值与尺度，再作重参数化。</p>
-<div class="math equation">z=\mu_\phi(x)+\sigma_\phi(x)\odot\epsilon,\quad\epsilon\sim\mathcal N(0,I).</div>
-</div>
-</div>
-<p>最小化负证据下界</p>
-<div class="math equation">-\E_q\log p_\theta(x\mid z)+\KL(q_\phi(z\mid x)\Vert p(z)).</div><p>前一项希望 <span class="math inline">z</span> 留住样本差别，后一项不鼓励每个样本都躲进先验几乎从不访问的角落。若所有后验都变成同一个标准高斯，潜变量反而无法传达样本特有的信息。</p>
-
-<figure class="plate" id="fig-11"><img alt="图 11 · 先抽一个不依赖参数的噪声，再用可微变换得到编码样本" data-index="11" decoding="async" height="568" loading="lazy" src="/media/2d8b37bcd6f38740579a.webp" tabindex="0" width="1905"/><figcaption><em>11</em> 先抽一个不依赖参数的噪声，再用可微变换得到编码样本</figcaption></figure>
-</section>
-<section class="choice-pane" data-name="用随机数造分布"><h3>用随机数造分布</h3>
-<div class="pair">
-<figure class="plate" id="fig-13"><img alt="图 13 · 给定均匀随机数，在累积分布的纵轴上找到对应横坐标" data-index="13" decoding="async" height="761" loading="lazy" src="/media/af10182d1c035b70390f.webp" tabindex="0" width="874"/><figcaption><em>13</em> 给定均匀随机数，在累积分布的纵轴上找到对应横坐标</figcaption></figure>
-<div class="text">
-<p>线性同余递推 <span class="math inline">s_{t+1}=(as_t+c)\bmod m</span> 可用来示意伪随机数的产生。给定理想的 <span class="math inline">U\sim U(0,1)</span>，设 <span class="math inline">X=\inf\{x:F(x)\ge U\}</span>，则 <span class="math inline">P(X\le x)=P(U\le F(x))=F(x)</span>。</p>
-<p>图像分布很高维，又只拿到样本。GAN 学一个从简单分布到数据空间的映射，通常不要求映射可逆，也不显式求多维分布函数的反函数。</p>
-
-</div>
-</div>
-</section>
-<section class="choice-pane" data-name="GAN 的两个梯度"><h3>GAN 的两个梯度</h3>
-<div class="pair">
-<figure class="plate" id="fig-14"><img alt="图 14 · 真实图与生成图送入同一判别器，它的输出也为生成器提供训练信号" data-index="14" decoding="async" height="608" loading="lazy" src="/media/797d4f724dda7d36c9d6.webp" tabindex="0" width="1898"/><figcaption><em>14</em> 真实图与生成图送入同一判别器，它的输出也为生成器提供训练信号</figcaption></figure>
-<div class="text">
-<p>约定 <span class="math inline">D</span> 给出真实概率。给真图目标 1，给生成图目标 0。更新生成器时，改用 <span class="math inline">-\log D(G(z))</span> 鼓励假图被认作真实。判别器准确率为一半可能表示分布接近，也可能只是判别器还没学会。</p>
-<p>DCGAN 用卷积组织空间生成。<a href="https://arxiv.org/abs/1812.04948">StyleGAN</a> 先把输入噪声映射到中间空间，再按层控制不同尺度的特征。</p>
-
-</div>
-</div>
-<figure class="plate" id="fig-16"><img alt="图 16 · 映射网络、逐层风格输入与局部随机性各有不同的入口" data-index="16" decoding="async" height="894" loading="lazy" src="/media/0538501e271aeef1c61c.webp" tabindex="0" width="1903"/><figcaption><em>16</em> 映射网络、逐层风格输入与局部随机性各有不同的入口</figcaption></figure>
-</section>
-</div>
-<details class="fold"><summary>一次 GAN 参数更新，观察 detach 放在哪里</summary><div>
-<pre><code class="language-python">import torch
-from torch import nn
-
-G = nn.Sequential(nn.Linear(32, 128), nn.ReLU(),
-                  nn.Linear(128, 784), nn.Tanh())
-D = nn.Sequential(nn.Linear(784, 128), nn.LeakyReLU(.2),
-                  nn.Linear(128, 1))
-og = torch.optim.Adam(G.parameters(), lr=2e-4, betas=(.5, .999))
-od = torch.optim.Adam(D.parameters(), lr=2e-4, betas=(.5, .999))
-criterion = nn.BCEWithLogitsLoss()
-real = torch.rand(8, 784) * 2 - 1
-fake = G(torch.randn(len(real), 32))
-ones = torch.ones(len(real), 1)
-
-od.zero_grad(set_to_none=True)
-ld = criterion(D(real), ones) + criterion(D(fake.detach()), 1 - ones)
-ld.backward()
-assert all(p.grad is None for p in G.parameters())
-od.step()
-
-D.requires_grad_(False)
-og.zero_grad(set_to_none=True)
-lg = criterion(D(fake), ones)
-lg.backward()
-assert all(p.grad is not None for p in G.parameters())
-og.step()
-D.requires_grad_(True)
-</code></pre>
-<p>这里用随机张量检查梯度路线。实际训练需将真实图像展平并缩放到 <span class="math inline">[-1,1]</span>。判别器输出 logits，损失内部已包含 sigmoid。第二次前向需用更新后的判别器，冻结其参数仍允许梯度传回输入。</p>
-
-</div></details>
-<div class="related"><a href="/post/b0093abe.html">生成模型基础 · 自编码器 ↗</a><a href="/post/c7f70a00.html">生成模型基础 · 生成对抗网络 ↗</a><a href="/post/f256404c.html">生成模型基础 · 归一化流 ↗</a></div><a class="continue" href="#diffusion">逐步去噪 →</a></section><section class="chapter" id="diffusion" aria-label="逐步去噪"><h2 class="part-label">逐步去噪</h2><div class="pair">
-<figure class="plate" id="fig-18"><img alt="图 18 · 向右是固定的加噪过程，向左是需要学习的反向链" data-index="18" decoding="async" height="237" loading="lazy" src="/media/06b841dfa98acedd2c3f.webp" tabindex="0" width="1892"/><figcaption><em>18</em> 向右是固定的加噪过程，向左是需要学习的反向链</figcaption></figure>
-<div class="text">
-<h2>不必先走完前面几百步</h2>
-<p>令 <span class="math inline">\alpha_t=1-\beta_t</span>，<span class="math inline">\bar\alpha_t=\prod_{s=1}^t\alpha_s</span>。前向一步是 <span class="math inline">x_t=\sqrt{\alpha_t}x_{t-1}+\sqrt{\beta_t}\epsilon_t</span>。独立高斯噪声相加后仍为高斯，可以直接抽</p>
-<div class="math equation">x_t=\sqrt{\bar\alpha_t}x_0+\sqrt{1-\bar\alpha_t}\epsilon.</div><p>训练随机抽时刻 <span class="math inline">t</span>，让网络从 <span class="math inline">x_t,t</span> 预测这次混入的 <span class="math inline">\epsilon</span>。累计保留系数越小，原图所占比例越小。</p>
-
-</div>
-</div>
-<details class="fold"><summary>为什么训练时可以写出精确的高斯后验？</summary><div>
-<p>已知 <span class="math inline">x_0</span> 时，<span class="math inline">q(x_{t-1}\mid x_0)</span> 是高斯，乘上 <span class="math inline">q(x_t\mid x_{t-1})</span> 再归一化，仍是关于 <span class="math inline">x_{t-1}</span> 的高斯，方差为</p>
-<div class="math equation">\tilde\beta_t=\beta_t\frac{1-\bar\alpha_{t-1}}{1-\bar\alpha_t}.</div><p>生成时不知道 <span class="math inline">x_0</span>，边缘化后通常是混合分布。<a href="https://arxiv.org/abs/2006.11239">DDPM</a> 用小步高斯反向转移做近似，一种常用的均值参数化是</p>
-<div class="math equation">\mu_\theta=\frac1{\sqrt{\alpha_t}}\left(x_t-\frac{\beta_t}{\sqrt{1-\bar\alpha_t}}\epsilon_\theta(x_t,t)\right).</div>
-<figure class="plate" id="fig-22"><img alt="图 22 · 条件后验中的已知原图，在实际采样时要由网络估计替代" data-index="22" decoding="async" height="594" loading="lazy" src="/media/15b8b4c97a1c506c596e.webp" tabindex="0" width="1897"/><figcaption><em>22</em> 条件后验中的已知原图，在实际采样时要由网络估计替代</figcaption></figure>
-</div></details>
-<details class="fold"><summary>不下载数据，跑通噪声训练和完整反向采样</summary><div>
-<pre><code class="language-python">import torch
-from torch import nn
-import torch.nn.functional as F
-
-torch.manual_seed(0)
-T = 1000
-beta = torch.linspace(1e-4, .02, T)
-alpha = 1 - beta
-abar = alpha.cumprod(0)
-net = nn.Sequential(nn.Conv2d(2, 16, 3, padding=1),
-                    nn.SiLU(), nn.Conv2d(16, 1, 3, padding=1))
-opt = torch.optim.Adam(net.parameters(), lr=1e-3)
-
-def predict(x, t):
-    clock = ((t + 1) / T).view(-1, 1, 1, 1).expand_as(x)
-    return net(torch.cat([x, clock], dim=1))
-
-def train_step(x0):
-    t = torch.randint(0, T, (len(x0),))
-    a = abar[t].view(-1, 1, 1, 1)
-    eps = torch.randn_like(x0)
-    xt = a.sqrt() * x0 + (1 - a).sqrt() * eps
-    loss = F.mse_loss(predict(xt, t), eps)
-    opt.zero_grad(set_to_none=True)
-    loss.backward()
-    assert all(p.grad is not None and p.grad.isfinite().all()
-               for p in net.parameters())
-    opt.step()
-    return loss.item()
-
-@torch.no_grad()
-def sample(n):
-    x = torch.randn(n, 1, 16, 16)
-    for j in reversed(range(T)):
-        t = torch.full((n,), j)
-        eps = predict(x, t)
-        mean = (x - beta[j] * eps / (1-abar[j]).sqrt()) / alpha[j].sqrt()
-        if j:
-            var = beta[j] * (1-abar[j-1]) / (1-abar[j])
-            x = mean + var.sqrt() * torch.randn_like(x)
-        else:
-            x = mean
-    return x
-
-print(train_step(torch.rand(8, 1, 16, 16) * 2 - 1))
-x = sample(2)
-assert x.shape == (2, 1, 16, 16) and x.isfinite().all()
-</code></pre>
-<p>这里数组下标从零起，对应公式的第一步。时间作为额外通道输入，最后一步不再加噪。一次随机数据更新只用于检查代码路径，不能得到有意义的生成图。</p>
-
-</div></details>
-<div class="choice">
-<section class="choice-pane" data-name="直接在像素上去噪"><h3>直接在像素上去噪</h3>
-<figure class="plate" id="fig-24"><img alt="图 24 · DDPM 把预测目标定义在图像空间" data-index="24" decoding="async" height="765" loading="lazy" src="/media/e017aac78675e21ae35f.webp" tabindex="0" width="1909"/><figcaption><em>24</em> DDPM 把预测目标定义在图像空间</figcaption></figure>
-</section>
-<section class="choice-pane" data-name="先预测图像表达"><h3>先预测图像表达</h3>
-<figure class="plate" id="fig-25"><img alt="图 25 · DALL·E 2 的先验从文字得到 CLIP 图像嵌入，再解码为图片" data-index="25" decoding="async" height="699" loading="lazy" src="/media/240e0530faeb127804de.webp" tabindex="0" width="1908"/><figcaption><em>25</em> DALL·E 2 的先验从文字得到 CLIP 图像嵌入，再解码为图片</figcaption></figure>
-<p><a href="https://arxiv.org/abs/2204.06125">分层文本条件生成</a> 将跨模态语义映射与图像细节生成分开。</p>
-
-</section>
-<section class="choice-pane" data-name="压缩后再去噪"><h3>压缩后再去噪</h3>
-<figure class="plate" id="fig-26"><img alt="图 26 · 潜空间扩散先用编码器压缩空间尺寸，最后再解码回像素" data-index="26" decoding="async" height="515" loading="lazy" src="/media/fcc441d8616e71158180.webp" tabindex="0" width="1905"/><figcaption><em>26</em> 潜空间扩散先用编码器压缩空间尺寸，最后再解码回像素</figcaption></figure>
-<p><a href="https://arxiv.org/abs/2112.10752">潜空间扩散</a> 可以减少逐步去噪需要处理的空间位置。代价是自编码器丢失的细节很难在最后恢复。</p>
-
-</section>
-</div>
-
-<fieldset class="quiz"><legend>若把训练损失直接写成带噪图与原图之间的均方误差，且加噪日程固定，会发生什么？</legend><div><button data-answer="0">去噪器学会恒等映射</button><button data-answer="1">损失没有途径更新去噪器</button><button data-answer="0">等价于预测噪声</button></div><p aria-live="polite" hidden>两张图的构造都没有使用网络参数。计算图必须包含预测输出，梯度才能回到网络。</p></fieldset>
-<div class="related"><a href="/post/50691f77.html">生成模型基础 · 扩散模型 ↗</a><a href="/post/ef41028b.html">生成模型基础 · 期中考试复习 ↗</a><a href="/post/4ff2381f.html">计算机视觉 · 图像分割 ↗</a></div>
-<a class="continue" href="#figures">图集 →</a></section><section class="chapter" id="figures" aria-label="图集"><h2 class="part-label">图集</h2><div class="mosaic"><figure class="plate" id="fig-1"><img alt="图 1 · 最大似然" data-index="1" decoding="async" height="97" loading="lazy" src="/media/8878e81ba2275b512ba6.webp" tabindex="0" width="1317"/><figcaption><em>01</em> 最大似然</figcaption></figure><figure class="plate" id="fig-2"><img alt="图 2 · 链式法则展开" data-index="2" decoding="async" height="120" loading="lazy" src="/media/c04f10289868ecbd7624.png" tabindex="0" width="1666"/><figcaption><em>02</em> 链式法则展开</figcaption></figure><figure class="plate" id="fig-3"><img alt="图 3 · 条件分布连乘" data-index="3" decoding="async" height="123" loading="lazy" src="/media/72e2d5c472ae484d46fd.png" tabindex="0" width="1273"/><figcaption><em>03</em> 条件分布连乘</figcaption></figure><figure class="plate" id="fig-6"><img alt="图 6 · 最小重构误差" data-index="6" decoding="async" height="121" loading="lazy" src="/media/7d3e583364a19bf7c123.webp" tabindex="0" width="908"/><figcaption><em>06</em> 最小重构误差</figcaption></figure><figure class="plate" id="fig-7"><img alt="图 7 · 编码与解码" data-index="7" decoding="async" height="442" loading="lazy" src="/media/5bd11bf40a133851350c.webp" tabindex="0" width="1058"/><figcaption><em>07</em> 编码与解码</figcaption></figure><figure class="plate" id="fig-8"><img alt="图 8 · 二维嵌入对照" data-index="8" decoding="async" height="570" loading="lazy" src="/media/d57b8b7ee5c1a06342e9.webp" tabindex="0" width="1898"/><figcaption><em>08</em> 二维嵌入对照</figcaption></figure><figure class="plate" id="fig-10"><img alt="图 10 · 先验约束" data-index="10" decoding="async" height="541" loading="lazy" src="/media/020db4cd609653c4ced5.webp" tabindex="0" width="1899"/><figcaption><em>10</em> 先验约束</figcaption></figure><figure class="plate" id="fig-12"><img alt="图 12 · 线性同余" data-index="12" decoding="async" height="80" loading="lazy" src="/media/3eda8eac3f32828b3c2c.webp" tabindex="0" width="1136"/><figcaption><em>12</em> 线性同余</figcaption></figure><figure class="plate" id="fig-15"><img alt="图 15 · DCGAN 的空间扩张" data-index="15" decoding="async" height="497" loading="lazy" src="/media/ded3aeba2e14c79e3ea1.webp" tabindex="0" width="1906"/><figcaption><em>15</em> DCGAN 的空间扩张</figcaption></figure><figure class="plate" id="fig-17"><img alt="图 17 · 风格生成的样例" data-index="17" decoding="async" height="734" loading="lazy" src="/media/fb89c072117dc4f561ea.webp" tabindex="0" width="1898"/><figcaption><em>17</em> 风格生成的样例</figcaption></figure><figure class="plate" id="fig-19"><img alt="图 19 · 训练与采样的伪代码" data-index="19" decoding="async" height="381" loading="lazy" src="/media/9688ffcfd37b0f0bf428.webp" tabindex="0" width="1905"/><figcaption><em>19</em> 训练与采样的伪代码</figcaption></figure><figure class="plate" id="fig-20"><img alt="图 20 · 单步加噪" data-index="20" decoding="async" height="116" loading="lazy" src="/media/f3655cd8dbf293bdf07c.webp" tabindex="0" width="1746"/><figcaption><em>20</em> 单步加噪</figcaption></figure><figure class="plate" id="fig-21"><img alt="图 21 · 累计噪声" data-index="21" decoding="async" height="790" loading="lazy" src="/media/c69d20951adc4e5d5d52.webp" tabindex="0" width="1902"/><figcaption><em>21</em> 累计噪声</figcaption></figure><figure class="plate" id="fig-23"><img alt="图 23 · 逆向采样公式" data-index="23" decoding="async" height="749" loading="lazy" src="/media/353368fd30598eca15f9.webp" tabindex="0" width="1911"/><figcaption><em>23</em> 逆向采样公式</figcaption></figure></div></section></div></article><nav class="neighbours" aria-label="前后篇"><a href="/post/4ff2381f.html">← 图像分割</a><a href="/post/90f0b8d4.html">考试复习 →</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
- <a class="up" href="#top" hidden aria-label="回到开头">↑</a>
- <dialog id="zoom" aria-label="查看插图"><div class="zoom-body"><img alt=""></div><div class="zoom-tools"><button data-move="-1" aria-label="上一张">←</button><span></span><button data-move="1" aria-label="下一张">→</button><button id="actual" aria-label="切换原尺寸">放大</button><button id="exit" aria-label="关闭插图">×</button></div></dialog></body></html>
+<div class="related"><a href="/post/50691f77.html">生成模型基础 · 扩散模型 ↗</a><a href="/post/ef41028b.html">生成模型基础 · 期中考试复习 ↗</a><a href="/post/4ff2381f.html">计算机视觉 · 图像分割 ↗</a></div></section></div></article><nav aria-label="前后篇" class="neighbours"><a href="/post/4ff2381f.html">← 图像分割</a><a href="/post/90f0b8d4.html">考试复习 →</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
+<a aria-label="回到开头" class="up" hidden="" href="#top">↑</a>
+<dialog aria-label="查看插图" id="zoom"><div class="zoom-body"><img alt=""/></div><div class="zoom-tools"><button aria-label="上一张" data-move="-1">←</button><span></span><button aria-label="下一张" data-move="1">→</button><button aria-label="切换原尺寸" id="actual">放大</button><button aria-label="关闭插图" id="exit">×</button></div></dialog></body></html>

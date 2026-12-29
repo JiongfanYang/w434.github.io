@@ -1,133 +1,193 @@
-<!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!DOCTYPE html>
+
+<html lang="zh-CN"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
 <title>计算机视觉 10 Multi-View Stereo · w434</title>
-<meta name="theme-color" content="#fbf7ef"><link rel="icon" href="/favicon.svg">
-<link rel="stylesheet" href="/design.css?v=18fa3490e7"><script defer src="/site.js?v=57789d0f14"></script><link rel="stylesheet" href="/read.css?v=48001b0671"><link rel="stylesheet" href="/math/katex.min.css"><script defer src="/math/katex.min.js"></script><link rel="stylesheet" href="/sketches.css?v=e00c1d3fc5"><script defer src="/sketches.js?v=c9d94ef7d1"></script><script defer src="/read.js?v=ca457b8b08"></script></head>
-<body class="article-page learn"><nav id="top" aria-label="站点"><div><a class="brand" href="/"><svg viewBox="0 0 48 42" width="40" height="35" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"/><path fill="#bc744a" stroke="none" d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0"/></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a href="/notes/" aria-current="page">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a href="/notes/?search" aria-label="搜索笔记" class="find"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.9"/><path d="m16 16 5.2 5.2"/></svg></a></div></div></nav><main id="reader"><article><header class="mast"><div><div class="crumb"><a href="/notes/#vision">← 计算机视觉 · 10</a></div><h1>多视图立体重建 <em>Multi-View Stereo</em></h1><p class="question">一张图只看到杯子的正面，拍一圈就能把整个杯子拼出来吗？</p></div><i class="stamp" aria-hidden="true" style="--x:0%;--y:0%"></i></header><nav class="tabs" aria-label="本篇目录"><div><div class="tablinks"><a href="#sweep">扫过深度</a><a href="#representations">形状的四种表示</a><a href="#patch">面片的证据</a><a href="#rendering">一条光线的颜色</a><a href="#figures">图集</a></div><button class="spread" aria-pressed="false" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section class="chapter" id="sweep" aria-label="扫过深度"><h2 class="part-label">扫过深度</h2><div class="front">
-<div class="text"><div class="standfirst"><p>换个角度，杯把后面被挡住的区域可能露出来，原来模糊的深度也能得到更强的约束。困难在于，同一个表面点并不总能在每张照片里找到。哪些相机有资格参与比较，本身就是重建的一部分。</p>
+<meta content="#fbf7ef" name="theme-color"/><link href="/favicon.svg" rel="icon"/>
+<link href="/design.css?v=18fa3490e7" rel="stylesheet"/><script defer="" src="/site.js?v=57789d0f14"></script><link href="/read.css?v=48001b0671" rel="stylesheet"/><link href="/math/katex.min.css" rel="stylesheet"/><script defer="" src="/math/katex.min.js"></script><link href="/sketches.css?v=e00c1d3fc5" rel="stylesheet"/><script defer="" src="/illustrations.js?v=f54aba39a2"></script><script defer="" src="/draw-vision.js?v=5bcb4fd841"></script><script defer="" src="/notebook.js?v=78896fb0fb"></script><script defer="" src="/read.js?v=ca457b8b08"></script><link href="/lecture.css?v=2f2e0a0f9c" rel="stylesheet"/><link href="/volumes.css?v=e4a6028856" rel="stylesheet"/></head>
+<body class="article-page learn lectures"><nav aria-label="站点" id="top"><div><a class="brand" href="/"><svg aria-hidden="true" fill="none" height="35" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85" viewbox="0 0 48 42" width="40"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"></path><path d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0" fill="#bc744a" stroke="none"></path></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a aria-current="page" href="/notes/">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a aria-label="搜索笔记" class="find" href="/notes/?search"><svg aria-hidden="true" fill="none" height="21" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" viewbox="0 0 24 24" width="21"><circle cx="10.5" cy="10.5" r="6.9"></circle><path d="m16 16 5.2 5.2"></path></svg></a></div></div></nav><main id="reader"><article data-course="vision" data-slug="7f740624"><header class="mast"><div><div class="crumb"><a href="/notes/#vision">← 计算机视觉 · 10</a></div><h1>多视图立体重建 <em>Multi-View Stereo</em></h1></div><i aria-hidden="true" class="stamp" style="--x:0%;--y:0%"></i></header><nav aria-label="本篇目录" class="tabs"><div><div class="tablinks"><a href="#representations">Multi-View Stereo</a><a href="#sweep">Visual Hull 与 Plane Sweep</a><a href="#depthmaps">Depth Map Based MVS</a><a href="#patch">Patch-based MVS</a><a href="#expansion">Patch Expansion &amp; Filtering</a><a href="#rendering">Neural Radiance Field</a><a href="#splatting">Gaussian Splatting</a></div><button aria-pressed="false" class="spread" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section aria-label="Multi-View Stereo" class="chapter" id="representations"><h2 class="part-label">Multi-View Stereo</h2><h2 data-outline="" id="section-1">输入与输出</h2>
+<p>Two-View Stereo 以一对图像为输入，通常只估计某个参考视角下的深度。Multi-View Stereo（MVS）从多个视角重建同一物体或场景，希望得到<strong>稠密的三维表示</strong>。图像数量、相机布置可变，既可以来自相机网络，也可以来自视频。各相机参数一般由 Structure from Motion 或专门的标定设备得到。</p>
+<div class="pair">
+<figure class="plate" id="fig-1"><img alt="图 1 · 三种几何表示" data-index="1" decoding="async" height="471" loading="lazy" src="/media/8d06a8a1fc95c00cf3d2.webp" tabindex="0" width="1880"/><figcaption id="figures"><em>01</em> 三种几何表示</figcaption></figure>
+<figure class="plate" id="fig-2"><img alt="图 2 · 双目和任意视角" data-index="2" decoding="async" height="601" loading="lazy" src="/media/8b7c85b8eb56b7749d8c.webp" tabindex="0" width="1891"/><figcaption><em>02</em> 双目和任意视角</figcaption></figure>
 </div>
-<h2>一张试探的平面</h2>
-<p>选中间的相机作参考，假定眼前是一面平墙。把左右相机的扫描线按这个深度映回参考图。在假设正确的位置，三行纹理最为一致。</p>
-<p>播放“扫描”或点下面的曲线。赭色框里的三个数只贡献一个位置的方差，整条曲线把所有位置的方差取平均。演示假设表面正对相机，且三个视图都能看见它。</p>
-
+<p>Voxel grid 在三维网格中用 0、1 标记体素是否占据。Triangle mesh 用顶点与三角形连接关系表示曲面。Point cloud 直接记录采样到的三维位置，可附加法向、颜色等属性。</p>
+<h2 data-outline="" id="Photo-Consistency">Photo-consistency</h2>
+<p>稠密重建需要在大量位置上建立跨视图一致性。选定一张参考图，给定一个像素，三维点只能位于它的反投影射线上。改变候选深度，其他相机中的投影点便沿相应极线移动。比较投影位置附近的像素块，构造关于深度的误差函数，选取误差最小的候选。</p>
+<div class="pair">
+<figure class="plate" id="fig-3"><img alt="图 3 · 同一空间位置的光度一致性" data-index="3" decoding="async" height="697" loading="lazy" src="/media/999852d1093d8574b0bb.webp" tabindex="0" width="1904"/><figcaption><em>03</em> 同一空间位置的光度一致性</figcaption></figure>
+<figure class="plate" id="fig-4"><img alt="图 4 · 参考射线上的候选" data-index="4" decoding="async" height="676" loading="lazy" src="/media/bcf6b943fc696967c99d.webp" tabindex="0" width="1897"/><figcaption><em>04</em> 参考射线上的候选</figcaption></figure>
 </div>
-<div class="sketch" data-demo="sweep" data-args=""></div>
+<div class="exhibit">
+<figure class="plate" id="fig-5"><img alt="图 5 · 可见性随观察位置改变" data-index="5" decoding="async" height="507" loading="lazy" src="/media/e48c063374ea47d3ac9b.webp" tabindex="0" width="1894"/><figcaption><em>05</em> 可见性随观察位置改变</figcaption></figure>
+<div class="text">
+<h3 id="Multi-View-Stereo"><span class="group-anchor" id="Why-Multi-View-Stereo-为什么需要多个视角"></span>Why Multi-View Stereo?</h3>
+<p>物体表面的不同位置适合不同相机子集。图中相机 4、5 可以更清晰地看到 <span class="math inline unit">p</span>，相机 3、4 更适合观测 <span class="math inline unit">q</span>，相机 5 看不到 <span class="math inline unit">r</span>。</p>
+<p>视角不足时，遮挡和过度倾斜会造成表面缺失。增加有效的独立视角，可缩小反投影不确定区域的交集，增强几何约束。被遮挡的视图则应排除。</p>
+</div>
+</div><a class="continue" href="#sweep">Visual Hull 与 Plane Sweep →</a></section><section aria-label="Visual Hull 与 Plane Sweep" class="chapter" id="sweep"><h2 class="part-label">Visual Hull 与 Plane Sweep</h2><h2 data-outline="" id="MVS">MVS 的重建路径</h2>
+<p>图像和相机参数给出射线。初始化深度范围或 bounding box 后，可先提取 silhouette，也可先构建 depth maps 或 point cloud。不同中间表示可通过 volumetric fusion 与表面提取得到最终网格。</p>
+<figure class="plate" id="fig-6"><img alt="图 6 · 多视图重建方法" data-index="6" decoding="async" height="1066" loading="lazy" src="/media/87d1ea254c610c8ccb35.webp" tabindex="0" width="959"/><figcaption><em>06</em> 多视图重建方法</figcaption></figure>
+<h3 id="Visual-Hull-based-MVS-基于体素"><span class="group-anchor" id="Patch-based-MVS"></span>Visual Hull Based MVS</h3>
+<p>以三台相机为例，先分别分割出轮廓。前景像素记为 1，背景记为 0。令 <span class="math inline unit">S_i</span> 表示第 <span class="math inline unit">i</span> 幅图的二值掩码，<span class="math inline unit">\pi_i(X)</span> 表示三维点到该图的投影。</p>
+<div class="math equation">\mathcal H=\bigcap_{i=1}^3\{X:S_i(\pi_i(X))=1\}.</div><p>将每个轮廓反投影到三维得到一个广义视锥，只保留所有视锥的交集。图中的灰色区域是同时落在全部轮廓中的体素。若凹陷在所有外轮廓上都不可见，轮廓相交无法恢复这部分结构。</p>
+<figure class="plate" id="fig-7"><img alt="图 7 · 轮廓的交集" data-index="7" decoding="async" height="745" loading="lazy" src="/media/af9249cb93b392e07c5c.webp" tabindex="0" width="1896"/><figcaption><em>07</em> 轮廓的交集</figcaption></figure>
+<h2 data-outline="" id="Plane-Sweep-Stereo-基于体素">Plane-Sweep Stereo</h2>
+<p>将中间相机设为 reference camera，在它的坐标系中设置一组不同深度的平面。对于每一个深度假设，利用该平面诱导的 homography 将左右两幅图与参考视图对齐。</p>
+<figure class="plate" id="fig-8"><img alt="图 8 · 移动深度平面" data-index="8" decoding="async" height="701" loading="lazy" src="/media/169c2be5f3b9541da4f4.webp" tabindex="0" width="1895"/><figcaption><em>08</em> 移动深度平面</figcaption></figure>
+<div class="pair">
+<div class="text">
+<h3 id="section-7">跨视图颜色方差</h3>
+<p>对参考位置 <span class="math inline unit">p</span>，记在深度 <span class="math inline unit">z</span> 上重采样得到的三幅图颜色为 <span class="math inline unit">c_i(p,z)</span>，它们的均值为 <span class="math inline unit">\bar c</span>。</p>
+<div class="math equation">\begin{aligned}
+D(p,z)&amp;=\tfrac13\sum_{i=1}^3\Vert c_i(p,z)-\bar c\Vert ^2,\\
+z^*(p)&amp;=\argmin_z D(p,z).
+\end{aligned}</div><p>若三台相机观察的是同一表面点且外观稳定，颜色方差就小。右图用三条扫描线的平均方差显示这一过程，正确假设为 4 m。</p>
+</div>
+<div class="sketch" data-args="" data-demo="sweep"></div>
+</div><a class="continue" href="#depthmaps">Depth Map Based MVS →</a></section><section aria-label="Depth Map Based MVS" class="chapter" id="depthmaps"><h2 class="part-label">Depth Map Based MVS</h2><h2 data-outline="" id="section-8">深度图的估计与融合</h2>
+<p>图像可以在采集时未经标定，但把多个深度图放入同一空间前，必须恢复或估计相机间的几何关系。每个参考视图选择相邻图像计算深度图，反投影为点云，将重叠表面融合到同一 volume 中，再提取连续曲面。</p>
+<figure class="plate" id="fig-9"><img alt="图 9 · 深度图融合" data-index="9" decoding="async" height="377" loading="lazy" src="/media/2ca454e67c2628f802fd.webp" tabindex="0" width="1907"/><figcaption><em>09</em> 深度图融合</figcaption></figure>
+<h3 id="Depth-Map-based-MVS"><span class="group-anchor" id="Compute-Depth-Maps-如何挑选邻域计算深度"></span>Compute Depth Maps</h3>
+<p>候选相机应与参考图有足够的重叠区域。邻近视角之间通常遮挡变化小，便于匹配，同时要保留足够的基线来分辨深度。可直接使用 two-view stereo，或根据匹配分数逐像素选择最佳深度，避免过早施加强局部平滑。</p>
+<figure class="plate" id="fig-10"><img alt="图 10 · 选择邻居视图" data-index="10" decoding="async" height="589" loading="lazy" src="/media/5b23acdc5423d51daa21.webp" tabindex="0" width="1904"/><figcaption><em>10</em> 选择邻居视图</figcaption></figure>
+<h3 id="Effect-of-Early-Local-Regularization">Effect of Early Local Regularization</h3>
+<p>如果单幅深度图中某段表面缺测，强平滑会先把它补成邻域的延续。不同深度图再作加权平均时，这些插值也被当作观测，真实表面可能被拉偏。保留缺测与置信度，先融合互补观测，再做全局优化，可以减少这类偏差。</p>
+<figure class="plate" id="fig-11"><img alt="图 11 · 过强正则化的影响" data-index="11" decoding="async" height="673" loading="lazy" src="/media/43c09e9b194dac49bc7e.webp" tabindex="0" width="1898"/><figcaption><em>11</em> 过强正则化的影响</figcaption></figure><a class="continue" href="#patch">Patch-based MVS →</a></section><section aria-label="Patch-based MVS" class="chapter" id="patch"><h2 class="part-label">Patch-based MVS</h2><h2 data-outline="" id="section-11">从特征到面片</h2>
+<p>以局部面片为重建单元，先从可信的稀疏匹配初始化，再迭代扩展、验证和过滤。</p>
+<ol class="route"><li>Harris / DoG</li><li>Feature matching</li><li>Patch reconstruction</li><li>Expansion</li><li>Filtering</li></ol>
+<figure class="plate" id="fig-12"><img alt="图 12 · 面片生长过程" data-index="12" decoding="async" height="502" loading="lazy" src="/media/15eb8c88ee3072c0b174.webp" tabindex="0" width="1906"/><figcaption><em>12</em> 面片生长过程</figcaption></figure>
+<div class="pair">
+<div class="text">
+<h3 id="What-is-a-Patch"><span class="group-anchor" id="Why-Patches"></span>What is a Patch?</h3>
+<p>面片是局部曲面的切平面近似。中心 <span class="math inline unit">c(p)=(x,y,z)</span> 和单位法向 <span class="math inline unit">n(p)=(n_x,n_y,n_z)</span> 决定平面的位置与朝向。可见图像集合 <span class="math inline unit">V(p)</span> 记录哪些相机支持该面片，extent 或 radius 控制覆盖范围。</p>
+<p>半径可选择为在可见图像中投影约 <span class="math inline unit">9\times9</span> 个像素。面片容易添加局部几何约束，也能转换为点云或网格，适用于物体和场景。</p>
+</div>
+<figure class="plate" id="fig-13"><img alt="图 13 · 面片参数" data-index="13" decoding="async" height="427" loading="lazy" src="/media/c29eab8cdb336a3b6d1c.webp" tabindex="0" width="1900"/><figcaption><em>13</em> 面片参数</figcaption></figure>
+</div>
+<h2 data-outline="" id="section-13">Photo-consistency of a Patch</h2>
+<p>在同一个 patch 平面上选取规则采样网格，分别投影到图像 <span class="math inline unit">I,J</span>，读出两组颜色 <span class="math inline unit">I_{xy},J_{xy}</span>。令 <span class="math inline unit">i_{xy}=I_{xy}-\bar I</span>、<span class="math inline unit">j_{xy}=J_{xy}-\bar J</span>，两张图的分数用归一化相关系数表示。</p>
+<div class="math equation">N(I,J,p)=\frac{\sum_{xy}i_{xy}j_{xy}}
+{\sqrt{\sum_{xy}i_{xy}^2}\sqrt{\sum_{xy}j_{xy}^2}} .</div>
+<div class="pair">
+<figure class="plate" id="fig-14"><img alt="图 14 · 投影后采样相关" data-index="14" decoding="async" height="485" loading="lazy" src="/media/5d2aa1459ab7e2b9bb95.webp" tabindex="0" width="1906"/><figcaption><em>14</em> 投影后采样相关</figcaption></figure>
+<figure class="plate" id="fig-15"><img alt="图 15 · 多图相关聚合" data-index="15" decoding="async" height="541" loading="lazy" src="/media/ea1f0a460d7e28530ba6.webp" tabindex="0" width="1914"/><figcaption><em>15</em> 多图相关聚合</figcaption></figure>
+</div>
+<p>在 <span class="math inline unit">V(p)=\{I_1,\ldots,I_n\}</span> 中聚合图像对的分数。中心和法向一旦改变，投影采样位置也会改变，因此 <span class="math inline unit">N(p)</span> 同时依赖 <span class="math inline unit">c(p),n(p)</span>。</p>
+<div class="math equation">N(p)=\frac{2}{n(n-1)}\sum_{i=1}^{n}\sum_{j=i+1}^{n}N(I_i,I_j,p).</div><p>原图分母写为 <span class="math inline unit">n(n+1)/2</span>。按图中 <span class="math inline unit">j&gt;i</span> 的求和范围，每个无序对只出现一次，且不含自身，故共有 <span class="math inline unit">n(n-1)/2</span> 对。固定 <span class="math inline unit">n</span> 时，常数因子不影响最优位置，但会改变分数和验证阈值的关系。</p>
+<h2 data-outline="" id="Reconstruct-Patch-p">Reconstruct Patch</h2>
+<p>给定初始位置、法向和可见集合，固定 <span class="math inline unit">V(p)</span> 时最大化一致性。</p>
+<div class="math equation">(c^*,n^*)=\argmax_{c,n:\Vert n\Vert =1} N(p).</div>
+<figure class="plate source-eq" id="fig-16"><img alt="图 16 · 优化面片中心与法向" data-index="16" decoding="async" height="264" loading="lazy" src="/media/c484d3a150073c76986e.webp" tabindex="0" width="1037"/><figcaption><em>16</em> 优化面片中心与法向</figcaption></figure>
+<div class="twin">
+<aside class="note"><h3>Position refinement</h3>
+<p>固定法向，约束中心沿局部法向前后移动。令 <span class="math inline unit">c'=c+s\,n</span>，沿直线搜索使 <span class="math inline unit">N</span> 最大的 <span class="math inline unit">s</span>。</p>
+</aside>
+<aside class="case"><h3>Normal refinement</h3>
+<p>固定中心，在其周围旋转法向，寻找最能使投影纹理对齐的朝向。更新后重新归一化法向。</p>
+</aside>
+</div>
+<p>投影超出图像或覆盖不足时，先将该图标为不可见。对剩余视图再用相关分数启发式地更新 <span class="math inline unit">V(p)</span>。</p>
+<h3 id="section-15">参考视图与支持集合</h3>
+<p>对每两幅图计算 <span class="math inline unit">N(I_i,I_j,p)</span>。依次将每张图作为候选参考图，计算关联分数和 <span class="math inline unit">S_i=\sum_{j\ne i}N(I_i,I_j,p)</span>，选择得分最高的图像。</p>
+<div class="pair">
+<figure class="plate" id="fig-17"><img alt="图 17 · 四个视图的匹配分数" data-index="17" decoding="async" height="657" loading="lazy" src="/media/3f297d68c2ff456e7556.webp" tabindex="0" width="1905"/><figcaption><em>17</em> 四个视图的匹配分数</figcaption></figure>
+<figure class="plate" id="fig-18"><img alt="图 18 · 参考图分数和" data-index="18" decoding="async" height="687" loading="lazy" src="/media/d3831c4e78ef2e9fb4cb.webp" tabindex="0" width="1902"/><figcaption><em>18</em> 参考图分数和</figcaption></figure>
+</div>
+<p>按图中六组分数，Image 1 的总分为 <span class="math inline unit">0.75+0.58+0.83=2.16</span>，Image 2 为 <span class="math inline unit">1.98</span>，Image 3 为 <span class="math inline unit">1.55</span>，Image 4 为 <span class="math inline unit">1.99</span>。于是将该面片绑定到 Image 1。</p>
+<div class="pair">
+<figure class="plate" id="fig-19"><img alt="图 19 · 加入支持视角" data-index="19" decoding="async" height="652" loading="lazy" src="/media/5a738aeafcd5a9611285.webp" tabindex="0" width="1901"/><figcaption><em>19</em> 加入支持视角</figcaption></figure>
+<figure class="plate" id="fig-20"><img alt="图 20 · 排除不一致的视角" data-index="20" decoding="async" height="674" loading="lazy" src="/media/161cb10e803822ec51b5.webp" tabindex="0" width="1901"/><figcaption><em>20</em> 排除不一致的视角</figcaption></figure>
 </div>
 <div class="pair">
-<figure class="plate" id="fig-8"><img alt="图 8 · 在参考相机前放置候选平面，依次把其他视图投到平面上" data-index="8" decoding="async" height="701" loading="lazy" src="/media/169c2be5f3b9541da4f4.webp" tabindex="0" width="1895"/><figcaption><em>08</em> 在参考相机前放置候选平面，依次把其他视图投到平面上</figcaption></figure>
 <div class="text">
-<h2>平面扫描为什么能用单应？</h2>
-<p>同一张平面到两幅图的映射都是单应。选定参考像素 <span class="math inline">p</span> 和深度 <span class="math inline">z</span>，反投影成空间点，再分别投到其他相机，就能读取对应颜色。</p>
-<div class="math equation">X=zK_r^{-1}p,\quad
-p_j\sim K_j(R_{jr}X+t_{jr}).</div><p>当 <span class="math inline">z</span> 固定，右式对 <span class="math inline">p</span> 构成平面单应。改变 <span class="math inline">z</span> 就是在枚举不同的对应关系。</p>
-
+<h3 id="Verify-a-Patch">Verify a Patch</h3>
+<p>以 <span class="math inline unit">0.7</span> 为阈值。Image 2 和 4 与参考图的分数分别为 <span class="math inline unit">0.75</span> 与 <span class="math inline unit">0.83</span>，加入集合。Image 3 的得分 <span class="math inline unit">0.58</span>，图中高光破坏了一致性。计入参考图本身，<span class="math inline unit">|V(p)|=3</span>。</p>
+<p>偶然的纹理匹配也能得到较高分数。验证时要求集合内整体光度一致性足够高，且至少三幅图可见。任一条件不满足，就剔除面片。交互图中 A 至 D 依次对应 Image 1 至 4。</p>
 </div>
-</div>
-<h2>哪个深度让大家看到的最像？</h2>
-<p>将映回来的颜色或特征写成 <span class="math inline">f_j(p,z)</span>，参与视图共 <span class="math inline">m</span> 张，均值为 <span class="math inline">\bar f</span>。</p>
-<div class="math equation">C(p,z)=\frac1m\sum_{j=1}^{m}\Vert f_j(p,z)-\bar f(p,z)\Vert ^2.</div><p>对每个像素沿深度方向找低谷，得到深度图。整面墙可以使用一个公共深度，真实物体要让不同像素选择不同深度。重复纹理带来多个低谷。被遮挡的相机直接混入均值，也会伤害正确答案。</p>
-
-<figure class="plate" id="fig-4"><img alt="图 4 · 一条参考射线在其他图中变成极线，不同深度对应不同的投影位置" data-index="4" decoding="async" height="676" loading="lazy" src="/media/bcf6b943fc696967c99d.webp" tabindex="0" width="1897"/><figcaption><em>04</em> 一条参考射线在其他图中变成极线，不同深度对应不同的投影位置</figcaption></figure><a class="continue" href="#representations">形状的四种表示 →</a></section><section class="chapter" id="representations" aria-label="形状的四种表示"><h2 class="part-label">形状的四种表示</h2><div class="pair">
-<figure class="plate" id="fig-1"><img alt="图 1 · 体素、三角网格与点云分别记录占据、连接关系和表面采样" data-index="1" decoding="async" height="471" loading="lazy" src="/media/8d06a8a1fc95c00cf3d2.webp" tabindex="0" width="1880"/><figcaption><em>01</em> 体素、三角网格与点云分别记录占据、连接关系和表面采样</figcaption></figure>
-<div class="text">
-<h2>先确定要交付的三维结果</h2>
-<p>SfM 给出相机和稀疏结构。多视图立体通常从已有的相机参数出发，利用密集的跨视图一致性估计表面。深度图、体素、点云和网格可以在流程的不同阶段各司其职。</p>
-
-</div>
-</div>
-<div class="choice">
-<section class="choice-pane" data-name="轮廓与体素"><h3>轮廓与体素</h3>
+<div class="sketch" data-args="" data-demo="patches"></div>
+</div><a class="continue" href="#expansion">Patch Expansion &amp; Filtering →</a></section><section aria-label="Patch Expansion &amp; Filtering" class="chapter" id="expansion"><h2 class="part-label">Patch Expansion &amp; Filtering</h2><h2 data-outline="" id="Feature-Detection"><span class="group-anchor" id="Initial-Feature-Matching"></span><span class="group-anchor" id="Feature-matching"></span>Initial Feature Matching</h2>
+<p>局部用 Harris corner detector 提取角点，用 Difference of Gaussians（DoG）检测 blobs。给定 Image 1 中的特征，在 Image 2 的对应极线上搜索匹配。对候选点对三角化，得到初始中心 <span class="math inline unit">c(p)</span>，使面片初始朝向参考相机，令 <span class="math inline unit">V(p)=\{I_1,I_2\}</span>。</p>
+<figure class="plate" id="fig-21"><img alt="图 21 · 两图匹配与面片初值" data-index="21" decoding="async" height="792" loading="lazy" src="/media/d30841415b394ebad438.webp" tabindex="0" width="1897"/><figcaption><em>21</em> 两图匹配与面片初值</figcaption></figure>
+<p>将面片投影到第三幅图，比较与参考图的相关分数。图中初始化阶段使用 <span class="math inline unit">N(I_1,I_3,p)&gt;0.5</span> 作为候选可见条件，这与上一例最终筛选所用的阈值可以不同。</p>
 <div class="pair">
-<figure class="plate" id="fig-7"><img alt="图 7 · 多张二值轮廓反投影成视锥，交集构成视觉外壳" data-index="7" decoding="async" height="745" loading="lazy" src="/media/af9249cb93b392e07c5c.webp" tabindex="0" width="1896"/><figcaption><em>07</em> 多张二值轮廓反投影成视锥，交集构成视觉外壳</figcaption></figure>
-<div class="text">
-<p>把空间划成小格。若一个格子投到任一可靠前景掩模之外，就可排除它。对全部相机取交集得到 Visual Hull。</p>
-<p>这个交集在理想条件下包住真实物体。一处凹陷若从来没改变任何外轮廓，拍再多类似剪影也无法把它挖出来。</p>
-
+<figure class="plate source-eq" id="fig-22"><img alt="图 22 · 向第三张图投影" data-index="22" decoding="async" height="120" loading="lazy" src="/media/e66401eca34bae8fde76.png" tabindex="0" width="808"/><figcaption><em>22</em> 向第三张图投影</figcaption></figure>
+<figure class="plate source-eq" id="fig-23"><img alt="图 23 · 优化位置与法线" data-index="23" decoding="async" height="114" loading="lazy" src="/media/a53cab0d64479d1c61b1.webp" tabindex="0" width="986"/><figcaption><em>23</em> 优化位置与法线</figcaption></figure>
 </div>
-</div>
-</section>
-<section class="choice-pane" data-name="深度图与融合"><h3>深度图与融合</h3>
+<p>优化 <span class="math inline unit">c(p)</span> 和 <span class="math inline unit">n(p)</span>，重新验证并更新 <span class="math inline unit">V(p)</span>。检查支持图数与相关性，通过后将其覆盖区域标记为已经重建。重复上述过程，得到初始的高置信度面片。</p>
+<figure class="plate source-eq" id="fig-24"><img alt="图 24 · 验证支持图数" data-index="24" decoding="async" height="133" loading="lazy" src="/media/3d8a4f08fba45bb177d7.png" tabindex="0" width="1407"/><figcaption><em>24</em> 验证支持图数</figcaption></figure>
+<h2 data-outline="" id="Patch-Expansion">Patch Expansion</h2>
+<p>依次遍历已有的面片，检查相邻图像网格。如果邻居都已有重建，不再生成重复面片。如果存在空的相邻单元，以当前面片 <span class="math inline unit">p</span> 为初值扩展出 <span class="math inline unit">q</span>。</p>
 <div class="pair">
-<figure class="plate" id="fig-9"><img alt="图 9 · 把各自坐标系中的深度还原到公共三维空间，融合后提取曲面" data-index="9" decoding="async" height="377" loading="lazy" src="/media/2ca454e67c2628f802fd.webp" tabindex="0" width="1907"/><figcaption><em>09</em> 把各自坐标系中的深度还原到公共三维空间，融合后提取曲面</figcaption></figure>
-<div class="text">
-<p>为每个参考视图挑选共视区域大的邻居，计算局部深度。把估计点投往另一个视角，比较预测深度与该图的实测深度。通过一致性检查后再融合点云或截断符号距离场。</p>
-<p>太近的视点难以测深，太远的视点容易互相遮挡。相机姿态可以先由 SfM 求得，融合时必须知道它们的相对关系。</p>
-
+<figure class="plate" id="fig-25"><img alt="图 25 · 跳过已覆盖区域" data-index="25" decoding="async" height="771" loading="lazy" src="/media/1899af2ffe0007a4198c.webp" tabindex="0" width="1903"/><figcaption><em>25</em> 跳过已覆盖区域</figcaption></figure>
+<figure class="plate" id="fig-26"><img alt="图 26 · 找未覆盖邻域" data-index="26" decoding="async" height="798" loading="lazy" src="/media/f1380d7fee1fb7d4c6be.webp" tabindex="0" width="1887"/><figcaption><em>26</em> 找未覆盖邻域</figcaption></figure>
 </div>
+<p>用 <span class="math inline unit">p</span> 的切平面与新位置的反投影射线求交，初始化 <span class="math inline unit">c(q)</span>。先复制 <span class="math inline unit">n(p),V(p)</span>，再根据新位置的观测调整 <span class="math inline unit">c(q),n(q)</span>，并验证 <span class="math inline unit">V(q)</span>。只有通过验证的面片才继续作为邻居的初值。</p>
+<figure class="plate" id="fig-27"><img alt="图 27 · 面片扩展与验证" data-index="27" decoding="async" height="799" loading="lazy" src="/media/2659cd2e222cfdbe164f.webp" tabindex="0" width="1842"/><figcaption><em>27</em> 面片扩展与验证</figcaption></figure>
+<h2 data-outline="" id="Patch-Filtering">Patch Filtering</h2>
+<p>可见性冲突可用已有的多视角支持进行检验。图中的候选 <span class="math inline unit">p_1</span> 与后方多个高置信度面片发生冲突。若</p>
+<div class="math equation">|V(p_1)|N(p_1)&lt;\sum_{i=2}^6 N(p_i),</div><p>则支持 <span class="math inline unit">p_1</span> 的证据弱于受影响面片的总证据，剔除 <span class="math inline unit">p_1</span>。</p>
+<figure class="plate" id="fig-28"><img alt="图 28 · 可见性冲突过滤" data-index="28" decoding="async" height="726" loading="lazy" src="/media/7a297a18a844fa4d053d.webp" tabindex="0" width="1899"/><figcaption><em>28</em> 可见性冲突过滤</figcaption></figure>
+<div class="twin">
+<aside class="note"><h3>优点</h3>
+<p>面片表示灵活，易提取三维网格。检测、匹配、扩展和过滤可以封装成一个模块，物体与大场景都能处理。</p>
+</aside>
+<aside class="pitfall"><h3>局限</h3>
+<p>重建质量高度依赖一致性函数 <span class="math inline unit">N</span>。光照变化、阴影和高光会使对应关系变得不可靠。逐面片迭代优化和多视图验证的运行时间较长。</p>
+</aside>
 </div>
-</section>
-<section class="choice-pane" data-name="过早平滑的代价"><h3>过早平滑的代价</h3>
+<h2 data-outline="" id="Towards-Internet-Scale-Multi-View-Stereo">Towards Internet-Scale MVS</h2>
+<p>相机数量很大时采用分而治之。根据相机之间共享的场景内容划分有重叠的图像簇，每组独立运行 MVS，再合并局部结果。</p>
+<figure class="plate" id="fig-29"><img alt="图 29 · 相机聚类与合并" data-index="29" decoding="async" height="703" loading="lazy" src="/media/0902ad2c57e60129eda9.webp" tabindex="0" width="1894"/><figcaption><em>29</em> 相机聚类与合并</figcaption></figure>
+<h3 id="summary-of-Patch-based-MVS"><span class="group-anchor" id="COLMAP-MVS"></span>COLMAP MVS</h3>
+<p>在 <a href="https://colmap.github.io/tutorial.html">COLMAP</a> 中，先用 SfM 得到相机和稀疏点，进行图像去畸变，随后用 PatchMatch Stereo 估计稠密深度和法向。通过 Stereo Fusion 融合多个视图的结果，再选用曲面重建方法提取网格。</p>
+<h3 id="Deep-Learning-for-MVS">Deep Learning for MVS</h3>
+<p>共享权重提取参考图与源图的特征。通过可微 homography 将各视图在一组深度假设下对齐，以特征方差构造 cost volume。网络对代价体做正则化，再由 soft argmin 给出连续深度。</p>
+<div class="math equation" data-narrow="\begin{gathered}P_k=\frac{\exp(-C_k)}{\sum_j\exp(-C_j)},\\\hat z=\sum_k P_k z_k .\end{gathered}">P_k=\frac{\exp(-C_k)}{\sum_j\exp(-C_j)},
+\qquad \hat z=\sum_k P_k z_k .</div><p>将初步深度与参考图一起送入 refinement 网络。图中的两个 loss 分别约束初步深度和精修结果。</p>
+<figure class="plate" id="fig-30"><img alt="图 30 · 深度网络与代价体" data-index="30" decoding="async" height="690" loading="lazy" src="/media/c21f3f895cd05cb5699f.webp" tabindex="0" width="1903"/><figcaption><em>30</em> 深度网络与代价体</figcaption></figure><a class="continue" href="#rendering">Neural Radiance Field →</a></section><section aria-label="Neural Radiance Field" class="chapter" id="rendering"><h2 class="part-label">Neural Radiance Field</h2><h2 data-outline="" id="section-23">由多视图重建到新视图合成</h2>
+<p><a href="https://arxiv.org/abs/2003.08934">NeRF</a> 同样从多个视角的图像出发。先用 SfM 估计相机参数，固定相机后优化三维场景的连续表示。训练时从已知视角渲染图像并比较像素，推断时可以从新的视角渲染。</p>
+<figure class="plate" id="fig-31"><img alt="图 31 · 辐射场训练和新视图渲染" data-index="31" decoding="async" height="435" loading="lazy" src="/media/9eedebfc05229ca1a7cf.webp" tabindex="0" width="1898"/><figcaption><em>31</em> 辐射场训练和新视图渲染</figcaption></figure>
+<h2 data-outline="" id="Volume-Rendering-体渲染">Volume Rendering</h2>
+<p>先分别考虑只吸收和只发光的介质，再讨论光在传播时的发射与衰减。</p>
+<h3 id="Volume-Rendering-Absorption-Only">Absorption Only</h3>
+<p>沿光线以 <span class="math inline unit">s</span> 表示行进距离，<span class="math inline unit">I_0</span> 是入射强度，<span class="math inline unit">\tau(s)\ge 0</span> 为体密度对应的吸收率。每一小段中的衰减与当前强度和局部密度成正比，密度越高，光衰减越快。</p>
+<div class="math equation">\begin{aligned}
+\frac{dI(s)}{ds}&amp;=-\tau(s)I(s),\\
+\log\frac{I(s)}{I_0}&amp;=-\int_0^s\tau(t)\,dt,\\
+I(s)&amp;=I_0\exp\!\left(-\int_0^s\tau(t)\,dt\right).
+\end{aligned}</div><p>定义透射率 <span class="math inline unit">T(s)=I(s)/I_0</span>，则 <span class="math inline unit">I(s)=T(s)I_0</span>。长度为 <span class="math inline unit">l</span> 的一段介质的不透明度为</p>
+<div class="math equation">\alpha=1-T(l)=1-\exp\!\left(-\int_0^l\tau(t)\,dt\right).</div><p>把区间分成小段，若每段上的密度近似为常数 <span class="math inline unit">\sigma_i</span>，长度为 <span class="math inline unit">\delta_i</span>，则 <span class="math inline unit">\alpha_i=1-\exp(-\sigma_i\delta_i)</span>。指数项本身是 transparency。这里统一采用手写批注修正后的 opacity 定义。</p>
+<h3 id="section-26">Emission 与 Color Blending</h3>
+<p>只有发射、无吸收时，各位置的发射贡献直接积分。既有发射又有吸收时，位置 <span class="math inline unit">s</span> 发出的颜色传回观察点前，还要经过前面介质的衰减。令 <span class="math inline unit">r(t)=o+td</span>，把近远平面间隔划成 <span class="math inline unit">N</span> 份，<span class="math inline unit">\Delta=(t_f-t_n)/N</span>。每段随机采样</p>
+<div class="math equation">t_i\sim\mathcal U[t_n+(i-1)\Delta,\ t_n+i\Delta].</div><p>定义 <span class="math inline unit">\delta_i=t_{i+1}-t_i</span>，最后一个区间按远端截断。从观察点到第 <span class="math inline unit">i</span> 段之前的累积透射率为</p>
+<div class="math equation">T_i=\exp\!\left(-\sum_{j=1}^{i-1}\sigma_j\delta_j\right)
+=\prod_{j&lt;i}(1-\alpha_j).</div>
 <div class="pair">
-<figure class="plate" id="fig-11"><img alt="图 11 · 先在各视角强行填平，再做平均，可能抹去本可以相互补足的结构" data-index="11" decoding="async" height="673" loading="lazy" src="/media/43c09e9b194dac49bc7e.webp" tabindex="0" width="1898"/><figcaption><em>11</em> 先在各视角强行填平，再做平均，可能抹去本可以相互补足的结构</figcaption></figure>
 <div class="text">
-<p>设一张照片只看见杯把外沿，另一张看见内沿。各自先把洞补平，会把臆测也当成可靠观测。保留置信度和缺测标记，先让不同视角提供证据，再决定何处需要平滑。</p>
-
+<h3 id="section-27">逐段合成</h3>
+<p>第 <span class="math inline unit">i</span> 段的颜色是 <span class="math inline unit">c_i</span>，它对最终颜色的贡献为 <span class="math inline unit">T_i\alpha_i c_i</span>。</p>
+<div class="math equation">\begin{aligned}
+\hat C(r)&amp;=\sum_{i=1}^N T_i\alpha_i c_i\\
+&amp;=\sum_{i=1}^N T_i(1-e^{-\sigma_i\delta_i})c_i .
+\end{aligned}</div><p>前两段的颜色项为 <span class="math inline">\alpha_1c_1+(1-\alpha_1)\alpha_2c_2</span>。由 <span class="math inline unit">T_i\alpha_i=T_i-T_{i+1}</span>，总权重为 <span class="math inline unit">1-T_{N+1}</span>。若有背景，还应加上 <span class="math inline unit">T_{N+1}c_{\rm bg}</span>。</p>
 </div>
+<div class="sketch" data-args="" data-demo="opacity"></div>
 </div>
-</section>
-<section class="choice-pane" data-name="带朝向的点"><h3>带朝向的点</h3>
-<div class="pair">
-<figure class="plate" id="fig-13"><img alt="图 13 · 用一个小的切平面近似曲面，记录位置、朝向和覆盖范围" data-index="13" decoding="async" height="427" loading="lazy" src="/media/c29eab8cdb336a3b6d1c.webp" tabindex="0" width="1900"/><figcaption><em>13</em> 用一个小的切平面近似曲面，记录位置、朝向和覆盖范围</figcaption></figure>
+<h3 id="Neural-Radiance-Field">Neural Radiance Field</h3>
+<p>场景由 MLP <span class="math inline unit">F_\Theta</span> 表示。三维位置 <span class="math inline unit">(x,y,z)</span> 给出位置相关的体密度，观察方向 <span class="math inline unit">(\theta,\phi)</span> 进一步影响输出的 RGB。</p>
+<ol class="route"><li><span class="math inline unit">(x,y,z,\theta,\phi)</span></li><li><span class="math inline unit">F_\Theta</span></li><li><span class="math inline unit">(R,G,B,\sigma)</span></li><li>Volume rendering</li><li><span class="math inline unit">\hat C(r)</span></li></ol>
+<p>每条 ray 上采样多个点，网络预测相应物理属性。不同光线上的密度峰位置和颜色可以不同。将体渲染得到的颜色与真实图像中对应像素比较，更新网络参数。</p>
+<div class="math equation">\mathcal L(\Theta)=\sum_{r\in\mathcal R}\Vert \hat C_\Theta(r)-C_{\rm gt}(r)\Vert _2^2 .</div><a class="continue" href="#splatting">Gaussian Splatting →</a></section><section aria-label="Gaussian Splatting" class="chapter" id="splatting"><h2 class="part-label">Gaussian Splatting</h2><h2 data-outline="" id="Gaussian-Splatting">Ray Marching 与 Splatting</h2>
+<p>NeRF 将光线切成许多小段，逐点查询辐射场。采样数和每次 MLP 查询的代价都会影响渲染时间。<a href="https://repo-sam.inria.fr/fungraph/3d-gaussian-splatting/">3D Gaussian Splatting</a> 改用显式三维高斯表示场景。高斯可具有不同中心、方向和尺度，投影到成像平面后形成二维椭圆。光栅化时，计算覆盖当前像素的高斯在该位置的贡献。</p>
+<div class="exhibit">
+<div class="sketch" data-args="" data-panel="raySplat"></div>
 <div class="text">
-<p>一个面片 <span class="math inline">p</span> 由中心 <span class="math inline">c(p)</span>、单位法向 <span class="math inline">n(p)</span>、覆盖半径和可见视图集合 <span class="math inline">V(p)</span> 描述。大小可以按参考图上约 <span class="math inline">9\times9</span> 像素选取，便于比较纹理。它比一个孤立的三维点多了局部方向信息。</p>
-
+<h3 id="section-30">深度排序与合成</h3>
+<p>记覆盖像素 <span class="math inline unit">u</span> 的高斯集合为 <span class="math inline unit">\mathcal N(u)</span>，按深度从近到远排序。投影高斯在该处的响应乘以自身 opacity，得到 <span class="math inline unit">\alpha_i(u)</span>。</p>
+<div class="math equation">C(u)=\sum_{i\in\mathcal N(u)}
+c_i\alpha_i(u)\prod_{j&lt;i}(1-\alpha_j(u)).</div><p>两种方法都用前到后合成。NeRF 的权重来自沿射线各段的体密度，GS 的权重来自投影高斯在该像素上的响应。图中移动像素位置，观察三层贡献及剩余背景透射率。</p>
 </div>
 </div>
-</section>
-</div><a class="continue" href="#patch">面片的证据 →</a></section><section class="chapter" id="patch" aria-label="面片的证据"><h2 class="part-label">面片的证据</h2><div class="front">
-<div class="text">
-<h2>亮斑所在的照片也要算进去吗？</h2>
-<p>按原图中四幅照片的两两相关值重算。点 A 行，分数和为 <span class="math inline">0.75+0.58+0.83=2.16</span>。若门槛为 0.70，B、D 能作证，加上 A 一共有三个视图。</p>
-<p>换 C 作参考。它在讲义中受镜面高光干扰，和其他视图都不够相像。即使是同一处表面，也不该让它决定整个面片的去留。</p>
-
-</div>
-<div class="sketch" data-demo="patches" data-args=""></div>
-</div>
-<figure class="plate" id="fig-17"><img alt="图 17 · 讲义中的四幅局部图和六个相关分数，右下角的高光使图像偏离其他视图" data-index="17" decoding="async" height="657" loading="lazy" src="/media/3f297d68c2ff456e7556.webp" tabindex="0" width="1905"/><figcaption><em>17</em> 讲义中的四幅局部图和六个相关分数，右下角的高光使图像偏离其他视图</figcaption></figure>
-<h2>怎样量化“像”？</h2>
-<p>把同一个面片上的采样位置投到图像 <span class="math inline">I,J</span>，得到颜色向量。分别减去局部均值，用零均值归一化互相关</p>
-<div class="math equation">N(I,J,p)=\frac{\sum_k(I_k-\bar I)(J_k-\bar J)}
-{\sqrt{\sum_k(I_k-\bar I)^2\sum_k(J_k-\bar J)^2}}.</div><p>若 <span class="math inline">m=|V(p)|\ge2</span>，对不重复的视图对求平均，分母是实际的配对个数 <span class="math inline">\binom m2</span>。</p>
-<div class="math equation">N(p)=\frac{2}{m(m-1)}\sum_{i&lt;j}N(I_i,I_j,p).</div><p>可以用这个分数交替调整中心深度、法向和可见集合。无纹理时分母接近零，相关值缺乏可靠性。实践中还需检查遮挡、投影面积、视角与邻居几何结构。</p>
-
-<details class="fold"><summary>从一个可靠角点长出一片表面</summary><div>
-<ol class="route"><li>选强特征</li><li>匹配并三角化</li><li>扩展空邻域</li><li>复核可见性</li></ol>
-<p>先用 Harris 和 DoG 等检测特征，在另一图的极线上找对应。三角化获得初始位置，选参考视点给法向初值。投到其他视图测试一致性，再沿深度微调中心、旋转局部切平面。</p>
-<p>对还未重建的相邻网格，借已有面片的切平面得到初值，重复优化与验证。若邻格已占满就跳过。最后过滤不满足可见性或缺少邻域支持的孤立面片。讲义示例要求至少三张支持图，这是算法选择的阈值。</p>
-
-<figure class="plate" id="fig-27"><img alt="图 27 · 邻居面片提出候选位置，新的面片还要独立优化与验证" data-index="27" decoding="async" height="799" loading="lazy" src="/media/2659cd2e222cfdbe164f.webp" tabindex="0" width="1842"/><figcaption><em>27</em> 邻居面片提出候选位置，新的面片还要独立优化与验证</figcaption></figure>
-</div></details>
-<aside class="case"><h3>扩展到大型图集</h3>
-<p>可按共视关系对相机聚类，每一组内重建，再通过重叠区域合并。分组需给边缘相机保留共同视图。学习式的 <a href="https://arxiv.org/abs/1804.02505">MVSNet</a> 也保留了几何投影，用可微单应把多视图特征搬进同一代价体，再用三维网络整合邻域与尺度信息。</p>
-
-</aside><a class="continue" href="#rendering">一条光线的颜色 →</a></section><section class="chapter" id="rendering" aria-label="一条光线的颜色"><h2 class="part-label">一条光线的颜色</h2><div class="front">
-<div class="text">
-<h2>让后面的蓝色透过来</h2>
-<p>沿一条观察射线放三层不同颜色的介质，每层长度取 1。增大前层密度，后面两层即使保持不变，贡献也会同时减少。长条里每段的宽度就是它的实际权重。</p>
-<p>把三层密度都调到 0，背景权重回到 100%。演示逐通道线性混合给定的 RGB 数值。</p>
-
-</div>
-<div class="sketch" data-demo="opacity" data-args=""></div>
-</div>
-<h2>从吸收到合成</h2>
-<p>吸收系数为 <span class="math inline">\sigma(t)</span>。只吸收、不发光时，光强沿传播方向满足 <span class="math inline">\frac{dI}{dt}=-\sigma(t)I(t)</span>。分离变量得</p>
-<div class="math equation">T(t)=\frac{I(t)}{I(0)}=\exp\left(-\int_0^t\sigma(s)\,ds\right).</div><p>把视线离散为长度 <span class="math inline">\Delta_i</span> 的区间。第 <span class="math inline">i</span> 段的不透明度是 <span class="math inline">\alpha_i=1-e^{-\sigma_i\Delta_i}</span>，到达它之前的透射率是 <span class="math inline">T_i=\prod_{j&lt;i}(1-\alpha_j)</span>。按从近到远的顺序合成颜色。</p>
-<div class="math equation">\hat C(r)=\sum_{i=1}^N T_i\alpha_i c_i+T_{N+1}c_{\rm bg}.</div>
-<details class="fold"><summary>为什么权重总和是 1？</summary><div>
-<p>由 <span class="math inline">T_{i+1}=T_i(1-\alpha_i)</span>，得 <span class="math inline">T_i\alpha_i=T_i-T_{i+1}</span>。沿射线求和只剩 <span class="math inline">T_1-T_{N+1}</span>，再把背景的 <span class="math inline">T_{N+1}</span> 加回去，正好得到 <span class="math inline">T_1=1</span>。漏掉背景时，权重和一般小于 1。</p>
-
-</div></details>
-<div class="pair">
-<figure class="plate" id="fig-31"><img alt="图 31 · 用多幅图像的观测颜色训练辐射场，再从新的相机位置渲染" data-index="31" decoding="async" height="435" loading="lazy" src="/media/9eedebfc05229ca1a7cf.webp" tabindex="0" width="1898"/><figcaption><em>31</em> 用多幅图像的观测颜色训练辐射场，再从新的相机位置渲染</figcaption></figure>
-<div class="text">
-<h2>从几何重建转向新视角合成</h2>
-<p><a href="https://arxiv.org/abs/2003.08934">NeRF</a> 用连续场表示位置处的密度，以及随观察方向变化的颜色。沿射线采样后按上式累积，通过渲染颜色和观测颜色的差异训练网络。密度控制“在哪里停下来”，颜色控制“停下来后看到什么”。</p>
-<p><a href="https://arxiv.org/abs/2308.04079">3D Gaussian Splatting</a> 改用带位置、协方差、不透明度和外观参数的显式高斯。将其投到屏幕，按深度顺序混合像素覆盖。两者都能产生新视图，清晰的渲染结果本身不能证明已经得到可测量的精确曲面。</p>
-
-</div>
-</div>
-<fieldset class="quiz"><legend>一条射线上前两层不透明度都是 0.5，第二层对最终颜色的实际权重是多少？</legend><div><button data-answer="0">0.5</button><button data-answer="1">0.25</button><button data-answer="0">0.75</button></div><p aria-live="polite" hidden>到第二层前已有一半透过，再乘它自身的 0.5，得到四分之一。</p></fieldset>
-<div class="related"><a href="/post/eb294d4.html">计算机视觉 · 双目立体视觉 ↗</a><a href="/post/6f23fe1.html">计算机视觉 · 从运动恢复结构 ↗</a><a href="/post/562227b1.html">计算机视觉 · 光度立体法 ↗</a></div>
-<a class="continue" href="#figures">图集 →</a></section><section class="chapter" id="figures" aria-label="图集"><h2 class="part-label">图集</h2><div class="mosaic"><figure class="plate" id="fig-2"><img alt="图 2 · 双目和任意视角" data-index="2" decoding="async" height="601" loading="lazy" src="/media/8b7c85b8eb56b7749d8c.webp" tabindex="0" width="1891"/><figcaption><em>02</em> 双目和任意视角</figcaption></figure><figure class="plate" id="fig-3"><img alt="图 3 · 同一空间位置的光度一致性" data-index="3" decoding="async" height="697" loading="lazy" src="/media/999852d1093d8574b0bb.webp" tabindex="0" width="1904"/><figcaption><em>03</em> 同一空间位置的光度一致性</figcaption></figure><figure class="plate" id="fig-5"><img alt="图 5 · 可见性随观察位置改变" data-index="5" decoding="async" height="507" loading="lazy" src="/media/e48c063374ea47d3ac9b.webp" tabindex="0" width="1894"/><figcaption><em>05</em> 可见性随观察位置改变</figcaption></figure><figure class="plate" id="fig-6"><img alt="图 6 · 多视图重建方法" data-index="6" decoding="async" height="1066" loading="lazy" src="/media/87d1ea254c610c8ccb35.webp" tabindex="0" width="959"/><figcaption><em>06</em> 多视图重建方法</figcaption></figure><figure class="plate" id="fig-10"><img alt="图 10 · 选择邻居视图" data-index="10" decoding="async" height="589" loading="lazy" src="/media/5b23acdc5423d51daa21.webp" tabindex="0" width="1904"/><figcaption><em>10</em> 选择邻居视图</figcaption></figure><figure class="plate" id="fig-12"><img alt="图 12 · 面片生长过程" data-index="12" decoding="async" height="502" loading="lazy" src="/media/15eb8c88ee3072c0b174.webp" tabindex="0" width="1906"/><figcaption><em>12</em> 面片生长过程</figcaption></figure><figure class="plate" id="fig-14"><img alt="图 14 · 投影后采样相关" data-index="14" decoding="async" height="485" loading="lazy" src="/media/5d2aa1459ab7e2b9bb95.webp" tabindex="0" width="1906"/><figcaption><em>14</em> 投影后采样相关</figcaption></figure><figure class="plate" id="fig-15"><img alt="图 15 · 多图相关聚合" data-index="15" decoding="async" height="541" loading="lazy" src="/media/ea1f0a460d7e28530ba6.webp" tabindex="0" width="1914"/><figcaption><em>15</em> 多图相关聚合</figcaption></figure><figure class="plate" id="fig-16"><img alt="图 16 · 优化面片中心与法向" data-index="16" decoding="async" height="264" loading="lazy" src="/media/c484d3a150073c76986e.webp" tabindex="0" width="1037"/><figcaption><em>16</em> 优化面片中心与法向</figcaption></figure><figure class="plate" id="fig-18"><img alt="图 18 · 参考图分数和" data-index="18" decoding="async" height="687" loading="lazy" src="/media/d3831c4e78ef2e9fb4cb.webp" tabindex="0" width="1902"/><figcaption><em>18</em> 参考图分数和</figcaption></figure><figure class="plate" id="fig-19"><img alt="图 19 · 加入支持视角" data-index="19" decoding="async" height="652" loading="lazy" src="/media/5a738aeafcd5a9611285.webp" tabindex="0" width="1901"/><figcaption><em>19</em> 加入支持视角</figcaption></figure><figure class="plate" id="fig-20"><img alt="图 20 · 排除不一致的视角" data-index="20" decoding="async" height="674" loading="lazy" src="/media/161cb10e803822ec51b5.webp" tabindex="0" width="1901"/><figcaption><em>20</em> 排除不一致的视角</figcaption></figure><figure class="plate" id="fig-21"><img alt="图 21 · 两图匹配与面片初值" data-index="21" decoding="async" height="792" loading="lazy" src="/media/d30841415b394ebad438.webp" tabindex="0" width="1897"/><figcaption><em>21</em> 两图匹配与面片初值</figcaption></figure><figure class="plate" id="fig-22"><img alt="图 22 · 向第三张图投影" data-index="22" decoding="async" height="120" loading="lazy" src="/media/e66401eca34bae8fde76.png" tabindex="0" width="808"/><figcaption><em>22</em> 向第三张图投影</figcaption></figure><figure class="plate" id="fig-23"><img alt="图 23 · 优化位置与法线" data-index="23" decoding="async" height="114" loading="lazy" src="/media/a53cab0d64479d1c61b1.webp" tabindex="0" width="986"/><figcaption><em>23</em> 优化位置与法线</figcaption></figure><figure class="plate" id="fig-24"><img alt="图 24 · 验证支持图数" data-index="24" decoding="async" height="133" loading="lazy" src="/media/3d8a4f08fba45bb177d7.png" tabindex="0" width="1407"/><figcaption><em>24</em> 验证支持图数</figcaption></figure><figure class="plate" id="fig-25"><img alt="图 25 · 跳过已覆盖区域" data-index="25" decoding="async" height="771" loading="lazy" src="/media/1899af2ffe0007a4198c.webp" tabindex="0" width="1903"/><figcaption><em>25</em> 跳过已覆盖区域</figcaption></figure><figure class="plate" id="fig-26"><img alt="图 26 · 找未覆盖邻域" data-index="26" decoding="async" height="798" loading="lazy" src="/media/f1380d7fee1fb7d4c6be.webp" tabindex="0" width="1887"/><figcaption><em>26</em> 找未覆盖邻域</figcaption></figure><figure class="plate" id="fig-28"><img alt="图 28 · 可见性冲突过滤" data-index="28" decoding="async" height="726" loading="lazy" src="/media/7a297a18a844fa4d053d.webp" tabindex="0" width="1899"/><figcaption><em>28</em> 可见性冲突过滤</figcaption></figure><figure class="plate" id="fig-29"><img alt="图 29 · 相机聚类与合并" data-index="29" decoding="async" height="703" loading="lazy" src="/media/0902ad2c57e60129eda9.webp" tabindex="0" width="1894"/><figcaption><em>29</em> 相机聚类与合并</figcaption></figure><figure class="plate" id="fig-30"><img alt="图 30 · 深度网络与代价体" data-index="30" decoding="async" height="690" loading="lazy" src="/media/c21f3f895cd05cb5699f.webp" tabindex="0" width="1903"/><figcaption><em>30</em> 深度网络与代价体</figcaption></figure></div></section></div></article><nav class="neighbours" aria-label="前后篇"><a href="/post/6f23fe1.html">← 从运动恢复结构</a><a href="/post/562227b1.html">光度立体法 →</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
- <a class="up" href="#top" hidden aria-label="回到开头">↑</a>
- <dialog id="zoom" aria-label="查看插图"><div class="zoom-body"><img alt=""></div><div class="zoom-tools"><button data-move="-1" aria-label="上一张">←</button><span></span><button data-move="1" aria-label="下一张">→</button><button id="actual" aria-label="切换原尺寸">放大</button><button id="exit" aria-label="关闭插图">×</button></div></dialog></body></html>
+<div class="related"><a href="/post/eb294d4.html">计算机视觉 · 双目立体视觉 ↗</a><a href="/post/6f23fe1.html">计算机视觉 · 从运动恢复结构 ↗</a><a href="/post/562227b1.html">计算机视觉 · 光度立体法 ↗</a></div></section></div></article><nav aria-label="前后篇" class="neighbours"><a href="/post/6f23fe1.html">← 从运动恢复结构</a><a href="/post/562227b1.html">光度立体法 →</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
+<a aria-label="回到开头" class="up" hidden="" href="#top">↑</a>
+<dialog aria-label="查看插图" id="zoom"><div class="zoom-body"><img alt=""/></div><div class="zoom-tools"><button aria-label="上一张" data-move="-1">←</button><span></span><button aria-label="下一张" data-move="1">→</button><button aria-label="切换原尺寸" id="actual">放大</button><button aria-label="关闭插图" id="exit">×</button></div></dialog></body></html>

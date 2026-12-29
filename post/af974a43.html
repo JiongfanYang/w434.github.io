@@ -1,146 +1,169 @@
-<!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!DOCTYPE html>
+
+<html lang="zh-CN"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
 <title>计算机视觉 16 Back Propagation · w434</title>
-<meta name="theme-color" content="#fbf7ef"><link rel="icon" href="/favicon.svg">
-<link rel="stylesheet" href="/design.css?v=18fa3490e7"><script defer src="/site.js?v=57789d0f14"></script><link rel="stylesheet" href="/read.css?v=48001b0671"><link rel="stylesheet" href="/math/katex.min.css"><script defer src="/math/katex.min.js"></script><link rel="stylesheet" href="/labs.css?v=798d70f26b"><script defer src="/labs.js?v=1c53ee5ba0"></script><link rel="stylesheet" href="/sketches.css?v=e00c1d3fc5"><script defer src="/sketches.js?v=c9d94ef7d1"></script><script defer src="/read.js?v=ca457b8b08"></script></head>
-<body class="article-page learn"><nav id="top" aria-label="站点"><div><a class="brand" href="/"><svg viewBox="0 0 48 42" width="40" height="35" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"/><path fill="#bc744a" stroke="none" d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0"/></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a href="/notes/" aria-current="page">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a href="/notes/?search" aria-label="搜索笔记" class="find"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.9"/><path d="m16 16 5.2 5.2"/></svg></a></div></div></nav><main id="reader"><article><header class="mast"><div><div class="crumb"><a href="/notes/#vision">← 计算机视觉 · 16</a></div><h1>反向传播 <em>Back Propagation</em></h1><p class="question">一个变量被用两次，反向传播时该听哪一条路？</p></div><i class="stamp" aria-hidden="true" style="--x:0%;--y:0%"></i></header><nav class="tabs" aria-label="本篇目录"><div><div class="tablinks"><a href="#branches">反向走一遍</a><a href="#graph">图与自动微分</a><a href="#jacobian">张量的反传</a><a href="#higher">二次求导</a><a href="#figures">图集</a></div><button class="spread" aria-pressed="false" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section class="chapter" id="branches" aria-label="反向走一遍"><h2 class="part-label">反向走一遍</h2><div class="front">
-<div class="text"><div class="standfirst"><p>两条都听。沿一条路径走，局部导数相乘。多条路径在同一个变量处会合，贡献相加。这个规则也解释了为什么一个卷积核虽然只有一份参数，却能从整张特征图接收学习信号。</p>
-</div>
-<h2>数一数回到 x 的路</h2>
-<p>取 <span class="math inline">a=x+y</span>，<span class="math inline">L=ax</span>。图里 <span class="math inline">x</span> 一次进入加法，一次直接进入乘法。点“反向传播”，或逐步回看每个节点收到的梯度。</p>
-<p>当 <span class="math inline">x=2,y=3</span> 时，直接路径贡献 <span class="math inline">a=5</span>，经过加法的路径贡献 <span class="math inline">x=2</span>。总导数是 7。把前向函数展开成 <span class="math inline">x^2+xy</span>，可以独立核对。</p>
-
-</div>
-<div class="sketch" data-demo="backward" data-args=""></div>
-</div>
-<div class="pair">
-<figure class="plate" id="fig-4"><img alt="图 4 · 原例使用独立的第三个变量，绿色是前向值，红色是从输出传回的导数" data-index="4" decoding="async" height="666" loading="lazy" src="/media/707ce7eebcfb4e843d8a.webp" tabindex="0" width="1898"/><figcaption><em>04</em> 原例使用独立的第三个变量，绿色是前向值，红色是从输出传回的导数</figcaption></figure>
-<div class="text">
-<h2>如果它们其实是两个变量？</h2>
-<p>改成 <span class="math inline">q=x+y,\ f=qz</span>，取 <span class="math inline">x=-2,y=5,z=-4</span>。前向得到 <span class="math inline">q=3,f=-12</span>。</p>
-<p>反向从 <span class="math inline">\partial f/\partial f=1</span> 开始，乘法给 <span class="math inline">q</span> 送回 <span class="math inline">z=-4</span>，给 <span class="math inline">z</span> 送回 <span class="math inline">q=3</span>。加法再把 <span class="math inline">-4</span> 分给 <span class="math inline">x,y</span>。这次 <span class="math inline">z</span> 独立，因此它收到的 3 不应加进 <span class="math inline">x</span> 的梯度。</p>
-
-</div>
-</div>
-<h2>四种最常用的局部规则</h2>
-<p>令 <span class="math inline">\bar z=\partial L/\partial z</span> 表示来自后续计算的上游梯度。</p>
+<meta content="#fbf7ef" name="theme-color"/><link href="/favicon.svg" rel="icon"/>
+<link href="/design.css?v=18fa3490e7" rel="stylesheet"/><script defer="" src="/site.js?v=57789d0f14"></script><link href="/read.css?v=48001b0671" rel="stylesheet"/><link href="/math/katex.min.css" rel="stylesheet"/><script defer="" src="/math/katex.min.js"></script><link href="/labs.css?v=798d70f26b" rel="stylesheet"/><script defer="" src="/labs.js?v=1c53ee5ba0"></script><link href="/sketches.css?v=e00c1d3fc5" rel="stylesheet"/><script defer="" src="/illustrations.js?v=f54aba39a2"></script><script defer="" src="/notebook.js?v=78896fb0fb"></script><script defer="" src="/read.js?v=ca457b8b08"></script><link href="/lecture.css?v=2f2e0a0f9c" rel="stylesheet"/><link href="/volumes.css?v=e4a6028856" rel="stylesheet"/></head>
+<body class="article-page learn lectures"><nav aria-label="站点" id="top"><div><a class="brand" href="/"><svg aria-hidden="true" fill="none" height="35" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85" viewbox="0 0 48 42" width="40"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"></path><path d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0" fill="#bc744a" stroke="none"></path></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a aria-current="page" href="/notes/">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a aria-label="搜索笔记" class="find" href="/notes/?search"><svg aria-hidden="true" fill="none" height="21" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" viewbox="0 0 24 24" width="21"><circle cx="10.5" cy="10.5" r="6.9"></circle><path d="m16 16 5.2 5.2"></path></svg></a></div></div></nav><main id="reader"><article data-course="vision" data-slug="af974a43"><header class="mast"><div><div class="crumb"><a href="/notes/#vision">← 计算机视觉 · 16</a></div><h1>反向传播 <em>Back Propagation</em></h1></div><i aria-hidden="true" class="stamp" style="--x:0%;--y:0%"></i></header><nav aria-label="本篇目录" class="tabs"><div><div class="tablinks"><a href="#graph">Computational Graphs</a><a href="#branches">Backpropagation</a><a href="#implementation">Implementation</a><a href="#jacobian">Backpropagation with Tensors</a><a href="#higher">Higher-Order Derivatives</a></div><button aria-pressed="false" class="spread" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section aria-label="Computational Graphs" class="chapter" id="graph"><h2 class="part-label">Computational Graphs</h2><h2 data-outline="" id="Neural-Networks-as-Computational-Graphs">Neural Networks as Computational Graphs</h2>
+<p>得到梯度之后，可以用 SGD 或 AdamW 更新网络参数。训练的关键步骤是高效地求出损失相对于所有参数的梯度。</p>
+<p>一次神经网络前向计算可以画成有向无环图（DAG）。节点表示函数或运算，边传递输入、中间特征和参数值。以两层网络和 SVM loss 为例，</p>
+<div class="math equation">\begin{aligned}
+s&amp;=W_2\max(0,W_1x+b_1)+b_2,\\
+L_i&amp;=\sum_{j\ne y_i}\max(0,s_j-s_{y_i}+1),\\
+L&amp;=\sum_i L_i+\lambda\sum_k W_k^2 .
+\end{aligned}</div>
+<figure class="plate" id="fig-1"><img alt="图 1 · 分类网络和正则项组成有向计算图" data-index="1" decoding="async" height="528" loading="lazy" src="/media/f1e6df6605319a1b8696.webp" tabindex="0" width="1894"/><figcaption id="figures"><em>01</em> 分类网络和正则项组成有向计算图</figcaption></figure>
+<p>同一组权重既参与类别分数的计算，也参与正则项计算。这意味着反向求导时要把两条路径的贡献相加。复杂网络展开后，仍然由输入图像、中间计算和最终的标量损失组成。</p>
+<figure class="plate" id="fig-2"><img alt="图 2 · 从像素到损失" data-index="2" decoding="async" height="529" loading="lazy" src="/media/989aa37847a0b6f9042e.webp" tabindex="0" width="1897"/><figcaption><em>02</em> 从像素到损失</figcaption></figure><a class="continue" href="#branches">Backpropagation →</a></section><section aria-label="Backpropagation" class="chapter" id="branches"><h2 class="part-label">Backpropagation</h2><h2 data-outline="" id="section-2">一个节点的局部导数</h2>
+<p>先考虑 <span class="math inline unit">z=f(x,y)</span>。前向计算根据输入得到输出，反向计算接收上游梯度 <span class="math inline unit">\bar z=\partial L/\partial z</span>，将它与局部梯度相乘，分别传给下游输入。</p>
+<div class="math equation" data-narrow="\begin{gathered}\bar x=\bar z\,\frac{\partial z}{\partial x},\\\bar y=\bar z\,\frac{\partial z}{\partial y}.\end{gathered}">\bar x=\bar z\,\frac{\partial z}{\partial x},\qquad
+\bar y=\bar z\,\frac{\partial z}{\partial y}.</div>
+<figure class="plate" id="fig-3"><img alt="图 3 · 局部导数与上游梯度" data-index="3" decoding="async" height="986" loading="lazy" src="/media/810263ac8803c7e0b6cf.webp" tabindex="0" width="1914"/><figcaption><em>03</em> 局部导数与上游梯度</figcaption></figure>
+<p>先画出计算图，完成 forward pass 并算出 loss。从 <span class="math inline unit">\partial L/\partial L=1</span> 开始，以相反次序应用链式法则。</p>
+<h3 data-outline="" id="section-3">Example · <span class="math inline unit">f(x,y,z)=(x+y)z</span></h3>
+<p>令 <span class="math inline unit">x=-2,y=5,z=-4</span>。前向先计算 <span class="math inline unit">q=x+y=3</span>，再算 <span class="math inline unit">f=qz=-12</span>。反向经过乘法节点，再经过加法节点。</p>
+<div class="math equation">\begin{aligned}
+\bar f&amp;=1,\qquad \bar q=\bar f z=-4,\qquad \bar z=\bar f q=3,\\
+\bar x&amp;=\bar q\cdot1=-4,\qquad \bar y=\bar q\cdot1=-4 .
+\end{aligned}</div>
+<figure class="plate" id="fig-4"><img alt="图 4 · 三变量的加法和乘法" data-index="4" decoding="async" height="666" loading="lazy" src="/media/707ce7eebcfb4e843d8a.webp" tabindex="0" width="1898"/><figcaption><em>04</em> 三变量的加法和乘法</figcaption></figure>
+<h2 data-outline="" id="section-4">复合运算与 Sigmoid</h2>
+<p>计算图的分解不唯一。可以将乘法、取负、指数、加法和倒数分别作为节点，也可以把其中一部分合并成 Sigmoid。编译器的 operator fusion 也会将适合的运算合并执行。</p>
+<div class="math equation">\begin{aligned}
+a&amp;=w_0x_0+w_1x_1+w_2,\qquad f=\sigma(a),\\
+\sigma'(a)&amp;=\frac{e^{-a}}{(1+e^{-a})^2}\\
+&amp;=\frac{1+e^{-a}-1}{1+e^{-a}}\frac1{1+e^{-a}}\\
+&amp;=(1-\sigma(a))\sigma(a).
+\end{aligned}</div>
+<figure class="plate" id="fig-5"><img alt="图 5 · 复合激活的等价分解" data-index="5" decoding="async" height="723" loading="lazy" src="/media/8524f8e3d937ea12d12c.webp" tabindex="0" width="1893"/><figcaption><em>05</em> 复合激活的等价分解</figcaption></figure>
+<p>将 <span class="math inline unit">\sigma</span> 视作一个节点，反向只需复用前向结果 <span class="math inline unit">f</span> 和上游梯度。</p>
+<h2 data-outline="" id="Back-Propagation"><span class="group-anchor" id="Common-Patterns-in-Gradient-Flow"></span>Common Patterns in Gradient Flow</h2>
 <div class="table"><table>
 <thead>
 <tr>
-<th>前向</th>
-<th>传给第一个输入</th>
-<th>传给第二个输入</th>
+<th>前向节点</th>
+<th>反向规则</th>
+<th>图中数值</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><span class="math inline">z=x+y</span></td>
-<td><span class="math inline">\bar z</span></td>
-<td><span class="math inline">\bar z</span></td>
+<td>Add · <span class="math inline unit">z=x+y</span></td>
+<td data-col="反向规则">两路各收到 <span class="math inline unit">\bar z</span></td>
+<td data-col="图中数值"><span class="math inline unit">3+4=7</span>，上游 2 分别传回 2</td>
 </tr>
 <tr>
-<td><span class="math inline">z=xy</span></td>
-<td><span class="math inline">\bar z\,y</span></td>
-<td><span class="math inline">\bar z\,x</span></td>
+<td>Multiply · <span class="math inline unit">z=xy</span></td>
+<td data-col="反向规则"><span class="math inline unit">\bar x=y\bar z,\ \bar y=x\bar z</span></td>
+<td data-col="图中数值"><span class="math inline unit">2\times3</span> 的上游为 5，得到 15 和 10</td>
 </tr>
 <tr>
-<td><span class="math inline">z=\max(x,y)</span>，且 <span class="math inline">x&gt;y</span></td>
-<td><span class="math inline">\bar z</span></td>
-<td>0</td>
+<td>Copy</td>
+<td data-col="反向规则">同一个变量的多个分支梯度累加</td>
+<td data-col="图中数值">两支分别回传 4、2，输入梯度为 6</td>
 </tr>
 <tr>
-<td><span class="math inline">u=x,\ v=x</span></td>
-<td>回到同一个 <span class="math inline">x</span> 时累加 <span class="math inline">\bar u+\bar v</span></td>
-<td>无第二个独立输入</td>
+<td>Max</td>
+<td data-col="反向规则">只将梯度送到取得严格最大值的分支</td>
+<td data-col="图中数值"><span class="math inline unit">\max(4,5)</span> 的上游为 9，传回 0 和 9</td>
 </tr>
 </tbody>
 </table></div>
-<p>最大值出现并列时，导数没有唯一选择，应看具体算子的次梯度约定。反传程序还要将广播维度上的贡献求和。</p>
-<a class="continue" href="#graph">图与自动微分 →</a></section><section class="chapter" id="graph" aria-label="图与自动微分"><h2 class="part-label">图与自动微分</h2><ol class="route"><li>记录前向依赖</li><li>计算标量损失</li><li>反拓扑序访问</li><li>累加参数梯度</li></ol>
-<div class="exhibit">
-<figure class="plate" id="fig-5"><img alt="图 5 · 指数、加法与倒数可以分开求导，也可以把整个 sigmoid 当作一个节点" data-index="5" decoding="async" height="723" loading="lazy" src="/media/8524f8e3d937ea12d12c.webp" tabindex="0" width="1893"/><figcaption><em>05</em> 指数、加法与倒数可以分开求导，也可以把整个 sigmoid 当作一个节点</figcaption></figure>
+<figure class="plate" id="fig-6"><img alt="图 6 · 相加、乘法、复制和最大值" data-index="6" decoding="async" height="684" loading="lazy" src="/media/70ad6a42409e81ae032b.webp" tabindex="0" width="1906"/><figcaption><em>06</em> 相加、乘法、复制和最大值</figcaption></figure>
+<p>若最大值有并列，需要按算子的约定处理不可微点。</p>
+<div class="pair">
 <div class="text">
-<h2>计算图可以画得更短</h2>
-<p>令 <span class="math inline">s=\sigma(t)=1/(1+e^{-t})</span>。如果已保存前向的 <span class="math inline">s</span>，就可以直接使用</p>
-<div class="math equation">\bar t=\bar s\,s(1-s).</div><p>把一串运算合成一个可复用的局部公式，不会改变它在完整图里对输入的贡献。</p>
-
-</div>
-</div>
-<div class="choice">
-<section class="choice-pane" data-name="手算反向"><h3>手算反向</h3>
-<p>以 <span class="math inline">L=(x+y)x</span> 为例，先保存乘法需要的两个输入。写反向时给每条边的来源都留一笔。</p>
-<pre><code class="language-python">x, y = 2.0, 3.0
-a = x + y
-loss = a * x
-dloss = 1.0
-da = dloss * x
-dx = dloss * a
-dx += da
-dy = da
-assert (loss, dx, dy) == (10, 7, 2)
-</code></pre>
-
-</section>
-<section class="choice-pane" data-name="自动求导"><h3>自动求导</h3>
-<p>前向中每个可微算子记录必要的输入或输出以及局部反传规则。执行反向时，要等使用该节点的后续分支都贡献完梯度，才能继续向输入传播。反向模式特别适合很多参数共同决定一个标量损失的情形。</p>
-<pre><code class="language-python">import torch
-
-x = torch.tensor(2., requires_grad=True)
-y = torch.tensor(3., requires_grad=True)
-loss = (x + y) * x
-gx, gy = torch.autograd.grad(loss, (x, y))
-print(gx.item(), gy.item())  # 7.0 2.0
-</code></pre>
-
-</section>
-<section class="choice-pane" data-name="梯度归谁更新"><h3>梯度归谁更新</h3>
-<p>反向传播求的是损失对各变量的敏感度。优化器拿到这些梯度后，才按学习率、动量和正则项更新参数。两次调用反传前若没有清理叶子参数的梯度，新的贡献可能会累加到上次的结果。</p>
-
-<figure class="plate" id="fig-8"><img alt="图 8 · 乘法算子缓存前向值，用局部乘积计算输入梯度" data-index="8" decoding="async" height="855" loading="lazy" src="/media/05594a54064ba8e06f80.webp" tabindex="0" width="2374"/><figcaption><em>08</em> 乘法算子缓存前向值，用局部乘积计算输入梯度</figcaption></figure>
-</section>
-</div><a class="continue" href="#jacobian">张量的反传 →</a></section><section class="chapter" id="jacobian" aria-label="张量的反传"><h2 class="part-label">张量的反传</h2><div class="front">
-<div class="text">
-<h2>反向乘法为什么要转置？</h2>
-<p>讲义里的 <span class="math inline">X</span> 为 <span class="math inline">2\times3</span>，权重矩阵 <span class="math inline">W</span> 为 <span class="math inline">3\times4</span>。切换到两种反向计算，再点结果矩阵里的数字。绿色的一行和一列给出它的来源。</p>
-<p>上游梯度 <span class="math inline">G=\partial L/\partial Y</span> 与输出 <span class="math inline">Y=XW</span> 同形。以 <span class="math inline">\partial L/\partial X</span> 的第一格为例，</p>
-<div class="math equation">2\cdot3+3\cdot2-3\cdot1-9=0.</div>
-</div>
-<div class="sketch" data-demo="matrix" data-args=""></div>
-</div>
-<p>若 <span class="math inline">f:\mathbb R^n\to\mathbb R^m</span>，约定雅可比 <span class="math inline">J_{ij}=\partial f_i/\partial x_j</span>，则 <span class="math inline">J</span> 是 <span class="math inline">m\times n</span>。给定输出端列梯度 <span class="math inline">g</span>，输入端需要的是 <span class="math inline">J^\top g</span>。实际不必把每一个偏导存成一张巨大矩阵。</p>
-
-<details class="fold"><summary>用微分推一遍矩阵乘法</summary><div>
-<p>记矩阵内积为 <span class="math inline">\langle A,B\rangle=\operatorname{tr}(A^\top B)</span>。</p>
+<h3 data-outline="" id="section-6">共享输入的梯度</h3>
+<p>令 <span class="math inline unit">a=x+y</span>，<span class="math inline unit">L=ax</span>。变量 <span class="math inline unit">x</span> 一次直接参与乘法，另一次通过 <span class="math inline unit">a</span> 间接影响结果。</p>
 <div class="math equation">\begin{aligned}
-dY&amp;=dX\,W+X\,dW,\\
-dL&amp;=\langle G,dX\,W\rangle+\langle G,X\,dW\rangle\\
-&amp;=\langle GW^\top,dX\rangle+\langle X^\top G,dW\rangle.
-\end{aligned}</div><p>所以</p>
-<div class="math equation">\frac{\partial L}{\partial X}=GW^\top,\qquad \frac{\partial L}{\partial W}=X^\top G.</div><p>若还有逐行共享的偏置 <span class="math inline">b</span>，<span class="math inline">\partial L/\partial b</span> 就是 <span class="math inline">G</span> 沿批次维的和。</p>
+\bar a&amp;=x,\qquad \bar y=x,\\
+\bar x&amp;=a+\bar a\cdot1=2x+y .
+\end{aligned}</div><p>取 <span class="math inline unit">x=2,y=3</span>，<span class="math inline unit">L=10</span>。乘法直接传回 5，加法再传回 2，故 <span class="math inline unit">\bar x=7</span>。切换阶段可以查看各分支的累计过程。</p>
+</div>
+<div class="sketch" data-args="" data-demo="backward"></div>
+</div><a class="continue" href="#implementation">Implementation →</a></section><section aria-label="Implementation" class="chapter" id="implementation"><h2 class="part-label">Implementation</h2><h2 data-outline="" id="Back-Propagation-Flat-Implementation">Flat Implementation</h2>
+<p>显式保存前向中间量，再手写反向过程。图中 <span class="math inline unit">w_0=2,x_0=-1,w_1=-3,x_1=-2,w_2=-3</span>，所以前向两个乘积为 <span class="math inline unit">-2,6</span>，加上偏置后 <span class="math inline unit">a=1</span>，<span class="math inline unit">L=\sigma(1)\approx0.7311</span>。</p>
+<figure class="plate" id="fig-7"><img alt="图 7 · 手动保存中间量与反向执行" data-index="7" decoding="async" height="550" loading="lazy" src="/media/6ff4318861c1c96ec269.webp" tabindex="0" width="1903"/><figcaption><em>07</em> 手动保存中间量与反向执行</figcaption></figure>
+<pre><code class="language-python"><span class="line" style="--hanging:3ch"><span class="keyword">from</span> math <span class="keyword">import</span> exp</span>
+<span class="line" style="--hanging:3ch">w0,<wbr/> x0,<wbr/> w1,<wbr/> x1,<wbr/> w2 = <span class="number">2.</span>,<wbr/> -<span class="number">1.</span>,<wbr/> -<span class="number">3.</span>,<wbr/> -<span class="number">2.</span>,<wbr/> -<span class="number">3.</span></span>
+<span class="line" style="--hanging:3ch">s0,<wbr/> s1 = w0*x0,<wbr/> w1*x1</span>
+<span class="line" style="--hanging:3ch">s2 = s0 + s1</span>
+<span class="line" style="--hanging:3ch">s3 = s2 + w2</span>
+<span class="line" style="--hanging:3ch"><span class="type">L</span> = <span class="number">1</span> / (<wbr/><span class="number">1</span> + exp(<wbr/>-s3))</span>
 
-<figure class="plate" id="fig-10"><img alt="图 10 · 原图中的数值矩阵与反向公式，可以和上方的每一格对照" data-index="10" decoding="async" height="820" loading="lazy" src="/media/c3c0fa4cf8b3c4e1edc6.webp" tabindex="0" width="2381"/><figcaption><em>10</em> 原图中的数值矩阵与反向公式，可以和上方的每一格对照</figcaption></figure>
-</div></details>
-<aside class="note"><h3>一眼发现转置写错的办法</h3>
-<p>先给每个轴取名。<span class="math inline">X</span> 的轴是样本与输入通道，<span class="math inline">G</span> 的轴是样本与输出通道。求权重梯度时要对样本求和，留下输入通道与输出通道，正好是 <span class="math inline">X^\top G</span>。形状相符是必要条件，仍需检查实际收缩的轴。</p>
-
-</aside><a class="continue" href="#higher">二次求导 →</a></section><section class="chapter" id="higher" aria-label="二次求导"><h2 class="part-label">二次求导</h2><h2>梯度本身也能成为输出</h2>
-<p>对前面的 <span class="math inline">L=x^2+xy</span>，有 <span class="math inline">L_x=2x+y</span>，再次求导得 <span class="math inline">L_{xx}=2,L_{xy}=1</span>。在 PyTorch 里，第一次求导要允许为梯度运算建立新的计算图。</p>
-<pre><code class="language-python">import torch
-
-x = torch.tensor(2., requires_grad=True)
-y = torch.tensor(3., requires_grad=True)
-loss = (x + y) * x
-gx, = torch.autograd.grad(loss, x, create_graph=True)
-gxx, gxy = torch.autograd.grad(gx, (x, y))
-print(gxx.item(), gxy.item())  # 2.0 1.0
+<span class="line" style="--hanging:3ch">grad_L = <span class="number">1.</span></span>
+<span class="line" style="--hanging:3ch">grad_s3 = grad_L * (<wbr/><span class="number">1</span>-<span class="type">L</span>) * <span class="type">L</span></span>
+<span class="line" style="--hanging:3ch">grad_w2 = grad_s2 = grad_s3</span>
+<span class="line" style="--hanging:3ch">grad_s0 = grad_s1 = grad_s2</span>
+<span class="line" style="--hanging:3ch">grad_w1,<wbr/> grad_x1 = grad_s1*x1,<wbr/> grad_s1*w1</span>
+<span class="line" style="--hanging:3ch">grad_w0,<wbr/> grad_x0 = grad_s0*x0,<wbr/> grad_s0*w0</span>
+<span class="line" style="--hanging:3ch"><span class="built_in">print</span>(<wbr/>grad_w0,<wbr/> grad_x0,<wbr/> grad_w1,<wbr/> grad_x1,<wbr/> grad_w2)</span>
 </code></pre>
-<p><code>retain_graph</code> 控制已有计算图是否保留给后续使用，<code>create_graph</code> 控制此次求导过程本身是否可微。只保留旧图并不自动获得可继续求导的一阶结果。参阅 <a href="https://docs.pytorch.org/docs/stable/notes/autograd.html">PyTorch 自动微分说明</a>。</p>
+<p><span class="math inline unit">\bar s_3\approx0.1966</span>。图中先将它近似为 <span class="math inline unit">0.20</span> 再相乘，因而得到 <span class="math inline unit">-0.20,0.40,-0.40,-0.60,0.20</span>。代码在最后才输出数值，保留了中间精度。</p>
+<h2 data-outline="" id="Back-Propagation-Auto-Differentiation">Automatic Differentiation</h2>
+<ol class="route"><li>构建计算图</li><li>Forward pass</li><li>Topological order</li><li>Reverse pass</li></ol>
+<p>拓扑排序确定运算的依赖关系。反向按逆拓扑序访问节点，确保输出方向上的梯度已经齐备，再计算各输入的梯度。前向时记录反向公式所需的量，例如乘法需要两个操作数。</p>
+<figure class="plate source-eq" id="fig-8"><img alt="图 8 · 自动微分算子的缓存" data-index="8" decoding="async" height="855" loading="lazy" src="/media/05594a54064ba8e06f80.webp" tabindex="0" width="2374"/><figcaption><em>08</em> 自动微分算子的缓存</figcaption></figure>
+<details class="fold"><summary>PyTorch · 自定义逐元素乘法</summary><div>
+<pre><code class="language-python"><span class="line" style="--hanging:3ch"><span class="keyword">import</span> <span class="built_in">torch</span></span>
 
-<section class="lab"><h4>沿计算图反向走一遍</h4><p>只训练一个权重 w。输入 x = 2，目标 y = 3，预测值为 2w。滑动权重，观察损失曲线上的点和梯度。</p>
-<svg viewBox="0 0 360 148" role="img" aria-label="平方损失抛物线及当前权重"><path d="M20 10V130H340" fill="none" stroke="#758783"/><path d="M30 22 Q180 238 330 22" fill="none" stroke="#487b70" stroke-width="3"/><circle id="dot" r="6" fill="#aa5943"/><text x="180" y="145" font-size="11" text-anchor="middle">w = 1.5</text></svg>
-<label>权重 w<input id="weight" type="range" min="0" max="300" value="70"><b></b></label><output id="loss"></output><output id="grad"></output><button id="learn">梯度下降一步</button><p>学习率为 0.1。每次从 w 中减去学习率乘以梯度。权重在最低点左侧时，梯度为负，下一步会向右移动。</p><a class="ref" href="https://d2l.ai/chapter_preliminaries/autograd.html">延伸阅读 · Dive into Deep Learning ↗</a></section>
-<fieldset class="quiz"><legend><span class="math inline">L=x+x+x</span>，三个输入位置引用的是同一个数。对它的梯度是多少？</legend><div><button data-answer="0">1</button><button data-answer="1">3</button><button data-answer="0">要看 x 的值</button></div><p aria-live="polite" hidden>每次使用给出一条导数为 1 的路径。三个路径回到同一个叶节点时相加。</p></fieldset>
-<div class="related"><a href="/post/afe31b5e.html">计算机视觉 · 优化方法 ↗</a><a href="/post/660339e0.html">PyTorch 自学笔记 · 一小时入门 PyTorch ↗</a><a href="/post/b801ffcc.html">PyTorch 自学笔记 · 从张量到自动求导 ↗</a></div>
-<a class="continue" href="#figures">图集 →</a></section><section class="chapter" id="figures" aria-label="图集"><h2 class="part-label">图集</h2><div class="mosaic"><figure class="plate" id="fig-1"><img alt="图 1 · 分类网络和正则项组成有向计算图" data-index="1" decoding="async" height="528" loading="lazy" src="/media/f1e6df6605319a1b8696.webp" tabindex="0" width="1894"/><figcaption><em>01</em> 分类网络和正则项组成有向计算图</figcaption></figure><figure class="plate" id="fig-2"><img alt="图 2 · 从像素到损失" data-index="2" decoding="async" height="529" loading="lazy" src="/media/989aa37847a0b6f9042e.webp" tabindex="0" width="1897"/><figcaption><em>02</em> 从像素到损失</figcaption></figure><figure class="plate" id="fig-3"><img alt="图 3 · 局部导数与上游梯度" data-index="3" decoding="async" height="986" loading="lazy" src="/media/810263ac8803c7e0b6cf.webp" tabindex="0" width="1914"/><figcaption><em>03</em> 局部导数与上游梯度</figcaption></figure><figure class="plate" id="fig-6"><img alt="图 6 · 相加、乘法、复制和最大值" data-index="6" decoding="async" height="684" loading="lazy" src="/media/70ad6a42409e81ae032b.webp" tabindex="0" width="1906"/><figcaption><em>06</em> 相加、乘法、复制和最大值</figcaption></figure><figure class="plate" id="fig-7"><img alt="图 7 · 手动保存中间量与反向执行" data-index="7" decoding="async" height="550" loading="lazy" src="/media/6ff4318861c1c96ec269.webp" tabindex="0" width="1903"/><figcaption><em>07</em> 手动保存中间量与反向执行</figcaption></figure><figure class="plate" id="fig-9"><img alt="图 9 · 向量函数的雅可比与梯度" data-index="9" decoding="async" height="865" loading="lazy" src="/media/86a3b662dd2c9a95efbb.webp" tabindex="0" width="2368"/><figcaption><em>09</em> 向量函数的雅可比与梯度</figcaption></figure><figure class="plate" id="fig-11"><img alt="图 11 · 沿网络层递推导数" data-index="11" decoding="async" height="280" loading="lazy" src="/media/b6bf8ca89e24b6e14818.png" tabindex="0" width="2220"/><figcaption><em>11</em> 沿网络层递推导数</figcaption></figure></div></section></div></article><nav class="neighbours" aria-label="前后篇"><a href="/post/d0a281de.html">← 神经网络</a><a href="/post/6eed0156.html">卷积网络 · 局部特征 →</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
- <a class="up" href="#top" hidden aria-label="回到开头">↑</a>
- <dialog id="zoom" aria-label="查看插图"><div class="zoom-body"><img alt=""></div><div class="zoom-tools"><button data-move="-1" aria-label="上一张">←</button><span></span><button data-move="1" aria-label="下一张">→</button><button id="actual" aria-label="切换原尺寸">放大</button><button id="exit" aria-label="关闭插图">×</button></div></dialog></body></html>
+<span class="line" style="--hanging:3ch"><span class="keyword">class</span> <span class="type">Multiply</span>(<wbr/><span class="built_in">torch</span>.<wbr/>autograd.<wbr/><span class="type">Function</span>):</span>
+<span class="line" style="--hanging:7ch">    @staticmethod</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">def</span> <span class="type">forward</span>(<wbr/>ctx,<wbr/> x,<wbr/> y):</span>
+<span class="line" style="--hanging:11ch">        ctx.<wbr/>save_for_backward(<wbr/>x,<wbr/> y)</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">return</span> x * y</span>
+
+<span class="line" style="--hanging:7ch">    @staticmethod</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">def</span> <span class="type">backward</span>(<wbr/>ctx,<wbr/> grad_z):</span>
+<span class="line" style="--hanging:11ch">        x,<wbr/> y = ctx.<wbr/>saved_tensors</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">return</span> grad_z * y,<wbr/> grad_z * x</span>
+
+<span class="line" style="--hanging:3ch">x = <span class="built_in">torch</span>.<wbr/>tensor(<wbr/><span class="number">2.</span>,<wbr/> requires_grad=<span class="keyword">True</span>)</span>
+<span class="line" style="--hanging:3ch">y = <span class="built_in">torch</span>.<wbr/>tensor(<wbr/><span class="number">3.</span>,<wbr/> requires_grad=<span class="keyword">True</span>)</span>
+<span class="line" style="--hanging:3ch">(<wbr/><span class="number">5</span> * <span class="type">Multiply</span>.<wbr/>apply(<wbr/>x,<wbr/> y)).<wbr/>backward(<wbr/>)</span>
+<span class="line" style="--hanging:3ch"><span class="keyword">assert</span> x.<wbr/>grad.<wbr/>item(<wbr/>) == <span class="number">15</span> <span class="keyword">and</span> y.<wbr/>grad.<wbr/>item(<wbr/>) == <span class="number">10</span></span>
+</code></pre>
+<p>本例两个输入形状相同。若前向使用 broadcasting，还需将各分支贡献归约至原输入形状。</p>
+</div></details><a class="continue" href="#jacobian">Backpropagation with Tensors →</a></section><section aria-label="Backpropagation with Tensors" class="chapter" id="jacobian"><h2 class="part-label">Backpropagation with Tensors</h2><h2 data-outline="" id="section-9">Jacobian 与标量损失</h2>
+<p><span class="math inline unit">x\in\mathbb R^N</span>，若 <span class="math inline unit">y\in\mathbb R</span>，其梯度是 <span class="math inline unit">N</span> 维向量。若 <span class="math inline unit">y\in\mathbb R^M</span>，采用输出作行、输入作列的约定，<span class="math inline unit">J_{ij}=\partial y_i/\partial x_j</span>，<span class="math inline unit">J\in\mathbb R^{M\times N}</span>。讲义按反向相乘的方向写成 <span class="math inline unit">N\times M</span>，即这里的 <span class="math inline unit">J^\top</span>。</p>
+<div class="math equation" data-narrow="\begin{aligned}\nabla_x L\\{}=J^\top\nabla_y L.\end{aligned}">\nabla_x L=J^\top\nabla_y L.</div>
+<figure class="plate" id="fig-9"><img alt="图 9 · 向量函数的雅可比与梯度" data-index="9" decoding="async" height="865" loading="lazy" src="/media/86a3b662dd2c9a95efbb.webp" tabindex="0" width="2368"/><figcaption><em>09</em> 向量函数的雅可比与梯度</figcaption></figure>
+<p>最终损失 <span class="math inline unit">L</span> 仍是标量，反向只需要向量与 Jacobian 的乘积。一般无需显式构造完整 Jacobian。</p>
+<h3 data-outline="" id="Back-Propagation-with-Tensors"><span class="group-anchor" id="Back-Propagation-for-Higher-Order-Derivatives"></span>Matrix Multiplication</h3>
+<p>设 <span class="math inline unit">X</span> 的形状为 <span class="math inline unit">N\times D</span>，<span class="math inline unit">W</span> 为 <span class="math inline unit">D\times M</span>，<span class="math inline unit">Y=XW</span>，上游梯度 <span class="math inline unit">G=\partial L/\partial Y</span> 为 <span class="math inline unit">N\times M</span>。由 <span class="math inline unit">Y_{ij}=\sum_k X_{ik}W_{kj}</span>，固定输入的一个元素，</p>
+<div class="math equation">\begin{aligned}
+\frac{\partial L}{\partial X_{ik}}&amp;=\sum_j G_{ij}W_{kj},\\
+\frac{\partial L}{\partial W_{kj}}&amp;=\sum_i X_{ik}G_{ij}.
+\end{aligned}</div><p>于是 <span class="math inline unit">\nabla_XL=GW^\top</span>，<span class="math inline unit">\nabla_WL=X^\top G</span>。结果必须与对应输入的形状相同，可借此检查乘法次序和转置。</p>
+<figure class="plate" id="fig-10"><img alt="图 10 · 矩阵乘法的前向和反向" data-index="10" decoding="async" height="820" loading="lazy" src="/media/c3c0fa4cf8b3c4e1edc6.webp" tabindex="0" width="2381"/><figcaption><em>10</em> 矩阵乘法的前向和反向</figcaption></figure>
+<div class="exhibit">
+<div class="sketch" data-args="" data-demo="matrix"></div>
+<div class="text">
+<h3 data-outline="" id="section-11">数值核对</h3>
+<p>讲义中 <span class="math inline unit">N=2,D=3,M=4</span>。选择前向或对应分支，按行、列查看每个点积。</p>
+<div class="math equation">Y=\begin{bmatrix}-1&amp;-1&amp;2&amp;6\\5&amp;2&amp;11&amp;7\end{bmatrix}.</div><div class="math equation">\nabla_XL=\begin{bmatrix}0&amp;16&amp;-9\\-24&amp;9&amp;-30\end{bmatrix}.</div><div class="math equation">\nabla_WL=\begin{bmatrix}28&amp;3&amp;-18&amp;0\\-30&amp;7&amp;13&amp;33\\-22&amp;-7&amp;17&amp;-15\end{bmatrix}.</div>
+</div>
+</div><a class="continue" href="#higher">Higher-Order Derivatives →</a></section><section aria-label="Higher-Order Derivatives" class="chapter" id="higher"><h2 class="part-label">Higher-Order Derivatives</h2><h2 data-outline="" id="section-12">递归使用链式法则</h2>
+<p>设第 <span class="math inline unit">n</span> 层 <span class="math inline unit">x_{n+1}=f_n(x_n,W_n)</span>。从输出端已知的梯度开始，依次得到前一层输入和本层参数的梯度。</p>
+<div class="math equation">\begin{aligned}
+\nabla_{x_n}L&amp;=J_{f_n,x_n}^{\top}\nabla_{x_{n+1}}L,\\
+\nabla_{W_n}L&amp;=J_{f_n,W_n}^{\top}\nabla_{x_{n+1}}L .
+\end{aligned}</div>
+<figure class="plate source-eq" id="fig-11"><img alt="图 11 · 沿网络层递推导数" data-index="11" decoding="async" height="280" loading="lazy" src="/media/b6bf8ca89e24b6e14818.png" tabindex="0" width="2220"/><figcaption><em>11</em> 沿网络层递推导数</figcaption></figure>
+<p>要继续求高阶导数，第一次求导本身也需建立可微计算图，再对导数作反向传播。以 <span class="math inline unit">x=2,y=3</span> 的单参数回归为例，</p>
+<div class="math equation" data-narrow="\begin{gathered}L=\tfrac12(2w-3)^2,\\L'=2(2w-3),\\L''=4.\end{gathered}">L=\tfrac12(2w-3)^2,\quad L'=2(2w-3),\quad L''=4.</div>
+<section class="lab"><h4 id="section-13">沿计算图反向走一遍</h4><p>只训练一个权重 w。输入 x = 2，目标 y = 3，预测值为 2w。滑动权重，观察损失曲线上的点和梯度。</p>
+<svg aria-label="平方损失抛物线及当前权重" role="img" viewbox="0 0 360 148"><path d="M20 10V130H340" fill="none" stroke="#758783"></path><path d="M30 22 Q180 238 330 22" fill="none" stroke="#487b70" stroke-width="3"></path><circle fill="#aa5943" id="dot" r="6"></circle><text font-size="11" text-anchor="middle" x="180" y="145">w = 1.5</text></svg>
+<label>权重 w<input id="weight" max="300" min="0" type="range" value="70"/><b></b></label><output id="loss"></output><output id="grad"></output><button id="learn">梯度下降一步</button><p>学习率为 0.1。每次从 w 中减去学习率乘以梯度。权重在最低点左侧时，梯度为负，下一步会向右移动。</p><a class="ref" href="https://d2l.ai/chapter_preliminaries/autograd.html">延伸阅读 · Dive into Deep Learning ↗</a></section>
+<details class="fold"><summary>PyTorch · 计算二阶导数</summary><div>
+<pre><code class="language-python"><span class="line" style="--hanging:3ch"><span class="keyword">import</span> <span class="built_in">torch</span></span>
+<span class="line" style="--hanging:3ch">w = <span class="built_in">torch</span>.<wbr/>tensor(<wbr/><span class="number">0.7</span>,<wbr/> requires_grad=<span class="keyword">True</span>)</span>
+<span class="line" style="--hanging:3ch">loss = <span class="number">0.5</span> * (<wbr/><span class="number">2</span>*w-<span class="number">3</span>)**<span class="number">2</span></span>
+<span class="line" style="--hanging:3ch">first,<wbr/> = <span class="built_in">torch</span>.<wbr/>autograd.<wbr/>grad(<wbr/>loss,<wbr/> w,<wbr/> create_graph=<span class="keyword">True</span>)</span>
+<span class="line" style="--hanging:3ch">second,<wbr/> = <span class="built_in">torch</span>.<wbr/>autograd.<wbr/>grad(<wbr/>first,<wbr/> w)</span>
+<span class="line" style="--hanging:3ch"><span class="keyword">assert</span> second.<wbr/>item(<wbr/>) == <span class="number">4</span></span>
+</code></pre>
+</div></details>
+<div class="related"><a href="/post/afe31b5e.html">计算机视觉 · 优化方法 ↗</a><a href="/post/660339e0.html">PyTorch 自学笔记 · 一小时入门 PyTorch ↗</a><a href="/post/b801ffcc.html">PyTorch 自学笔记 · 从张量到自动求导 ↗</a></div></section></div></article><nav aria-label="前后篇" class="neighbours"><a href="/post/d0a281de.html">← 神经网络</a><a href="/post/6eed0156.html">卷积网络 · 局部特征 →</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
+<a aria-label="回到开头" class="up" hidden="" href="#top">↑</a>
+<dialog aria-label="查看插图" id="zoom"><div class="zoom-body"><img alt=""/></div><div class="zoom-tools"><button aria-label="上一张" data-move="-1">←</button><span></span><button aria-label="下一张" data-move="1">→</button><button aria-label="切换原尺寸" id="actual">放大</button><button aria-label="关闭插图" id="exit">×</button></div></dialog></body></html>

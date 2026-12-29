@@ -1,269 +1,671 @@
-<!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!DOCTYPE html>
+
+<html lang="zh-CN"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
 <title>计算机视觉 20 RNN and Transformers · w434</title>
-<meta name="theme-color" content="#fbf7ef"><link rel="icon" href="/favicon.svg">
-<link rel="stylesheet" href="/design.css?v=18fa3490e7"><script defer src="/site.js?v=57789d0f14"></script><link rel="stylesheet" href="/read.css?v=48001b0671"><link rel="stylesheet" href="/math/katex.min.css"><script defer src="/math/katex.min.js"></script><link rel="stylesheet" href="/sketches.css?v=e00c1d3fc5"><script defer src="/sketches.js?v=c9d94ef7d1"></script><script defer src="/read.js?v=ca457b8b08"></script></head>
-<body class="article-page learn"><nav id="top" aria-label="站点"><div><a class="brand" href="/"><svg viewBox="0 0 48 42" width="40" height="35" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"/><path fill="#bc744a" stroke="none" d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0"/></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a href="/notes/" aria-current="page">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a href="/notes/?search" aria-label="搜索笔记" class="find"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.9"/><path d="m16 16 5.2 5.2"/></svg></a></div></div></nav><main id="reader"><article><header class="mast"><div><div class="crumb"><a href="/notes/#vision">← 计算机视觉 · 20</a></div><h1>循环网络与 Transformer <em>RNN and Transformers</em></h1><p class="question">一句话说到一半，怎样记住开头那只猫？</p></div><i class="stamp" aria-hidden="true" style="--x:0%;--y:0%"></i></header><nav class="tabs" aria-label="本篇目录"><div><div class="tablinks"><a href="#gates">拆开 LSTM</a><a href="#chain">时间展开</a><a href="#memory">梯度能走多远</a><a href="#attend">随时回看</a><a href="#windows">图像变序列</a><a href="#figures">图集</a></div><button class="spread" aria-pressed="false" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section class="chapter" id="gates" aria-label="拆开 LSTM"><h2 class="part-label">拆开 LSTM</h2><div class="standfirst"><p>想象一幅画，猫趴在书上，远处停着一只鸟。描述写到“它翻了个身”时，模型从哪里找回猫的线索？一种办法是沿时间保存，另一种办法是回到原来的位置重新取。</p>
-</div><div class="tour">
-<div class="sketch" data-demo="gates" data-args=""></div>
-<div class="stops">
-<details class="stop" data-act="保留" data-values=""><summary><span>保留一句话的主角</span></summary><div>
-<p>把记忆的一个分量简化为 <span class="math inline">0.8</span>。橙线保留其中的 95%，绿线只接收候选值 <span class="math inline">-0.8</span> 的一成。相加得到 <span class="math inline">0.76-0.08=0.68</span>。<strong>遗忘门的值越大，留下的反而越多。</strong></p>
-
-</div></details>
-<details class="stop" data-act="改写" data-values=""><summary><span>主角换成了那只鸟</span></summary><div>
-<p>旧的痕迹只剩 <span class="math inline">0.04</span>，新的写入为 <span class="math inline">-0.76</span>，结果变为 <span class="math inline">-0.72</span>。这是一种标量示意，实际模型中“猫”和“鸟”不会固定占据一个数字的正负两端。</p>
-
-</div></details>
-<details class="stop" data-act="藏起来" data-values=""><summary><span>记得，但暂时用不上</span></summary><div>
-<p>把输出门拉到零。右边读出的 <span class="math inline">h_t</span> 变成零，顶端的记忆 <span class="math inline">C_t</span> 仍然是 0.68。把门重新拉大，读出会恢复。输出门控制这一刻可见的部分。</p>
-
-</div></details>
-<details class="stop" data-act="相抵" data-values=""><summary><span>两路互相抵消</span></summary><div>
-<p>当两路分别送来 <span class="math inline">+0.4</span> 和 <span class="math inline">-0.4</span>，即使输出门全开，这个分量也已读不到内容。对比上一步，同一个零输出背后有两种内部状态。</p>
-
-</div></details>
+<meta content="#fbf7ef" name="theme-color"/><link href="/favicon.svg" rel="icon"/>
+<link href="/design.css?v=18fa3490e7" rel="stylesheet"/><script defer="" src="/site.js?v=57789d0f14"></script><link href="/read.css?v=48001b0671" rel="stylesheet"/><link href="/math/katex.min.css" rel="stylesheet"/><script defer="" src="/math/katex.min.js"></script><link href="/sketches.css?v=e00c1d3fc5" rel="stylesheet"/><script defer="" src="/illustrations.js?v=f54aba39a2"></script><script defer="" src="/notebook.js?v=78896fb0fb"></script><script defer="" src="/read.js?v=ca457b8b08"></script><link href="/lecture.css?v=2f2e0a0f9c" rel="stylesheet"/><link href="/volumes.css?v=e4a6028856" rel="stylesheet"/></head>
+<body class="article-page learn lectures"><nav aria-label="站点" id="top"><div><a class="brand" href="/"><svg aria-hidden="true" fill="none" height="35" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85" viewbox="0 0 48 42" width="40"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"></path><path d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0" fill="#bc744a" stroke="none"></path></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a aria-current="page" href="/notes/">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a aria-label="搜索笔记" class="find" href="/notes/?search"><svg aria-hidden="true" fill="none" height="21" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" viewbox="0 0 24 24" width="21"><circle cx="10.5" cy="10.5" r="6.9"></circle><path d="m16 16 5.2 5.2"></path></svg></a></div></div></nav><main id="reader"><article data-course="vision" data-slug="3b6aa2ce"><header class="mast"><div><div class="crumb"><a href="/notes/#vision">← 计算机视觉 · 20</a></div><h1>循环网络与 Transformer <em>RNN and Transformers</em></h1></div><i aria-hidden="true" class="stamp" style="--x:0%;--y:0%"></i></header><nav aria-label="本篇目录" class="tabs"><div><div class="tablinks"><a href="#chain">Recurrent Networks</a><a href="#memory">BPTT</a><a href="#gates">LSTM</a><a href="#attend">Attention</a><a href="#windows">ViT 与 Swin</a></div><button aria-pressed="false" class="spread" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section aria-label="Recurrent Networks" class="chapter" id="chain"><h2 class="part-label">Recurrent Networks</h2>
+<h2 data-outline="" id="Recurrent-Neural-Networks-Process-Sequences"><span class="group-anchor" id="Recurrent-Neural-Networks"></span>Recurrent Neural Networks · Process Sequences</h2>
+<p>普通的图像分类模型将一幅图映射到固定维数的类别分数。处理视频、文本或图像描述时，输入与输出可以有不同长度，还可能在不同时间出现。直接套用单幅图像的 CNN 分类头无法表示这些对应关系。</p>
+<div class="pair">
+<figure class="plate" id="fig-1"><img alt="图 1 · 从 one-to-one 到同步与异步的 many-to-many" data-index="1" decoding="async" height="479" loading="lazy" src="/media/53ea92b76b84e791d430.webp" tabindex="0" width="1903"/><figcaption id="figures"><em>01</em> 从 one-to-one 到同步与异步的 many-to-many</figcaption></figure>
+<div class="text">
+<p><strong>Recurrent Neural Network (RNN)</strong> 通过一个随时间更新的内部状态处理序列。对于本身没有时间顺序的数据，也可以先指定扫描顺序。例如将图像按行或按 patch 序列化，再交给循环网络处理，即 sequential processing of non-sequential data。</p>
 </div>
 </div>
-<p>令 <span class="math inline">u_t=[h_{t-1};x_t]</span>。标准 LSTM 用同一个输入产生三个门和一份候选值。把四个仿射变换合在一起算，再沿特征维切开。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>结构</th>
+<th>输入与输出</th>
+<th>任务</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>One-to-one</td>
+<td data-col="输入与输出">一幅图对应一个标签</td>
+<td data-col="任务">Image Classification</td>
+</tr>
+<tr>
+<td>One-to-many</td>
+<td data-col="输入与输出">一幅图对应一段文字</td>
+<td data-col="任务">Image Captioning</td>
+</tr>
+<tr>
+<td>Many-to-one</td>
+<td data-col="输入与输出">一段视频对应一个标签</td>
+<td data-col="任务">Video Classification</td>
+</tr>
+<tr>
+<td>Many-to-many · asynchronous</td>
+<td data-col="输入与输出">源序列和目标序列可以不等长</td>
+<td data-col="任务">Machine Translation</td>
+</tr>
+<tr>
+<td>Many-to-many · synchronous</td>
+<td data-col="输入与输出">每帧对应一个标签</td>
+<td data-col="任务">Frame-level Classification</td>
+</tr>
+</tbody>
+</table></div>
+<h2 data-outline="" id="RNN">Vanilla RNN · Hidden State</h2>
+<p>设输入序列为 <span class="math inline unit">x_1,\ldots,x_T</span>，<span class="math inline unit">x_t\in\R^D</span>。在时刻 <span class="math inline unit">t</span>，当前输入 <span class="math inline unit">x_t</span> 只包含本步信息。若希望输出依赖更早的输入，可以维护一个向量 <span class="math inline unit">h_t\in\R^H</span>，称为 <strong>hidden state</strong>。它由当前输入和前一状态共同决定。</p>
+<div class="math equation">h_t=f_W(h_{t-1},x_t).</div>
+<div class="exhibit">
+<div class="text">
+<h3 id="section-3">状态更新与输出</h3>
+<p>先对 <span class="math inline unit">x_t</span>、<span class="math inline unit">h_{t-1}</span> 分别做线性变换，将它们映射到同一维度，再相加并通过非线性激活。Vanilla RNN 通常采用 <span class="math inline unit">\tanh</span>。</p>
 <div class="math equation">\begin{aligned}
-(a_i,a_f,a_g,a_o)&amp;=\operatorname{split}(Wu_t+b),\\
-i_t&amp;=\sigma(a_i),&amp; f_t&amp;=\sigma(a_f),\\
-g_t&amp;=\tanh(a_g),&amp; o_t&amp;=\sigma(a_o),\\
-C_t&amp;=f_t\odot C_{t-1}+i_t\odot g_t,\\
-h_t&amp;=o_t\odot\tanh C_t .
-\end{aligned}</div><p><span class="math inline">g_t</span> 能取负值，三个门分别处于 0 和 1 之间，彼此不要求相加为 1。图上允许端点，便于观察极限。<a href="https://colah.github.io/posts/2015-08-Understanding-LSTMs/">Olah 的逐门图解</a> 和 <a href="https://docs.pytorch.org/docs/stable/generated/torch.nn.LSTM.html">PyTorch LSTM</a> 可以对照阅读。</p>
-
-<details class="fold"><summary>对照完整向量图与一个批次的实现</summary><div>
-<figure class="plate" id="fig-13"><img alt="图 13 · 上方的加法路径携带长期记忆，下方读出隐状态" data-index="13" decoding="async" height="774" loading="lazy" src="/media/67afc6deaa22c76eccfc.webp" tabindex="0" width="1907"/><figcaption><em>13</em> 上方的加法路径携带长期记忆，下方读出隐状态</figcaption></figure>
-<pre><code class="language-python">import torch
-from torch import nn
-
-class SequenceClassifier(nn.Module):
-    def __init__(self, d_in, hidden, classes, layers=1):
-        super().__init__()
-        self.rnn = nn.LSTM(d_in, hidden, layers, batch_first=True,
-                           dropout=0.5 if layers &gt; 1 else 0.)
-        self.fc = nn.Linear(hidden, classes)
-
-    def forward(self, x):
-        _, (h, c) = self.rnn(x)
-        return self.fc(h[-1])
-
-x = torch.randn(3, 7, 16)
-model = SequenceClassifier(16, 32, 5, layers=2)
-assert model(x).shape == (3, 5)
-</code></pre>
-<p>这是等长、单向的序列。<code>batch_first</code> 只改变输入与逐步输出的布局，末态仍是层数、批次、隐藏宽度。变长序列若直接补零，末态可能已经读过填充位置，可改用打包序列。LSTM 的内置丢弃作用于相邻循环层之间。</p>
-
-</div></details><a class="continue" href="#chain">时间展开 →</a></section><section class="chapter" id="chain" aria-label="时间展开"><h2 class="part-label">时间展开</h2><div class="choice">
-<section class="choice-pane" data-name="输入与输出"><h3>输入与输出</h3>
+a_t&amp;=W_h h_{t-1}+W_x x_t+b_h,\\
+h_t&amp;=\tanh(a_t),\\
+y_t&amp;=W_y h_t+b_y.
+\end{aligned}</div><p>若预测 <span class="math inline unit">K</span> 类，<span class="math inline unit">W_y\in\R^{K\times H}</span>，<span class="math inline unit">y_t</span> 给出 logits。再对 <span class="math inline unit">y_t</span> 做 softmax 即得类别分布。</p>
+</div>
+<figure class="plate" id="fig-2"><img alt="图 2 · 同一个 recurrence function 根据旧状态与当前输入计算新状态" data-index="2" decoding="async" height="410" loading="lazy" src="/media/24450a9433eb96a98687.webp" tabindex="0" width="1443"/><figcaption><em>02</em> 同一个 recurrence function 根据旧状态与当前输入计算新状态</figcaption></figure>
+</div>
+<p><span class="math inline unit">W_h\in\R^{H\times H}</span> 控制历史状态的变换，<span class="math inline unit">W_x\in\R^{H\times D}</span> 提取当前输入信息。通过递归代入可以得到</p>
+<div class="math equation" data-narrow="\begin{aligned}h_2=\\\tanh\!(W_h\tanh(W_hh_0+W_xx_1+b_h)\\{}+W_xx_2+b_h).\end{aligned}">h_2=\tanh\!\left(W_h\tanh(W_hh_0+W_xx_1+b_h)+W_xx_2+b_h\right).</div><p>这说明 <span class="math inline unit">h_2</span> 已经同时依赖 <span class="math inline unit">x_1,x_2</span>。同理，<span class="math inline unit">h_t</span> 可以依赖整个前缀 <span class="math inline unit">x_{1:t}</span>。后续的 LSTM 会进一步区分内部记忆与对外输出的状态。</p>
+<h2 data-outline="" id="RNN-Computational-Graph"><span class="group-anchor" id="RNN-Computational-Graph-Sequence-to-Sequence"></span>RNN Computational Graph</h2>
+<p>初始状态 <span class="math inline unit">h_0</span> 可设为零，也可随机初始化后作为参数学习。在时间上展开网络，每步更新的输入不同，但权重矩阵始终共享。</p>
+<div class="twin">
+<figure class="plate" id="fig-3"><img alt="图 3 · 展开后的计算图 · 每个时间步复用同一组参数 W" data-index="3" decoding="async" height="518" loading="lazy" src="/media/3f1090003fd029e53024.webp" tabindex="0" width="1902"/><figcaption><em>03</em> 展开后的计算图 · 每个时间步复用同一组参数 W</figcaption></figure>
+<figure class="plate" id="fig-4"><img alt="图 4 · Many-to-many · 每个输出产生一项局部损失" data-index="4" decoding="async" height="951" loading="lazy" src="/media/771d7bd2888025b44322.webp" tabindex="0" width="1910"/><figcaption><em>04</em> Many-to-many · 每个输出产生一项局部损失</figcaption></figure>
+</div>
+<p>若每一步都有监督，令 <span class="math inline unit">L=\sum_t L_t</span>。暂时将图中各步共享权重的使用位置分别标为 <span class="math inline unit">W^{(1)},\ldots,W^{(T)}</span>。实际使用同一参数 <span class="math inline unit">W</span>，因此</p>
+<div class="math equation">\nabla_W L=\left.\sum_{s=1}^T \frac{\partial L}{\partial W^{(s)}}\right|_{W^{(1)}=\cdots=W^{(T)}=W}.</div><p>每一项包含该位置对当前和后续损失的全部影响。反向传播累加这些贡献后，执行一次 <span class="math inline unit">W\leftarrow W-\eta\nabla_W L</span>。</p>
 <div class="pair">
-<figure class="plate" id="fig-1"><img alt="图 1 · 按读入与读出的位置，区分四类序列任务" data-index="1" decoding="async" height="479" loading="lazy" src="/media/53ea92b76b84e791d430.webp" tabindex="0" width="1903"/><figcaption><em>01</em> 按读入与读出的位置，区分四类序列任务</figcaption></figure>
+<figure class="plate" id="fig-5"><img alt="图 5 · Sequence to Sequence · 编码输入序列，再解码目标序列" data-index="5" decoding="async" height="786" loading="lazy" src="/media/6fc6f932f3194e625c9a.webp" tabindex="0" width="1902"/><figcaption><em>05</em> Sequence to Sequence · 编码输入序列，再解码目标序列</figcaption></figure>
 <div class="text">
-<p><strong>一对多</strong>可以先读图，再逐词生成描述。<strong>多对一</strong>把连续帧汇成一个视频标签。逐帧动作识别需要同步输出，翻译允许输入输出长度不同。</p>
-<p>这些是任务的组织方式。时序卷积、循环网络和注意力都可以用来解决其中一些任务。即使是静态图像，也能按行、按图块转成序列。</p>
-
+<h2 data-outline="" id="Sequential-Processing-of-Non-Sequential-Data">Sequence to Sequence</h2>
+<p>传统 <strong>Seq2Seq</strong> 是 many-to-one 与 one-to-many 的组合。Encoder 先把整个输入序列编码为一个固定维度的向量，Decoder 再以此为条件生成输出序列。</p>
+<p>机器翻译中的输入和输出不要求逐词同步，源语言句末的内容也可能影响目标语言句首的选择。因此这一结构先读取完整源序列，再从其表示开始解码。</p>
 </div>
 </div>
-</section>
-<section class="choice-pane" data-name="字符预测"><h3>字符预测</h3>
 <div class="pair">
-<figure class="plate" id="fig-6"><img alt="图 6 · 输入序列与监督目标错开一格" data-index="6" decoding="async" height="706" loading="lazy" src="/media/8d1445db3c1ba7c7ead1.webp" tabindex="0" width="1907"/><figcaption><em>06</em> 输入序列与监督目标错开一格</figcaption></figure>
 <div class="text">
-<p>读入 h，目标是 e。再读入 e，目标是 l。训练时下一步仍给真实字符，称为 teacher forcing。推理时把采样出的字符喂回去，早期错误会改变之后的上下文。输入可以是独热向量，也可用词表查出稠密嵌入。</p>
-
+<h2 data-outline="" id="Example-Language-Modeling">Example · Language Modeling</h2>
+<p>给定第 <span class="math inline unit">1</span> 到 <span class="math inline unit">t-1</span> 个字符，模型要预测第 <span class="math inline unit">t</span> 个字符。将前缀编码为 <span class="math inline unit">h_{t-1}</span>，则</p>
+<div class="math equation">p(x_t\mid x_{&lt;t})=\softmax(W_yh_{t-1}+b_y)_{x_t}.</div><p>例如 <code>hello</code> 的词表为 <code>h, e, l, o</code>，每个字符可以编码成四维 one-hot vector。</p>
+</div>
+<figure class="plate" id="fig-6"><img alt="图 6 · Character-level language model · 输入字符与监督目标错开一位" data-index="6" decoding="async" height="706" loading="lazy" src="/media/8d1445db3c1ba7c7ead1.webp" tabindex="0" width="1907"/><figcaption><em>06</em> Character-level language model · 输入字符与监督目标错开一位</figcaption></figure>
+</div>
+<div class="table"><table>
+<thead>
+<tr>
+<th>步数</th>
+<th>当前输入</th>
+<th>状态已编码的前缀</th>
+<th>预测目标</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td data-col="当前输入">h</td>
+<td data-col="状态已编码的前缀">h</td>
+<td data-col="预测目标">e</td>
+</tr>
+<tr>
+<td>2</td>
+<td data-col="当前输入">e</td>
+<td data-col="状态已编码的前缀">he</td>
+<td data-col="预测目标">l</td>
+</tr>
+<tr>
+<td>3</td>
+<td data-col="当前输入">l</td>
+<td data-col="状态已编码的前缀">hel</td>
+<td data-col="预测目标">l</td>
+</tr>
+<tr>
+<td>4</td>
+<td data-col="当前输入">l</td>
+<td data-col="状态已编码的前缀">hell</td>
+<td data-col="预测目标">o</td>
+</tr>
+</tbody>
+</table></div>
+<p>训练时每一步输入都来自真实序列，称为 <strong>Teacher Forcing</strong>。测试时没有后续的真实字符，需要从预测分布中采样或选择一个字符，再反馈给模型。GPT 也使用根据前缀预测下一 token 的自回归目标，内部的序列建模结构则采用 Transformer。</p>
+<a class="continue" href="#memory">BPTT →</a></section><section aria-label="BPTT" class="chapter" id="memory"><h2 class="part-label">BPTT</h2><h2 data-outline="" id="Backpropagation-Through-Time"><span class="group-anchor" id="Truncated-Backpropagation-Through-Time"></span>Backpropagation Through Time</h2>
+<p>前向遍历整个序列并累加损失，再沿展开后的时间轴反向计算梯度，这一过程称为 <strong>Backpropagation Through Time (BPTT)</strong>。虽然参数没有复制存储，每一步的中间激活仍需用于反向传播，长序列会增加计算图和显存开销。</p>
+<div class="twin">
+<div class="text">
+<figure class="plate" id="fig-7"><img alt="图 7 · Full BPTT · 梯度可以跨越整个序列" data-index="7" decoding="async" height="618" loading="lazy" src="/media/edd5bada73decbc10926.webp" tabindex="0" width="1903"/><figcaption><em>07</em> Full BPTT · 梯度可以跨越整个序列</figcaption></figure>
+<h3 id="section-8">Full BPTT</h3>
+<p>保存完整前向过程。后续的损失能够通过 <span class="math inline unit">h_{t-1}\to h_t</span> 这条路径影响早期的参数使用位置，最长的反向路径随序列长度增长。</p>
+</div>
+<div class="text">
+<figure class="plate" id="fig-8"><img alt="图 8 · Truncated BPTT · 块间传递状态，梯度在边界截断" data-index="8" decoding="async" height="600" loading="lazy" src="/media/0c73ec33a621d1a70f98.webp" tabindex="0" width="1904"/><figcaption><em>08</em> Truncated BPTT · 块间传递状态，梯度在边界截断</figcaption></figure>
+<h3 id="section-9">Truncated BPTT</h3>
+<p>将序列划分成较短的块，在一个 batch 内按块执行前向和反向传播。将前一块末态的数值传给下一块，但在边界处执行 <code>h = h.detach()</code>。这缩短了梯度路径，也舍弃了跨越边界的梯度贡献。</p>
 </div>
 </div>
-</section>
-<section class="choice-pane" data-name="从图像写一句话"><h3>从图像写一句话</h3>
+<h2 data-outline="" id="Example-Image-Captioning-with-RNN">Example · Image Captioning with RNN</h2>
+<p>先由 CNN 从图像 <span class="math inline unit">I</span> 得到视觉特征 <span class="math inline unit">v</span>，再由 RNN 从词表中逐步生成描述。图像一次性输入，输出则依次出现，属于异步的 one-to-many 任务。</p>
+<div class="twin">
+<figure class="plate" id="fig-9"><img alt="图 9 · CNN 提取图像特征，RNN 从 START 生成描述直至 END" data-index="9" decoding="async" height="829" loading="lazy" src="/media/b0919432c1e387b68dab.webp" tabindex="0" width="1911"/><figcaption><em>09</em> CNN 提取图像特征，RNN 从 START 生成描述直至 END</figcaption></figure>
+<figure class="plate" id="fig-10"><img alt="图 10 · 将图像特征线性投影后加入循环状态的更新" data-index="10" decoding="async" height="942" loading="lazy" src="/media/56b3462e9491d447524d.webp" tabindex="0" width="1914"/><figcaption><em>10</em> 将图像特征线性投影后加入循环状态的更新</figcaption></figure>
+</div>
+<p>图中在原有更新式中增加一项 <span class="math inline unit">W_iv</span>，保证视觉信息和文本信息映射到相同的 hidden dimension。</p>
+<div class="math equation">h_t=\tanh(W_hh_{t-1}+W_xx_t+W_iv+b_h).</div><p>也可以将视觉特征映射到初始状态 <span class="math inline unit">h_0</span>。训练时从 START 开始，输入上一个真实词，预测下一个词。推断时使用模型已经生成的词，直到得到 END 或达到最大长度。</p>
+<h2 data-outline="" id="Vanilla-RNN-Gradient-Flow">Vanilla RNN Gradient Flow</h2>
+<h3 id="section-12">从单步 Jacobian 到连乘</h3>
+<p>为分析长期依赖，只考察终点损失 <span class="math inline unit">L_T</span> 到早期状态的梯度。将 <span class="math inline unit">W_h</span> 与 <span class="math inline unit">W_x</span> 横向拼接为 <span class="math inline unit">W</span>，可将状态更新写成一个反复使用的线性层和一个 <span class="math inline unit">\tanh</span> 激活。</p>
+<div class="math equation">h_t=\tanh\left([W_h\ W_x]\begin{bmatrix}h_{t-1}\\x_t\end{bmatrix}+b_h\right).</div>
 <div class="pair">
-<figure class="plate" id="fig-10"><img alt="图 10 · 图像特征可参与初始状态，也可以逐步送入循环单元" data-index="10" decoding="async" height="942" loading="lazy" src="/media/56b3462e9491d447524d.webp" tabindex="0" width="1914"/><figcaption><em>10</em> 图像特征可参与初始状态，也可以逐步送入循环单元</figcaption></figure>
 <div class="text">
-<p>CNN 编码图像，解码器从起始符开始，结合上一个词与状态预测下一个词，直到终止符。经典 Seq2Seq 先把整个输入压成定长向量再展开输出。若要描写角落里很小的鸟，只靠这一个向量可能丢掉细节。跨注意力允许每步重新访问图块。</p>
-
+<p>对 <span class="math inline unit">h_{t-1}</span> 求偏导，<span class="math inline unit">\tanh</span> 的逐元素导数为 <span class="math inline unit">1-h_t^2</span>，于是</p>
+<div class="math equation">J_t=\frac{\partial h_t}{\partial h_{t-1}}
+=\operatorname{diag}(1-h_t^2)W_h.</div><p>按列向量记梯度，反向一步是 <span class="math inline">\nabla_{h_{t-1}} L_T=J_t^\top\nabla_{h_t}L_T</span>。因此红色路径每回退一步都要乘一次 <span class="math inline unit">W_h^\top</span>，同时经过一次激活函数的导数。</p>
 </div>
+<figure class="plate" id="fig-11"><img alt="图 11 · 单个循环单元的反向传播路径" data-index="11" decoding="async" height="760" loading="lazy" src="/media/2784fbc85a47f2c9e9d3.webp" tabindex="0" width="1905"/><figcaption><em>11</em> 单个循环单元的反向传播路径</figcaption></figure>
 </div>
-</section>
-</div>
-<h2>时间上变的是状态</h2>
-<div class="math equation">h_t=\tanh(W_xx_t+W_hh_{t-1}+b),\qquad y_t=W_yh_t+b_y.</div><p><span class="math inline">h_0</span> 可以设为零或学习。展开后虽然画出许多单元，<span class="math inline">W_h</span> 在所有时刻共享。多层 RNN 在同一时刻把下面一层的 <span class="math inline">h_t</span> 当作上一层的输入，每层各自沿时间传递状态。</p>
-
-<div class="pair">
-<figure class="plate" id="fig-4"><img alt="图 4 · 每个时刻可产生损失，参数在时间上共用" data-index="4" decoding="async" height="951" loading="lazy" src="/media/771d7bd2888025b44322.webp" tabindex="0" width="1910"/><figcaption><em>04</em> 每个时刻可产生损失，参数在时间上共用</figcaption></figure>
-<figure class="plate" id="fig-14"><img alt="图 14 · 横向传递时间状态，纵向增加表示深度" data-index="14" decoding="async" height="809" loading="lazy" src="/media/c095a2774513e59fd2f6.webp" tabindex="0" width="1899"/><figcaption><em>14</em> 横向传递时间状态，纵向增加表示深度</figcaption></figure>
-</div>
-<details class="fold"><summary>手动展开一个批次，检查梯度</summary><div>
-<pre><code class="language-python">import torch
-from torch import nn
-
-torch.manual_seed(7)
-x = torch.randn(3, 7, 16)
-cell, out = nn.RNNCell(16, 32), nn.Linear(32, 5)
-h = x.new_zeros(len(x), 32)
-loss = 0
-for xt in x.unbind(1):
-    h = cell(xt, h)
-    loss = loss + out(h).square().mean()
-loss.backward()
-assert cell.weight_hh.grad.shape == (32, 32)
-</code></pre>
-<p>这里用平方和只检查计算图。训练逐帧分类器时要换成每帧与真实标签的损失。</p>
-
-</div></details><a class="continue" href="#memory">梯度能走多远 →</a></section><section class="chapter" id="memory" aria-label="梯度能走多远"><h2 class="part-label">梯度能走多远</h2><div class="front">
-<div class="text">
-<h2>每一步只丢掉 1% 呢？</h2>
-<p>暂时关掉写入，把门固定，令 <span class="math inline">C_0=1</span>。下面的曲线既表示还记得多少，也表示只沿加法路径回传的梯度倍率。</p>
-<p>把“保留”从 0.9 调到 0.99。两种门在一步之内只差 0.09。跨过 60 步，前者约剩 0.18%，后者仍有约 55%。</p>
-
-</div>
-<div class="sketch" data-demo="forget" data-args=""></div>
-</div>
-<p>沿记忆的直接路径，固定门值，有 <span class="math inline">\partial C_T/\partial C_0=\prod_t f_t</span>。真实门还依赖隐状态，完整导数包含其他路径。LSTM 可以学会长期保留，并不保证每条路径畅通。</p>
-
-<details class="fold"><summary>普通 RNN 为什么容易变得不稳定？</summary><div>
-<p>以列向量为约定，令 <span class="math inline">J_t=\operatorname{diag}(1-h_t^2)W_h</span>。从 <span class="math inline">T</span> 传回第 <span class="math inline">s</span> 步的梯度包含</p>
-<div class="math equation">J_{s+1}^{\top}J_{s+2}^{\top}\cdots J_T^\top\nabla_{h_T}L.</div><p>若每步谱范数至多 <span class="math inline">\rho&lt;1</span>，这条路径的范数至多乘 <span class="math inline">\rho^{T-s}</span>。较大的奇异值允许放大，却还要看方向是否对齐。奇异值非负，判断收缩与扩张的分界是 1。整体梯度裁剪能限制爆炸的更新，无法找回已消失的信号。</p>
-
-<figure class="plate" id="fig-12"><img alt="图 12 · 反向传播连续乘以局部雅可比，时间跨度决定乘积长度" data-index="12" decoding="async" height="676" loading="lazy" src="/media/2e746e97a4d011e51cc1.webp" tabindex="0" width="1912"/><figcaption><em>12</em> 反向传播连续乘以局部雅可比，时间跨度决定乘积长度</figcaption></figure>
-</div></details>
-<div class="choice">
-<section class="choice-pane" data-name="完整反传"><h3>完整反传</h3>
-<figure class="plate" id="fig-7"><img alt="图 7 · 先展开全序列，再让后面的损失影响早先状态" data-index="7" decoding="async" height="618" loading="lazy" src="/media/edd5bada73decbc10926.webp" tabindex="0" width="1903"/><figcaption><em>07</em> 先展开全序列，再让后面的损失影响早先状态</figcaption></figure>
-<p>若 <span class="math inline">L=\sum_tL_t</span>，共享参数的梯度要把各次使用处的贡献相加。保存全部中间状态使显存随序列长度增长。</p>
-
-</section>
-<section class="choice-pane" data-name="截断反传"><h3>截断反传</h3>
-<figure class="plate" id="fig-8"><img alt="图 8 · 块之间传递状态的数值，切断跨边界的梯度" data-index="8" decoding="async" height="600" loading="lazy" src="/media/0c73ec33a621d1a70f98.webp" tabindex="0" width="1904"/><figcaption><em>08</em> 块之间传递状态的数值，切断跨边界的梯度</figcaption></figure>
-<p>每处理一段后，把继续传递的状态从计算图分离。普通 RNN 可写 <code>h = h.detach()</code>，LSTM 的 <span class="math inline">h,C</span> 要一起处理。这样仍能使用较早的信息，但当前损失不再直接训练上一个块里的决策。</p>
-
-</section>
-</div><a class="continue" href="#attend">随时回看 →</a></section><section class="chapter" id="attend" aria-label="随时回看"><h2 class="part-label">随时回看</h2><div class="front">
-<div class="text">
-<h2>“它”回指谁？</h2>
-<p>给“它”一个查询，让“猫”和“球”各带一枚键。查询决定和谁更匹配，值决定查到什么。试着让两者同样匹配，再降低温度。即使注意力集中到两个位置，也未必只选中一个。</p>
-<p>这是为解释计算编的分数，下面显示值向量的一个分量。</p>
-
-</div>
-<div class="sketch" data-demo="attention" data-args=""></div>
-</div>
-<div class="math equation">A=\softmax_{\text{row}}\left(\frac{QK^\top}{\sqrt{d_k}}+M\right),
-\qquad Y=AV.</div><p>若 <span class="math inline">Q</span> 有 <span class="math inline">m</span> 个查询，<span class="math inline">K,V</span> 有 <span class="math inline">n</span> 个位置，<span class="math inline">A</span> 是 <span class="math inline">m\times n</span>。<strong>每一行</strong>对应一个问题，沿键的方向求和为 1。每行至少要有一个可见键。自注意力从同一序列投影 <span class="math inline">Q,K,V</span>，跨注意力则可由文本给出查询、图像给出键和值。</p>
-
-<div class="triptych">
-<aside class="case"><h3>缩放</h3>
-<p>若查询与键的分量独立、零均值、单位方差，点积方差约为 <span class="math inline">d_k</span>。除以平方根可避免高维点积轻易把 softmax 推向饱和。</p>
-
+<p>连续应用 chain rule，从 <span class="math inline unit">T</span> 回到 <span class="math inline unit">s</span> 得</p>
+<div class="math equation">\nabla_{h_s} L_T=J_{s+1}^{\top}J_{s+2}^{\top}\cdots J_T^\top\nabla_{h_T} L_T .</div>
+<figure class="plate" id="fig-12"><img alt="图 12 · 权重和激活函数的导数反复相乘，导致梯度随时间尺度变化" data-index="12" decoding="async" height="676" loading="lazy" src="/media/2e746e97a4d011e51cc1.webp" tabindex="0" width="1912"/><figcaption><em>12</em> 权重和激活函数的导数反复相乘，导致梯度随时间尺度变化</figcaption></figure>
+<div class="twin">
+<aside class="case"><h3>Vanishing gradients</h3>
+<p>若每步都有 <span class="math inline unit">\Vert J_t\Vert _2\le\rho&lt;1</span>，则梯度范数至多保留 <span class="math inline unit">\rho^{T-s}</span> 倍。即使 <span class="math inline unit">W_h</span> 保持长度，<span class="math inline unit">\tanh</span> 在饱和区的导数接近零，也会使较远的训练信号衰减。</p>
 </aside>
-<aside class="hint"><h3>多头</h3>
-<p>每个头用各自投影关注不同线索，再拼接、线性混合。原始 <a href="https://arxiv.org/abs/1706.03762">Transformer</a> 基础版是 512 维、8 头，编码和解码各 6 层。</p>
-
-</aside>
-<aside class="note"><h3>位置</h3>
-<p>没有位置输入与顺序掩码时，同时置换词元会使输出同样置换。可加入学习的位置向量、正弦余弦编码或相对位置偏置。</p>
-
+<aside class="note"><h3>Exploding gradients</h3>
+<p>若多个 Jacobian 在一致方向上连续放大梯度，梯度范数可能迅速增大。奇异值非负，判断收缩或放大的分界是 <span class="math inline unit">1</span>。某一步最大奇异值大于 <span class="math inline unit">1</span> 仅说明存在可放大的方向。</p>
 </aside>
 </div>
-<details class="fold"><summary>手写多头注意力，与 PyTorch 逐项核对</summary><div>
-<pre><code class="language-python">import torch
-from torch import nn
-import torch.nn.functional as F
+<p>可以用 gradient clipping 将梯度范数限制在阈值 <span class="math inline unit">\tau</span> 以内，即 <span class="math inline">g\leftarrow g\min(1,\tau/\Vert g\Vert _2)</span>，零梯度不变。这能缓解梯度爆炸，已经衰减的信号仍需从循环结构本身改善。参见 <a href="https://arxiv.org/abs/1211.5063">Pascanu et al., On the Difficulty of Training Recurrent Neural Networks</a>。</p>
+<details class="fold"><summary>PyTorch · VanillaRNN 与共享参数的逐步更新</summary><div>
+<pre><code class="language-python"><span class="line" style="--hanging:3ch"><span class="keyword">import</span> <span class="built_in">torch</span></span>
+<span class="line" style="--hanging:3ch"><span class="keyword">from</span> <span class="built_in">torch</span> <span class="keyword">import</span> <span class="built_in">nn</span></span>
 
-torch.manual_seed(7)
-B, T, S, D, H = 2, 3, 5, 32, 4
-assert D % H == 0
-d = D // H
-t = torch.randn(B, T, D)
-x = torch.randn(B, S, D)
-q_proj, k_proj, v_proj, out = [nn.Linear(D, D) for _ in range(4)]
+<span class="line" style="--hanging:3ch"><span class="keyword">class</span> <span class="type">VanillaRNN</span>(<wbr/><span class="built_in">nn</span>.<wbr/><span class="type">Module</span>):</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">def</span> <span class="type">__init__</span>(<wbr/><span class="built_in">self</span>,<wbr/> input_size,<wbr/> hidden_size,<wbr/> output_size):</span>
+<span class="line" style="--hanging:11ch">        <span class="built_in">super</span>(<wbr/>).<wbr/>__init__(<wbr/>)</span>
+<span class="line" style="--hanging:11ch">        <span class="built_in">self</span>.<wbr/><span class="type">W_ih</span> = <span class="built_in">nn</span>.<wbr/><span class="type">Parameter</span>(<wbr/><span class="built_in">torch</span>.<wbr/>randn(<wbr/>hidden_size,<wbr/> input_size))</span>
+<span class="line" style="--hanging:11ch">        <span class="built_in">self</span>.<wbr/><span class="type">W_hh</span> = <span class="built_in">nn</span>.<wbr/><span class="type">Parameter</span>(<wbr/><span class="built_in">torch</span>.<wbr/>randn(<wbr/>hidden_size,<wbr/> hidden_size))</span>
+<span class="line" style="--hanging:11ch">        <span class="built_in">self</span>.<wbr/>b_h = <span class="built_in">nn</span>.<wbr/><span class="type">Parameter</span>(<wbr/><span class="built_in">torch</span>.<wbr/>zeros(<wbr/>hidden_size))</span>
+<span class="line" style="--hanging:11ch">        <span class="built_in">self</span>.<wbr/><span class="type">W_ho</span> = <span class="built_in">nn</span>.<wbr/><span class="type">Parameter</span>(<wbr/><span class="built_in">torch</span>.<wbr/>randn(<wbr/>output_size,<wbr/> hidden_size))</span>
+<span class="line" style="--hanging:11ch">        <span class="built_in">self</span>.<wbr/>b_o = <span class="built_in">nn</span>.<wbr/><span class="type">Parameter</span>(<wbr/><span class="built_in">torch</span>.<wbr/>zeros(<wbr/>output_size))</span>
 
-def split(x):
-    return x.reshape(B, -1, H, d).transpose(1, 2)
+<span class="line" style="--hanging:7ch">    <span class="keyword">def</span> <span class="type">forward</span>(<wbr/><span class="built_in">self</span>,<wbr/> x):</span>
+<span class="line" style="--hanging:11ch">        <span class="comment"># x: (T, D) 或 (T, B, D)，时间维在前</span></span>
+<span class="line" style="--hanging:11ch">        h = x.<wbr/>new_zeros(<wbr/>*x.<wbr/>shape[<span class="number">1</span>:-<span class="number">1</span>],<wbr/> <span class="built_in">self</span>.<wbr/><span class="type">W_hh</span>.<wbr/>size(<wbr/><span class="number">0</span>))</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">for</span> xt <span class="keyword">in</span> x.<wbr/>unbind(<wbr/><span class="number">0</span>):</span>
+<span class="line" style="--hanging:14ch">            h = <span class="built_in">torch</span>.<wbr/>tanh(<wbr/>xt @ <span class="built_in">self</span>.<wbr/><span class="type">W_ih</span>.<wbr/><span class="type">T</span> + h @ <span class="built_in">self</span>.<wbr/><span class="type">W_hh</span>.<wbr/><span class="type">T</span> + <span class="built_in">self</span>.<wbr/>b_h)</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">return</span> h @ <span class="built_in">self</span>.<wbr/><span class="type">W_ho</span>.<wbr/><span class="type">T</span> + <span class="built_in">self</span>.<wbr/>b_o</span>
 
-q, k, v = split(q_proj(t)), split(k_proj(x)), split(v_proj(x))
-allowed = torch.ones(T, S, dtype=torch.bool)
-allowed[:, -1] = False
-scores = (q @ k.transpose(-2, -1)) / d**0.5
-a = scores.masked_fill(~allowed, -torch.inf).softmax(-1)
-z = a @ v
-ref = F.scaled_dot_product_attention(q, k, v, attn_mask=allowed)
-torch.testing.assert_close(z, ref, atol=1e-6, rtol=1e-5)
-y = out(z.transpose(1, 2).reshape(B, T, D))
-assert y.shape == t.shape and not a[..., -1].any()
+<span class="line" style="--hanging:3ch">net = <span class="type">VanillaRNN</span>(<wbr/><span class="number">16</span>,<wbr/> <span class="number">32</span>,<wbr/> <span class="number">5</span>)</span>
+<span class="line" style="--hanging:3ch">x = <span class="built_in">torch</span>.<wbr/>randn(<wbr/><span class="number">7</span>,<wbr/> <span class="number">3</span>,<wbr/> <span class="number">16</span>)</span>
+<span class="line" style="--hanging:3ch">scores = net(<wbr/>x)</span>
+<span class="line" style="--hanging:3ch"><span class="built_in">torch</span>.<wbr/>testing.<wbr/>assert_close(<wbr/>scores[<span class="number">0</span>],<wbr/> net(<wbr/>x[:,<wbr/> <span class="number">0</span>]))</span>
+<span class="line" style="--hanging:3ch">scores.<wbr/>square(<wbr/>).<wbr/>mean(<wbr/>).<wbr/>backward(<wbr/>)</span>
+<span class="line" style="--hanging:3ch"><span class="keyword">assert</span> net.<wbr/><span class="type">W_hh</span>.<wbr/>grad.<wbr/>shape == (<wbr/><span class="number">32</span>,<wbr/> <span class="number">32</span>)</span>
 </code></pre>
-<p>这里故意让查询长 3、键长 5、头数 4，维度放反就会露馅。<a href="https://docs.pytorch.org/docs/stable/generated/torch.nn.functional.scaled_dot_product_attention.html">scaled_dot_product_attention</a> 的布尔掩码中 True 表示允许访问，和 <code>nn.Transformer</code> 的布尔屏蔽掩码约定相反。</p>
-
-</div></details>
+</div></details><a class="continue" href="#gates">LSTM →</a></section><section aria-label="LSTM" class="chapter" id="gates"><h2 class="part-label">LSTM</h2><h2 data-outline="" id="Long-Short-Term-Memory-LSTM">Long Short-Term Memory</h2>
+<h3 id="section-14">背景 · Long-term dependencies</h3>
+<p>Vanilla RNN 只有一条状态更新式 <span class="math inline unit">h_t=\tanh(W_hh_{t-1}+W_xx_t+b_h)</span>。同一个 hidden state 既要保留历史信息，又要参与当前的特征计算。即使本步没有值得写入的新信息，旧状态仍会经过 <span class="math inline unit">W_h</span> 和 <span class="math inline unit">\tanh</span>。经过许多时间步，前面推导的 Jacobian 连乘可能使长期依赖难以学习。</p>
+<p><strong>Long Short-Term Memory (LSTM)</strong> 引入独立的 cell state，并用门控制状态更新。它允许信息沿一条加法路径跨越多个时间步。这与 ResNet 保留一条直接传递路径的动机相近，但 LSTM 在每一步、每个维度上都可以学习不同的保留系数。</p>
+<h3 id="section-15">两个状态</h3>
+<p>标准 LSTM 单元接收 <span class="math inline unit">(x_t,h_{t-1},c_{t-1})</span>，输出 <span class="math inline unit">(h_t,c_t)</span>。设 hidden size 为 <span class="math inline unit">H</span>，不考虑额外投影时，两个状态都是 <span class="math inline unit">H</span> 维向量。</p>
+<div class="twin">
+<aside class="note"><h3>Cell state · <span class="math inline unit">c_t</span></h3>
+<p>这是在时间步之间传递的内部记忆。它保存上一时刻仍需保留的分量，并加上本步写入的新信息。更新时不必把整个 <span class="math inline unit">c_{t-1}</span> 再经过一次全连接变换与 <span class="math inline unit">\tanh</span>。</p>
+</aside>
+<aside class="case"><h3>Hidden state · <span class="math inline unit">h_t</span></h3>
+<p>这是从当前记忆中读出的特征。它可以送到输出层或上一层循环网络，也会与下一步输入 <span class="math inline unit">x_{t+1}</span> 一起参与门值计算。即便此时某个分量的读出接近零，内部仍可能保留相应记忆。</p>
+</aside>
+</div>
+<h3 id="section-16">1 · 根据输入与前一状态计算三个门</h3>
+<p>令 <span class="math inline unit">u_t=[h_{t-1};x_t]\in\R^{H+D}</span>。每个门都用自己的参数计算仿射变换，再经过 Sigmoid 使输出落在 <span class="math inline unit">(0,1)</span>。<span class="math inline unit">\odot</span> 表示逐元素乘法，门值的每个分量分别控制对应的记忆分量。</p>
+<div class="math equation">\begin{aligned}
+f_t &amp;= \sigma(W_f u_t+b_f) &amp;&amp;\text{Forget gate}\\
+i_t &amp;= \sigma(W_i u_t+b_i) &amp;&amp;\text{Input gate}\\
+o_t &amp;= \sigma(W_o u_t+b_o) &amp;&amp;\text{Output gate}.
+\end{aligned}</div><p>每个 <span class="math inline unit">W_\bullet</span> 的形状都是 <span class="math inline unit">H\times(H+D)</span>。三个门相互独立，值的和不要求等于 <span class="math inline unit">1</span>。这里的门值表示连续的乘法系数，无需据此进行一次离散抽样。</p>
+<h3 id="section-17">2 · 生成候选更新并写入 Cell state</h3>
+<p>先计算候选特征 <span class="math inline unit">g_t</span>。它也常写作 <span class="math inline unit">\tilde c_t</span>。采用 <span class="math inline unit">\tanh</span> 使写入量可以为正，也可以为负。</p>
+<div class="math equation">g_t=\tanh(W_g u_t+b_g).</div><p>为使历史记忆可以独立于新输入保留，先用 <span class="math inline unit">f_t</span> 乘上一状态。再由 <span class="math inline unit">i_t</span> 决定候选特征的实际写入量。把这两项相加，即得</p>
+<div class="math equation">\boxed{\displaystyle
+c_t=\underbrace{f_t\odot c_{t-1}}_{\text{retained memory}}+
+\underbrace{i_t\odot g_t}_{\text{new information}}.}</div><p><strong>Forget gate</strong> 越接近 <span class="math inline unit">1</span>，保留的旧记忆越多，实际遗忘的比例是 <span class="math inline unit">1-f_t</span>。<strong>Input gate</strong> 越接近 <span class="math inline unit">0</span>，写入的候选信息越少。若某个维度上 <span class="math inline unit">f_t\approx1</span> 且 <span class="math inline unit">i_t\approx0</span>，就有 <span class="math inline unit">c_t\approx c_{t-1}</span>。若 <span class="math inline unit">f_t\approx0</span> 且 <span class="math inline unit">i_t\approx1</span>，记忆则主要由 <span class="math inline unit">g_t</span> 决定。</p>
+<h3 id="section-18">3 · 从 Cell state 读出 Hidden state</h3>
+<p>内部记忆通过加法累积，数值可以超出 <span class="math inline unit">[-1,1]</span>。先以 <span class="math inline unit">\tanh</span> 产生有界特征，再用 <strong>Output gate</strong> 选择本步读出的分量。</p>
+<div class="math equation">\boxed{\displaystyle h_t=o_t\odot\tanh(c_t).}</div><p>若任务要求每步分类，仍可以使用 <span class="math inline unit">y_t=W_yh_t+b_y</span> 输出 logits。<span class="math inline unit">o_t</span> 直接控制 <span class="math inline unit">h_t</span>，不会从本步的 <span class="math inline unit">c_t</span> 中删除信息。下一时刻同时使用 <span class="math inline unit">h_t</span> 和 <span class="math inline unit">c_t</span>。</p>
 <div class="pair">
-<figure class="plate" id="fig-17"><img alt="图 17 · 预归一化块让注意力和前馈网络各有一条残差路" data-index="17" decoding="async" height="840" loading="lazy" src="/media/da916f7b4ab940908202.webp" tabindex="0" width="1916"/><figcaption><em>17</em> 预归一化块让注意力和前馈网络各有一条残差路</figcaption></figure>
+<figure class="plate" id="fig-13"><img alt="图 13 · LSTM cell · 上方为 cell state 的加法路径，下方计算门与候选特征" data-index="13" decoding="async" height="774" loading="lazy" src="/media/67afc6deaa22c76eccfc.webp" tabindex="0" width="1907"/><figcaption><em>13</em> LSTM cell · 上方为 cell state 的加法路径，下方计算门与候选特征</figcaption></figure>
 <div class="text">
-<p>一个 Pre-LN 块先算 <span class="math inline">u=x+\operatorname{Attn}(\operatorname{LN}(x))</span>，再算 <span class="math inline">y=u+\operatorname{MLP}(\operatorname{LN}(u))</span>。前馈网络对每个位置共用参数，LayerNorm 也只在各自的特征维上统计。这个块里，跨位置的信息交换发生在注意力层。</p>
-
+<h3 id="section-19">计算图与矩阵实现</h3>
+<p>图中将四次矩阵乘法合并为一次，再沿特征轴切成四段。令 <span class="math inline unit">W\in\R^{4H\times(H+D)}</span>，<span class="math inline unit">b\in\R^{4H}</span>，则</p>
+<div class="math equation">(a_i,a_f,a_g,a_o)=\operatorname{split}(Wu_t+b).</div><p>分别应用 <span class="math inline unit">\sigma,\sigma,\tanh,\sigma</span> 得到 <span class="math inline unit">i_t,f_t,g_t,o_t</span>。图中若按 <span class="math inline unit">i,f,o,g</span> 排列，只需同步调整权重分块及激活函数。这里使用 <a href="https://docs.pytorch.org/docs/main/generated/torch.nn.LSTM.html">PyTorch LSTM</a> 的 <span class="math inline unit">i,f,g,o</span> 顺序。</p>
 </div>
 </div>
-<details class="fold"><summary>带目标因果掩码的编码器与解码器</summary><div>
-<pre><code class="language-python">import torch
-from torch import nn
-
-net = nn.Transformer(d_model=64, nhead=8,
-                     num_encoder_layers=2, num_decoder_layers=2,
-                     dim_feedforward=256, batch_first=True)
-src, tgt = torch.rand(2, 9, 64), torch.rand(2, 6, 64)
-mask = torch.ones(6, 6, dtype=torch.bool).triu(1)
-y = net(src, tgt, tgt_mask=mask)
-assert y.shape == tgt.shape
-</code></pre>
-<p>这里只检验模块形状。真实翻译还需词嵌入、位置表示、右移后的目标输入、填充掩码与词表分类头。</p>
-
-</div></details><a class="continue" href="#windows">图像变序列 →</a></section><section class="chapter" id="windows" aria-label="图像变序列"><h2 class="part-label">图像变序列</h2><div class="pair">
-<figure class="plate" id="fig-22"><img alt="图 22 · 把照片切成互不重叠的图块，每块成为一个词元" data-index="22" decoding="async" height="737" loading="lazy" src="/media/cae281c55409678a3e42.webp" tabindex="0" width="1913"/><figcaption><em>22</em> 把照片切成互不重叠的图块，每块成为一个词元</figcaption></figure>
-<div class="text">
-<h2>少放一点词元能省多少？</h2>
-<p>若 <span class="math inline">128\times128</span> 个像素各是一枚词元，一个头的注意力矩阵有 <span class="math inline">128^4</span> 项。48 层、16 头，若全部显式保留为 32 位浮点数，仅这些矩阵就需 768 GiB。这是朴素存储估计，实际可分块计算。</p>
-<p><a href="https://arxiv.org/abs/2010.11929">ViT</a> 将每个 <span class="math inline">P\times P</span> 图块投影为一枚向量，再加位置信息和分类词元。忽略分类词元，<span class="math inline">P=16</span> 时序列短了 256 倍，注意力矩阵元素数减少到 <span class="math inline">1/65\,536</span>。</p>
-
-</div>
-</div>
+<h3 id="section-20">单个状态分量的数值计算</h3>
+<p>固定 <span class="math inline unit">c_{t-1}=0.8</span>。图中四个控件对应 <span class="math inline unit">f_t,i_t,o_t,g_t</span>，矩阵运算已包含在这些值的上游。为便于检查极限情形，允许把门值设为 <span class="math inline unit">0</span> 或 <span class="math inline unit">1</span>。</p>
 <div class="tour">
-<div class="sketch" data-demo="swin" data-args=""></div>
+<div class="sketch" data-args="" data-demo="gates"></div>
 <div class="stops">
-<details class="stop" data-act="固定窗口" data-values=""><summary><span>同一扇窗，看多少层都一样</span></summary><div>
-<p>在 <span class="math inline">12\times12</span> 个标记上，橙色格是信息起点。窗口边长取 4，每层只混合同一窗口的 16 个标记。拖到第六层，窗口之间仍不相通。</p>
-
+<details class="stop" data-act="保留" data-values=""><summary><span>保留历史信息</span></summary><div>
+<p><span class="math inline unit">f_t=0.95,\ i_t=0.10,\ g_t=-0.8</span>。两部分分别为 <span class="math inline unit">0.95\times0.8=0.76</span> 与 <span class="math inline unit">0.10\times(-0.8)=-0.08</span>，故 <span class="math inline unit">c_t=0.68</span>。再用 <span class="math inline unit">o_t=0.8</span> 读出 <span class="math inline unit">h_t=0.8\tanh(0.68)\approx0.473</span>。</p>
 </div></details>
-<details class="stop" data-act="移位窗口" data-values=""><summary><span>第二层挪半扇窗</span></summary><div>
-<p>第一层原窗口里的信息已能互通。第二层改变分组后，这些位置分属多个新窗口，信息随之越界。图中边缘处直接截短窗口，避免图像两端相连。</p>
-
+<details class="stop" data-act="改写" data-values=""><summary><span>更新主要来自候选特征</span></summary><div>
+<p><span class="math inline unit">f_t=0.05,\ i_t=0.95</span>。旧记忆保留 <span class="math inline unit">0.04</span>，候选写入 <span class="math inline unit">-0.76</span>，所以 <span class="math inline unit">c_t=-0.72</span>。输入门控制写入量，写入方向由 <span class="math inline unit">g_t</span> 的符号决定。</p>
 </div></details>
-<details class="stop" data-act="移位窗口" data-values="0,4"><summary><span>看传播范围怎样逐层扩大</span></summary><div>
-<p>选择“逐层连接”。绿色是刚能到达的位置。右边的全局注意力一层即通，左边要多走几步，换来更少的两两比较。可达只表示有计算路径，并不保证最后的权重很大。</p>
-
+<details class="stop" data-act="关闭输出" data-values=""><summary><span>关闭 Output gate</span></summary><div>
+<p>保持第一组的 <span class="math inline unit">f_t,i_t,g_t</span>，仅令 <span class="math inline unit">o_t=0</span>。此时 <span class="math inline unit">h_t=0</span>，但 <span class="math inline unit">c_t=0.68</span>。这说明仅观察 hidden state 无法确定内部记忆是否为零。</p>
+</div></details>
+<details class="stop" data-act="相抵" data-values=""><summary><span>保留项与写入项抵消</span></summary><div>
+<p>两个分量分别为 <span class="math inline unit">0.4</span> 和 <span class="math inline unit">-0.4</span>，相加后 <span class="math inline unit">c_t=0</span>。此时即使 <span class="math inline unit">o_t=1</span>，读出也为零。与上一组相比，下一步接收的 cell state 已不同。</p>
 </div></details>
 </div>
 </div>
-<p>设网格为 <span class="math inline">H\times W</span>，每窗 <span class="math inline">M\times M</span> 且可整除。全局需要 <span class="math inline">(HW)^2</span> 对分数，局部需要 <span class="math inline">(HW/M^2)M^4=HWM^2</span> 对。<a href="https://arxiv.org/abs/2103.14030">Swin</a> 交替使用普通与移位窗口，给分数加入相对位置偏置。跨阶段把邻近 <span class="math inline">2\times2</span> 个向量拼接，再从 <span class="math inline">4C</span> 投影到 <span class="math inline">2C</span>，建立多尺度表示。</p>
+<h2 data-outline="" id="section-21">Gradient flow in LSTM</h2>
+<p>沿着 <span class="math inline unit">c_{t-1}\to c_t</span> 的直接路径，暂时将门值和候选特征视为固定量。将更新式再代入一次，得到</p>
+<div class="math equation">\begin{aligned}
+c_t={}&amp;f_t\odot f_{t-1}\odot c_{t-2}\\
+&amp;+f_t\odot i_{t-1}\odot g_{t-1}+i_t\odot g_t.
+\end{aligned}</div><p>由此可见，旧记忆的系数是中间每一步遗忘门的乘积。固定某一维 <span class="math inline unit">j</span>，从时刻 <span class="math inline unit">T</span> 反传到时刻 <span class="math inline unit">s</span> 时，这条路径上的局部导数为</p>
+<div class="math equation">\left.\frac{\partial c_{T,j}}{\partial c_{s,j}}\right|_{\rm direct}
+=\prod_{t=s+1}^{T} f_{t,j}.</div>
+<div class="front">
+<div class="text">
+<h3 id="section-22">长期信息的保留比例</h3>
+<p>在本例中令 <span class="math inline unit">c_0=1</span>，没有新写入，且每步使用相同的 <span class="math inline unit">f</span>。第 <span class="math inline unit">n</span> 步状态为 <span class="math inline unit">c_n=f^n</span>，也就是直接路径的梯度倍率。</p>
+<p>当 <span class="math inline unit">f=0.90</span> 时，<span class="math inline unit">60</span> 步后仅保留约 <span class="math inline unit">0.18\%</span>。当 <span class="math inline unit">f=0.99</span> 时，同样长度下还保留约 <span class="math inline unit">54.72\%</span>。</p>
+</div>
+<div class="sketch" data-args="" data-demo="forget"></div>
+</div>
+<p>与 Vanilla RNN 对比，这条直接路径不必反复经过 <span class="math inline unit">W_h</span> 和 <span class="math inline unit">\tanh'</span>。当遗忘门接近 <span class="math inline unit">1</span> 时，长期信息与梯度可以较稳定地传递。完整导数还含有经 <span class="math inline unit">h_{t-1}</span> 和各门的其他路径，因此 LSTM 缓解了长期依赖问题，不能保证所有梯度都稳定。</p>
+<details class="fold"><summary>PyTorch · 从四组权重逐步计算，与 LSTMCell 对照</summary><div>
+<pre><code class="language-python"><span class="line" style="--hanging:3ch"><span class="keyword">import</span> <span class="built_in">torch</span></span>
+<span class="line" style="--hanging:3ch"><span class="keyword">from</span> <span class="built_in">torch</span> <span class="keyword">import</span> <span class="built_in">nn</span></span>
+<span class="line" style="--hanging:3ch"><span class="keyword">import</span> <span class="built_in">torch</span>.<wbr/><span class="built_in">nn</span>.<wbr/>functional <span class="keyword">as</span> <span class="type">F</span></span>
 
-<details class="fold"><summary>用 torchvision 追踪一张图穿过四个阶段</summary><div>
-<pre><code class="language-python">import torch
-from torchvision.models import swin_t
-
-model = swin_t(weights=None, num_classes=10).eval()
-x = torch.randn(1, 3, 224, 224)
-with torch.inference_mode():
-    for i, layer in enumerate(model.features):
-        x = layer(x)
-        if i in (1, 3, 5, 7):
-            print(tuple(x.shape))
-    assert x.shape == (1, 7, 7, 768)
-    y = model.head(model.norm(x).mean((1, 2)))
-    assert y.shape == (1, 10)
+<span class="line" style="--hanging:3ch"><span class="built_in">torch</span>.<wbr/>manual_seed(<wbr/><span class="number">7</span>)</span>
+<span class="line" style="--hanging:3ch">cell = <span class="built_in">nn</span>.<wbr/><span class="type">LSTMCell</span>(<wbr/><span class="number">16</span>,<wbr/> <span class="number">32</span>)</span>
+<span class="line" style="--hanging:3ch">x,<wbr/> h0,<wbr/> c0 = <span class="built_in">torch</span>.<wbr/>randn(<wbr/><span class="number">3</span>,<wbr/> <span class="number">16</span>),<wbr/> <span class="built_in">torch</span>.<wbr/>randn(<wbr/><span class="number">3</span>,<wbr/> <span class="number">32</span>),<wbr/> <span class="built_in">torch</span>.<wbr/>randn(<wbr/><span class="number">3</span>,<wbr/> <span class="number">32</span>)</span>
+<span class="line" style="--hanging:3ch">affine = (<wbr/><span class="type">F</span>.<wbr/>linear(<wbr/>x,<wbr/> cell.<wbr/>weight_ih,<wbr/> cell.<wbr/>bias_ih)</span>
+<span class="line" style="--hanging:13ch">          + <span class="type">F</span>.<wbr/>linear(<wbr/>h0,<wbr/> cell.<wbr/>weight_hh,<wbr/> cell.<wbr/>bias_hh))</span>
+<span class="line" style="--hanging:3ch">ai,<wbr/> af,<wbr/> ag,<wbr/> ao = affine.<wbr/>chunk(<wbr/><span class="number">4</span>,<wbr/> dim=<span class="number">1</span>)</span>
+<span class="line" style="--hanging:3ch">i,<wbr/> f,<wbr/> g,<wbr/> o = ai.<wbr/>sigmoid(<wbr/>),<wbr/> af.<wbr/>sigmoid(<wbr/>),<wbr/> ag.<wbr/>tanh(<wbr/>),<wbr/> ao.<wbr/>sigmoid(<wbr/>)</span>
+<span class="line" style="--hanging:3ch">c1 = f * c0 + i * g</span>
+<span class="line" style="--hanging:3ch">h1 = o * c1.<wbr/>tanh(<wbr/>)</span>
+<span class="line" style="--hanging:3ch">h_ref,<wbr/> c_ref = cell(<wbr/>x,<wbr/> (<wbr/>h0,<wbr/> c0))</span>
+<span class="line" style="--hanging:3ch"><span class="built_in">torch</span>.<wbr/>testing.<wbr/>assert_close(<wbr/>c1,<wbr/> c_ref)</span>
+<span class="line" style="--hanging:3ch"><span class="built_in">torch</span>.<wbr/>testing.<wbr/>assert_close(<wbr/>h1,<wbr/> h_ref)</span>
 </code></pre>
-<p>依次得到边长 56、28、14、7，通道数 96、192、384、768。这里特征采用批次、高、宽、通道的顺序。</p>
-
 </div></details>
+<details class="fold"><summary>PyTorch · LSTM_RNN 序列分类</summary><div>
+<pre><code class="language-python"><span class="line" style="--hanging:3ch"><span class="keyword">import</span> <span class="built_in">torch</span></span>
+<span class="line" style="--hanging:3ch"><span class="keyword">from</span> <span class="built_in">torch</span> <span class="keyword">import</span> <span class="built_in">nn</span></span>
 
-<fieldset class="quiz"><legend>要从一句话的开头读到最后，谁的路径最短？</legend><div><button data-answer="0">逐步递推的单层 RNN</button><button data-answer="0">半径为 1 的局部卷积</button><button data-answer="1">不带局部限制的全局注意力</button></div><p aria-live="polite" hidden>全局注意力允许一次跨过任意距离。递推按时刻传递，局部卷积需要堆叠才能扩大感受野。</p></fieldset>
-<div class="related"><a href="/post/232f050.html">生成模型基础 · Transformer 的注意力机制 ↗</a><a href="/post/b3dcc626.html">自然语言处理 · 神经语言模型 ↗</a><a href="/post/3538a6e1.html">人工智能基础 · GAN、循环网络与 Transformer ↗</a><a href="/post/bb4c4a59.html">多模态学习 · 期中考试复习 ↗</a></div>
-<a class="continue" href="#figures">图集 →</a></section><section class="chapter" id="figures" aria-label="图集"><h2 class="part-label">图集</h2><div class="mosaic"><figure class="plate" id="fig-2"><img alt="图 2 · 循环更新" data-index="2" decoding="async" height="410" loading="lazy" src="/media/24450a9433eb96a98687.webp" tabindex="0" width="1443"/><figcaption><em>02</em> 循环更新</figcaption></figure><figure class="plate" id="fig-3"><img alt="图 3 · 展开共享参数" data-index="3" decoding="async" height="518" loading="lazy" src="/media/3f1090003fd029e53024.webp" tabindex="0" width="1902"/><figcaption><em>03</em> 展开共享参数</figcaption></figure><figure class="plate" id="fig-5"><img alt="图 5 · 编码后再解码" data-index="5" decoding="async" height="786" loading="lazy" src="/media/6fc6f932f3194e625c9a.webp" tabindex="0" width="1902"/><figcaption><em>05</em> 编码后再解码</figcaption></figure><figure class="plate" id="fig-9"><img alt="图 9 · 视觉到语言" data-index="9" decoding="async" height="829" loading="lazy" src="/media/b0919432c1e387b68dab.webp" tabindex="0" width="1911"/><figcaption><em>09</em> 视觉到语言</figcaption></figure><figure class="plate" id="fig-11"><img alt="图 11 · 单个循环单元的反向路径" data-index="11" decoding="async" height="760" loading="lazy" src="/media/2784fbc85a47f2c9e9d3.webp" tabindex="0" width="1905"/><figcaption><em>11</em> 单个循环单元的反向路径</figcaption></figure><figure class="plate" id="fig-15"><img alt="图 15 · 查询键值" data-index="15" decoding="async" height="953" loading="lazy" src="/media/a17266076583a9cfd669.webp" tabindex="0" width="1907"/><figcaption><em>15</em> 查询键值</figcaption></figure><figure class="plate" id="fig-16"><img alt="图 16 · 多个注意力头" data-index="16" decoding="async" height="533" loading="lazy" src="/media/648ce408631e82985a22.webp" tabindex="0" width="1902"/><figcaption><em>16</em> 多个注意力头</figcaption></figure><figure class="plate" id="fig-18"><img alt="图 18 · 循环的依赖" data-index="18" decoding="async" height="258" loading="lazy" src="/media/39f6c583abc807531a43.webp" tabindex="0" width="663"/><figcaption><em>18</em> 循环的依赖</figcaption></figure><figure class="plate" id="fig-19"><img alt="图 19 · 一维卷积的局部依赖" data-index="19" decoding="async" height="268" loading="lazy" src="/media/4f6d5b4ddbc08c7128b1.webp" tabindex="0" width="679"/><figcaption><em>19</em> 一维卷积的局部依赖</figcaption></figure><figure class="plate" id="fig-20"><img alt="图 20 · 全局注意力" data-index="20" decoding="async" height="479" loading="lazy" src="/media/c484eee77bc3d672bdba.webp" tabindex="0" width="759"/><figcaption><em>20</em> 全局注意力</figcaption></figure><figure class="plate" id="fig-21"><img alt="图 21 · 像素序列的代价" data-index="21" decoding="async" height="690" loading="lazy" src="/media/ab19320f0e4f65883e36.webp" tabindex="0" width="1234"/><figcaption><em>21</em> 像素序列的代价</figcaption></figure><figure class="plate" id="fig-23"><img alt="图 23 · ViT 输入和分类词元" data-index="23" decoding="async" height="672" loading="lazy" src="/media/acf1e05d194302684c3f.webp" tabindex="0" width="1896"/><figcaption><em>23</em> ViT 输入和分类词元</figcaption></figure><figure class="plate" id="fig-24"><img alt="图 24 · 四合一降采样" data-index="24" decoding="async" height="833" loading="lazy" src="/media/c05c27c910cc7e28a03b.webp" tabindex="0" width="1911"/><figcaption><em>24</em> 四合一降采样</figcaption></figure><figure class="plate" id="fig-25"><img alt="图 25 · 层次化特征" data-index="25" decoding="async" height="556" loading="lazy" src="/media/5f32b104c997a48e1e8c.webp" tabindex="0" width="1900"/><figcaption><em>25</em> 层次化特征</figcaption></figure><figure class="plate" id="fig-26"><img alt="图 26 · 平移窗口的边界" data-index="26" decoding="async" height="587" loading="lazy" src="/media/4c1e255764e05d2451ef.webp" tabindex="0" width="1907"/><figcaption><em>26</em> 平移窗口的边界</figcaption></figure><figure class="plate" id="fig-27"><img alt="图 27 · 相对位置偏置" data-index="27" decoding="async" height="333" loading="lazy" src="/media/a2db6b5f19b57a668ba3.webp" tabindex="0" width="1901"/><figcaption><em>27</em> 相对位置偏置</figcaption></figure></div></section></div></article><nav class="neighbours" aria-label="前后篇"><a href="/post/1edc9dfc.html">← 模型可视化与生成</a><a href="/post/4ff2381f.html">图像分割 →</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
- <a class="up" href="#top" hidden aria-label="回到开头">↑</a>
- <dialog id="zoom" aria-label="查看插图"><div class="zoom-body"><img alt=""></div><div class="zoom-tools"><button data-move="-1" aria-label="上一张">←</button><span></span><button data-move="1" aria-label="下一张">→</button><button id="actual" aria-label="切换原尺寸">放大</button><button id="exit" aria-label="关闭插图">×</button></div></dialog></body></html>
+<span class="line" style="--hanging:3ch"><span class="keyword">class</span> <span class="type">LSTM_RNN</span>(<wbr/><span class="built_in">nn</span>.<wbr/><span class="type">Module</span>):</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">def</span> <span class="type">__init__</span>(<wbr/><span class="built_in">self</span>,<wbr/> input_size,<wbr/> hidden_size,<wbr/> output_size,<wbr/></span>
+<span class="line" style="--hanging:14ch">                 num_layers=<span class="number">1</span>,<wbr/> dropout=<span class="number">0.5</span>):</span>
+<span class="line" style="--hanging:11ch">        <span class="built_in">super</span>(<wbr/>).<wbr/>__init__(<wbr/>)</span>
+<span class="line" style="--hanging:11ch">        <span class="built_in">self</span>.<wbr/>lstm = <span class="built_in">nn</span>.<wbr/><span class="type">LSTM</span>(<wbr/>input_size=input_size,<wbr/> hidden_size=hidden_size,<wbr/></span>
+<span class="line" style="--hanging:14ch">                            num_layers=num_layers,<wbr/> batch_first=<span class="keyword">True</span>,<wbr/></span>
+<span class="line" style="--hanging:14ch">                            dropout=dropout <span class="keyword">if</span> num_layers &gt; <span class="number">1</span> <span class="keyword">else</span> <span class="number">0.</span>)</span>
+<span class="line" style="--hanging:11ch">        <span class="built_in">self</span>.<wbr/>fc = <span class="built_in">nn</span>.<wbr/><span class="type">Linear</span>(<wbr/>hidden_size,<wbr/> output_size)</span>
+
+<span class="line" style="--hanging:7ch">    <span class="keyword">def</span> <span class="type">forward</span>(<wbr/><span class="built_in">self</span>,<wbr/> x):</span>
+<span class="line" style="--hanging:11ch">        <span class="comment"># x: (batch_size, seq_len, input_size)</span></span>
+<span class="line" style="--hanging:11ch">        lstm_out,<wbr/> (<wbr/>h_n,<wbr/> c_n) = <span class="built_in">self</span>.<wbr/>lstm(<wbr/>x)</span>
+<span class="line" style="--hanging:11ch">        last_hidden_state = h_n[-<span class="number">1</span>]</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">return</span> <span class="built_in">self</span>.<wbr/>fc(<wbr/>last_hidden_state)</span>
+
+<span class="line" style="--hanging:3ch">x = <span class="built_in">torch</span>.<wbr/>randn(<wbr/><span class="number">3</span>,<wbr/> <span class="number">7</span>,<wbr/> <span class="number">16</span>)</span>
+<span class="line" style="--hanging:3ch">model = <span class="type">LSTM_RNN</span>(<wbr/><span class="number">16</span>,<wbr/> <span class="number">32</span>,<wbr/> <span class="number">5</span>,<wbr/> num_layers=<span class="number">2</span>)</span>
+<span class="line" style="--hanging:3ch"><span class="keyword">assert</span> model(<wbr/>x).<wbr/>shape == (<wbr/><span class="number">3</span>,<wbr/> <span class="number">5</span>)</span>
+</code></pre>
+<p>例中输入等长且循环方向为单向。<code>batch_first=True</code> 改变输入和逐步输出的布局，<code>h_n</code>、<code>c_n</code> 仍按层数、批量、特征宽度排列。<code>h_n[-1]</code> 取最后一层的末态。内置 dropout 作用于相邻循环层之间。变长序列直接补零会改变末态，可改用 packed sequences。</p>
+</div></details>
+<div class="pair">
+<figure class="plate" id="fig-14"><img alt="图 14 · Single-tier 与 multi-tier RNN · 横向沿时间递归，纵向沿网络深度传递" data-index="14" decoding="async" height="809" loading="lazy" src="/media/c095a2774513e59fd2f6.webp" tabindex="0" width="1899"/><figcaption><em>14</em> Single-tier 与 multi-tier RNN · 横向沿时间递归，纵向沿网络深度传递</figcaption></figure>
+<div class="text">
+<h2 data-outline="" id="Multi-Layer-RNNs"><span class="group-anchor" id="RNN-1"></span>Multi-Layer RNNs</h2>
+<p>一个 RNN 的 hidden state 可以作为下一层 RNN 的输入。对第 <span class="math inline unit">\ell</span> 层有</p>
+<div class="math equation">h_t^{(\ell)}=f^{(\ell)}(h_{t-1}^{(\ell)},h_t^{(\ell-1)}).</div><p>图中同一列对应一个时间步的多层特征计算，类似 CNN 的层级特征提取。每一行在时间轴上共享参数，不同层拥有各自权重。若使用 LSTM，每层还独立维护自己的 <span class="math inline unit">c_t^{(\ell)}</span>。</p>
+</div>
+</div><a class="continue" href="#attend">Attention →</a></section><section aria-label="Attention" class="chapter" id="attend"><h2 class="part-label">Attention</h2><h2 data-outline="" id="Motivation-of-Attention">Motivation of Attention</h2>
+<p>RNN 每一步只需更新固定大小的状态，逐步推断时内存开销小。传统 Seq2Seq 将整个输入序列压缩到固定维数的向量，容易形成 <strong>information bottleneck</strong>。序列越长，与某个输出有关的局部信息越难全部保留。</p>
+<p><strong>Attention layer</strong> 让每个输出位置可以直接利用输入序列中的相关位置。它可以视为一种可微的检索。Query 与 Key 的相似度决定分配的权重，Value 决定实际汇聚的信息。</p>
+<h3 id="Attention-Layer"><span class="group-anchor" id="Self-Attention-Layer"></span>Attention layer · 输入与计算</h3>
+<div class="pair">
+<div class="text">
+<p>设 Query 有 <span class="math inline unit">N_Q</span> 个，输入有 <span class="math inline unit">N_X</span> 个，分别堆成矩阵</p>
+<div class="math equation" data-narrow="\begin{gathered}Q\in\R^{N_Q\times D_Q},\\X\in\R^{N_X\times D_X}.\end{gathered}">Q\in\R^{N_Q\times D_Q},\quad X\in\R^{N_X\times D_X}.</div><p>将 <span class="math inline unit">X</span> 投影为 Keys 和 Values。Key 的维度与 Query 相同，Value 的维度可以另取。</p>
+<div class="math equation">\begin{aligned}
+K&amp;=XW_K\in\R^{N_X\times D_Q},\\
+V&amp;=XW_V\in\R^{N_X\times D_V}.
+\end{aligned}</div>
+</div>
+<figure class="plate" id="fig-15"><img alt="图 15 · Query、Key、Value 的矩阵关系与加权求和" data-index="15" decoding="async" height="953" loading="lazy" src="/media/a17266076583a9cfd669.webp" tabindex="0" width="1907"/><figcaption><em>15</em> Query、Key、Value 的矩阵关系与加权求和</figcaption></figure>
+</div>
+<p>先计算每个 query 与全部 keys 的相似度，再对该 query 的所有候选位置进行归一化，最后对 Values 加权求和。</p>
+<div class="math equation">\begin{aligned}
+E&amp;=QK^\top/\sqrt{D_Q} &amp;&amp;\in\R^{N_Q\times N_X},\\
+A_{ij}&amp;=\frac{\exp E_{ij}}{\sum_{k=1}^{N_X}\exp E_{ik}} &amp;&amp;\in(0,1]\,,\\
+Y&amp;=AV &amp;&amp;\in\R^{N_Q\times D_V},\\
+Y_i&amp;=\sum_{j=1}^{N_X} A_{ij}V_j .
+\end{aligned}</div><p>当 <span class="math inline unit">E</span> 按 <span class="math inline unit">N_Q\times N_X</span> 存放时，<code>softmax(E, dim=1)</code> 沿 Key 方向计算，每一行之和为 <span class="math inline unit">1</span>。若按图中横向排 Query 的方式绘制转置矩阵，才对应图上每一列求和为 <span class="math inline unit">1</span>。</p>
+<div class="pair">
+<div class="sketch" data-args="" data-demo="attention"></div>
+<div class="text">
+<h3 id="section-26">Self-Attention 与 Cross-Attention</h3>
+<p>若 <span class="math inline unit">Q=XW_Q</span>，Query、Key、Value 均由同一个 <span class="math inline unit">X</span> 得到，称为 <strong>Self-Attention</strong>。若 Query 来自另一组表示，例如文本查询图像特征，称为 <strong>Cross-Attention</strong>。</p>
+<p>图中调整相似度与温度，观察 softmax 权重和输出向量的一个分量。为突出加权计算，图中只展示两个候选。</p>
+</div>
+</div>
+<h3 id="section-27">Scaled Dot-Product Attention</h3>
+<p>令 <span class="math inline unit">d_k=D_Q</span>，一个 attention head 的输出为</p>
+<div class="math equation" data-narrow="\begin{aligned}\operatorname{Attention}(Q,K,V)\\{}=
+\softmax_{\mathrm{row}}\!\left(\frac{QK^\top}{\sqrt{d_k}}+M\right)V.\end{aligned}">\operatorname{Attention}(Q,K,V)=
+\softmax_{\mathrm{row}}\!\left(\frac{QK^\top}{\sqrt{d_k}}+M\right)V.</div><p><span class="math inline unit">M</span> 是可选 mask，可见位置取 <span class="math inline unit">0</span>，屏蔽位置取 <span class="math inline unit">-\infty</span>。若 <span class="math inline unit">q_r,k_r</span> 各分量独立、均值为零、方差为一，则 <span class="math inline">\Var(q^\top k)=\sum_{r=1}^{d_k}\Var(q_r k_r)=d_k</span>。除以 <span class="math inline unit">\sqrt{d_k}</span> 后方差恢复为 <span class="math inline unit">1</span>，能降低高维点积使 softmax 进入饱和区的风险。</p>
+<h3 id="section-28">Permutation equivariance 与位置编码</h3>
+<p>不加入位置表示和顺序掩码时，用置换矩阵 <span class="math inline unit">P</span> 重排输入，则 <span class="math inline unit">Q,K,V</span> 同时被左乘 <span class="math inline unit">P</span>。分数矩阵变为 <span class="math inline unit">PEP^\top</span>，对应的权重矩阵变为 <span class="math inline unit">PAP^\top</span>，最终输出为 <span class="math inline unit">(PAP^\top)PV=PY</span>。</p>
+<p>因此 Self-Attention 具有 <strong>permutation equivariance</strong>，即输入置换会引起输出的相同置换。网络若要利用顺序，需要把位置信息与输入相加或拼接。可采用 learned position embeddings，也可以使用不同频率的 sine / cosine 特征。</p>
+<div class="pair">
+<div class="text">
+<h2 data-outline="" id="Multi-Head-Attention"><span class="group-anchor" id="1D-Convolution"></span>Multi-Head Attention</h2>
+<p>单个 Query 与 Key 的点积对应一套相似关系。将 <span class="math inline unit">Q,K,V</span> 分别做 <span class="math inline unit">h</span> 组线性投影，各组并行应用 attention，随后拼接并投影，使模型能在不同表示子空间中汇聚信息。</p>
+<div class="math equation">\begin{aligned}
+Z_j&amp;=\operatorname{Attention}(QW_j^Q,KW_j^K,VW_j^V),\\
+Y&amp;=\operatorname{Concat}(Z_1,\ldots,Z_h)W^O.
+\end{aligned}</div><p>若均分通道，每个 head 的维度是 <span class="math inline unit">d_{\mathrm{model}}/h</span>。</p>
+</div>
+<figure class="plate" id="fig-16"><img alt="图 16 · Scaled dot-product attention 与多头并行结构" data-index="16" decoding="async" height="533" loading="lazy" src="/media/648ce408631e82985a22.webp" tabindex="0" width="1902"/><figcaption><em>16</em> Scaled dot-product attention 与多头并行结构</figcaption></figure>
+</div>
+<div class="pair">
+<figure class="plate" id="fig-17"><img alt="图 17 · Pre-LN Transformer block · Attention 和 MLP 各带一条 residual connection" data-index="17" decoding="async" height="840" loading="lazy" src="/media/da916f7b4ab940908202.webp" tabindex="0" width="1916"/><figcaption><em>17</em> Pre-LN Transformer block · Attention 和 MLP 各带一条 residual connection</figcaption></figure>
+<div class="text">
+<h2 data-outline="" id="Transformer-Block">Transformer Block</h2>
+<p>先在每个位置的 <span class="math inline unit">D</span> 个通道上执行 LayerNorm，再通过 Self-Attention 计算不同位置的关系并加入残差。然后再次归一化，用 MLP 在通道间做非线性变换，再加入残差。</p>
+<div class="math equation">\begin{aligned}
+U&amp;=X+\operatorname{MHA}(\operatorname{LN}(X)),\\
+Y&amp;=U+\operatorname{MLP}(\operatorname{LN}(U)).
+\end{aligned}</div><p>在此结构中，LayerNorm 和 MLP 对每个位置独立工作，只有 Self-Attention 在不同位置之间交换信息。所有位置在训练时可以并行处理。</p>
+</div>
+</div>
+<details class="fold"><summary>PyTorch · MultiHeadAttention 与 TransformerBlock</summary><div>
+<p>下例保留 <code>values, keys, query, mask</code> 的调用顺序。先对三个输入应用各自的线性投影，再拆分 head。为区分 query length 与 key length，使用不同长度的输入核对 <code>einsum</code> 的轴。代码沿用先残差后归一化的 Post-LN 写法，与图中的 Pre-LN 次序不同。</p>
+<pre><code class="language-python"><span class="line" style="--hanging:3ch"><span class="keyword">import</span> <span class="built_in">torch</span></span>
+<span class="line" style="--hanging:3ch"><span class="keyword">from</span> <span class="built_in">torch</span> <span class="keyword">import</span> <span class="built_in">nn</span></span>
+<span class="line" style="--hanging:3ch"><span class="keyword">from</span> <span class="built_in">torch</span>.<wbr/><span class="built_in">nn</span>.<wbr/>functional <span class="keyword">import</span> scaled_dot_product_attention</span>
+
+<span class="line" style="--hanging:3ch"><span class="keyword">class</span> <span class="type">MultiHeadAttention</span>(<wbr/><span class="built_in">nn</span>.<wbr/><span class="type">Module</span>):</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">def</span> <span class="type">__init__</span>(<wbr/><span class="built_in">self</span>,<wbr/> embed_dim,<wbr/> num_heads):</span>
+<span class="line" style="--hanging:11ch">        <span class="built_in">super</span>(<wbr/>).<wbr/>__init__(<wbr/>)</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">assert</span> embed_dim % num_heads == <span class="number">0</span></span>
+<span class="line" style="--hanging:11ch">        <span class="built_in">self</span>.<wbr/>num_heads,<wbr/> <span class="built_in">self</span>.<wbr/>embed_dim = num_heads,<wbr/> embed_dim</span>
+<span class="line" style="--hanging:11ch">        <span class="built_in">self</span>.<wbr/>head_dim = embed_dim // num_heads</span>
+<span class="line" style="--hanging:11ch">        <span class="built_in">self</span>.<wbr/>query = <span class="built_in">nn</span>.<wbr/><span class="type">Linear</span>(<wbr/>embed_dim,<wbr/> embed_dim)</span>
+<span class="line" style="--hanging:11ch">        <span class="built_in">self</span>.<wbr/>key = <span class="built_in">nn</span>.<wbr/><span class="type">Linear</span>(<wbr/>embed_dim,<wbr/> embed_dim)</span>
+<span class="line" style="--hanging:11ch">        <span class="built_in">self</span>.<wbr/>value = <span class="built_in">nn</span>.<wbr/><span class="type">Linear</span>(<wbr/>embed_dim,<wbr/> embed_dim)</span>
+<span class="line" style="--hanging:11ch">        <span class="built_in">self</span>.<wbr/>fc_out = <span class="built_in">nn</span>.<wbr/><span class="type">Linear</span>(<wbr/>embed_dim,<wbr/> embed_dim)</span>
+
+<span class="line" style="--hanging:7ch">    <span class="keyword">def</span> <span class="type">split</span>(<wbr/><span class="built_in">self</span>,<wbr/> x):</span>
+<span class="line" style="--hanging:11ch">        b,<wbr/> n,<wbr/> _ = x.<wbr/>shape</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">return</span> x.<wbr/>reshape(<wbr/>b,<wbr/> n,<wbr/> <span class="built_in">self</span>.<wbr/>num_heads,<wbr/> <span class="built_in">self</span>.<wbr/>head_dim).<wbr/>transpose(<wbr/><span class="number">1</span>,<wbr/> <span class="number">2</span>)</span>
+
+<span class="line" style="--hanging:7ch">    <span class="keyword">def</span> <span class="type">forward</span>(<wbr/><span class="built_in">self</span>,<wbr/> values,<wbr/> keys,<wbr/> query,<wbr/> mask=<span class="keyword">None</span>):</span>
+<span class="line" style="--hanging:11ch">        q,<wbr/> k,<wbr/> v = (<wbr/><span class="built_in">self</span>.<wbr/>split(<wbr/>proj(<wbr/>z)) <span class="keyword">for</span> proj,<wbr/> z <span class="keyword">in</span></span>
+<span class="line" style="--hanging:14ch">                   [(<wbr/><span class="built_in">self</span>.<wbr/>query,<wbr/> query),<wbr/> (<wbr/><span class="built_in">self</span>.<wbr/>key,<wbr/> keys),<wbr/> (<wbr/><span class="built_in">self</span>.<wbr/>value,<wbr/> values)])</span>
+<span class="line" style="--hanging:11ch">        energy = <span class="built_in">torch</span>.<wbr/>einsum(<wbr/><span class="string">"bhqd,bhkd-&gt;bhqk"</span>,<wbr/> q,<wbr/> k) / <span class="built_in">self</span>.<wbr/>head_dim**<span class="number">0.5</span></span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">if</span> mask <span class="keyword">is</span> <span class="keyword">not</span> <span class="keyword">None</span>:</span>
+<span class="line" style="--hanging:14ch">            <span class="comment"># 每个 query 至少有一个可访问的 key</span></span>
+<span class="line" style="--hanging:14ch">            energy = energy.<wbr/>masked_fill(<wbr/>mask == <span class="number">0</span>,<wbr/> -<span class="built_in">torch</span>.<wbr/>inf)</span>
+<span class="line" style="--hanging:11ch">        attention = energy.<wbr/>softmax(<wbr/>dim=-<span class="number">1</span>)</span>
+<span class="line" style="--hanging:11ch">        out = <span class="built_in">torch</span>.<wbr/>einsum(<wbr/><span class="string">"bhqk,bhkd-&gt;bhqd"</span>,<wbr/> attention,<wbr/> v)</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">return</span> <span class="built_in">self</span>.<wbr/>fc_out(<wbr/>out.<wbr/>transpose(<wbr/><span class="number">1</span>,<wbr/> <span class="number">2</span>).<wbr/>reshape_as(<wbr/>query))</span>
+
+<span class="line" style="--hanging:3ch"><span class="keyword">class</span> <span class="type">TransformerBlock</span>(<wbr/><span class="built_in">nn</span>.<wbr/><span class="type">Module</span>):</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">def</span> <span class="type">__init__</span>(<wbr/><span class="built_in">self</span>,<wbr/> embed_dim,<wbr/> num_heads,<wbr/> expansion_factor=<span class="number">4</span>,<wbr/> dropout=<span class="number">0.1</span>):</span>
+<span class="line" style="--hanging:11ch">        <span class="built_in">super</span>(<wbr/>).<wbr/>__init__(<wbr/>)</span>
+<span class="line" style="--hanging:11ch">        <span class="built_in">self</span>.<wbr/>attention = <span class="type">MultiHeadAttention</span>(<wbr/>embed_dim,<wbr/> num_heads)</span>
+<span class="line" style="--hanging:11ch">        <span class="built_in">self</span>.<wbr/>norm1 = <span class="built_in">nn</span>.<wbr/><span class="type">LayerNorm</span>(<wbr/>embed_dim)</span>
+<span class="line" style="--hanging:11ch">        <span class="built_in">self</span>.<wbr/>norm2 = <span class="built_in">nn</span>.<wbr/><span class="type">LayerNorm</span>(<wbr/>embed_dim)</span>
+<span class="line" style="--hanging:11ch">        <span class="built_in">self</span>.<wbr/>feed_forward = <span class="built_in">nn</span>.<wbr/><span class="type">Sequential</span>(<wbr/></span>
+<span class="line" style="--hanging:14ch">            <span class="built_in">nn</span>.<wbr/><span class="type">Linear</span>(<wbr/>embed_dim,<wbr/> expansion_factor * embed_dim),<wbr/> <span class="built_in">nn</span>.<wbr/><span class="type">ReLU</span>(<wbr/>),<wbr/></span>
+<span class="line" style="--hanging:14ch">            <span class="built_in">nn</span>.<wbr/><span class="type">Linear</span>(<wbr/>expansion_factor * embed_dim,<wbr/> embed_dim))</span>
+<span class="line" style="--hanging:11ch">        <span class="built_in">self</span>.<wbr/>dropout1,<wbr/> <span class="built_in">self</span>.<wbr/>dropout2 = <span class="built_in">nn</span>.<wbr/><span class="type">Dropout</span>(<wbr/>dropout),<wbr/> <span class="built_in">nn</span>.<wbr/><span class="type">Dropout</span>(<wbr/>dropout)</span>
+
+<span class="line" style="--hanging:7ch">    <span class="keyword">def</span> <span class="type">forward</span>(<wbr/><span class="built_in">self</span>,<wbr/> value,<wbr/> key,<wbr/> query,<wbr/> mask=<span class="keyword">None</span>):</span>
+<span class="line" style="--hanging:11ch">        attention = <span class="built_in">self</span>.<wbr/>attention(<wbr/>value,<wbr/> key,<wbr/> query,<wbr/> mask)</span>
+<span class="line" style="--hanging:11ch">        x = <span class="built_in">self</span>.<wbr/>norm1(<wbr/>query + <span class="built_in">self</span>.<wbr/>dropout1(<wbr/>attention))</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">return</span> <span class="built_in">self</span>.<wbr/>norm2(<wbr/>x + <span class="built_in">self</span>.<wbr/>dropout2(<wbr/><span class="built_in">self</span>.<wbr/>feed_forward(<wbr/>x)))</span>
+
+<span class="line" style="--hanging:3ch">block = <span class="type">TransformerBlock</span>(<wbr/><span class="number">32</span>,<wbr/> <span class="number">4</span>)</span>
+<span class="line" style="--hanging:3ch">source,<wbr/> target = <span class="built_in">torch</span>.<wbr/>randn(<wbr/><span class="number">2</span>,<wbr/> <span class="number">5</span>,<wbr/> <span class="number">32</span>),<wbr/> <span class="built_in">torch</span>.<wbr/>randn(<wbr/><span class="number">2</span>,<wbr/> <span class="number">3</span>,<wbr/> <span class="number">32</span>)</span>
+<span class="line" style="--hanging:3ch">allowed = <span class="built_in">torch</span>.<wbr/>ones(<wbr/><span class="number">3</span>,<wbr/> <span class="number">5</span>,<wbr/> dtype=<span class="built_in">torch</span>.<wbr/>bool)</span>
+<span class="line" style="--hanging:3ch">allowed[:,<wbr/> -<span class="number">1</span>] = <span class="keyword">False</span></span>
+<span class="line" style="--hanging:3ch">m = block.<wbr/>attention</span>
+<span class="line" style="--hanging:3ch">ref = scaled_dot_product_attention(<wbr/></span>
+<span class="line" style="--hanging:7ch">    m.<wbr/>split(<wbr/>m.<wbr/>query(<wbr/>target)),<wbr/> m.<wbr/>split(<wbr/>m.<wbr/>key(<wbr/>source)),<wbr/></span>
+<span class="line" style="--hanging:7ch">    m.<wbr/>split(<wbr/>m.<wbr/>value(<wbr/>source)),<wbr/> attn_mask=allowed)</span>
+<span class="line" style="--hanging:3ch">ref = m.<wbr/>fc_out(<wbr/>ref.<wbr/>transpose(<wbr/><span class="number">1</span>,<wbr/> <span class="number">2</span>).<wbr/>reshape_as(<wbr/>target))</span>
+<span class="line" style="--hanging:3ch"><span class="built_in">torch</span>.<wbr/>testing.<wbr/>assert_close(<wbr/>m(<wbr/>source,<wbr/> source,<wbr/> target,<wbr/> allowed),<wbr/> ref)</span>
+<span class="line" style="--hanging:3ch"><span class="keyword">assert</span> block(<wbr/>source,<wbr/> source,<wbr/> target,<wbr/> allowed).<wbr/>shape == target.<wbr/>shape</span>
+</code></pre>
+</div></details>
+<h3 id="Transformer"><span class="group-anchor" id="Swin-Transformer-Window-Attention"></span><span class="group-anchor" id="Transformer-1"></span>Transformer</h3>
+<p>叠加多个 Transformer blocks 就得到深层模型。<a href="https://arxiv.org/abs/1706.03762">Attention Is All You Need</a> 中的 base model 使用 <span class="math inline unit">d_{\rm model}=512</span>，Encoder 和 Decoder 各 <span class="math inline unit">6</span> 层，共 <span class="math inline unit">12</span> 层，每层 <span class="math inline unit">8</span> 个 attention heads。需要区分层数与头数。若设置 <span class="math inline unit">6</span> 个头，<span class="math inline unit">512</span> 不能被 <span class="math inline unit">6</span> 整除，无法等分成各头。</p>
+<details class="fold"><summary>PyTorch · Encoder–Decoder Transformer</summary><div>
+<pre><code class="language-python"><span class="line" style="--hanging:3ch"><span class="keyword">import</span> <span class="built_in">torch</span></span>
+<span class="line" style="--hanging:3ch"><span class="keyword">import</span> <span class="built_in">torch</span>.<wbr/><span class="built_in">nn</span> <span class="keyword">as</span> <span class="built_in">nn</span></span>
+
+<span class="line" style="--hanging:3ch">d_model,<wbr/> nhead,<wbr/> num_layers = <span class="number">512</span>,<wbr/> <span class="number">8</span>,<wbr/> <span class="number">6</span></span>
+<span class="line" style="--hanging:3ch">transformer = <span class="built_in">nn</span>.<wbr/><span class="type">Transformer</span>(<wbr/></span>
+<span class="line" style="--hanging:7ch">    d_model=d_model,<wbr/> nhead=nhead,<wbr/></span>
+<span class="line" style="--hanging:7ch">    num_encoder_layers=num_layers,<wbr/> num_decoder_layers=num_layers,<wbr/></span>
+<span class="line" style="--hanging:7ch">    dim_feedforward=<span class="number">2048</span>,<wbr/> dropout=<span class="number">0.1</span>,<wbr/> activation=<span class="string">"relu"</span>,<wbr/></span>
+<span class="line" style="--hanging:7ch">    batch_first=<span class="keyword">True</span>)</span>
+<span class="line" style="--hanging:3ch">src = <span class="built_in">torch</span>.<wbr/>rand(<wbr/><span class="number">32</span>,<wbr/> <span class="number">10</span>,<wbr/> d_model)</span>
+<span class="line" style="--hanging:3ch">tgt = <span class="built_in">torch</span>.<wbr/>rand(<wbr/><span class="number">32</span>,<wbr/> <span class="number">10</span>,<wbr/> d_model)</span>
+<span class="line" style="--hanging:3ch"><span class="comment"># nn.Transformer 的布尔 mask 中 True 表示屏蔽</span></span>
+<span class="line" style="--hanging:3ch">mask = <span class="built_in">torch</span>.<wbr/>ones(<wbr/><span class="number">10</span>,<wbr/> <span class="number">10</span>,<wbr/> dtype=<span class="built_in">torch</span>.<wbr/>bool).<wbr/>triu(<wbr/><span class="number">1</span>)</span>
+<span class="line" style="--hanging:3ch">output = transformer(<wbr/>src,<wbr/> tgt,<wbr/> tgt_mask=mask)</span>
+<span class="line" style="--hanging:3ch"><span class="keyword">assert</span> output.<wbr/>shape == tgt.<wbr/>shape</span>
+</code></pre>
+<p>此处输入已经是向量。在翻译任务中还需加入词嵌入和位置表示，使用右移的目标序列以及 padding mask，并在输出上接词表分类层。<a href="https://docs.pytorch.org/docs/stable/generated/torch.nn.functional.scaled_dot_product_attention.html">scaled_dot_product_attention</a> 的布尔 mask 使用 True 表示可见，和 <code>nn.Transformer</code> 的约定恰好相反。</p>
+</div></details><a class="continue" href="#windows">ViT 与 Swin →</a></section><section aria-label="ViT 与 Swin" class="chapter" id="windows"><h2 class="part-label">ViT 与 Swin</h2><h2 data-outline="" id="Three-Ways-of-Processing-Sequences">Three Ways of Processing Sequences</h2>
+<div class="triptych">
+<div class="text">
+<figure class="plate" id="fig-18"><img alt="图 18 · RNN" data-index="18" decoding="async" height="258" loading="lazy" src="/media/39f6c583abc807531a43.webp" tabindex="0" width="663"/><figcaption><em>18</em> RNN</figcaption></figure>
+<p>状态从前向后递归传递，最后一个输出在一层循环后就能依赖整个前缀。推断时状态占用小，但沿时间的递归依赖难以并行。</p>
+</div>
+<div class="text">
+<figure class="plate" id="fig-19"><img alt="图 19 · 1D Convolution" data-index="19" decoding="async" height="268" loading="lazy" src="/media/4f6d5b4ddbc08c7128b1.webp" tabindex="0" width="679"/><figcaption><em>19</em> 1D Convolution</figcaption></figure>
+<p>同一层的各位置可以并行计算。局部核限制了单层感受野。若要覆盖很长的序列，需增加层数、核宽或 dilation。</p>
+</div>
+<div class="text">
+<figure class="plate" id="fig-20"><img alt="图 20 · Self-Attention" data-index="20" decoding="async" height="479" loading="lazy" src="/media/c484eee77bc3d672bdba.webp" tabindex="0" width="759"/><figcaption><em>20</em> Self-Attention</figcaption></figure>
+<p>无掩码时每个输出都可以直接依赖所有输入，位置之间可以并行计算。显式保存全部注意力分数的内存随长度平方增长。</p>
+</div>
+</div>
+<div class="pair">
+<div class="text">
+<h2 data-outline="" id="Transformers-on-Pixels">Transformers on Pixels</h2>
+<p>将图像从左到右、从上到下扫描，每个像素作为一个 token。边长为 <span class="math inline unit">R</span> 的图像形成 <span class="math inline unit">R^2</span> 个 tokens，每头的 attention matrix 有 <span class="math inline unit">R^4</span> 个元素。</p>
+<p>取 <span class="math inline unit">R=128</span>、<span class="math inline unit">48</span> 层、每层 <span class="math inline unit">16</span> 头，按 FP32 同时显式保留所有分数矩阵，单个样本就需要</p>
+<div class="math equation">\frac{128^4\times48\times16\times4}{2^{30}}=768\ \mathrm{GiB}.</div><p>这一估算不包含其他激活。分块计算等实现可以避免同时保存所有矩阵。</p>
+</div>
+<figure class="plate" id="fig-21"><img alt="图 21 · 将像素直接组织为 Transformer 的输入序列" data-index="21" decoding="async" height="690" loading="lazy" src="/media/ab19320f0e4f65883e36.webp" tabindex="0" width="1234"/><figcaption><em>21</em> 将像素直接组织为 Transformer 的输入序列</figcaption></figure>
+</div>
+<h2 data-outline="" id="Transformers-on-Image-Patches">Transformers on Image Patches</h2>
+<p>若以 <span class="math inline unit">P\times P</span> 的非重叠 patch 作为一个 token，输入图像 <span class="math inline unit">H\times W\times C</span> 变成 <span class="math inline unit">N=HW/P^2</span> 个长度为 <span class="math inline unit">P^2C</span> 的向量。每个向量通过相同的线性投影映射为 <span class="math inline unit">D</span> 维，加入 position embedding 和分类 token 后送入 Transformer。</p>
+<div class="twin">
+<figure class="plate" id="fig-22"><img alt="图 22 · 切分等大的 image patches" data-index="22" decoding="async" height="737" loading="lazy" src="/media/cae281c55409678a3e42.webp" tabindex="0" width="1913"/><figcaption><em>22</em> 切分等大的 image patches</figcaption></figure>
+<figure class="plate" id="fig-23"><img alt="图 23 · Patch projection、position embedding 与 classification token" data-index="23" decoding="async" height="672" loading="lazy" src="/media/acf1e05d194302684c3f.webp" tabindex="0" width="1896"/><figcaption><em>23</em> Patch projection、position embedding 与 classification token</figcaption></figure>
+</div>
+<h3 id="Vision-Transformer-ViT">Vision Transformer (ViT)</h3>
+<p><a href="https://arxiv.org/abs/2010.11929">ViT</a> 展示了可以主要依赖标准 Transformer blocks 完成图像分类。相对于 pixel tokens，当 <span class="math inline unit">P=16</span> 时，序列长度降为 <span class="math inline unit">1/256</span>，忽略分类 token 后，分数矩阵的元素数降为 <span class="math inline unit">1/65\,536</span>。在大规模预训练条件下，论文中的 ViT 能取得优于相应 ResNet 基线的迁移结果。</p>
+<p>许多 CNN 在深层逐步减小空间分辨率、增加通道数，形成 <strong>hierarchical architecture</strong>。标准 ViT 在各层维持近似相同的序列长度。检测与分割需要不同尺度的特征，因此可以将分层结构引入视觉 Transformer。</p>
+<h2 data-outline="" id="Hierarchical-ViT-Swin-Transformer">Hierarchical ViT · Swin Transformer</h2>
+<h3 id="section-37">Patch merging</h3>
+<p>经过若干次 attention 后进行下采样。将相邻 <span class="math inline unit">2\times2</span> 的向量拼接为 <span class="math inline unit">4C</span> 维特征，再用线性层映射为 <span class="math inline unit">2C</span> 维。空间边长各减半，通道数翻倍。</p>
+<div class="twin">
+<figure class="plate" id="fig-24"><img alt="图 24 · Patch merging · 合并 2 × 2 的相邻 tokens" data-index="24" decoding="async" height="833" loading="lazy" src="/media/c05c27c910cc7e28a03b.webp" tabindex="0" width="1911"/><figcaption><em>24</em> Patch merging · 合并 2 × 2 的相邻 tokens</figcaption></figure>
+<figure class="plate" id="fig-25"><img alt="图 25 · 多阶段的分层主干网络" data-index="25" decoding="async" height="556" loading="lazy" src="/media/5f32b104c997a48e1e8c.webp" tabindex="0" width="1900"/><figcaption><em>25</em> 多阶段的分层主干网络</figcaption></figure>
+</div>
+<h3 id="section-38">Window Attention 与 Shifted Windows</h3>
+<p>在 <span class="math inline unit">H\times W</span> 的 token 网格上，全局注意力每头需要 <span class="math inline unit">H^2W^2</span> 个分数。若将网格划分为 <span class="math inline unit">M\times M</span> 的窗口，每个窗口需要 <span class="math inline unit">M^4</span> 个分数。两边都能整除 <span class="math inline unit">M</span> 时，总计</p>
+<div class="math equation">M^4\frac{H}{M}\frac{W}{M}=M^2HW.</div><p>当 <span class="math inline unit">M</span> 固定时，该项与图像的 token 数成线性关系。局限是不同窗口之间无法交换信息。<a href="https://arxiv.org/abs/2103.14030">Swin Transformer</a> 在连续的两个 blocks 中交替使用 W-MSA 和 SW-MSA，改变窗口划分，使上一层不同窗口中的特征在下一层相互作用。</p>
+<figure class="plate" id="fig-26"><img alt="图 26 · 先按固定边界分组，再将窗口移动约半个窗口宽度" data-index="26" decoding="async" height="587" loading="lazy" src="/media/4c1e255764e05d2451ef.webp" tabindex="0" width="1907"/><figcaption><em>26</em> 先按固定边界分组，再将窗口移动约半个窗口宽度</figcaption></figure>
+<div class="tour">
+<div class="sketch" data-args="" data-demo="swin"></div>
+<div class="stops">
+<details class="stop" data-act="固定窗口" data-values=""><summary><span>固定窗口 W-MSA</span></summary><div>
+<p>图中有 <span class="math inline unit">12\times12</span> 个 tokens，窗口边长为 <span class="math inline unit">4</span>。每个 token 只与同一窗口中的 <span class="math inline unit">16</span> 个位置交互。反复应用相同分组，橙色起点的影响范围不会越过窗口。</p>
+</div></details>
+<details class="stop" data-act="移位窗口" data-values=""><summary><span>移位窗口 SW-MSA</span></summary><div>
+<p>第一层内相互通信的位置在第二层被分配到不同窗口。原来相邻的窗口得以交换信息。图中直接截短边界处的窗口，实际实现常结合 cyclic shift 与 attention mask 排除无效的跨边界连接。</p>
+</div></details>
+<details class="stop" data-act="移位窗口" data-values="0,4"><summary><span>逐层传播范围</span></summary><div>
+<p>绿色表示本层新增的可达位置。全局注意力一层即可直接建立全部连接，局部移位注意力通过多层建立远距离连接。存在计算路径不代表实际 attention 权重一定很大。</p>
+</div></details>
+</div>
+</div>
+<div class="pair">
+<figure class="plate" id="fig-27"><img alt="图 27 · 标准注意力与加入 relative position bias 的注意力" data-index="27" decoding="async" height="333" loading="lazy" src="/media/a2db6b5f19b57a668ba3.webp" tabindex="0" width="1901"/><figcaption><em>27</em> 标准注意力与加入 relative position bias 的注意力</figcaption></figure>
+<div class="text">
+<h3 id="section-39">Relative position bias</h3>
+<p>ViT 使用绝对位置表示。Swin 在窗口内根据两个 patch 的相对位移查询可学习偏置，加入注意力分数。</p>
+<div class="math equation">Y=\softmax\!\left(\frac{QK^\top}{\sqrt{d_k}}+B\right)V.</div><p>窗口边长为 <span class="math inline unit">M</span> 时，<span class="math inline unit">B\in\R^{M^2\times M^2}</span>，行列位移各有 <span class="math inline unit">2M-1</span> 种取值。每个头只需存储 <span class="math inline unit">(2M-1)^2</span> 个偏置，再按相对坐标查表。</p>
+</div>
+</div>
+<details class="fold"><summary>PyTorch · WindowAttention、SwinTransformerBlock、PatchMerging 与分类器</summary><div>
+<p>下面的实现使用 <code>B, H, W, C</code> 的网格排列，并在分窗后才将每个窗口展平。为使位移和注意力掩码的关系明确，示例限定各阶段的网格尺寸可被窗口整除。用原笔记中的 <span class="math inline unit">224\times224</span> 图像、patch size 4 与 window size 7 检验。</p>
+<pre><code class="language-python"><span class="line" style="--hanging:3ch"><span class="keyword">import</span> <span class="built_in">torch</span></span>
+<span class="line" style="--hanging:3ch"><span class="keyword">from</span> <span class="built_in">torch</span> <span class="keyword">import</span> <span class="built_in">nn</span></span>
+
+<span class="line" style="--hanging:3ch"><span class="keyword">def</span> <span class="type">partition</span>(<wbr/>x,<wbr/> m):</span>
+<span class="line" style="--hanging:7ch">    b,<wbr/> h,<wbr/> w,<wbr/> c = x.<wbr/>shape</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">assert</span> h % m == w % m == <span class="number">0</span></span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">return</span> (<wbr/>x.<wbr/>reshape(<wbr/>b,<wbr/> h//m,<wbr/> m,<wbr/> w//m,<wbr/> m,<wbr/> c)</span>
+<span class="line" style="--hanging:14ch">             .<wbr/>permute(<wbr/><span class="number">0</span>,<wbr/> <span class="number">1</span>,<wbr/> <span class="number">3</span>,<wbr/> <span class="number">2</span>,<wbr/> <span class="number">4</span>,<wbr/> <span class="number">5</span>).<wbr/>reshape(<wbr/>-<span class="number">1</span>,<wbr/> m*m,<wbr/> c))</span>
+
+<span class="line" style="--hanging:3ch"><span class="keyword">def</span> <span class="type">reverse</span>(<wbr/>windows,<wbr/> m,<wbr/> h,<wbr/> w):</span>
+<span class="line" style="--hanging:7ch">    c = windows.<wbr/>shape[-<span class="number">1</span>]</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">return</span> (<wbr/>windows.<wbr/>reshape(<wbr/>-<span class="number">1</span>,<wbr/> h//m,<wbr/> w//m,<wbr/> m,<wbr/> m,<wbr/> c)</span>
+<span class="line" style="--hanging:14ch">            .<wbr/>permute(<wbr/><span class="number">0</span>,<wbr/> <span class="number">1</span>,<wbr/> <span class="number">3</span>,<wbr/> <span class="number">2</span>,<wbr/> <span class="number">4</span>,<wbr/> <span class="number">5</span>).<wbr/>reshape(<wbr/>-<span class="number">1</span>,<wbr/> h,<wbr/> w,<wbr/> c))</span>
+
+<span class="line" style="--hanging:3ch"><span class="keyword">class</span> <span class="type">WindowAttention</span>(<wbr/><span class="built_in">nn</span>.<wbr/><span class="type">Module</span>):</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">def</span> <span class="type">__init__</span>(<wbr/><span class="built_in">self</span>,<wbr/> dim,<wbr/> num_heads,<wbr/> window_size,<wbr/> qkv_bias=<span class="keyword">True</span>,<wbr/></span>
+<span class="line" style="--hanging:14ch">                 attn_drop=<span class="number">0.</span>,<wbr/> proj_drop=<span class="number">0.</span>):</span>
+<span class="line" style="--hanging:11ch">        <span class="built_in">super</span>(<wbr/>).<wbr/>__init__(<wbr/>)</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">assert</span> dim % num_heads == <span class="number">0</span></span>
+<span class="line" style="--hanging:11ch">        <span class="built_in">self</span>.<wbr/>heads = num_heads</span>
+<span class="line" style="--hanging:11ch">        <span class="built_in">self</span>.<wbr/>qkv = <span class="built_in">nn</span>.<wbr/><span class="type">Linear</span>(<wbr/>dim,<wbr/> dim*<span class="number">3</span>,<wbr/> bias=qkv_bias)</span>
+<span class="line" style="--hanging:11ch">        <span class="built_in">self</span>.<wbr/>proj = <span class="built_in">nn</span>.<wbr/><span class="type">Linear</span>(<wbr/>dim,<wbr/> dim)</span>
+<span class="line" style="--hanging:11ch">        <span class="built_in">self</span>.<wbr/>attn_drop = <span class="built_in">nn</span>.<wbr/><span class="type">Dropout</span>(<wbr/>attn_drop)</span>
+<span class="line" style="--hanging:11ch">        <span class="built_in">self</span>.<wbr/>proj_drop = <span class="built_in">nn</span>.<wbr/><span class="type">Dropout</span>(<wbr/>proj_drop)</span>
+<span class="line" style="--hanging:11ch">        m = window_size</span>
+<span class="line" style="--hanging:11ch">        r = <span class="built_in">torch</span>.<wbr/>arange(<wbr/>m)</span>
+<span class="line" style="--hanging:11ch">        pos = <span class="built_in">torch</span>.<wbr/>stack(<wbr/><span class="built_in">torch</span>.<wbr/>meshgrid(<wbr/>r,<wbr/> r,<wbr/> indexing=<span class="string">"ij"</span>)).<wbr/>flatten(<wbr/><span class="number">1</span>)</span>
+<span class="line" style="--hanging:11ch">        dy,<wbr/> dx = pos[:,<wbr/> :,<wbr/> <span class="keyword">None</span>] - pos[:,<wbr/> <span class="keyword">None</span>,<wbr/> :] + m - <span class="number">1</span></span>
+<span class="line" style="--hanging:11ch">        <span class="built_in">self</span>.<wbr/>register_buffer(<wbr/><span class="string">"index"</span>,<wbr/> dy*(<wbr/><span class="number">2</span>*m-<span class="number">1</span>) + dx)</span>
+<span class="line" style="--hanging:11ch">        <span class="built_in">self</span>.<wbr/>bias = <span class="built_in">nn</span>.<wbr/><span class="type">Parameter</span>(<wbr/><span class="built_in">torch</span>.<wbr/>zeros(<wbr/>(<wbr/><span class="number">2</span>*m-<span class="number">1</span>)**<span class="number">2</span>,<wbr/> num_heads))</span>
+
+<span class="line" style="--hanging:7ch">    <span class="keyword">def</span> <span class="type">forward</span>(<wbr/><span class="built_in">self</span>,<wbr/> x,<wbr/> mask=<span class="keyword">None</span>):</span>
+<span class="line" style="--hanging:11ch">        b,<wbr/> n,<wbr/> c = x.<wbr/>shape</span>
+<span class="line" style="--hanging:11ch">        d = c // <span class="built_in">self</span>.<wbr/>heads</span>
+<span class="line" style="--hanging:11ch">        qkv = <span class="built_in">self</span>.<wbr/>qkv(<wbr/>x).<wbr/>reshape(<wbr/>b,<wbr/> n,<wbr/> <span class="number">3</span>,<wbr/> <span class="built_in">self</span>.<wbr/>heads,<wbr/> d)</span>
+<span class="line" style="--hanging:11ch">        q,<wbr/> k,<wbr/> v = qkv.<wbr/>permute(<wbr/><span class="number">2</span>,<wbr/> <span class="number">0</span>,<wbr/> <span class="number">3</span>,<wbr/> <span class="number">1</span>,<wbr/> <span class="number">4</span>).<wbr/>unbind(<wbr/><span class="number">0</span>)</span>
+<span class="line" style="--hanging:11ch">        a = (<wbr/>q @ k.<wbr/>transpose(<wbr/>-<span class="number">2</span>,<wbr/> -<span class="number">1</span>)) / d**<span class="number">0.5</span></span>
+<span class="line" style="--hanging:11ch">        a = a + <span class="built_in">self</span>.<wbr/>bias[<span class="built_in">self</span>.<wbr/>index].<wbr/>permute(<wbr/><span class="number">2</span>,<wbr/> <span class="number">0</span>,<wbr/> <span class="number">1</span>)</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">if</span> mask <span class="keyword">is</span> <span class="keyword">not</span> <span class="keyword">None</span>:</span>
+<span class="line" style="--hanging:14ch">            nw = mask.<wbr/>size(<wbr/><span class="number">0</span>)</span>
+<span class="line" style="--hanging:14ch">            a = a.<wbr/>reshape(<wbr/>-<span class="number">1</span>,<wbr/> nw,<wbr/> <span class="built_in">self</span>.<wbr/>heads,<wbr/> n,<wbr/> n)</span>
+<span class="line" style="--hanging:14ch">            a = a.<wbr/>masked_fill(<wbr/>mask[<span class="keyword">None</span>,<wbr/> :,<wbr/> <span class="keyword">None</span>],<wbr/> -<span class="built_in">torch</span>.<wbr/>inf)</span>
+<span class="line" style="--hanging:14ch">            a = a.<wbr/>reshape(<wbr/>b,<wbr/> <span class="built_in">self</span>.<wbr/>heads,<wbr/> n,<wbr/> n)</span>
+<span class="line" style="--hanging:11ch">        a = <span class="built_in">self</span>.<wbr/>attn_drop(<wbr/>a.<wbr/>softmax(<wbr/>dim=-<span class="number">1</span>))</span>
+<span class="line" style="--hanging:11ch">        out = (<wbr/>a @ v).<wbr/>transpose(<wbr/><span class="number">1</span>,<wbr/> <span class="number">2</span>).<wbr/>reshape(<wbr/>b,<wbr/> n,<wbr/> c)</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">return</span> <span class="built_in">self</span>.<wbr/>proj_drop(<wbr/><span class="built_in">self</span>.<wbr/>proj(<wbr/>out))</span>
+
+<span class="line" style="--hanging:3ch"><span class="keyword">class</span> <span class="type">SwinTransformerBlock</span>(<wbr/><span class="built_in">nn</span>.<wbr/><span class="type">Module</span>):</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">def</span> <span class="type">__init__</span>(<wbr/><span class="built_in">self</span>,<wbr/> dim,<wbr/> num_heads,<wbr/> window_size,<wbr/> shift_size=<span class="number">0</span>,<wbr/></span>
+<span class="line" style="--hanging:14ch">                 mlp_ratio=<span class="number">4.</span>,<wbr/> qkv_bias=<span class="keyword">True</span>,<wbr/> drop=<span class="number">0.</span>,<wbr/> attn_drop=<span class="number">0.</span>):</span>
+<span class="line" style="--hanging:11ch">        <span class="built_in">super</span>(<wbr/>).<wbr/>__init__(<wbr/>)</span>
+<span class="line" style="--hanging:11ch">        <span class="built_in">self</span>.<wbr/>m,<wbr/> <span class="built_in">self</span>.<wbr/>shift = window_size,<wbr/> shift_size</span>
+<span class="line" style="--hanging:11ch">        <span class="built_in">self</span>.<wbr/>norm1 = <span class="built_in">nn</span>.<wbr/><span class="type">LayerNorm</span>(<wbr/>dim)</span>
+<span class="line" style="--hanging:11ch">        <span class="built_in">self</span>.<wbr/>norm2 = <span class="built_in">nn</span>.<wbr/><span class="type">LayerNorm</span>(<wbr/>dim)</span>
+<span class="line" style="--hanging:11ch">        <span class="built_in">self</span>.<wbr/>attn = <span class="type">WindowAttention</span>(<wbr/>dim,<wbr/> num_heads,<wbr/> window_size,<wbr/></span>
+<span class="line" style="--hanging:14ch">                                    qkv_bias,<wbr/> attn_drop,<wbr/> drop)</span>
+<span class="line" style="--hanging:11ch">        <span class="built_in">self</span>.<wbr/>mlp = <span class="built_in">nn</span>.<wbr/><span class="type">Sequential</span>(<wbr/><span class="built_in">nn</span>.<wbr/><span class="type">Linear</span>(<wbr/>dim,<wbr/> <span class="built_in">int</span>(<wbr/>dim*mlp_ratio)),<wbr/></span>
+<span class="line" style="--hanging:14ch">                                 <span class="built_in">nn</span>.<wbr/><span class="type">GELU</span>(<wbr/>),<wbr/> <span class="built_in">nn</span>.<wbr/><span class="type">Dropout</span>(<wbr/>drop),<wbr/></span>
+<span class="line" style="--hanging:14ch">                                 <span class="built_in">nn</span>.<wbr/><span class="type">Linear</span>(<wbr/><span class="built_in">int</span>(<wbr/>dim*mlp_ratio),<wbr/> dim),<wbr/></span>
+<span class="line" style="--hanging:14ch">                                 <span class="built_in">nn</span>.<wbr/><span class="type">Dropout</span>(<wbr/>drop))</span>
+
+<span class="line" style="--hanging:7ch">    <span class="keyword">def</span> <span class="type">forward</span>(<wbr/><span class="built_in">self</span>,<wbr/> x):</span>
+<span class="line" style="--hanging:11ch">        _,<wbr/> h,<wbr/> w,<wbr/> _ = x.<wbr/>shape</span>
+<span class="line" style="--hanging:11ch">        m = <span class="built_in">self</span>.<wbr/>m</span>
+<span class="line" style="--hanging:11ch">        s = <span class="built_in">self</span>.<wbr/>shift <span class="keyword">if</span> <span class="built_in">min</span>(<wbr/>h,<wbr/> w) &gt; m <span class="keyword">else</span> <span class="number">0</span></span>
+<span class="line" style="--hanging:11ch">        z,<wbr/> mask = <span class="built_in">self</span>.<wbr/>norm1(<wbr/>x),<wbr/> <span class="keyword">None</span></span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">if</span> s:</span>
+<span class="line" style="--hanging:14ch">            z = <span class="built_in">torch</span>.<wbr/>roll(<wbr/>z,<wbr/> shifts=(<wbr/>-s,<wbr/> -s),<wbr/> dims=(<wbr/><span class="number">1</span>,<wbr/> <span class="number">2</span>))</span>
+<span class="line" style="--hanging:14ch">            <span class="comment"># 标记环移后来自另一边界的位置</span></span>
+<span class="line" style="--hanging:14ch">            rows = (<wbr/><span class="built_in">torch</span>.<wbr/>arange(<wbr/>h,<wbr/> device=x.<wbr/>device) &gt;= h-s).<wbr/>long(<wbr/>)</span>
+<span class="line" style="--hanging:14ch">            cols = (<wbr/><span class="built_in">torch</span>.<wbr/>arange(<wbr/>w,<wbr/> device=x.<wbr/>device) &gt;= w-s).<wbr/>long(<wbr/>)</span>
+<span class="line" style="--hanging:14ch">            region = <span class="number">2</span>*rows[:,<wbr/> <span class="keyword">None</span>] + cols[<span class="keyword">None</span>,<wbr/> :]</span>
+<span class="line" style="--hanging:14ch">            ids = partition(<wbr/>region[<span class="keyword">None</span>,<wbr/> :,<wbr/> :,<wbr/> <span class="keyword">None</span>],<wbr/> m).<wbr/>squeeze(<wbr/>-<span class="number">1</span>)</span>
+<span class="line" style="--hanging:14ch">            mask = ids[:,<wbr/> :,<wbr/> <span class="keyword">None</span>] != ids[:,<wbr/> <span class="keyword">None</span>,<wbr/> :]</span>
+<span class="line" style="--hanging:11ch">        z = reverse(<wbr/><span class="built_in">self</span>.<wbr/>attn(<wbr/>partition(<wbr/>z,<wbr/> m),<wbr/> mask),<wbr/> m,<wbr/> h,<wbr/> w)</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">if</span> s:</span>
+<span class="line" style="--hanging:14ch">            z = <span class="built_in">torch</span>.<wbr/>roll(<wbr/>z,<wbr/> shifts=(<wbr/>s,<wbr/> s),<wbr/> dims=(<wbr/><span class="number">1</span>,<wbr/> <span class="number">2</span>))</span>
+<span class="line" style="--hanging:11ch">        x = x + z</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">return</span> x + <span class="built_in">self</span>.<wbr/>mlp(<wbr/><span class="built_in">self</span>.<wbr/>norm2(<wbr/>x))</span>
+
+<span class="line" style="--hanging:3ch"><span class="keyword">class</span> <span class="type">PatchMerging</span>(<wbr/><span class="built_in">nn</span>.<wbr/><span class="type">Module</span>):</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">def</span> <span class="type">__init__</span>(<wbr/><span class="built_in">self</span>,<wbr/> dim,<wbr/> out_dim):</span>
+<span class="line" style="--hanging:11ch">        <span class="built_in">super</span>(<wbr/>).<wbr/>__init__(<wbr/>)</span>
+<span class="line" style="--hanging:11ch">        <span class="built_in">self</span>.<wbr/>norm = <span class="built_in">nn</span>.<wbr/><span class="type">LayerNorm</span>(<wbr/><span class="number">4</span>*dim)</span>
+<span class="line" style="--hanging:11ch">        <span class="built_in">self</span>.<wbr/>proj = <span class="built_in">nn</span>.<wbr/><span class="type">Linear</span>(<wbr/><span class="number">4</span>*dim,<wbr/> out_dim,<wbr/> bias=<span class="keyword">False</span>)</span>
+
+<span class="line" style="--hanging:7ch">    <span class="keyword">def</span> <span class="type">forward</span>(<wbr/><span class="built_in">self</span>,<wbr/> x):</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">assert</span> x.<wbr/>size(<wbr/><span class="number">1</span>) % <span class="number">2</span> == x.<wbr/>size(<wbr/><span class="number">2</span>) % <span class="number">2</span> == <span class="number">0</span></span>
+<span class="line" style="--hanging:11ch">        four = <span class="built_in">torch</span>.<wbr/>cat(<wbr/>[x[:,<wbr/> i::<span class="number">2</span>,<wbr/> j::<span class="number">2</span>] <span class="keyword">for</span> j <span class="keyword">in</span> (<wbr/><span class="number">0</span>,<wbr/> <span class="number">1</span>)</span>
+<span class="line" style="--hanging:14ch">                          <span class="keyword">for</span> i <span class="keyword">in</span> (<wbr/><span class="number">0</span>,<wbr/> <span class="number">1</span>)],<wbr/> dim=-<span class="number">1</span>)</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">return</span> <span class="built_in">self</span>.<wbr/>proj(<wbr/><span class="built_in">self</span>.<wbr/>norm(<wbr/>four))</span>
+
+<span class="line" style="--hanging:3ch"><span class="keyword">class</span> <span class="type">SwinTransformer</span>(<wbr/><span class="built_in">nn</span>.<wbr/><span class="type">Module</span>):</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">def</span> <span class="type">__init__</span>(<wbr/><span class="built_in">self</span>,<wbr/> num_classes=<span class="number">1000</span>,<wbr/> depths=(<wbr/><span class="number">2</span>,<wbr/> <span class="number">2</span>,<wbr/> <span class="number">6</span>,<wbr/> <span class="number">2</span>),<wbr/></span>
+<span class="line" style="--hanging:14ch">                 embed_dim=<span class="number">96</span>,<wbr/> num_heads=(<wbr/><span class="number">3</span>,<wbr/> <span class="number">6</span>,<wbr/> <span class="number">12</span>,<wbr/> <span class="number">24</span>),<wbr/> window_size=<span class="number">7</span>,<wbr/></span>
+<span class="line" style="--hanging:14ch">                 mlp_ratio=<span class="number">4.</span>,<wbr/> drop_rate=<span class="number">0.</span>,<wbr/> attn_drop_rate=<span class="number">0.</span>,<wbr/> patch_size=<span class="number">4</span>):</span>
+<span class="line" style="--hanging:11ch">        <span class="built_in">super</span>(<wbr/>).<wbr/>__init__(<wbr/>)</span>
+<span class="line" style="--hanging:11ch">        <span class="built_in">self</span>.<wbr/>patch_embed = <span class="built_in">nn</span>.<wbr/><span class="type">Conv2d</span>(<wbr/><span class="number">3</span>,<wbr/> embed_dim,<wbr/> patch_size,<wbr/> patch_size)</span>
+<span class="line" style="--hanging:11ch">        layers = []</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">for</span> i,<wbr/> depth <span class="keyword">in</span> <span class="built_in">enumerate</span>(<wbr/>depths):</span>
+<span class="line" style="--hanging:14ch">            dim = embed_dim * <span class="number">2</span>**i</span>
+<span class="line" style="--hanging:14ch">            <span class="keyword">for</span> j <span class="keyword">in</span> <span class="built_in">range</span>(<wbr/>depth):</span>
+<span class="line" style="--hanging:14ch">                layers.<wbr/>append(<wbr/><span class="type">SwinTransformerBlock</span>(<wbr/></span>
+<span class="line" style="--hanging:14ch">                    dim,<wbr/> num_heads[i],<wbr/> window_size,<wbr/></span>
+<span class="line" style="--hanging:14ch">                    shift_size=(<wbr/>j % <span class="number">2</span>)*(<wbr/>window_size//<span class="number">2</span>),<wbr/> mlp_ratio=mlp_ratio,<wbr/></span>
+<span class="line" style="--hanging:14ch">                    drop=drop_rate,<wbr/> attn_drop=attn_drop_rate))</span>
+<span class="line" style="--hanging:14ch">            <span class="keyword">if</span> i &lt; <span class="built_in">len</span>(<wbr/>depths)-<span class="number">1</span>:</span>
+<span class="line" style="--hanging:14ch">                layers.<wbr/>append(<wbr/><span class="type">PatchMerging</span>(<wbr/>dim,<wbr/> <span class="number">2</span>*dim))</span>
+<span class="line" style="--hanging:11ch">        <span class="built_in">self</span>.<wbr/>blocks = <span class="built_in">nn</span>.<wbr/><span class="type">Sequential</span>(<wbr/>*layers)</span>
+<span class="line" style="--hanging:11ch">        <span class="built_in">self</span>.<wbr/>norm = <span class="built_in">nn</span>.<wbr/><span class="type">LayerNorm</span>(<wbr/>dim)</span>
+<span class="line" style="--hanging:11ch">        <span class="built_in">self</span>.<wbr/>head = <span class="built_in">nn</span>.<wbr/><span class="type">Linear</span>(<wbr/>dim,<wbr/> num_classes)</span>
+
+<span class="line" style="--hanging:7ch">    <span class="keyword">def</span> <span class="type">forward</span>(<wbr/><span class="built_in">self</span>,<wbr/> image):</span>
+<span class="line" style="--hanging:11ch">        x = <span class="built_in">self</span>.<wbr/>patch_embed(<wbr/>image).<wbr/>permute(<wbr/><span class="number">0</span>,<wbr/> <span class="number">2</span>,<wbr/> <span class="number">3</span>,<wbr/> <span class="number">1</span>)</span>
+<span class="line" style="--hanging:11ch">        x = <span class="built_in">self</span>.<wbr/>blocks(<wbr/>x)</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">return</span> <span class="built_in">self</span>.<wbr/>head(<wbr/><span class="built_in">self</span>.<wbr/>norm(<wbr/>x).<wbr/>mean(<wbr/>(<wbr/><span class="number">1</span>,<wbr/> <span class="number">2</span>)))</span>
+
+<span class="line" style="--hanging:3ch">model = <span class="type">SwinTransformer</span>(<wbr/>num_classes=<span class="number">1000</span>).<wbr/>eval(<wbr/>)</span>
+<span class="line" style="--hanging:3ch"><span class="keyword">with</span> <span class="built_in">torch</span>.<wbr/>inference_mode(<wbr/>):</span>
+<span class="line" style="--hanging:7ch">    x = <span class="built_in">torch</span>.<wbr/>randn(<wbr/><span class="number">1</span>,<wbr/> <span class="number">3</span>,<wbr/> <span class="number">224</span>,<wbr/> <span class="number">224</span>)</span>
+<span class="line" style="--hanging:7ch">    out = model(<wbr/>x)</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">assert</span> out.<wbr/>shape == (<wbr/><span class="number">1</span>,<wbr/> <span class="number">1000</span>) <span class="keyword">and</span> <span class="built_in">torch</span>.<wbr/>isfinite(<wbr/>out).<wbr/>all(<wbr/>)</span>
+<span class="line" style="--hanging:7ch">    <span class="comment"># 网格分窗可逆，移位窗口不应连接图像的两个远端角点</span></span>
+<span class="line" style="--hanging:7ch">    z = <span class="built_in">torch</span>.<wbr/>randn(<wbr/><span class="number">2</span>,<wbr/> <span class="number">14</span>,<wbr/> <span class="number">14</span>,<wbr/> <span class="number">12</span>)</span>
+<span class="line" style="--hanging:7ch">    <span class="built_in">torch</span>.<wbr/>testing.<wbr/>assert_close(<wbr/>reverse(<wbr/>partition(<wbr/>z,<wbr/> <span class="number">7</span>),<wbr/> <span class="number">7</span>,<wbr/> <span class="number">14</span>,<wbr/> <span class="number">14</span>),<wbr/> z)</span>
+<span class="line" style="--hanging:7ch">    shifted = <span class="type">SwinTransformerBlock</span>(<wbr/><span class="number">12</span>,<wbr/> <span class="number">3</span>,<wbr/> <span class="number">7</span>,<wbr/> shift_size=<span class="number">3</span>).<wbr/>eval(<wbr/>)</span>
+<span class="line" style="--hanging:7ch">    changed = z.<wbr/>clone(<wbr/>)</span>
+<span class="line" style="--hanging:7ch">    changed[:,<wbr/> -<span class="number">1</span>,<wbr/> -<span class="number">1</span>,<wbr/> <span class="number">0</span>] += <span class="number">5</span></span>
+<span class="line" style="--hanging:7ch">    <span class="built_in">torch</span>.<wbr/>testing.<wbr/>assert_close(<wbr/>shifted(<wbr/>z)[:,<wbr/> <span class="number">0</span>,<wbr/> <span class="number">0</span>],<wbr/> shifted(<wbr/>changed)[:,<wbr/> <span class="number">0</span>,<wbr/> <span class="number">0</span>])</span>
+</code></pre>
+<p>每阶段输出网格边长依次为 <span class="math inline unit">56,28,14,7</span>，通道数为 <span class="math inline unit">96,192,384,768</span>。上述测试验证前向计算、分窗与边界掩码，无需下载训练权重。</p>
+</div></details>
+<div class="related"><a href="/post/232f050.html">生成模型基础 · Transformer Model ↗</a><a href="/post/b3dcc626.html">自然语言处理 · 神经语言模型 ↗</a><a href="/post/3538a6e1.html">人工智能基础 · GAN、循环网络与 Transformer ↗</a><a href="/post/bb4c4a59.html">多模态学习 · 期中考试复习 ↗</a></div></section></div></article><nav aria-label="前后篇" class="neighbours"><a href="/post/1edc9dfc.html">← 模型可视化与生成</a><a href="/post/4ff2381f.html">图像分割 →</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
+<a aria-label="回到开头" class="up" hidden="" href="#top">↑</a>
+<dialog aria-label="查看插图" id="zoom"><div class="zoom-body"><img alt=""/></div><div class="zoom-tools"><button aria-label="上一张" data-move="-1">←</button><span></span><button aria-label="下一张" data-move="1">→</button><button aria-label="切换原尺寸" id="actual">放大</button><button aria-label="关闭插图" id="exit">×</button></div></dialog></body></html>
