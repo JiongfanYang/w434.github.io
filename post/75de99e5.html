@@ -1,8 +1,885 @@
-<!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!DOCTYPE html>
+
+<html lang="zh-CN"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
 <title>计算机网络 期末考试复习 · w434</title>
-<meta name="theme-color" content="#fbf7ef"><link rel="icon" href="/favicon.svg">
-<link rel="stylesheet" href="/design.css?v=18fa3490e7"><script defer src="/site.js?v=57789d0f14"></script><link rel="stylesheet" href="/read.css?v=48001b0671"><script defer src="/read.js?v=ca457b8b08"></script></head>
-<body class="article-page bound"><nav id="top" aria-label="站点"><div><a class="brand" href="/"><svg viewBox="0 0 48 42" width="40" height="35" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"/><path fill="#bc744a" stroke="none" d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0"/></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a href="/notes/" aria-current="page">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a href="/notes/?search" aria-label="搜索笔记" class="find"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.9"/><path d="m16 16 5.2 5.2"/></svg></a></div></div></nav><main id="reader"><article class="compendium"><h1>计算机网络 期末考试复习</h1><details class="toc"><summary>目录</summary><a href="#page-1">1　分组交换</a><a href="#page-2">2　应用层架构</a><a href="#page-3">3　HTTP 与会话状态</a><a href="#page-4">4　域名解析与缓存</a><a href="#page-5">5　实时媒体传输</a><a href="#page-6">6　传输层的复用与分用</a><a href="#page-7">7　滑动窗口</a><a href="#page-8">8　往返时间估计</a><a href="#page-9">9　拥塞控制</a><a href="#page-10">10　网络层的两个问题</a><a href="#page-11">11　地址与配置</a><a href="#page-12">12　自治系统内外的路由</a><a href="#page-13">13　共享链路的介质访问</a></details><section id="page-1"><h2>分组交换</h2><span class="proof"><span class="equation">发送时延 = 分组长度 / 链路速率</span>把一个分组的所有比特推上链路需要时间。它与信号从链路一端传到另一端所需的传播时延不同。</span></section><section id="page-2"><h2>应用层架构</h2><span class="proof"><span class="equation">客户端与服务器　·　对等网络</span>客户端通常主动发起请求。在对等网络中，同一节点既能请求数据，也能向其他节点提供数据。</span></section><section id="page-3"><h2>HTTP 与会话状态</h2><span class="proof"><span class="equation">请求 → 响应 → 后续请求携带 Cookie</span>HTTP 请求可以独立处理。应用可通过 Cookie 关联多次请求，使服务器能够识别同一会话。</span></section><section id="page-4"><h2>域名解析与缓存</h2><span class="proof"><span class="equation">域名 → 递归解析器 → 资源记录</span>缓存命中时，解析器可以直接返回尚未过期的记录，减少重复查询及等待时间。</span></section><section id="page-5"><h2>实时媒体传输</h2><span class="proof"><span class="equation">抖动 = 分组时延的变化</span>接收端设置播放缓冲区，可吸收一部分到达时间波动。缓冲越大，通常越不易卡顿，但交互延迟也越高。</span></section><section id="page-6"><h2>传输层的复用与分用</h2><span class="proof"><span class="equation">端口号 → 对应的应用套接字</span>发送端将多个应用的数据交给传输层。接收端结合协议、地址和端口等信息，将数据交给相应套接字。</span></section><section id="page-7"><h2>滑动窗口</h2><span class="proof"><span class="equation">累计确认与选择重传</span>回退 N 步协议在超时后重发未确认的连续分组。选择重传协议允许接收端缓存乱序分组，只补发缺失项。</span></section><section id="page-8"><h2>往返时间估计</h2><span class="proof"><span class="equation">估计 RTT ← (1−α) × 旧估计 + α × 新样本<br/>超时间隔 ≈ 估计 RTT + 4 × 偏差估计</span>平滑值刻画典型往返时间，偏差项给网络波动留出余量。波动大时，过短的超时会触发不必要的重传。</span></section><section id="page-9"><h2>拥塞控制</h2><span class="proof"><span class="equation">可用发送窗口受 min(cwnd, rwnd) 限制</span>拥塞窗口反映网络承载能力，接收窗口反映对端的缓冲空间。还要减去已经发出但尚未确认的数据量。</span></section><section id="page-10"><h2>网络层的两个问题</h2><span class="proof"><span class="equation">路由选择决定路径，转发决定下一跳</span>控制平面计算可达路径，数据平面根据已有转发表处理每个到来的分组。</span></section><section id="page-11"><h2>地址与配置</h2><span class="proof"><span class="equation">ARP　·　DHCP　·　NAT</span>在 IPv4 网络中，ARP 解析本地链路的下一跳硬件地址，DHCP 提供主机配置，NAT 在转发过程中转换地址。</span></section><section id="page-12"><h2>自治系统内外的路由</h2><span class="proof"><span class="equation">域内路由　·　域间路由</span>同一自治系统内部可以按统一代价选择路径。跨自治系统时，还要考虑路径属性和各网络的路由策略。</span></section><section id="page-13"><h2>共享链路的介质访问</h2><span class="proof"><span class="equation">时分、频分与随机接入</span>时分让节点轮流使用信道，频分给节点分配不同频段。随机接入允许按需发送，同时要处理多个节点竞争信道的情况。</span></section></article><a href="/notes/#networks">计算机网络目录</a><a href="/notes/">全部课程 →</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
- <a class="up" href="#top" hidden aria-label="回到开头">↑</a>
- <dialog id="zoom" aria-label="查看插图"><div class="zoom-body"><img alt=""></div><div class="zoom-tools"><button data-move="-1" aria-label="上一张">←</button><span></span><button data-move="1" aria-label="下一张">→</button><button id="actual" aria-label="切换原尺寸">放大</button><button id="exit" aria-label="关闭插图">×</button></div></dialog></body></html>
+<meta content="#fbf7ef" name="theme-color"/><link href="/favicon.svg" rel="icon"/>
+<link href="/design.css?v=18fa3490e7" rel="stylesheet"/><script defer="" src="/site.js?v=57789d0f14"></script><link href="/read.css?v=48001b0671" rel="stylesheet"/><link href="/math/katex.min.css" rel="stylesheet"/><script defer="" src="/math/katex.min.js"></script><link href="/sketches.css?v=e00c1d3fc5" rel="stylesheet"/><script defer="" src="/draw-networks.js?v=0f502d3f39"></script><script defer="" src="/notebook.js?v=78896fb0fb"></script><script defer="" src="/read.js?v=ca457b8b08"></script><link href="/lecture.css?v=2f2e0a0f9c" rel="stylesheet"/><link href="/volumes.css?v=e4a6028856" rel="stylesheet"/></head>
+<body class="article-page learn lectures"><nav aria-label="站点" id="top"><div><a class="brand" href="/"><svg aria-hidden="true" fill="none" height="35" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85" viewbox="0 0 48 42" width="40"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"></path><path d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0" fill="#bc744a" stroke="none"></path></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a aria-current="page" href="/notes/">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a aria-label="搜索笔记" class="find" href="/notes/?search"><svg aria-hidden="true" fill="none" height="21" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" viewbox="0 0 24 24" width="21"><circle cx="10.5" cy="10.5" r="6.9"></circle><path d="m16 16 5.2 5.2"></path></svg></a></div></div></nav><main id="reader"><article data-course="networks" data-slug="75de99e5"><header class="mast"><div><div class="crumb"><a href="/notes/#networks">← 计算机网络</a></div><h1>期末考试复习 <em>Computer Networks</em></h1></div><i aria-hidden="true" class="stamp" style="--x:50%;--y:100%"></i></header><nav aria-label="本篇目录" class="tabs"><div><div class="tablinks"><a href="#internet">网络构成与服务</a><a href="#web">分层与 Web</a><a href="#applications">邮件、P2P 与流媒体</a><a href="#reliability">可靠传输与滑动窗口</a><a href="#tcp">TCP 连接与拥塞控制</a><a href="#forwarding">从拥塞信号到 IP 转发</a><a href="#link">域间路由与链路访问</a></div><button aria-pressed="false" class="spread" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section aria-label="网络构成与服务" class="chapter" id="internet"><h2 class="part-label">网络构成与服务</h2><section class="topic" data-num="01" id="page-1"><h2 data-num="01" id="section-1"><span>计算机网络基础 · Network Edge &amp; Core</span></h2>
+<h3 class="subheading" id="section-2">一、网络构成</h3>
+<h3 id="section-3">网络边缘 · Network Edge</h3>
+<p>主机（Host）位于网络边缘。按应用中的角色，可以是客户端，也可以是服务器。主机承担三项工作。</p>
+<ol class="route"><li>容纳、运行应用程序</li><li>发送应用数据到接入网</li><li>接收网络数据并交给应用</li></ol>
+<p>接入网（Access Network）把端系统接到边缘路由器。家庭接入可以使用数字用户线（DSL）、同轴电缆、光纤到户（FTTH）或无线接入，家庭和企业内部还可以使用 Ethernet、Wi-Fi。按物理介质分类，双绞线、同轴电缆和光纤属于引导型介质（Guided Media），电磁波沿固体介质传播。无线属于非引导型介质（Unguided Media），信号在自由空间传播。</p>
+<h3 id="section-4">网络核心 · Network Core</h3>
+<p><strong>① Internet 架构与可扩展性。</strong> 假设有 <span class="math inline unit">N</span> 个接入 ISP，若每两个 ISP 之间都建立一条直连链路，每个节点需要 <span class="math inline unit">N-1</span> 条链路，每条链路被两端各数了一次，故</p>
+<div class="math equation">E=\frac{N(N-1)}{2}=O(N^2).</div><p>一种简化办法是让每个 Access ISP 都接入一个全球 ISP，再允许多个全球 ISP 互联。引入区域 ISP 后，同一区域的接入网可以先汇聚再接入上一级。实际网络还存在同级互联（Peering）、互联网交换中心（IXP）和内容提供商自己的网络。</p>
+<div class="pair">
+<div class="text">
+<p><strong>② Routing 与 Forwarding。</strong> 路由选择是全局意义上的操作，根据可达性、代价和策略求出通往目的主机所在网络的路径，结果保存在路由表中，并据此生成转发表。分布式协议可由各个节点协同完成这一工作。</p>
+<p>转发是每台路由器的本地操作。分组抵达输入端口，查表确定输出端口，再交给下一跳。一次路径计算可以支持随后许多次逐包转发。</p>
+</div>
+<div class="sketch" data-args="" data-panel="netISP"></div>
+</div>
+<p><strong>③ 分组交换（Packet Switching）。</strong> 主机把大消息拆成小分组，以分组为单位送入网络。在数据报网络中，各分组可以独立选择路径。空闲源不固定占用份额，活跃源按需共享带宽，这种统计多路复用（Statistical Multiplexing）适合大量突发数据。</p>
+<p><strong>④ 存储转发（Store-and-Forward）。</strong> 路由器收到完整分组以后才向下一跳发送。长 <span class="math inline unit">L</span> bit 的分组写入速率为 <span class="math inline unit">R</span> bit/s 的链路需要 <span class="math inline unit">L/R</span> 秒。经过 <span class="math inline unit">H</span> 条同速链路，在不计排队、处理、传播的条件下，第一个分组需要 <span class="math inline unit">H L/R</span> 秒。此后各段可以同时传送不同分组。</p>
+<div class="pair">
+<div class="text">
+<p>连续发送 <span class="math inline unit">P</span> 个等长分组时，分组 <span class="math inline unit">i</span> 在链路 <span class="math inline unit">j</span> 上发送完毕的时刻为</p>
+<div class="math equation">t_{i,j}=(i+j-1)\frac{L}{R}.</div><p>因此依次收齐所有分组的时间为</p>
+<div class="math equation">T=(H+P-1)\frac{L}{R}.</div><p>若每段还有传播时延 <span class="math inline unit">d_j</span>，且链路彼此独立，则最后一比特到达目的地的时刻再加 <span class="math inline unit">\sum_j d_j</span>。图中同一色块沿对角线向下推进，相邻两行的发送有一格的起始时差。</p>
+</div>
+<div class="sketch" data-args="" data-panel="netStore"></div>
+</div>
+<p><strong>⑤ 电路交换（Circuit Switching）。</strong> 通信前先通过呼叫建立连接，在端到端路径上预留资源。预留带宽使传输性能可预测。代价是源暂时没有数据时，预留份额也难以灵活复用。突发流量难以立即取得更大带宽，若线路或设备故障，原有电路的传输可能中断，需恢复或重建。</p>
+<h3 class="subheading" id="section-5">二、网络服务</h3>
+<p><strong>面向连接（Connection-oriented）</strong> 的服务在传输数据前先建立双方的连接状态。<strong>无连接（Connectionless）</strong> 服务允许直接发送数据。这里的“连接”描述向上层提供的服务。TCP 可在使用分组交换、提供无连接服务的 IP 网络上实现面向连接的字节流。</p>
+<h3 id="section-6">线速、排队延迟与丢包</h3>
+<p>同样的链路带宽 <span class="math inline unit">R</span> 下，每秒需要处理的分组数为 <span class="math inline unit">R/L</span>。转发设备逐包查表和搬运的能力有限，所以大包更容易跑到线速（Line Rate）。包变大也会延长每一次发送占用链路的时间。</p>
+<p>设平均到达率为 <span class="math inline unit">a</span> 包/秒，平均包长 <span class="math inline unit">L</span> bit，输出链路的业务强度为</p>
+<div class="math equation">\rho=\frac{aL}{R}.</div><p>当某段时间内到达的比特比链路能送出的多，分组先进入缓冲区排队。若持续 <span class="math inline unit">\rho&gt;1</span>，积压不断增加。即使长期 <span class="math inline unit">\rho&lt;1</span>，短时突发也可能填满缓冲区。在尾丢弃（Drop Tail）规则下，队满后新到的分组会丢失。</p>
+<div class="sketch" data-args="" data-panel="netQueue"></div>
+<p>图区分了到达、发送和缓存三个量。每个时隙先让新到分组尝试入队，再从队首发送至多 <span class="math inline unit">s</span> 个。若原有 <span class="math inline unit">q</span> 个分组、新到 <span class="math inline unit">a_t</span> 个、容量 <span class="math inline unit">B</span>，当期丢包数为 <span class="math inline unit">(q+a_t-B)^+</span>，下一时隙的队长为 <span class="math inline unit">[\min(B,q+a_t)-s]^+</span>，其中 <span class="math inline unit">x^+=\max(0,x)</span>。</p>
+</section><a class="continue" href="#web">分层与 Web →</a></section><section aria-label="分层与 Web" class="chapter" id="web"><h2 class="part-label">分层与 Web</h2><section class="topic" data-num="02" id="page-2"><h2 data-num="02" id="section-7"><span>网络协议、应用进程与 HTTP/1</span></h2>
+<h3 class="subheading" id="section-8">三、网络协议 · Protocol</h3>
+<p>为了交换数据，通信实体共同遵守一组规则和标准。协议的三要素为<strong>语法</strong>（Syntax，字段、编码与格式）、<strong>语义</strong>（Semantics，字段含义和收到消息时的动作）、<strong>时序</strong>（Timing，顺序、速度和时间约束）。发送端逐层添加首部进行封装，接收端按相反顺序处理。</p>
+<h3 id="section-9">分层模型</h3>
+<p>每层向上一层提供特定服务，通过接口调用下一层，隐藏实现细节。不同端系统的同层实体按协议进行逻辑对话。分层能降低复杂度、提高替换实现的灵活性，也引入额外首部和处理开销，严格分层可能让某一层缺少其他层掌握的信息。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>TCP/IP 四层模型（自下而上）</th>
+<th>OSI 七层参考模型</th>
+<th>典型功能与协议</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>网络接入层</td>
+<td data-col="OSI 七层参考模型">物理层、数据链路层</td>
+<td data-col="典型功能与协议">在具体链路上传送比特和帧，Ethernet、Wi-Fi</td>
+</tr>
+<tr>
+<td>网络层 / Internet Layer</td>
+<td data-col="OSI 七层参考模型">网络层</td>
+<td data-col="典型功能与协议">跨网络寻址与转发，IP</td>
+</tr>
+<tr>
+<td>传输层</td>
+<td data-col="OSI 七层参考模型">传输层</td>
+<td data-col="典型功能与协议">端进程间交付，TCP、UDP</td>
+</tr>
+<tr>
+<td>应用层</td>
+<td data-col="OSI 七层参考模型">会话层、表示层、应用层</td>
+<td data-col="典型功能与协议">应用消息、表示和会话，HTTP、DNS</td>
+</tr>
+</tbody>
+</table></div>
+<p>ARPANET 后期采用 TCP/IP 协议族。端系统实现完整协议栈。路由器进行普通 IP 转发时，主要处理网络层和下面的层次。教学中把网络接入层再拆成链路层和物理层，就得到常见的五层表示。</p>
+<h3 class="subheading" id="section-10">应用层 · Application Layer</h3>
+<h3 id="section-11">一、Client–Server 与 Peer-to-Peer</h3>
+<p>客户 / 服务器（C/S）表示应用进程间请求服务与提供服务的关系。客户主动请求，服务器监听并提供服务。传输方式可选面向连接的 TCP 或无连接的 UDP。服务器的组织方式还可分为循环方式（Iterative，一次处理一个请求）和并发方式（Concurrent，同时处理多个请求，传统实现可创建多个服务进程）。</p>
+<p>课堂中的单 Socket UDP 循环程序依次调用接收、处理和发送，没有为每个客户建立独立的连接 Socket。这里的串行来自程序结构。UDP 服务也能让接收线程把报文交给多个工作线程并发处理。</p>
+<p>在 P2P 方式中，两个 Peer 之间没有永久固定的客户与服务器之分。端系统可以间歇在线，随时加入和退出，任意可达的两端可直接通信。新加入者带来下载需求，也可能贡献上传能力，因而具有自扩展性。</p>
+<h3 id="section-12">二、Web</h3>
+<p>网页由基础 HTML 和其链接引用的对象（Web Object）组成。对象可以是已存储的静态文件，也可以由服务器根据本次请求动态生成，例如提交登录或注册信息后的页面。每个对象由对应 URL 标识。</p>
+<h3 id="section-13">三、HTTP 协议</h3>
+<p>经典 HTTP 使用 TCP，明文 HTTP 的默认端口为 80。HTTP 是无状态（Stateless）协议，每个请求的语义可以独立理解，协议本身不要求服务器记住该用户过去的浏览状态。应用可以另外维护会话。</p>
+<p><strong>HTTP/1.0 的非持久连接。</strong> 按基础 HTML 引用两个对象的例子，共取三个对象。在逐个下载且每次建立新连接的模型中，下面的过程完整执行三次。</p>
+<ol class="route"><li>TCP 三次握手</li><li>Request</li><li>Response</li><li>关闭连接</li></ol>
+<p>每次建立连接都重新经历 TCP 慢启动。若往返时间为 <span class="math inline unit">RTT</span>，忽略关闭、DNS、TLS 和对象传输时间，一次握手花 <span class="math inline unit">1\,RTT</span>，发出请求到首字节返回再花 <span class="math inline unit">1\,RTT</span>。</p>
+<p><strong>HTTP/1.1 的持久连接。</strong> 在同一条 TCP 连接上执行多次请求和响应。非流水线方式要等前一个响应返回再发下一个请求。启用 Pipelining 后可以连续发出多个请求，但对应响应仍须按请求顺序返回。若第一个响应很慢，后面的响应即使准备好了也得等待。</p>
+<div class="sketch" data-args="" data-panel="netWeb"></div>
+<p>设 HTML 中引用 <span class="math inline unit">m\ge 1</span> 个同源对象，读到 HTML 后才能知道它们的地址。同一时间只用一条连接、按上述近似，非持久方式共 <span class="math inline unit">2(1+m)</span> 个 RTT，持久串行方式 <span class="math inline unit">2+m</span> 个 RTT，持久流水线方式为 <span class="math inline unit">1+1+1=3</span> 个 RTT。若忽略响应间空隙，三种方式都还要计入对象数据的发送时间。协议细节见 <a href="https://www.rfc-editor.org/rfc/rfc9112.html">HTTP/1.1 消息和连接管理</a>。</p>
+</section>
+<section class="topic" data-num="03" id="page-3"><h2 data-num="03" id="section-14"><span>HTTP/2、HTTP/3、缓存、Cookie 与 DNS</span></h2>
+<h3 id="section-15">HTTP 版本演进</h3>
+<p>HTTP/2 以帧（Frame）为传输单位，每个流（Stream）有自己的标识。同一连接中不同请求与响应的帧可以交错，调度器可参考优先级。这样短响应可以在长响应结束前完成。HTTP/2 下多个流仍共用 TCP 的有序字节流，一个丢失的 TCP 段可能同时阻塞几个流。参见 <a href="https://www.rfc-editor.org/rfc/rfc9113.html#section-5">HTTP/2 的流与多路复用</a>。</p>
+<p>HTTP/3 将 HTTP 映射到 QUIC，通常写作 UDP + QUIC。UDP 提供数据报承载，QUIC 在其上负责连接、可靠交付、拥塞控制和流内有序。只要丢失的数据仅属于一个流，其他具备完整数据的流便可以继续交付。传输层的跨流队头阻塞因此减轻，流之间仍可能共享拥塞窗口并存在应用层的依赖。<a href="https://www.rfc-editor.org/rfc/rfc9114.html">HTTP/3 规范</a>给出了这种分工。</p>
+<div class="pair">
+<div class="text">
+<p>图中 A、B 各有三个有序数据块，按 A₁、B₁、A₂、B₂、A₃、B₃ 发送。将其中一块的到达时间推迟到最后，观察“已到达”与“可交付”的差别。</p>
+<p>若 A₂ 丢失，TCP 先交付到 B₁，后到的 B₂、B₃ 也被阻塞。独立的 QUIC 流只在 A₂ 处留下缺口，B 可以先交付完毕。图中每块只承载一个流的数据，暂不考虑帧头压缩依赖。</p>
+</div>
+<div class="sketch" data-args="" data-panel="netStreams"></div>
+</div>
+<h3 id="section-16">请求、响应与状态码</h3>
+<p>按 HTTP/1.x 文本格式，请求报文由开始行（请求行）、首部行、空行、可选的实体主体组成。请求行给出方法、请求目标和版本。响应报文也有开始行（状态行）、首部行、空行和按语义允许出现的实体主体。HTTP/2 与 HTTP/3 使用各自的帧格式，保留这些方法和状态码的含义。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>方法</th>
+<th>语义</th>
+<th>常见的参数位置</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>GET</td>
+<td data-col="语义">请求读取 URL 标识的资源表示</td>
+<td data-col="常见的参数位置">请求目标的查询串，例如 <code>/notes?page=2</code></td>
+</tr>
+<tr>
+<td>POST</td>
+<td data-col="语义">把数据提交给目标资源处理</td>
+<td data-col="常见的参数位置">例如表单字段写入请求主体，URL 也可带查询串</td>
+</tr>
+</tbody>
+</table></div>
+<p>参数位置是常见用法。方法的根本区别由请求语义确定。GET 的请求内容没有普遍定义的语义，具体见 <a href="https://www.rfc-editor.org/rfc/rfc9110.html#section-9.3.1">HTTP Semantics</a>。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>状态码</th>
+<th>含义</th>
+<th>例子</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2xx</td>
+<td data-col="含义">成功</td>
+<td data-col="例子">200 OK，请求成功</td>
+</tr>
+<tr>
+<td>4xx</td>
+<td data-col="含义">客户端差错</td>
+<td data-col="例子">400 Bad Request，请求报文无法正确解析等原因导致服务器不能处理</td>
+</tr>
+<tr>
+<td>4xx</td>
+<td data-col="含义">客户端差错</td>
+<td data-col="例子">404 Not Found，服务器找不到所请求的文档或不愿透露它是否存在</td>
+</tr>
+<tr>
+<td>5xx</td>
+<td data-col="含义">服务器差错</td>
+<td data-col="例子">例如 500 Internal Server Error</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="section-17">HTTP Cache</h3>
+<p>浏览器缓存在用户主机保存访问过的 Web 对象副本。代理服务器缓存可以为 ISP 的多个客户保存和复用允许共享的副本。主要困难在于缓存中的对象与源服务器对象的一致性。</p>
+<p>以一个允许缓存、带有 <code>ETag</code> 和 <code>max-age</code> 的响应为例。新鲜期内可直接复用。过期后，缓存可以携带 <code>If-None-Match</code> 发起条件 GET。对象未改变时，源站返回 304 Not Modified，缓存更新元数据、复用原主体。对象已改变时，源站可以返回带新主体的 200 响应。304 仍需一次请求往返，但省去了重新传输主体的开销。详见 <a href="https://www.rfc-editor.org/rfc/rfc9111.html#section-4">HTTP Caching</a>。</p>
+<h3 id="section-18">Cookie 与用户状态</h3>
+<p>服务器在响应首部用 <code>Set-Cookie</code> 分配 Cookie，由浏览器保存在用户主机并管理。后续请求满足范围和策略时，浏览器在 <code>Cookie</code> 首部带回相应名值。服务器可据此关联用户会话。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>手稿归纳的五项</th>
+<th>浏览器据此作出的判断</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>域 Domain</td>
+<td data-col="">哪些主机可收到该 Cookie，省略时仅限设置它的主机</td>
+</tr>
+<tr>
+<td>路径 Path</td>
+<td data-col="">哪些请求路径符合匹配条件</td>
+</tr>
+<tr>
+<td>内容</td>
+<td data-col="">实际保存的名称和值，如会话标识</td>
+</tr>
+<tr>
+<td>安全指示 Secure</td>
+<td data-col="">只经安全连接发送</td>
+</tr>
+<tr>
+<td>过期时间 Expires / Max-Age</td>
+<td data-col="">何时使其失效，未指定时通常为会话 Cookie</td>
+</tr>
+</tbody>
+</table></div>
+<p>Cookie 减少重复识别与输入的开销，简化用户操作，也可能使跨请求跟踪成为可能，带来隐私问题。上述是课堂归纳，完整规则还包括 HttpOnly 等属性。<a href="https://www.rfc-editor.org/rfc/rfc6265.html">HTTP State Management Mechanism</a>说明了存储和发送的条件。</p>
+<h3 class="subheading" id="section-19">四、域名系统 · DNS</h3>
+<p>DNS 维护域名与 IP 地址等资源数据的映射。它采用分布式、分层授权组织方式。名字服务器保存域名树中相应区域的数据，对用户透明地配合完成解析。根服务器、顶级域名服务器、二级域及下级区域的权威名字服务器分别承担相应职责。本地 DNS 服务器往往承担递归解析和缓存工作。</p>
+<p><strong>递归查询（Recursive Query）</strong> 常见于主机到本地 DNS。若本地服务器接受递归请求而自己没有答案，它代替主机继续查询，最终返回结果或错误。<strong>迭代查询（Iterative Query）</strong> 常见于本地解析器向上查询。被询问的服务器若没有最终答案，可返回下一层应查询的名字服务器及可用地址提示，查询者再自行发出后续请求。</p>
+<div class="sketch" data-args="" data-panel="netDNS"></div>
+<p>图中把每一次请求与回答分开。无缓存时，本地解析器依次向根、顶级域和权威服务器询问。根和顶级域通常返回委派信息（Referral），权威服务器给出目标记录。有仍在有效期内的缓存时，解析器可以从已知层级开始，甚至直接作答。实际查询还可能涉及别名和名字服务器地址解析。参考 <a href="https://www.rfc-editor.org/rfc/rfc1034.html#section-5.3">DNS 解析器算法</a>。</p>
+</section><a class="continue" href="#applications">邮件、P2P 与流媒体 →</a></section><section aria-label="邮件、P2P 与流媒体" class="chapter" id="applications"><h2 class="part-label">邮件、P2P 与流媒体</h2><section class="topic" data-num="04" id="page-4"><h2 data-num="04" id="section-20"><span>DNS 报文、电子邮件与文件分发</span></h2>
+<h3 id="section-21">DNS Message</h3>
+<p>手稿把 DNS 报文归为三个部分。首部（Header）含标识、标志和各区计数。问题区（Question）给出查询名、类型和类。资源记录部分按功能展开为回答区（Answer）、授权区（Authority）和附加区（Additional）。因此按正式报文格式共五区。资源记录通常包含名称、类型、类、生存时间 TTL 和资源数据。见 <a href="https://www.rfc-editor.org/rfc/rfc1035.html#section-4.1">DNS 报文格式</a>。</p>
+<h3 id="section-22">DNS 安全与隐私</h3>
+<p>传统 DNS 常经 UDP 明文传输，也支持 TCP。普通明文查询可能暴露用户所查的域名，未经验证的资源记录本身也没有给出来源真实性和完整性保证。两个要求应分别考虑。<a href="https://www.rfc-editor.org/rfc/rfc4033.html">DNSSEC</a> 用于验证已签名数据的来源与完整性。<a href="https://www.rfc-editor.org/rfc/rfc8484.html">DNS over HTTPS</a> 保护客户端和所选解析器之间的传输，解析器仍会看到查询。</p>
+<h3 class="subheading" id="section-23">五、电子邮件 · E-mail</h3>
+<p>电子邮件由用户代理（User Agent，邮件客户端）、传输代理（Mail Transfer Agent，通常在邮件服务器上）和相关协议组成。发件人通过用户代理撰写，发件服务器将邮件转交到收件服务器，收件人再访问自己的邮箱。</p>
+<ol class="route"><li>发件人用户代理</li><li>提交、SMTP 传输</li><li>收件服务器邮箱</li><li>POP3 或 IMAP 访问</li></ol>
+<div class="table"><table>
+<thead>
+<tr>
+<th>协议</th>
+<th>承担的工作</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SMTP</td>
+<td data-col="">邮件提交和服务器之间的传输，按目的域找到接收方邮件服务器</td>
+</tr>
+<tr>
+<td>POP3</td>
+<td data-col="">课堂所称的最终交付环节，客户端从邮箱取回邮件，可按设置在服务器保留副本</td>
+</tr>
+<tr>
+<td>IMAP</td>
+<td data-col="">在服务器上管理邮件、文件夹与已读状态等，适合用户在不同地点用多台计算机阅读和处理邮件</td>
+</tr>
+</tbody>
+</table></div>
+<h3 class="subheading" id="section-24">六、P2P · Peer-to-Peer</h3>
+<p>每个实体是一个对等节点。对等体可直接连接和传输，内容分发无需全部经过同一个中心节点，可减少单中心的数据传输瓶颈。定位资源和实际传文件是两个独立的问题，前者仍可能使用中心服务器。</p>
+<h3 id="section-25">文件分发时间 · Distribution Time</h3>
+<p>分发大小为 <span class="math inline unit">F</span> bit 的文件给 <span class="math inline unit">N</span> 个客户。服务器上传带宽 <span class="math inline unit">u_s</span>，第 <span class="math inline unit">i</span> 个客户下载带宽 <span class="math inline unit">d_i</span>、上传带宽 <span class="math inline unit">u_i</span>，最慢者的下载带宽 <span class="math inline unit">d_{\min}=\min_i d_i</span>。先忽略传播、控制开销和加入退出。</p>
+<div class="pair">
+<div class="text">
+<p><strong>C/S 模式。</strong> 服务器须亲自上传 <span class="math inline unit">N</span> 份文件，至少用 <span class="math inline unit">NF/u_s</span> 秒。最慢客户收齐一份至少用 <span class="math inline unit">F/d_{\min}</span> 秒。这两件事可并行，故取两个下界中较大者。</p>
+<div class="math equation">D_{\rm CS}\ge\max\left\{\frac{NF}{u_s},\frac{F}{d_{\min}}\right\}.</div><p><strong>P2P 模式。</strong> 源端至少送出一份完整的数据，最慢客户仍须下载一份。所有端合计要收到 <span class="math inline unit">NF</span>，总上传速率至多为 <span class="math inline unit">u_s+\sum_i u_i</span>。</p>
+<div class="math equation">D_{\rm P2P}\ge\max\left\{
+\frac{F}{u_s},\frac{F}{d_{\min}},
+\frac{NF}{u_s+\sum_i u_i}\right\}.</div>
+</div>
+<div class="sketch" data-args="" data-panel="netP2P"></div>
+</div>
+<p>图中各 Peer 的上传速率相同，取 <span class="math inline unit">u_i=u</span>。若 <span class="math inline unit">u&gt;0</span>，当 <span class="math inline unit">N</span> 变大时总上传一项 <span class="math inline unit">NF/(u_s+Nu)</span> 趋向 <span class="math inline unit">F/u</span>。这个下界体现了可扩展性的来源。能否接近下界，还取决于分块、各块何时可供上传和节点在线时间。</p>
+<h3 id="section-26">Peer 索引</h3>
+<p>给定一个资源，索引要找出持有该资源的 Peer。控制消息在覆盖网络（Overlay Network）中传播，找到源后，数据可由对等体直接传输。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>索引方式</th>
+<th>如何定位资源</th>
+<th>代价</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>① 中心化索引</td>
+<td data-col="如何定位资源">每个 Peer 向中心服务器报告自己的 IP 地址和持有的内容。查询先到中心，再用 P2P 传文件</td>
+<td data-col="代价">索引服务器存在单点故障和性能瓶颈</td>
+</tr>
+<tr>
+<td>② Query Flooding</td>
+<td data-col="如何定位资源">每个 Peer 独立维护本地资源索引。Peer 间形成图，边可为 TCP 连接。收到查询后在邻居间逐跳扩散</td>
+<td data-col="代价">产生大量网络消息，可扩展性有限。可用跳数上限和重复查询抑制限制范围</td>
+</tr>
+<tr>
+<td>③ 混合索引</td>
+<td data-col="如何定位资源">Overlay 分层，每个普通节点至少连接一个超级节点。组内由超级节点建立中心化索引，超级节点之间再分布式转发查询</td>
+<td data-col="代价">减小泛洪范围，超级节点承担更多负载</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="section-27">BitTorrent</h3>
+<p>BitTorrent 是基于 P2P 的文件分发协议。围绕同一个文件集合互换分块的节点构成一个 torrent 的 Peer 群。在经典的 Tracker 模式中，Peer 加入时向中心化的 Tracker 登记，从中取得其他节点的信息。Tracker 帮助发现 Peer，具体文件块由 Peer 之间交换。参见 <a href="https://www.bittorrent.org/beps/bep_0003.html">BitTorrent 协议说明</a>。</p>
+</section>
+<section class="topic" data-num="05" id="page-5"><h2 data-num="05" id="section-28"><span>BitTorrent 下载、DHT、流媒体与传输层接口</span></h2>
+<h3 id="section-29">分块下载和节点选择</h3>
+<p>对等体先交换各自已具有的块清单，然后请求缺失的块。下载和上传可以同时进行。支持 Peer Exchange 时，还会与其他 Peer 交换各自知道的节点信息。</p>
+<p><strong>选择块</strong>时优先下载已知邻居中副本较少的块（Rarest First），以降低稀有块消失的风险。<strong>选择对等体</strong>时倾向与上传、下载速率相匹配且近期贡献较多的 Peer 互传。一方对其他 Peer 贡献越大，通常越有机会获得回报。周期性试探其他节点也使新加入的 Peer 有机会开始交换。</p>
+<h3 id="section-30">分布式哈希表 · Distributed Hash Table</h3>
+<p>DHT 在不依赖中心化追踪器的情况下，从 key 找到负责该 key 的 Peer。以环形 DHT 为例，把 Peer 地址和 key 分别映射到 <span class="math inline unit">m</span> 位标识空间，按模 <span class="math inline unit">2^m</span> 排列成环。每个 key 由从该点顺时针遇到的第一个节点负责，恰好同号时由本节点负责。</p>
+<div class="pair">
+<div class="text">
+<p>设节点 <span class="math inline unit">v</span> 的前驱为 <span class="math inline unit">p</span>，则它负责环形区间 <span class="math inline unit">(p,v]</span>。若当前节点不是目标且只知道后继，可逐个顺时针转交查询。更丰富的路由表可以减少查询跳数。</p>
+<p>Peer 加入时，要通知前驱、后继并调整邻居关系。新节点 <span class="math inline unit">x</span> 插入 <span class="math inline unit">(p,v)</span> 时，原来属于 <span class="math inline unit">v</span> 的 <span class="math inline unit">(p,x]</span> 要迁给 <span class="math inline unit">x</span>。节点正常退出时，将自己负责的数据移交后继。节点频繁加入和退出会产生维护开销。</p>
+</div>
+<div class="sketch" data-args="" data-panel="netDHT"></div>
+</div>
+<p>图中将标识空间设为 <span class="math inline unit">0,\ldots,15</span>。插入 7 后，只有属于 <span class="math inline unit">(4,7]</span> 的 key 从 10 迁往 7。超过最后一个节点的 key 回绕到第一个节点。环形分配和查找的原始讨论见 <a href="https://pdos.csail.mit.edu/papers/chord:sigcomm01/chord_sigcomm.pdf">Chord</a>。</p>
+<h3 class="subheading" id="section-31">七、流媒体 · Streaming Media</h3>
+<p>服务模式分为媒体点播、媒体直播和实时交互。点播可以预取、暂停和定位，直播的播放进度接近节目源，交互要求双向交流时延足够低。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>协议</th>
+<th>职责</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>RTP · Real-time Transport Protocol</td>
+<td data-col="">为实时应用提供端到端的媒体数据传输功能，用序号和时间戳支持排序与播放。自身不保证带宽、时延或服务质量</td>
+</tr>
+<tr>
+<td>RTCP · RTP Control Protocol</td>
+<td data-col="">监测与反馈服务质量，提供媒体间同步所需的信息，标识参与者并帮助估计会话成员情况</td>
+</tr>
+<tr>
+<td>RTSP · Real-Time Streaming Protocol</td>
+<td data-col="">记录和管理播放会话状态，控制建立、播放、暂停、定位和结束等过程</td>
+</tr>
+</tbody>
+</table></div>
+<p>RTP 的时间戳对应媒体采样时钟。RTCP 的发送方报告能把不同媒体的时钟联系到同一参考时间，供接收端同步音频与视频。RTSP 负责播放控制，具体承载媒体的数据通道可以另行建立。见 <a href="https://www.rfc-editor.org/rfc/rfc3550.html">RTP 与 RTCP</a> 和 <a href="https://www.rfc-editor.org/rfc/rfc7826.html">RTSP 2.0</a>。</p>
+<h3 class="subheading" id="section-32">传输层 · Transport Layer</h3>
+<h3 id="section-33">一、传输层基本概念</h3>
+<p>套接字（Socket）是应用层与传输层的接口。应用程序通过 Socket API 与网络交换数据。端口号是套接字标识的一部分，长度为 16 bit，传输层报文中同时出现源端口和目的端口。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>范围</th>
+<th>端口类别</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0–1023</td>
+<td data-col="">熟知端口（Well-Known / System Ports），0 保留</td>
+</tr>
+<tr>
+<td>1024–49151</td>
+<td data-col="">注册端口（Registered / User Ports）</td>
+</tr>
+<tr>
+<td>49152–65535</td>
+<td data-col="">动态或私有端口（Dynamic / Private Ports）</td>
+</tr>
+</tbody>
+</table></div>
+<p>这是 <a href="https://www.rfc-editor.org/rfc/rfc6335.html#section-6">IANA 的服务名和端口划分</a>，系统实际自动分配的临时端口范围还受本机配置影响。</p>
+<p><strong>复用（Multiplexing）</strong> 发生在发送端，传输层收集多个套接字的数据，添加首部后交给网络层。<strong>分用（Demultiplexing）</strong> 发生在接收端，传输层按报文中的标识，把从网络层收到的数据交给正确的套接字。</p>
+</section><a class="continue" href="#reliability">可靠传输与滑动窗口 →</a></section><section aria-label="可靠传输与滑动窗口" class="chapter" id="reliability"><h2 class="part-label">可靠传输与滑动窗口</h2><section class="topic" data-num="06" id="page-6"><h2 data-num="06" id="section-34"><span>UDP、差错检测与 rdt 1.0–3.0</span></h2>
+<h3 id="section-35">UDP 分用与 TCP 分用</h3>
+<p>在常见的未连接 UDP 服务器模型中，分用依据本地二元组 <span class="math inline unit">\langle</span>目的 IP 地址，目的端口<span class="math inline unit">\rangle</span>。来自不同源的报文可以被送入同一个 Socket，应用从报文中取得对方地址。对端固定的已连接 UDP Socket 还可按其绑定的远端筛选。</p>
+<p>TCP 区分监听套接字（Listening Socket）和连接套接字（Connected Socket）。监听套接字接受建立连接的请求，每个已建立连接由四元组 <span class="math inline unit">\langle</span>源 IP，目的 IP，源端口，目的端口<span class="math inline unit">\rangle</span> 唯一标识。目的 IP 和目的端口完全相同的两个客户连接仍可被分开，每个连接套接字只与它对应的那一端通信。</p>
+<h3 class="subheading" id="section-36">二、UDP · User Datagram Protocol</h3>
+<p>UDP 在网络层接口上作简单封装，提供多路复用、分用和报文检错。首部共 8 字节，包含源端口、目的端口、长度和校验和，各占 16 bit。它无需先握手，能够尽快发送，首部开销小，处理简单。常见用途是能容忍部分丢包而对延迟敏感的应用、简短的一次请求 / 响应。若应用需要恢复丢包，需另行提供可靠性机制。</p>
+<h3 id="section-37">Checksum · 16 位反码和</h3>
+<p>将要检验的内容按 16 bit 分组，相加时把超出高位的进位加回最低位（End-around Carry），最后对 16 位和按位取反。接收端把校验和字段也加进去，正确的反码和应为全 1。检错通过仍不能保证所有可能的错误都被发现。</p>
+<div class="pair">
+<div class="text">
+<p>以两个字 <span class="math inline unit">a=\mathtt{FFFE}</span>、<span class="math inline unit">b=\mathtt{0005}</span> 为例。普通加法给出 <span class="math inline unit">\mathtt{1\,0003}</span>。最高位的 <span class="math inline unit">1</span> 回卷到低位，得到 <span class="math inline unit">\mathtt{0004}</span>，按位取反得到 <span class="math inline unit">\mathtt{FFFB}</span>。</p>
+<div class="math equation">\begin{aligned}
+s&amp;=a+b,\\
+s'&amp;=(s\bmod 2^{16})+\lfloor s/2^{16}\rfloor,\\
+C&amp;=65535-s'.
+\end{aligned}</div><p>图中演示两个字的计算。多个字累加时要反复回卷，直到不再溢出。</p>
+</div>
+<div class="sketch" data-args="" data-panel="netSum"></div>
+</div>
+<p>实际校验覆盖 IP 伪首部、UDP 首部和数据。计算时校验和字段先置零，数据为奇数字节时末尾补零参与计算。计算结果为全零时用全 1 发送。IPv4 中 UDP 校验和可选，发送字段为全零表示未使用。IPv6 中通常必须校验。参见 <a href="https://www.rfc-editor.org/rfc/rfc768.html">UDP 格式</a> 与 <a href="https://www.rfc-editor.org/rfc/rfc8200.html#section-8.1">IPv6 对上层校验的要求</a>。</p>
+<h3 class="subheading" id="section-38">三、一般性可靠传输与性能分析</h3>
+<p>可靠数据传输（Reliable Data Transfer，rdt）的目标是在可能发生信息丢失、乱序和随机差错的信道上，将数据完整、正确、按序地由源交付到目的。先逐项放宽信道假设，再比较协议需要保存的状态。</p>
+<h3 id="section-39">① 完美信道 · rdt 1.0</h3>
+<p>单向传输，报文不丢失、不受损。发送方在循环中等待上层数据、封装并发送。接收方在循环中接收、解封装、向上交付，无需反馈。</p>
+<h3 id="section-40">② 有错但不丢包 · rdt 2.0、2.1、2.2</h3>
+<p>若某些 bit 会翻转且能被校验检测，可采用自动重传请求（Automatic Repeat reQuest，ARQ）。其三个要素是差错检测、接收方反馈、发送方重传。</p>
+<p><strong>rdt 2.0。</strong> 收到正确数据，接收端回 ACK。发现错误，回 NAK，只需表达否定而无需指出损坏内容。发送方每发一个包就停下等待，收到 ACK 才发下一个，收到 NAK 就重发。这就是停等（Stop-and-Wait）。若 ACK / NAK 本身受损，发送端无法判断对方是否已收下该数据。直接重发就可能导致重复交付。</p>
+<p><strong>rdt 2.1。</strong> 为数据包加入交替的 <span class="math inline unit">0/1</span> 序号（Sequence Number，seq）。反馈出错时允许重发。接收方检查到一个完好包的序号与当前期望不符时，判断为重复包，仅重发 ACK，不再向应用交付。发送方和接收方的有限状态机（FSM）都要区分 0、1 两种情况，同类状态数随之加倍。</p>
+<p><strong>rdt 2.2。</strong> 去掉 NAK，在 ACK 中明确写上最后一个正确接收的包的序号。收到损坏包或重复包时，重发上次 ACK。发送方发完 0 后期望 ACK 0，若收到 ACK 1 或 ACK 损坏，就重发 0。这里 ACK 的序号表示已经收到的包，与后面 TCP 的“下一期望字节”约定不同。</p>
+<h3 id="section-41">③ 有错且会丢包 · rdt 3.0</h3>
+<p>这一阶段还不考虑任意乱序。丢失的数据或 ACK 不会触发对端反馈，发送端需要增加计时器。发送包后启动计时器，正确 ACK 到达时停止计时并切换序号。若在一定时间内没有得到有效确认，则超时、重发并重新计时。对受损或序号不匹配的 ACK，经典 rdt 3.0 状态机继续等待有效确认或超时。</p>
+<div class="sketch" data-args="" data-panel="netRDT"></div>
+<p>发送端从“等待上层数据 0”转入“等待 ACK 0”。若 ACK 丢失，或有效 ACK 的到达晚于超时，接收方可能再次收到 0。它的状态已经是“等待数据 1”，所以只再次确认 0，应用只收到一次。接收方的 FSM 可沿用 rdt 2.2，增加超时重传的是发送方。</p>
+</section>
+<section class="topic" data-num="07" id="page-7"><h2 data-num="07" id="section-42"><span>流水线、GBN、SR 与 TCP 的字节序号</span></h2>
+<h3 id="section-43">流水线传输 · Pipelining</h3>
+<p>在收到前一个包的确认前，发送方可以连续发出多个数据包。信道上因而有多个已经发出、尚未确认的包。协议需要扩大序号空间，发送方保存所有未确认的包，并能处理多个包的丢失、损坏和过分延迟。</p>
+<p>设每个分组有 <span class="math inline unit">F</span> bit，发送速率为 <span class="math inline unit">R</span> bit/s。<span class="math inline unit">RTT</span> 计发送完成后的往返时间，忽略 ACK 的发送时长。停等协议的一个周期由发送和等待两部分组成。</p>
+<div class="math equation" data-narrow="\begin{gathered}t=RTT+\frac{F}{R},\\U_1=\frac{F/R}{RTT+F/R}.\end{gathered}">t=RTT+\frac{F}{R},\quad
+U_1=\frac{F/R}{RTT+F/R}.</div>
+<div class="pair">
+<div class="text">
+<p>若窗口允许 <span class="math inline unit">k</span> 个分组，第一份确认回来前可以工作 <span class="math inline unit">kF/R</span> 秒。当它超过一个周期时，发送方可持续发送，无需再等待。理想利用率不超过 1。</p>
+<div class="math equation">U_k=\min\left(1,\frac{kF/R}{RTT+F/R}\right).</div><p>令分式至少为 1，得填满流水线的最小窗口</p>
+<div class="math equation">k_{\min}=\left\lceil1+\frac{R\,RTT}{F}\right\rceil.</div><p>其中 <span class="math inline unit">R\,RTT</span> 是带宽时延积（Bandwidth–Delay Product）。增加链路带宽后若窗口保持不变，等待确认可能成为主要限制。</p>
+</div>
+<div class="sketch" data-args="" data-panel="netPipe"></div>
+</div>
+<h3 id="section-44">滑动窗口 · Sliding Window</h3>
+<p>限制任意时刻最多有 <span class="math inline unit">N</span> 个未确认的分组。若窗口左端为 <code>base</code>，则可用序号为 <span class="math inline unit">[\mathrm{base},\mathrm{base}+N-1]</span>。窗口在确认推动下前移，有限个序号按模重复使用。确认规则不同，窗口如何移动以及旧包能否与新包区分也会不同。</p>
+<h3 id="section-45">Go-Back-N · 回退 N</h3>
+<p>发送方保存所有未确认的数据包，形成一个队列，通常只为最早未确认的包保留一个计时器。接收方只接受正确且按序到达的下一个包。错误包或乱序包被丢弃，不为它们产生新的累计确认，经典实现会重复确认最后一个按序收到的包。</p>
+<p>若最早未确认包超时，发送方从该包开始重传所有已经发出但还没有确认的包。接收端不必缓存乱序包。在纯 GBN 中发送端可忽略重复 ACK，让超时触发重传。</p>
+<h3 id="section-46">Selective Repeat · 选择重传</h3>
+<p>接收方对每个包独立确认，窗口内提前到达的正确包先缓存，等前面的缺口补上后再连续向上交付。发送方为各未确认包分别管理计时器。某个包或其确认丢失时，超时后只重传对应的包。</p>
+<div class="sketch" data-args="" data-panel="netRepeat"></div>
+<p>图中发送一个窗口，指定其中一个包在第一次传输时丢失。GBN 的重复确认停在缺口之前，SR 的确认可以覆盖缺口之后的多个包。SR 可以节省重传流量，代价是接收缓存和更多的定时状态。</p>
+<p>令接收窗口下界为 <span class="math inline unit">b=\mathrm{rcvbase}</span>，用未取模的逻辑序号描述。即使 <span class="math inline unit">n</span> 不在当前窗口，也不能一概丢弃。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>到达序号</th>
+<th>接收动作</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><span class="math inline unit">b\le n&lt;b+N</span></td>
+<td data-col="">确认，首次到达则缓存。若补齐左端缺口，连续交付并滑动</td>
+</tr>
+<tr>
+<td><span class="math inline unit">b-N\le n\le b-1</span></td>
+<td data-col="">该包已交付，仍须重发其 ACK。先前 ACK 若丢失，发送窗口可能仍在等待</td>
+</tr>
+<tr>
+<td>更早或过于超前</td>
+<td data-col="">忽略，不能将其当成当前的新数据</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="section-47">序号空间的下界</h3>
+<div class="pair">
+<div class="text">
+<p><strong>GBN。</strong> 发送窗口为 <span class="math inline unit">N</span>，接收端只等下一个包。若序号恰好只有 <span class="math inline unit">N</span> 个，<span class="math inline unit">0,\ldots,N-1</span> 全部按序交付而 ACK 全部丢失后，接收端又期待 0。旧 0 重传就会被误作新 0。至少要多留一个序号，即 <span class="math inline unit">M\ge N+1</span>。</p>
+<p><strong>SR。</strong> 假设 <span class="math inline unit">0,\ldots,N-1</span> 全部收到，返回的 ACK 全部丢失。发送方仍可能重传这一整窗，接收方却已能接收 <span class="math inline unit">N,\ldots,2N-1</span>。两组序号取模后必须不相交。</p>
+<div class="math equation" data-narrow="\begin{gathered}M\ge2N,\\N\le\lfloor M/2\rfloor.\end{gathered}">M\ge2N,\qquad N\le\lfloor M/2\rfloor.</div>
+</div>
+<div class="sketch" data-args="" data-panel="netSpace"></div>
+</div>
+<p>若序号字段有 <span class="math inline unit">m</span> bit，<span class="math inline unit">M=2^m</span>。GBN 最大窗口为 <span class="math inline unit">2^m-1</span>，等宽 SR 最大窗口为 <span class="math inline unit">2^{m-1}</span>。这是同一个条件 <span class="math inline unit">W_s+W_r\le M</span> 在接收窗口为 1 和 <span class="math inline unit">N</span> 两种情况下的结果，假定旧副本不会跨越更多轮序号复用而存活。</p>
+<h3 class="subheading" id="section-48">四、TCP 可靠传输</h3>
+<p>TCP 也使用流水线，但为<strong>字节</strong>建立序号。一个报文段的 Seq 是本段首个数据字节的序号，ACK 填下一个期望收到的字节序号，可以搭载在反向数据报文段中（Piggybacking）。</p>
+<div class="sketch" data-args="" data-panel="netSeq"></div>
+<p>原例中 A 的下一个发送字节为 42，B 的为 79。A 发一个字节，<code>Seq=42, ACK=79</code>。B 发一个字节回应，<code>Seq=79, ACK=43</code>。A 仅回确认，<code>Seq=43, ACK=80</code>。纯 ACK 不消耗字节序号。这个例子中双方轮流发送且没有其他在途数据，因此下一次 Seq 恰等于对方刚才的 ACK。一般情况下发送端可在收到 ACK 以前继续发送。</p>
+<h3 id="section-49">TCP 发送端</h3>
+<p>出现超时时，重传最小序号的未确认报文段。收到推进累计确认位置的 ACK 时，更新发送基序号、推进窗口。如果窗口内仍有未确认数据，重新启动重传计时器，否则停止计时。具体语义见 <a href="https://www.rfc-editor.org/rfc/rfc9293.html#section-3.4">TCP 的序号与确认</a>。</p>
+</section><a class="continue" href="#tcp">TCP 连接与拥塞控制 →</a></section><section aria-label="TCP 连接与拥塞控制" class="chapter" id="tcp"><h2 class="part-label">TCP 连接与拥塞控制</h2><section class="topic" data-num="08" id="page-8"><h2 data-num="08" id="section-50"><span>超时重传、连接管理与流量控制</span></h2>
+<h3 id="section-51">估计往返时间 · RTT Estimation</h3>
+<p>样本 <code>SampleRTT</code> 是一次发送到相应确认返回的时间。超时阈值过小会引起过早重传，过大则延迟丢包恢复。用指数加权移动平均平滑测量值（EstimatedRTT），再用平滑绝对偏差（DevRTT）为抖动留余量。</p>
+<p>记 <span class="math inline unit">r=\mathrm{SampleRTT}</span>，<span class="math inline unit">S=\mathrm{EstimatedRTT}</span>，<span class="math inline unit">V=\mathrm{DevRTT}</span>。手稿中的三个关系可写为</p>
+<div class="math equation">\begin{aligned}
+S'&amp;=(1-\alpha)S+\alpha r,\\
+V'&amp;=(1-\beta)V+\beta|r-S|,\\
+\mathrm{TimeoutInterval}&amp;=S'+4V'.
+\end{aligned}</div>
+<div class="pair">
+<div class="text">
+<p>取 <span class="math inline unit">\alpha=1/8,\ \beta=1/4</span>。第一次测得 <span class="math inline unit">r_1</span> 时，令 <span class="math inline unit">S=r_1,\ V=r_1/2</span>。后续更新时偏差使用<strong>上一次的</strong> <span class="math inline unit">S</span>。例如先后量得 <span class="math inline unit">100</span> 和 <span class="math inline unit">140</span> ms，则</p>
+<div class="math equation">\begin{aligned}
+V'&amp;=0.75(50)+0.25|140-100|\\
+&amp;=47.5\ \mathrm{ms},\\
+S'&amp;=0.875(100)+0.125(140)\\
+&amp;=105\ \mathrm{ms},\\
+S'+4V'&amp;=295\ \mathrm{ms}.
+\end{aligned}</div><p>图中单列课堂估计值、标准建议下限处理后的 RTO 和超时回退值，以免混用。</p>
+</div>
+<div class="sketch" data-args="" data-panel="netRTT"></div>
+</div>
+<p><a href="https://www.rfc-editor.org/rfc/rfc6298.html#section-2">RFC 6298</a> 规定先更新 RTTVAR 再更新 SRTT。考虑时钟粒度 <span class="math inline unit">G</span>，计算 <span class="math inline unit">\mathrm{RTO}=S'+\max(G,4V')</span>，并建议低于 1 秒时上调到 1 秒。实际系统可能采用不同下限。图中取 <span class="math inline unit">G=1</span> ms。</p>
+<p><strong>二义性与 Karn 算法。</strong> 若同一报文已经发送两次，ACK 到来时很难分辨它确认的是哪一次。没有时间戳等消歧信息时，只用未经重传而成功确认的段取得 RTT 样本。发生定时器超时时，重传并将 RTO 乘 2，再次超时继续回退。在重新得到无歧义的有效样本后，按最新估计值计算 RTO。快速重传不自动触发这一超时回退。</p>
+<h3 id="section-52">接收端、推迟确认与 Fast Retransmit</h3>
+<p>按序收到预期段时，累计确认位置向前移动。若没有缺口，接收端可短暂推迟确认（Delayed ACK），对多个按序段只发一份累计 ACK。通常至少每两个满长段确认一次，并限制确认延迟。乱序到达、缺口仍在时则立即重复当前确认号。缺口被填上时，确认号可越过先前缓存的连续字节。</p>
+<div class="sketch" data-args="" data-panel="netFast"></div>
+<p>设每段长 <span class="math inline unit">100</span> 字节，已确认到下一期待字节 <span class="math inline unit">101</span>。若起始序号 <span class="math inline unit">101</span> 的段丢失，<span class="math inline unit">201,301,401</span> 先到，接收方连续发回三份重复的 ACK 101。发送端无需等到定时器超时，收到第三个重复 ACK 就可以快速重传缺失段。重传补齐后，若乱序段已被缓存，累计 ACK 一次推进到 501。图中把最初那份 ACK 与三份重复 ACK 分开计数。选择确认 <a href="https://www.rfc-editor.org/rfc/rfc2018.html">SACK</a> 还可显式描述已收的非连续字节区间。</p>
+<h3 class="subheading" id="section-53">五、TCP 连接的建立与关闭</h3>
+<h3 id="section-54">三次握手 · Three-Way Handshake</h3>
+<p>若只有前两步，服务器虽已收到一次连接请求，却无法确认客户此刻确实在线并收到了服务器本次选择的初始序号。过期的旧请求也可能到达。第三步完成对反向序号的确认。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>方向</th>
+<th>标志位</th>
+<th>序号字段</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>客户 → 服务器</td>
+<td data-col="标志位">SYN=1，ACK=0</td>
+<td data-col="序号字段">Seq <span class="math inline unit">=x</span></td>
+</tr>
+<tr>
+<td>服务器 → 客户</td>
+<td data-col="标志位">SYN=1，ACK=1</td>
+<td data-col="序号字段">Seq <span class="math inline unit">=y</span>，Ack <span class="math inline unit">=x+1</span></td>
+</tr>
+<tr>
+<td>客户 → 服务器</td>
+<td data-col="标志位">SYN=0，ACK=1</td>
+<td data-col="序号字段">Seq <span class="math inline unit">=x+1</span>，Ack <span class="math inline unit">=y+1</span></td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="section-55">关闭连接 · FIN</h3>
+<p>客户或服务器都可以主动关闭自己的发送方向。每一端各发送一次 FIN，并各自确认对方的 FIN，典型情况共四步。设关闭时两个方向的下一序号为 <span class="math inline unit">x,y</span>，且中间不再发送数据。</p>
+<div class="sketch" data-args="" data-panel="netOpen"></div>
+<p>A 发 <code>FIN, Seq=x</code>，B 回 <code>ACK, Ack=x+1</code>。此时 A 到 B 的方向已经关闭，B 仍可发送尚未发完的数据。B 结束发送后给出 <code>FIN, Seq=y</code>，A 回 <code>ACK, Ack=y+1</code>。SYN 与 FIN 各占一个序号空间，纯 ACK 不占。若第二步和第三步可以合并，线上也可能只看到三段。主动关闭方在典型过程中进入 TIME-WAIT，以便在最终 ACK 丢失时再次确认 FIN。参见 <a href="https://www.rfc-editor.org/rfc/rfc9293.html#section-3.6">TCP 连接管理</a>。</p>
+<h3 class="subheading" id="section-56">六、TCP 流量控制 · Flow Control</h3>
+<p>流量控制限制发送方占用接收端的缓冲区。接收方通告可用接收窗口 <span class="math inline unit">rwnd</span>。若接收缓存容量为 <span class="math inline unit">B</span>，已收且未被应用取走的字节数为 <span class="math inline unit">Q</span>，在简化模型下可通告 <span class="math inline unit">B-Q</span> 字节。发送端同时受接收窗口和拥塞窗口约束。</p>
+<div class="math equation">W=\min(rwnd,cwnd).</div><p><strong>非零窗口通告。</strong> 通告窗口为零时，发送方暂停普通新数据发送，可以发零窗口探测报文（Zero-Window Probe）。接收端应用取走数据、腾出足够空间后，发送窗口更新通告。若这份通告丢失，探测使双方仍有机会恢复。</p>
+<p><strong>糊涂窗口综合征（Silly Window Syndrome）。</strong> 数据到达快、应用消费慢时，接收端每腾出几个字节就通告微小窗口，发送方也不断发微小分组。首部和确认消耗大量带宽。接收端的 Clark 策略推迟窗口更新，等可用空间显著增加再通告。常用门槛为一个完整段与接收缓存一半中的较小者。</p>
+<div class="sketch" data-args="" data-panel="netSWS"></div>
+</section>
+<section class="topic" data-num="09" id="page-9"><h2 data-num="09" id="section-57"><span>Nagle、AIMD、Tahoe、Reno 与公平性</span></h2>
+<h3 id="section-58">发送方的 Nagle 算法</h3>
+<p>当没有未确认数据时，可以发送当前缓存的数据。若已有数据尚未确认，则合并后续的小块写入。缓存足以凑成一个最大报文段（MSS）且可用窗口足够时可以发送满段，或等在途数据被确认后发送剩余缓存字节。发送量始终仍受窗口限制。Clark 从接收方减少微小窗口通告，Nagle 从发送方减少微小报文。参见 <a href="https://www.rfc-editor.org/rfc/rfc9293.html#section-3.7.4">TCP 的发送与分段</a>。</p>
+<h3 class="subheading" id="section-59">七、TCP 拥塞控制 · Congestion Control</h3>
+<p>经典丢包型 TCP 由丢包事件感知拥塞，用拥塞窗口 <span class="math inline unit">cwnd</span> 限制已发未确认的数据量。接收窗口保护接收端，拥塞窗口则控制对网络施加的负载。若在途数据为 <span class="math inline unit">I</span>，暂不计恢复阶段的特殊处理，可新增发送量为 <span class="math inline unit">[\min(rwnd,cwnd)-I]^+</span>。</p>
+<h3 id="section-60">加性增、乘性减 · AIMD</h3>
+<p>在拥塞避免阶段，无丢包时每经过一个 RTT 让 <span class="math inline unit">cwnd</span> 约增加一个 MSS，称为 Additive Increase。检测到丢包时缩小窗口，典型近似为减半，称为 Multiplicative Decrease。不能把简化的减半规则直接用于所有超时事件，超时的恢复更保守。</p>
+<p><strong>慢启动（Slow Start）。</strong> <span class="math inline unit">cwnd</span> 较小时，每收到对新数据的确认最多增加一个 MSS。在满窗口发送、每段单独确认的理想条件下，一个 RTT 收到 <span class="math inline unit">cwnd/MSS</span> 份新确认，增加量约为原来的窗口，故每轮近似翻倍。</p>
+<p><strong>拥塞避免（Congestion Avoidance）。</strong> 达到慢启动阈值 <span class="math inline unit">ssthresh</span> 后，改用线性增长。按字节计，每次对新数据的确认使窗口增加</p>
+<div class="math equation">\Delta cwnd=MSS\frac{MSS}{cwnd}.</div><p>一轮约有 <span class="math inline unit">cwnd/MSS</span> 份 ACK，故一轮总增量约为</p>
+<div class="math equation">\frac{cwnd}{MSS}\frac{MSS^2}{cwnd}=MSS.</div><p>这里忽略一轮内分母的小幅变化和延迟确认。实际规则及其适用条件见 <a href="https://www.rfc-editor.org/rfc/rfc5681.html#section-3">TCP Congestion Control</a>。</p>
+<h3 id="section-61">Tahoe 与 Reno</h3>
+<p>用 <span class="math inline unit">W</span> 表示检测到丢包前的在途数据量（FlightSize），课堂满窗模型可取 <span class="math inline unit">W\simeq cwnd</span>。拥塞事件后，经典阈值取 <span class="math inline unit">s=\max(W/2,2\,MSS)</span>。以下用一个报文段作为重新慢启动时的窗口。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>事件</th>
+<th>TCP Tahoe</th>
+<th>TCP Reno</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>三个重复 ACK</td>
+<td data-col="TCP Tahoe">快速重传，调整阈值，窗口回到 1 MSS，进入慢启动</td>
+<td data-col="TCP Reno">快速重传，<span class="math inline unit">ssthresh=s</span>，暂令 <span class="math inline unit">cwnd=s+3\,MSS</span>，进入快速恢复</td>
+</tr>
+<tr>
+<td>定时器超时</td>
+<td data-col="TCP Tahoe">调整阈值，窗口回到 1 MSS</td>
+<td data-col="TCP Reno">调整阈值，窗口回到 1 MSS，同样进入慢启动</td>
+</tr>
+</tbody>
+</table></div>
+<div class="sketch" data-args="" data-panel="netReno"></div>
+<p><strong>快速恢复（Fast Recovery）。</strong> 收到更多重复 ACK 时，每份使 <span class="math inline unit">cwnd</span> 暂加 1 MSS，表示又有一段离开了网络。收到覆盖此次缺口的新确认后，窗口回落到 <span class="math inline unit">ssthresh</span> 并进入拥塞避免。若在恢复期间发生超时，则重新计算阈值、令 <span class="math inline unit">cwnd=1\,MSS</span> 并慢启动。图以 MSS 为单位，依次列出丢包前、恢复事件、后续 RTT。阈值取整，慢启动一轮若越过门限就在门限处切换。</p>
+<h3 id="section-62">TCP 吞吐量</h3>
+<p>忽略慢启动和快速恢复中的短暂窗口膨胀，设 RTT 基本不变、拥塞避免期间窗口从 <span class="math inline unit">W/2</span> 线性增长到丢包时的 <span class="math inline unit">W</span>。峰值吞吐量约为 <span class="math inline unit">W/RTT</span>，窗口减半后约为 <span class="math inline unit">W/(2RTT)</span>。按锯齿形面积求平均，</p>
+<div class="math equation">\overline{T}\simeq\frac{W+W/2}{2\,RTT}
+=\frac{3W}{4\,RTT}.</div><p>若 <span class="math inline unit">W</span> 以字节计，结果是字节每秒。若 <span class="math inline unit">W</span> 表示段数，还需乘 MSS 才得到字节速率。</p>
+<h3 id="section-63">TCP 公平性</h3>
+<p>若 <span class="math inline unit">K</span> 条条件相同且都有足够数据的 TCP 流共享速率为 <span class="math inline unit">R</span> 的瓶颈链路，公平目标是每条 <span class="math inline unit">R/K</span>。两条流时，横轴、纵轴分别表示 <span class="math inline unit">x_1,x_2</span>。效率线为 <span class="math inline unit">x_1+x_2=R</span>，公平线为 <span class="math inline unit">x_1=x_2</span>。</p>
+<div class="pair">
+<div class="text">
+<p>加性增时，两条流增加相同的 <span class="math inline unit">a</span>。</p>
+<div class="math equation">(x_1,x_2)\mapsto(x_1+a,x_2+a).</div><p>差 <span class="math inline unit">x_1-x_2</span> 不变，轨迹平行于公平线。同步乘性减时，两者乘以同一个系数 <span class="math inline unit">b\in(0,1)</span>，沿过原点的射线后退，距公平线的距离变为原来的 <span class="math inline unit">b</span> 倍。</p>
+<p>经过 <span class="math inline unit">n</span> 次同步回退，绝对速率差变为 <span class="math inline unit">b^n|x_1-x_2|</span>。窗口仍在振荡，而每次触及效率线的位置逐渐靠近 <span class="math inline unit">(R/2,R/2)</span>。</p>
+</div>
+<div class="sketch" data-args="" data-panel="netFair"></div>
+</div>
+<p>这个推导假设往返时间相同、增加步幅相同、拥塞反馈同步。不同 RTT、并行连接数和算法会改变实际分配。</p>
+<h3 class="subheading" id="section-64">八、新型传输层技术</h3>
+<h3 id="section-65">BIC 与 CUBIC</h3>
+<p>BIC 采用二分查找的思想搜索合适的 <span class="math inline unit">cwnd</span>。若丢包前窗口为 <span class="math inline unit">W_1</span>，记 <span class="math inline unit">W_{\max}=W_1</span>。将窗口降到 <span class="math inline unit">W_2</span>，重传被正确确认后，记 <span class="math inline unit">W_{\min}=W_2</span>。在两者之间试探，靠近旧的最大值时缩小增量，超过旧值后再扩大搜索范围。</p>
+<p>CUBIC 用三次曲线连续刻画这类窗口变化。以距上一次拥塞事件的时间 <span class="math inline unit">t</span> 为自变量，保留比例为 <span class="math inline unit">\beta</span>，单位用秒和段数，</p>
+<div class="math equation">\begin{aligned}
+K&amp;=\sqrt[3]{W_{\max}(1-\beta)/C},\\
+W_{\rm cubic}(t)&amp;=C(t-K)^3+W_{\max}.
+\end{aligned}</div>
+<div class="sketch" data-args="" data-panel="netCubic"></div>
+<p>代入 <span class="math inline unit">t=0</span> 得 <span class="math inline unit">W_{\rm cubic}(0)=\beta W_{\max}</span>。在 <span class="math inline unit">t=K</span> 处曲线回到旧峰值，且导数 <span class="math inline unit">3C(t-K)^2</span> 为零，窗口在旧峰值附近缓慢试探。随后它重新加速增长。按经过的时间计算目标窗口，能减轻按 ACK 轮次增长带来的 RTT 偏差。实际算法还结合 TCP-friendly 区域等规则，参见 <a href="https://www.rfc-editor.org/rfc/rfc9438.html#section-4">RFC 9438</a>。</p>
+</section><a class="continue" href="#forwarding">从拥塞信号到 IP 转发 →</a></section><section aria-label="从拥塞信号到 IP 转发" class="chapter" id="forwarding"><h2 class="part-label">从拥塞信号到 IP 转发</h2><section class="topic" data-num="10" id="page-10"><h2 data-num="10" id="section-66"><span>DCTCP、BBR、QUIC 与路由器架构</span></h2>
+<h3 id="section-67">DCTCP · Data Center TCP</h3>
+<p>数据中心交换机可在队列长度超过门限 <span class="math inline unit">K</span> 时，对支持 ECN 的后续分组作拥塞经历标记（CE）。接收端用 ACK 反馈标记，特别是在标记状态由无到有或由有到无时及时反映边界，其他时候仍可延迟确认。发送方统计一个观察窗口内确认的总字节数以及其中带标记的字节数，通常约每个 RTT 更新一次估计。</p>
+<div class="pair">
+<div class="text">
+<p>令 <span class="math inline unit">F</span> 为该窗口内被标记的字节比例，<span class="math inline unit">g</span> 为平滑增益，<span class="math inline unit">\alpha</span> 表示平滑后的拥塞程度。</p>
+<div class="math equation">\begin{aligned}
+F&amp;=\frac{B_{\rm CE}}{B_{\rm total}},\\
+\alpha'&amp;=(1-g)\alpha+gF,\\
+cwnd'&amp;=cwnd\,(1-\alpha'/2).
+\end{aligned}</div><p>最后一行在收到拥塞指示、执行本轮窗口缩减时使用。轻度标记对应较小降幅，若 <span class="math inline unit">\alpha'=1</span> 则减半。</p>
+</div>
+<div class="sketch" data-args="" data-panel="netECN"></div>
+</div>
+<p>手稿末项的系数按 <a href="https://www.rfc-editor.org/rfc/rfc8257.html#section-3.3">DCTCP 发送端算法</a> 记为 <span class="math inline unit">g</span>。新旧两项的权重合为 1，因而只要初值和 <span class="math inline unit">F</span> 位于 <span class="math inline unit">[0,1]</span>，更新后也仍在这个区间。</p>
+<h3 id="section-68">BBR · Bottleneck Bandwidth and Round-trip Propagation Time</h3>
+<p>设瓶颈带宽为 <span class="math inline unit">BtlBw</span>，最小往返传播时间为 <span class="math inline unit">RTprop</span>，则管道容量可用带宽时延积表示。</p>
+<div class="math equation">BDP=BtlBw\cdot RTprop.</div><p>经典丢包驱动模型中，若瓶颈缓冲区大小为 <span class="math inline unit">B</span>，在途数据量可能接近 <span class="math inline unit">BDP+B</span> 才出现溢出。此时瓶颈已经跑满，额外的 <span class="math inline unit">B</span> 主要形成排队，对应排队时延约 <span class="math inline unit">B/BtlBw</span>。BBR 估计带宽和最小 RTT，以接近充分利用瓶颈且没有持久积压的工作点为目标。实际实现还会周期性探测带宽与传播时延，<span class="math inline unit">cwnd</span> 并非一直等于一个 BDP。详见 <a href="https://research.google/pubs/bbr-congestion-based-congestion-control-2/">BBR 原文</a>。</p>
+<div class="sketch" data-args="" data-panel="netBDP"></div>
+<h3 id="section-69">QUIC</h3>
+<p>QUIC 基于 UDP，提供可靠的多流传输和拥塞控制，结合 TLS 完成握手与安全保护，HTTP/3 在 QUIC 之上运行。各流独立交付，减少不同流之间由丢包引起的队头阻塞。许多实现可放在用户态，便于部署和更新。分工见 <a href="https://www.rfc-editor.org/rfc/rfc9000.html">QUIC Transport</a> 与 <a href="https://www.rfc-editor.org/rfc/rfc9001.html">TLS for QUIC</a>。</p>
+<h3 class="subheading" id="section-70">网络层 · Network Layer</h3>
+<h3 id="section-71">一、基本概念</h3>
+<p>网络层负责主机到主机的数据传输和跨网可达性。Internet 的 IP 提供无连接数据报服务，采用尽力而为（Best Effort）的交付方式，不承诺报文一定到达、按序到达或在某个时间内到达。</p>
+<p><strong>转发（Forwarding）</strong> 把一个数据报从路由器的输入接口送到对应的输出接口，属于数据平面。<strong>路由（Routing）</strong> 选择数据报从源端到目的端经过的路径，属于控制平面。</p>
+<h3 id="section-72">二、路由器架构</h3>
+<p>路由处理器运行控制平面的协议与选路逻辑，高速交换结构实现数据平面中的分组搬运。控制平面可同时运行多个路由协议。对同一前缀从不同来源学习到的路由，某些设备用协议优先级或管理距离挑选，常见约定是数值越小越优先。这个比较不能替代转发时的最长前缀匹配。</p>
+<ol class="route"><li>输入端口接收、解封装、查表</li><li>交换结构</li><li>输出端口排队、调度、重新封装</li></ol>
+<div class="table"><table>
+<thead>
+<tr>
+<th>位置</th>
+<th>主要操作和可能的瓶颈</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>输入端口</td>
+<td data-col="">按目的地址作最长前缀匹配。若单个 FIFO 队首要去的出口繁忙，即使后续报文的出口空闲也可能被阻塞，称 Head-of-Line Blocking</td>
+</tr>
+<tr>
+<td>交换结构</td>
+<td data-col="">共享内存需读写内存，共享总线受总线带宽限制，纵横式 Crossbar 可同时连接多对不冲突的输入输出</td>
+</tr>
+<tr>
+<td>输出端口</td>
+<td data-col="">多个入口可同时争用同一出口，缓存后按优先级、轮询或加权公平队列调度</td>
+</tr>
+</tbody>
+</table></div>
+<p>转发普通 IPv4 数据报时，先去掉入链路的封装，TTL 减 1，更新 IPv4 首部校验和，再按下一跳重新封装链路层帧。若不涉及 NAT 和分片等处理，源、目的 IP 通常维持不变，链路层源、目的地址则随跳改变。TTL 耗尽时不能再按普通数据报继续转发。</p>
+<h3 id="section-73">三、IPv4 分片 · Fragmentation</h3>
+<p>链路限制一次可承载的 IP 数据报大小，这一限制称为最大传输单元（Maximum Transmission Unit，MTU）。在允许分片（DF=0）的 IPv4 模型中，数据报超过下一跳 MTU 时可途中分片，由最终目的端重组。DF=1 时路由器不能分片，若过大应丢弃并按规则报告。</p>
+<div class="pair">
+<div class="text">
+<p>假设每片首部固定为 <span class="math inline unit">h=20</span> 字节，无选项。片偏移（Fragment Offset）以 8 字节为单位。除最后一片外，每片的数据长度必须是 8 的倍数，故可用的最大非末片数据长度为</p>
+<div class="math equation">L=8\left\lfloor\frac{MTU-h}{8}\right\rfloor.</div><p>原数据报总长 <span class="math inline unit">4000</span>，MTU 为 <span class="math inline unit">1500</span> 时，载荷为 <span class="math inline unit">3980</span>，拆成 <span class="math inline unit">1480,1480,1020</span>。三片分别再加 20 字节首部，总长为 <span class="math inline unit">1500,1500,1040</span>。偏移依次为 <span class="math inline unit">0,185,370</span>。</p>
+</div>
+<div class="sketch" data-args="" data-panel="netFrag"></div>
+</div>
+<p>各片保留同一 Identification，未到最后一片时 MF=1，最后一片 MF=0。分片偏移按原始数据的起点计算，不能把各片新增的首部也加进去。<a href="https://www.rfc-editor.org/rfc/rfc791.html#section-3.2">IPv4 分片与重组</a>给出了字段定义。</p>
+<h3 id="section-74">四、IP 地址</h3>
+<p>IPv4 使用 32 位地址标识网络接口。基础单播模型中，每个需要独立寻址的接口在所在地址范围内有唯一标识。一台多接口主机或路由器可以拥有多个 IP 地址。</p>
+</section>
+<section class="topic" data-num="11" id="page-11"><h2 data-num="11" id="section-75"><span>子网、ARP、DHCP、NAT 与路由算法</span></h2>
+<p>IPv4 地址划分为网络号与主机号，以点分十进制表示。将地址与子网掩码按位与，得到网络地址。同一子网内的接口共享相同网络前缀。例如 <span class="math inline unit">223.1.1.1/24</span> 的前 24 位是网络部分，网络地址为 <span class="math inline unit">223.1.1.0</span>。只给一个地址、没有掩码或前缀长度时，不能由点号直接确定网络边界。</p>
+<h3 class="subheading" id="section-76">五、路由器转发</h3>
+<p>分类编址（Classful Addressing）按地址类别规定网络号长度。无类别域间路由（CIDR）允许变长前缀，用 <span class="math inline unit">a.b.c.d/p</span> 表示网络部分占 <span class="math inline unit">p</span> bit。连续且对齐的前缀可以聚合，减少通告和转发表项。例如 <span class="math inline unit">223.1.0.0/24</span> 与 <span class="math inline unit">223.1.1.0/24</span> 可聚合成 <span class="math inline unit">223.1.0.0/23</span>。</p>
+<div class="sketch" data-args="" data-panel="netCIDR"></div>
+<p>图中地址固定前三段为 <span class="math inline unit">223.1.1</span>，改变末段和本地掩码可以观察网络边界。普通广播子网一共包含 <span class="math inline unit">2^{32-p}</span> 个地址，通常须扣除网络地址和定向广播地址。点到点链路的 <a href="https://www.rfc-editor.org/rfc/rfc3021.html">/31</a> 和单一主机路由 /32 不套用这一减二公式。</p>
+<h3 id="section-77">最长前缀匹配 · Longest Prefix Match</h3>
+<p>一条目的地址可能同时命中默认路由、聚合路由和更具体的子网路由。只在匹配项中选前缀最长的那一条。因而聚合路由可以覆盖一般情况，更具体的项仍能标出例外出口。参见 <a href="https://datatracker.ietf.org/doc/html/rfc4632">CIDR</a>。</p>
+<div class="sketch" data-args="" data-panel="netPrefix"></div>
+<p><strong>子网内转发</strong>时，主机可以用 ARP 找到目的主机的 MAC 地址，把帧直接交给它。<strong>跨子网转发</strong>时，先用目的 IP 查表确定网关，再查同一链路上网关接口的 MAC 地址。发出帧的目的 MAC 是下一跳的地址，IP 数据报的目的地址仍是最终主机。</p>
+<h3 class="subheading" id="section-78">六、ARP、DHCP、NAT</h3>
+<h3 id="section-79">ARP · Address Resolution Protocol</h3>
+<p>已知本链路下一跳的 IPv4 地址，求其 MAC 地址。若 A 的 ARP 表已有 B 的地址映射，则直接使用。未命中时，A 广播含 B 的目标 IP 的 ARP Query。B 收到后通常单播回复自己的 MAC 地址，A 把对应关系缓存到 ARP 表。这里的 B 在跨网场景中就是下一跳网关。参考 <a href="https://www.rfc-editor.org/rfc/rfc826.html">ARP</a>。</p>
+<h3 id="section-80">DHCP · Dynamic Host Configuration Protocol</h3>
+<p>DHCP 采用 C/S 模式分配可租用的 IP 地址等配置。客户端使用 UDP 68，服务器使用 UDP 67。初次申请时，客户可能还没有可用地址，经典四步过程为 DORA。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>报文</th>
+<th>方向和动作</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Discover</td>
+<td data-col="">客户从 68 端口广播发现请求，寻找提供配置的服务器</td>
+</tr>
+<tr>
+<td>Offer</td>
+<td data-col="">服务器以广播或单播提出可分配的地址、租期及选项</td>
+</tr>
+<tr>
+<td>Request</td>
+<td data-col="">客户从多个 Offer 中选择一个并广播请求，使未被选择的服务器也知道选择结果</td>
+</tr>
+<tr>
+<td>ACK</td>
+<td data-col="">选中的服务器用广播或单播确认租约，客户取得相应配置</td>
+</tr>
+</tbody>
+</table></div>
+<p>此处为最初选择地址的过程，续租不一定重走四步。<a href="https://www.rfc-editor.org/rfc/rfc2131.html#section-3.1">DHCP 状态与报文交换</a>还规定了租约更新等情形。</p>
+<h3 id="section-81">NAT · Network Address Translation</h3>
+<p>IPv4 公网地址有限。支持端口转换的 NAT（NAPT）让多台使用私有地址的主机共享公网地址。出站数据报用 NAT 的全局地址和新端口替代私有源地址和源端口，同时在转换表中保存映射。返回数据报到达时，按协议和映射恢复<strong>目的</strong>地址与端口，再转发给内网主机。</p>
+<div class="sketch" data-args="" data-panel="netNAT"></div>
+<p>即使 A、B 的私有源端口相同，两条到同一服务器的连接也可以由外部端口区分。反向数据报的源地址仍是外部服务器，所恢复的是原内网客户的接收端点。图中使用文档示例地址，映射行为按 <a href="https://www.rfc-editor.org/rfc/rfc3022.html">Traditional NAT</a> 的基本模型简化。</p>
+<h3 class="subheading" id="section-82">七、距离向量 · Distance Vector</h3>
+<p>Bellman–Ford 算法以邻居报告的距离更新本地距离。记 <span class="math inline unit">c(x,v)</span> 为直连代价，<span class="math inline unit">D_v(y)</span> 为邻居 <span class="math inline unit">v</span> 到目的地 <span class="math inline unit">y</span> 的距离估计。枚举第一跳得</p>
+<div class="math equation">D_x(y)=\min_{v\in N(x)}\{c(x,v)+D_v(y)\}.</div><p>节点只需要知道到邻居的代价和邻居通告的向量。链路失效时，邻居可能还在引用旧路由，导致报文在环路中转发、距离估计逐轮增大（Count to Infinity）。毒性逆转（Poisoned Reverse）规定，若本节点到 <span class="math inline unit">y</span> 的下一跳为 <span class="math inline unit">v</span>，向 <span class="math inline unit">v</span> 通告该目的时就把距离报为无穷。这样能切断直接的双节点相互依赖，更长环路仍需其他机制。见 <a href="https://www.rfc-editor.org/rfc/rfc2453.html#section-3.4.3">RIP 的 Split Horizon 与 Poisoned Reverse</a>。</p>
+<h3 class="subheading" id="section-83">八、链路状态 · Link State</h3>
+<p>各节点通告本地链路状态，获得网络拓扑后，分别以自身为源运行 Dijkstra 算法。对非负链路，依次选取尚未确定且暂定距离最小的点 <span class="math inline unit">v</span>，用它松弛每个邻居 <span class="math inline unit">w</span>。</p>
+<div class="math equation">D(w)\gets\min\{D(w),D(v)+c(v,w)\}.</div>
+<div class="sketch" data-args="" data-panel="netPath"></div>
+<p>图中固定从 A 出发。切换模式后，同一张图既可以按 Dijkstra 每轮确定一个节点，也可以按同步 Bellman–Ford 每轮多允许一条边。两者在静态、正权且信息充分时应给出相同的最短距离。链路状态协议的实际例子见 <a href="https://www.rfc-editor.org/rfc/rfc2328.html#section-16.1">OSPF</a>。</p>
+<h3 class="subheading" id="section-84">九、层次路由 · Hierarchical Routing</h3>
+<p>当网络规模很大时，要求每个路由器长期保存所有细节、与所有其他路由器交换更新，代价很高。先按管理边界组织网络，再区分域内与域间的选路问题。</p>
+</section><a class="continue" href="#link">域间路由与链路访问 →</a></section><section aria-label="域间路由与链路访问" class="chapter" id="link"><h2 class="part-label">域间路由与链路访问</h2><section class="topic" data-num="12" id="page-12"><h2 data-num="12" id="section-85"><span>自治系统、BGP、SDN、IPv6 与标签交换</span></h2>
+<h3 id="section-86">层次路由与自治系统 · Autonomous System</h3>
+<p>路由表庞大时，查找和更新变得困难，交换路由信息的开销也很高。地址聚合可以减少路由表项。另一个原因是管理自治，各机构希望控制自己网络内的策略。一个管理域可以组织成自治系统（AS），域内选用链路状态或距离向量等方法，域间则交换可达前缀和路径属性。</p>
+<h3 class="subheading" id="section-87">十、BGP · Border Gateway Protocol</h3>
+<p>边界网关协议根据网络的可达性和策略决定到其他网络的优选路由。A 向 B 通告可达前缀 <span class="math inline unit">X</span>，意味着向 B 提供一条通过 A 到达 <span class="math inline unit">X</span> 的路径。在这个方向上，通告从 A 到 B，相应数据流量通常从 B 发给 A。</p>
+<ol class="route"><li>eBGP 收到前缀和路径属性</li><li>导入策略接受或拒绝</li><li>在候选路由中选优</li><li>iBGP 在 AS 内传播</li></ol>
+<p>网关路由器接收外部通告，依据既定策略接受或拒绝。内部通过 iBGP 将选定路由传播给需要这些信息的路由器。AS_PATH 记录经过的自治系统，NEXT_HOP 指向下一跳。域内协议还要能到达该下一跳。</p>
+<p>同一前缀可以从多个对等体学到。选路按规则自上向下比较，一旦能区分优劣就停止。在常见的简化顺序中，先看本地策略偏好，再比较 AS_PATH 长度等属性，仍相同时还可比较到出口的域内代价。具体规则取决于策略、可达性与实现，不能直接将 BGP 当成最小跳数算法。见 <a href="https://www.rfc-editor.org/rfc/rfc4271.html#section-9.1">BGP 决策过程</a>。</p>
+<div class="sketch" data-args="" data-panel="netBGP"></div>
+<p>图中两个出口发布同一目的前缀，先比较 LOCAL_PREF，数值较大者优先。只有本地偏好相同才比较 AS_PATH 长度，路径一样长时再比较到出口的代价。其他属性假设相同，三项仍同分时用固定出口编号打破平局。</p>
+<h3 class="subheading" id="section-88">十一、其他路由与交付方式</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>方式</th>
+<th>目的集合</th>
+<th>交付语义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>广播 Broadcast</td>
+<td data-col="目的集合">广播域内所有目标</td>
+<td data-col="交付语义">把同一数据报交给所有成员</td>
+</tr>
+<tr>
+<td>组播 / 多播 Multicast</td>
+<td data-col="目的集合">订阅某个组的那一部分主机</td>
+<td data-col="交付语义">在分支处按需复制，交给组成员</td>
+</tr>
+<tr>
+<td>选播 / 任播 Anycast</td>
+<td data-col="目的集合">共享一个目的地址的一组服务节点</td>
+<td data-col="交付语义">交给由路由选出的一个成员，通常是按路由度量或策略看来较近的节点</td>
+</tr>
+</tbody>
+</table></div>
+<h3 class="subheading" id="section-89">十二、软件定义网络 · SDN</h3>
+<p><strong>流量工程（Traffic Engineering）。</strong> 根据对传输需求的预测规划路径和流量分配。链路有容量限制，节点处流量须守恒，因此可以用网络流算法和线性规划建模。例如把总需求 <span class="math inline unit">D</span> 分给容量为 <span class="math inline unit">C_1,C_2</span> 的两条并行路径，最小化最繁忙链路的利用率 <span class="math inline unit">z</span>。</p>
+<div class="math equation">\begin{aligned}
+\min\ &amp;z\\
+\text{s.t. }&amp;f_1+f_2=D,\\
+&amp;0\le f_i\le zC_i,\quad i=1,2.
+\end{aligned}</div><p>两项相加可知 <span class="math inline unit">z\ge D/(C_1+C_2)</span>。若流量可以分割，按容量比例分配，恰能取到这个下界。若最小 <span class="math inline unit">z&gt;1</span>，已有链路容量无法承载全部需求。</p>
+<h3 id="section-90">四项技术要点</h3>
+<p>SDN 使用基于流表的通用转发，分离控制平面和数据平面，把控制逻辑集中到逻辑统一的控制平面，再以可编程接口支持应用开发。逻辑上的集中控制可以由多个物理实例共同实现。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>层次</th>
+<th>职责</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>网络应用</td>
+<td data-col="">表达选路、访问与流量工程等需求</td>
+</tr>
+<tr>
+<td>控制平面</td>
+<td data-col="">依据全局信息计算策略，通过 OpenFlow 等南向接口与交换机交换状态、下发规则</td>
+</tr>
+<tr>
+<td>数据平面</td>
+<td data-col="">SDN 交换机维护流表，按首部字段等条件匹配表项，执行转发、修改字段、丢弃等动作</td>
+</tr>
+</tbody>
+</table></div>
+<p>OpenFlow 使用“匹配—动作”（Match–Action）的抽象。P4 是描述可编程数据平面处理逻辑的语言，可以定义解析过程、表和动作。两者分别对应控制接口与数据平面的编程表达。参见 <a href="https://www.rfc-editor.org/rfc/rfc7426.html">SDN 架构术语</a> 与 <a href="https://p4.org/">P4</a>。</p>
+<h3 class="subheading" id="section-91">十三、IPv6 与隧道技术</h3>
+<p>IPv6 把地址长度扩展到 128 bit。若两个支持同一种协议的网络设备之间隔着使用另一种协议的网络，可将原分组封装在中间网络能传输的外层分组中，使两端逻辑相连。以 IPv6 跨越一段 IPv4 网络为例，</p>
+<ol class="route"><li>入口接收 IPv6 分组</li><li>在外部加 IPv4 首部</li><li>中间按 IPv4 转发</li><li>出口去除外层首部</li></ol>
+<p>原有的 IPv6 分组在隧道中是外层分组的载荷，因此计算能否通过中间链路时还要计入新增的首部开销。</p>
+<h3 class="subheading" id="section-92">十四、虚电路与 MPLS</h3>
+<p>虚电路（Virtual Circuit）转发依赖分组携带的标识或虚电路号。节点按入接口和本地标识查表，得到出接口及新的标识。MPLS（Multiprotocol Label Switching，多协议标签交换）在入口给分组压入标签，核心节点基于标签交换转发，沿途可更换标签，出口处移除。标签具有局部意义，一条路径上不必始终使用同一个数值。见 <a href="https://www.rfc-editor.org/rfc/rfc3031.html">MPLS Architecture</a>。</p>
+<h3 class="subheading" id="section-93">十五、VPN</h3>
+<p>虚拟专用网络（Virtual Private Network）利用共享网络将分散的站点连接成逻辑上的专用网络。</p>
+</section>
+<section class="topic" data-num="13" id="page-13"><h2 data-num="13" id="section-94"><span>VPN、服务质量增强与多路访问控制</span></h2>
+<p>许多机构需要专用网络，但铺设专线成本较高。利用隧道可以在公共网络上模拟点到点的逻辑专线，使不同地点的内部网络互通。若目标还包括在公共网络上安全传输，则要配合相应的身份认证与数据保护机制，单纯封装本身并不提供保密性。</p>
+<h3 class="subheading" id="section-95">十六、服务质量增强 · Quality of Service</h3>
+<h3 id="section-96">数据包调度 · Scheduling</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>调度方法</th>
+<th>决定发送次序的依据</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>先来先服务 FCFS / FIFO</td>
+<td data-col="">最早到达队列的分组先发</td>
+</tr>
+<tr>
+<td>公平队列 FQ</td>
+<td data-col="">分流排队，近似令各持续活跃的流公平分享服务</td>
+</tr>
+<tr>
+<td>加权公平队列 WFQ</td>
+<td data-col="">对各流赋予权重，理想连续模型中活跃流 <span class="math inline unit">i</span> 获得 <span class="math inline unit">R w_i/\sum_j w_j</span> 的服务速率</td>
+</tr>
+<tr>
+<td>优先级调度</td>
+<td data-col="">优先服务高优先级队列。严格优先级下，低优先级流可能长期等待</td>
+</tr>
+</tbody>
+</table></div>
+<p>流量工程决定选哪些路径、给每条路径分配多少流量。调度决定多个分组都在等待同一个出口时，下一次服务谁。</p>
+<h3 id="section-97">流量整形 · Traffic Shaping</h3>
+<p>整形限制一条网络连接流出的平均流量和突发程度，使报文按规定节奏发出。漏桶和令牌桶限制的对象不同。</p>
+<div class="pair">
+<div class="text">
+<p><strong>漏桶（Leaky Bucket）。</strong> 到达的数据进入最多容纳 <span class="math inline unit">b</span> 字节的缓冲区，溢出部分丢弃。只要队列有足够的数据，就以常量速率 <span class="math inline unit">r</span> 向外发送。空闲期间没有用掉的发送能力不能留给下次突发。</p>
+<p><strong>令牌桶（Token Bucket）。</strong> 按速率 <span class="math inline unit">r</span> 周期性加入令牌，最多积累 <span class="math inline unit">b</span>，超过上限的新令牌丢弃。若一个令牌代表一字节，发送 <span class="math inline unit">L</span> 字节需要消耗 <span class="math inline unit">L</span> 个令牌。手稿中的判定规则为令牌足够就放行，否则丢弃。若用作整形器，也可以让报文排队等到令牌足够。</p>
+</div>
+<div class="sketch" data-args="" data-panel="netBucket"></div>
+</div>
+<p>令牌桶从满桶开始，长 <span class="math inline unit">t</span> 的区间内最多动用初始的 <span class="math inline unit">b</span> 和新增的 <span class="math inline unit">rt</span>，因此允许通过的字节数满足 <span class="math inline unit">A(t)\le b+rt</span>。图用等长小包作为单位，漏桶先接收再发送，令牌桶先补充再放行，不足时按课堂的丢弃规则处理。若发来的大包不可拆分，就要在包边界上整体判断。参见 <a href="https://www.rfc-editor.org/rfc/rfc3290.html">流量计量、整形与丢弃</a>。</p>
+<h3 class="subheading" id="section-98">链路层 · Link Layer</h3>
+<h3 id="section-99">多路访问控制 · Multiple Access Control</h3>
+<p>多个站点共享同一个信道时，需要决定何时由哪个站点发送。三类方法为信道划分、随机访问和轮流访问。</p>
+<h3 id="section-100">① 信道划分</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>方法</th>
+<th>分配给站点的资源</th>
+<th>空闲或同时发送时的情况</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>TDMA · 时分多址</td>
+<td data-col="分配给站点的资源">将时间分成等长时隙，依次分配给站点。课堂模型中一格长为一帧的发送时间</td>
+<td data-col="空闲或同时发送时的情况">未使用的时隙空闲</td>
+</tr>
+<tr>
+<td>FDMA · 频分多址</td>
+<td data-col="分配给站点的资源">把信道分成多个频段，等带宽模型中每站固定分到一个频段</td>
+<td data-col="空闲或同时发送时的情况">未使用的频段空闲</td>
+</tr>
+<tr>
+<td>CDMA · 码分多址</td>
+<td data-col="分配给站点的资源">每个站点分到一种扩频码</td>
+<td data-col="空闲或同时发送时的情况">在同步、码间满足正交等理想条件下，接收端可从叠加信号中分别恢复数据</td>
+</tr>
+</tbody>
+</table></div>
+<div class="sketch" data-args="" data-panel="netAccess"></div>
+<p>图中三个站共用六个时隙。TDMA 每站依次取得整条频带，FDMA 每站一直取得三分之一频带。让 B 站空闲后，预先划给 B 的资源不会自动转给 A 和 C。</p>
+<p>对理想 CDMA，设 <span class="math inline unit">c_i</span> 为长度 <span class="math inline unit">m</span> 的码向量，<span class="math inline unit">c_i^\top c_i=m</span> 且 <span class="math inline unit">c_i^\top c_j=0</span>（<span class="math inline unit">i\ne j</span>）。站点发送 <span class="math inline unit">d_i\in\{-1,1\}</span>，接收端收到 <span class="math inline unit">s=\sum_jd_jc_j</span>。与自己的码作内积得</p>
+<div class="math equation">\frac1m c_i^\top s=\frac1m\sum_j d_j c_i^\top c_j=d_i.</div><p>可以同时恢复的关键在码间的相关性和同步条件。</p>
+<h3 id="section-101">② 随机访问协议</h3>
+<p>信道状态可分为成功传输周期、竞争周期和空闲周期。多个站点可能同时发起传输，发生碰撞后需要安排重传。</p>
+<p><strong>纯 ALOHA。</strong> 站点一收到数据包立即发向信道。若帧时长固定为 <span class="math inline unit">T</span>，目标帧从时刻 0 开始，则其他帧在 <span class="math inline unit">(-T,T)</span> 内开始都可能与之重叠，易碰撞期为 <span class="math inline unit">2T</span>。</p>
+<p><strong>时隙 ALOHA（Slotted ALOHA）。</strong> 有帧待发时等到下一个时隙边界再传。若发生冲突，此后在每个时隙以概率 <span class="math inline unit">p</span> 重传。只能在边界发送使易碰撞期缩短为 <span class="math inline unit">T</span>。</p>
+<div class="pair">
+<div class="text">
+<p>假设每个帧时长内的尝试次数服从均值为 <span class="math inline unit">G</span> 的 Poisson 分布，包含重传。长度为 <span class="math inline unit">kT</span> 的区间内没有其他尝试的概率为 <span class="math inline unit">e^{-kG}</span>。归一化吞吐量为</p>
+<div class="math equation" data-narrow="\begin{gathered}S_{\rm pure}=Ge^{-2G},\\S_{\rm slot}=Ge^{-G}.\end{gathered}">S_{\rm pure}=Ge^{-2G},\quad
+S_{\rm slot}=Ge^{-G}.</div><p>对 <span class="math inline unit">S=Ge^{-kG}</span> 求导得 <span class="math inline unit">S'=e^{-kG}(1-kG)</span>，故最优负载为 <span class="math inline unit">G=1/k</span>。纯 ALOHA 峰值为 <span class="math inline unit">1/(2e)</span>，时隙 ALOHA 峰值为 <span class="math inline unit">1/e</span>。</p>
+</div>
+<div class="sketch" data-args="" data-panel="netAloha"></div>
+</div>
+<p><strong>CSMA（Carrier Sense Multiple Access）</strong> 在发送前先侦听载波。即使本地听到空闲，由于信号传播需要时间，仍可能与另一个站点同时开始发送。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>策略</th>
+<th>忙时</th>
+<th>空闲时</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>非持续式 Non-persistent</td>
+<td data-col="忙时">随机等待再侦听</td>
+<td data-col="空闲时">立即发</td>
+</tr>
+<tr>
+<td>1-持续式 1-persistent</td>
+<td data-col="忙时">持续侦听</td>
+<td data-col="空闲时">一空闲就发</td>
+</tr>
+<tr>
+<td><span class="math inline unit">p</span>-持续式 <span class="math inline unit">p</span>-persistent</td>
+<td data-col="忙时">等信道空闲</td>
+<td data-col="空闲时">在分槽模型中以概率 <span class="math inline unit">p</span> 发，以 <span class="math inline unit">1-p</span> 推迟一槽再判断</td>
+</tr>
+</tbody>
+</table></div>
+<p>CSMA/CD 再加入冲突检测（Collision Detection）。在经典共享、半双工 Ethernet 中，站点边发边检测，发生冲突后停止本次传输，退避后再尝试。交换式全双工 Ethernet 的独立点到点链路无需这套竞争机制。</p>
+<h3 id="section-102">③ 轮流访问协议</h3>
+<p>轮询（Polling）由中心节点依次授予发送机会。令牌传递（Token Passing）让持有令牌的站点发送，随后交给下一站。按轮次协调访问可以减少竞争冲突，也要付出轮询或令牌传递的控制开销。</p>
+</section></section></div></article><a href="/notes/#networks">计算机网络目录</a><a href="/notes/">全部课程 →</a></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
+<a aria-label="回到开头" class="up" hidden="" href="#top">↑</a>
+<dialog aria-label="查看插图" id="zoom"><div class="zoom-body"><img alt=""/></div><div class="zoom-tools"><button aria-label="上一张" data-move="-1">←</button><span></span><button aria-label="下一张" data-move="1">→</button><button aria-label="切换原尺寸" id="actual">放大</button><button aria-label="关闭插图" id="exit">×</button></div></dialog></body></html>
