@@ -1,8 +1,317 @@
-<!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!DOCTYPE html>
+
+<html lang="zh-CN"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
 <title>算法设计与分析 01 基础知识与递归算法 · w434</title>
-<meta name="theme-color" content="#fbf7ef"><link rel="icon" href="/favicon.svg">
-<link rel="stylesheet" href="/design.css?v=18fa3490e7"><script defer src="/site.js?v=57789d0f14"></script><link rel="stylesheet" href="/read.css?v=48001b0671"><script defer src="/read.js?v=ca457b8b08"></script></head>
-<body class="article-page bound"><nav id="top" aria-label="站点"><div><a class="brand" href="/"><svg viewBox="0 0 48 42" width="40" height="35" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"/><path fill="#bc744a" stroke="none" d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0"/></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a href="/notes/" aria-current="page">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a href="/notes/?search" aria-label="搜索笔记" class="find"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.9"/><path d="m16 16 5.2 5.2"/></svg></a></div></div></nav><main id="reader"><article class="compendium"><h1>算法设计与分析 01 基础知识与递归算法</h1><details class="toc"><summary>目录</summary><a href="#page-1">1　渐近记号</a><a href="#page-2">2　归并排序</a><a href="#page-3">3　递归树</a></details><section id="page-1"><h2>渐近记号</h2><span class="proof"><span class="equation">f(n) = Θ(g(n)) ⇔ f(n) = O(g(n)) 且 f(n) = Ω(g(n))</span>对最终非负的函数，O 给出渐近上界，Ω 给出渐近下界。两边都成立时，两个函数的增长只差常数倍。</span></section><section id="page-2"><h2>归并排序</h2><span class="proof"><span class="equation">T(n) = 2T(n/2) + Θ(n)</span>每次把问题等分为两半，同一层合并的数据总量为 n。递归树有对数级层数，因此总耗时为 Θ(n log n)。</span></section><section id="page-3"><h2>递归树</h2><span class="proof"><span class="equation">T(n) = aT(n/b) + f(n)<br/>第 i 层代价为 aⁱ f(n / bⁱ)</span>先比较每一层的工作量，再把非叶节点与叶节点的代价相加。子问题规模降到常数时停止递归。</span></section></article><nav class="neighbours" aria-label="前后篇"><a href="/notes/#algorithms">算法设计与分析目录</a><a href="/post/b1414bbf.html">分治策略 →</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
- <a class="up" href="#top" hidden aria-label="回到开头">↑</a>
- <dialog id="zoom" aria-label="查看插图"><div class="zoom-body"><img alt=""></div><div class="zoom-tools"><button data-move="-1" aria-label="上一张">←</button><span></span><button data-move="1" aria-label="下一张">→</button><button id="actual" aria-label="切换原尺寸">放大</button><button id="exit" aria-label="关闭插图">×</button></div></dialog></body></html>
+<meta content="#fbf7ef" name="theme-color"/><link href="/favicon.svg" rel="icon"/>
+<link href="/design.css?v=18fa3490e7" rel="stylesheet"/><script defer="" src="/site.js?v=57789d0f14"></script><link href="/read.css?v=48001b0671" rel="stylesheet"/><link href="/math/katex.min.css" rel="stylesheet"/><script defer="" src="/math/katex.min.js"></script><link href="/sketches.css?v=e00c1d3fc5" rel="stylesheet"/><script defer="" src="/draw-algorithms.js?v=ed3b201b29"></script><script defer="" src="/notebook.js?v=78896fb0fb"></script><script defer="" src="/read.js?v=ca457b8b08"></script><link href="/lecture.css?v=2f2e0a0f9c" rel="stylesheet"/><link href="/volumes.css?v=e4a6028856" rel="stylesheet"/></head>
+<body class="article-page learn lectures"><nav aria-label="站点" id="top"><div><a class="brand" href="/"><svg aria-hidden="true" fill="none" height="35" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85" viewbox="0 0 48 42" width="40"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"></path><path d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0" fill="#bc744a" stroke="none"></path></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a aria-current="page" href="/notes/">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a aria-label="搜索笔记" class="find" href="/notes/?search"><svg aria-hidden="true" fill="none" height="21" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" viewbox="0 0 24 24" width="21"><circle cx="10.5" cy="10.5" r="6.9"></circle><path d="m16 16 5.2 5.2"></path></svg></a></div></div></nav><main id="reader"><article data-course="algorithms" data-slug="b97fb6a6"><header class="mast"><div><div class="crumb"><a href="/notes/#algorithms">← 算法设计与分析 · 01</a></div><h1>基础知识与递归算法</h1></div><i aria-hidden="true" class="stamp" style="--x:100%;--y:75%"></i></header><nav aria-label="本篇目录" class="tabs"><div><div class="tablinks"><a href="#asymptotics">基础知识</a><a href="#recurrences">递推方程求解</a><a href="#recursion-tree">递归树与主定理</a></div><button aria-pressed="false" class="spread" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section aria-label="基础知识" class="chapter" id="asymptotics"><h2 class="part-label">基础知识</h2><section class="topic" data-num="01" id="page-1"><h2 data-num="01" id="section-1"><span>时间复杂度、渐近记号与增长率排序</span></h2>
+<h3 class="subheading" id="section-2">Worst Case 与 Average Case</h3>
+<p>取定一种基本运算。规模为 <span class="math inline unit">n</span> 的输入中，第 <span class="math inline unit">i</span> 种情形出现的概率为 <span class="math inline unit">p_i</span>，所需基本运算次数为 <span class="math inline unit">t_i</span>。最坏情况时间复杂度与平均情况时间复杂度分别为</p>
+<div class="math equation" data-narrow="\begin{gathered}W(n)=\max_i t_i,\\A(n)=\sum_i p_i t_i.\end{gathered}">W(n)=\max_i t_i,\qquad A(n)=\sum_i p_i t_i.</div><p>其中 <span class="math inline unit">\sum_i p_i=1</span>。最坏情况取所有允许输入的最大值，平均情况则要事先说明概率模型。</p>
+<h3 class="subheading" id="section-3">渐近记号 · Asymptotic Notation</h3>
+<p>以下假设 <span class="math inline unit">f,g</span> 最终非负。表中的不等式都须对 <strong>所有 <span class="math inline unit">n\ge n_0</span></strong> 成立，常数不随 <span class="math inline unit">n</span> 改变。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>关系</th>
+<th>常数与阈值</th>
+<th>最终成立的不等式</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><span class="math inline unit">f=O(g)</span></td>
+<td data-col="常数与阈值">存在 <span class="math inline unit">c,n_0&gt;0</span></td>
+<td data-col="最终成立的不等式"><span class="math inline unit">0\le f(n)\le cg(n)</span></td>
+</tr>
+<tr>
+<td><span class="math inline unit">f=\Omega(g)</span></td>
+<td data-col="常数与阈值">存在 <span class="math inline unit">c,n_0&gt;0</span></td>
+<td data-col="最终成立的不等式"><span class="math inline unit">0\le cg(n)\le f(n)</span></td>
+</tr>
+<tr>
+<td><span class="math inline unit">f=o(g)</span></td>
+<td data-col="常数与阈值">对每个 <span class="math inline unit">c&gt;0</span>，存在 <span class="math inline unit">n_0&gt;0</span></td>
+<td data-col="最终成立的不等式"><span class="math inline unit">0\le f(n)&lt;cg(n)</span></td>
+</tr>
+<tr>
+<td><span class="math inline unit">f=\omega(g)</span></td>
+<td data-col="常数与阈值">对每个 <span class="math inline unit">c&gt;0</span>，存在 <span class="math inline unit">n_0&gt;0</span></td>
+<td data-col="最终成立的不等式"><span class="math inline unit">0\le cg(n)&lt;f(n)</span></td>
+</tr>
+</tbody>
+</table></div>
+<p>当上界与下界都成立，记作 <span class="math inline unit">f(n)=\Theta(g(n))</span>。特别要区分大写 <span class="math inline unit">O</span> 与小写 <span class="math inline unit">o</span>。前者只要求存在一个满足条件的常数，后者要求任意小的正倍数最终都能作为上界。</p>
+<div class="front">
+<div class="text">
+<h3 id="section-4">定理一 · 用比值极限判别</h3>
+<p>令 <span class="math inline unit">g(n)</span> 最终为正，设 <span class="math inline unit">L=\lim_{n\to\infty}f(n)/g(n)</span>。若极限存在，包括正无穷，则</p>
+<div class="math equation">\begin{aligned}
+0&lt;L&lt;\infty&amp;\Rightarrow f=\Theta(g),\\
+L=0&amp;\Rightarrow f=o(g),\\
+L=+\infty&amp;\Rightarrow f=\omega(g).
+\end{aligned}</div><p>例如当 <span class="math inline unit">0&lt;L&lt;\infty</span>，由极限定义，充分大的 <span class="math inline unit">n</span> 满足 <span class="math inline unit">L/2&lt;f/g&lt;3L/2</span>，已得到所需的两侧界。</p>
+</div>
+<div class="sketch" data-args="" data-panel="algRatio"></div>
+</div>
+<p>分子分母都趋向无穷时，可把序列延拓为可微函数，在满足洛必达法则条件时求导数之比的极限。若原比值振荡而无极限，仍可直接从定义找上下界。</p>
+<h3 id="section-5">定理二 · 传递性</h3>
+<div class="math equation">\begin{aligned}
+f=O(g),\ g=O(h)&amp;\Rightarrow f=O(h),\\
+f=\Omega(g),\ g=\Omega(h)&amp;\Rightarrow f=\Omega(h),\\
+f=\Theta(g),\ g=\Theta(h)&amp;\Rightarrow f=\Theta(h).
+\end{aligned}</div><p>例如，取两个阈值中较大者之后，<span class="math inline unit">f\le c_1g\le c_1c_2h</span>。下界的证明同理，二者合在一起即为同阶关系的传递性。</p>
+<h3 class="subheading" id="section-6">幂、对数和阶乘</h3>
+<p>对 <span class="math inline unit">a,n&gt;0</span>、<span class="math inline unit">b&gt;0</span> 且 <span class="math inline unit">b\ne1</span>，有</p>
+<div class="math equation">a^{\log_b n}=n^{\log_b a}.</div><p>证明时两边同取以 <span class="math inline unit">b</span> 为底的对数，均得到 <span class="math inline unit">(\log_b a)(\log_b n)</span>。换底公式还给出 <span class="math inline unit">\log_k n=\Theta(\log_b n)</span>，这里 <span class="math inline unit">k,b&gt;1</span> 为常数。</p>
+<div class="twin">
+<div class="text">
+<h3 id="section-7">对数与多项式</h3>
+<p>任意固定 <span class="math inline unit">d&gt;0</span>、<span class="math inline unit">b&gt;1</span> 都有</p>
+<div class="math equation">\log_b n=o(n^d).</div><p>即使 <span class="math inline unit">d</span> 取极小的正常数，求极限时仍固定它。对连续变量求导后，导数之比为</p>
+<div class="math equation">\frac{1}{d\,n^d\ln b}\to0.</div>
+</div>
+<div class="text">
+<h3 id="section-8">多项式与指数</h3>
+<p>对固定的 <span class="math inline unit">r&gt;1</span>、<span class="math inline unit">d&gt;0</span>，</p>
+<div class="math equation">n^d=o(r^n).</div><p>对比值取自然对数，得到 <span class="math inline unit">d\ln n-n\ln r</span>。因 <span class="math inline unit">\ln n=o(n)</span>，该式趋向 <span class="math inline unit">-\infty</span>，所以原比值趋向零。</p>
+</div>
+</div>
+<p>阶乘符合 <span class="math inline unit">n!=o(n^n)</span>、<span class="math inline unit">n!=\omega(2^n)</span> 和 <span class="math inline unit">\log(n!)=\Theta(n\log n)</span>。后一结论也能直接由 <span class="math inline unit">\sum_{k=1}^n\log k</span> 得到，上界为 <span class="math inline unit">n\log n</span>，后半部分至少贡献 <span class="math inline unit">(n/2)\log(n/2)</span>。</p>
+<aside class="note"><h3>Stirling 公式中的指数因子</h3>
+<p>手稿旁注把 <span class="math inline unit">n!</span> 与 <span class="math inline unit">\sqrt n\,n^n</span> 写成同阶。保留 <span class="math inline unit">\exp(-n)</span> 因子后，正确的等价式为</p>
+<div class="math equation">n!\sim\sqrt{2\pi n}\left(\frac ne\right)^n.</div><p>两者之比 <span class="math inline unit">n!/(\sqrt n\,n^n)</span> 趋于零。取对数时会产生一个 <span class="math inline unit">-n</span> 项，它不影响 <span class="math inline unit">n\log n</span> 的主阶，但在原式中不能省略。<a href="https://dlmf.nist.gov/5.11">NIST DLMF · Stirling’s Formula</a></p>
+</aside>
+<h3 class="subheading" id="section-9">例 · 将给定函数按增长率从大到小排序</h3>
+<p>本题中 <span class="math inline unit">\log=\log_2</span>。同一行表示同阶，表中从上到下严格降阶。把原题中的 <span class="math inline unit">\log n^n</span> 按 <span class="math inline unit">\log(n^n)</span> 读。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>次序</th>
+<th>同阶的项</th>
+<th>比较依据</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td data-col="同阶的项"><span class="math inline unit">2^{2^n}</span></td>
+<td data-col="比较依据">取一次对数仍为指数函数</td>
+</tr>
+<tr>
+<td>2</td>
+<td data-col="同阶的项"><span class="math inline unit">n!</span></td>
+<td data-col="比较依据">对数为 <span class="math inline unit">\Theta(n\log n)</span></td>
+</tr>
+<tr>
+<td>3</td>
+<td data-col="同阶的项"><span class="math inline unit">n\,2^n</span></td>
+<td data-col="比较依据">比下一项多一个指数比率 <span class="math inline unit">(4/3)^n</span> 和因子 <span class="math inline unit">n</span></td>
+</tr>
+<tr>
+<td>4</td>
+<td data-col="同阶的项"><span class="math inline unit">(3/2)^n</span></td>
+<td data-col="比较依据">对数与 <span class="math inline unit">n</span> 同阶</td>
+</tr>
+<tr>
+<td>5</td>
+<td data-col="同阶的项"><span class="math inline unit">n^{\log\log n}</span>、<span class="math inline unit">(\log n)^{\log n}</span></td>
+<td data-col="比较依据">两者的对数都是 <span class="math inline unit">(\log n)(\log\log n)</span></td>
+</tr>
+<tr>
+<td>6</td>
+<td data-col="同阶的项"><span class="math inline unit">n^3</span></td>
+<td data-col="比较依据">固定三次幂</td>
+</tr>
+<tr>
+<td>7</td>
+<td data-col="同阶的项"><span class="math inline unit">n\log n</span>、<span class="math inline unit">\log(n^n)</span>、<span class="math inline unit">\log(n!)</span></td>
+<td data-col="比较依据"><span class="math inline unit">\log(n^n)=n\log n</span></td>
+</tr>
+<tr>
+<td>8</td>
+<td data-col="同阶的项"><span class="math inline unit">2^{\log n}</span></td>
+<td data-col="比较依据">等于 <span class="math inline unit">n</span></td>
+</tr>
+<tr>
+<td>9</td>
+<td data-col="同阶的项"><span class="math inline unit">\log^2 n</span></td>
+<td data-col="比较依据">表示 <span class="math inline unit">(\log n)^2</span></td>
+</tr>
+<tr>
+<td>10</td>
+<td data-col="同阶的项"><span class="math inline unit">\log n</span></td>
+<td data-col="比较依据">原排序中列出的对照量</td>
+</tr>
+<tr>
+<td>11</td>
+<td data-col="同阶的项"><span class="math inline unit">\sqrt{\log n}</span></td>
+<td data-col="比较依据">把 <span class="math inline unit">\log n</span> 看作新变量</td>
+</tr>
+<tr>
+<td>12</td>
+<td data-col="同阶的项"><span class="math inline unit">\log\log n</span></td>
+<td data-col="比较依据">对数慢于任意固定正幂</td>
+</tr>
+<tr>
+<td>13</td>
+<td data-col="同阶的项"><span class="math inline unit">1</span>、<span class="math inline unit">n^{1/\log n}</span></td>
+<td data-col="比较依据">后者恒为 <span class="math inline unit">2</span></td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="section-10">两条常用求和公式</h3>
+<p>调和级数的部分和与等比数列的部分和分别为</p>
+<div class="math equation">H_n=\sum_{k=1}^{n}\frac1k=\ln n+O(1),</div><div class="math equation">\sum_{k=0}^{n}a q^k=
+\begin{cases}
+a(1-q^{n+1})/(1-q),&amp;q\ne1,\\
+a(n+1),&amp;q=1.
+\end{cases}</div><p>下页差分后的递推式要用到 <span class="math inline unit">H_n</span>，递归树的逐层求和则会用到等比级数。</p>
+</section><a class="continue" href="#recurrences">递推方程求解 →</a></section><section aria-label="递推方程求解" class="chapter" id="recurrences"><h2 class="part-label">递推方程求解</h2><section class="topic" data-num="02" id="page-2"><h2 data-num="02" id="section-11"><span>迭代、换元与差消法</span></h2>
+<h3 class="subheading" id="section-12">迭代法 · Hanoi Tower</h3>
+<p>要移动 <span class="math inline unit">n</span> 个盘子，先移动上方 <span class="math inline unit">n-1</span> 个，再移动最大盘一次，最后把 <span class="math inline unit">n-1</span> 个盘子放回它上面。于是</p>
+<div class="math equation" data-narrow="\begin{gathered}T(n)=2T(n-1)+1,\\T(1)=1.\end{gathered}">T(n)=2T(n-1)+1,\qquad T(1)=1.</div><p>反复代入，每深入一层，前一层的子问题数都翻倍。</p>
+<div class="math equation">\begin{aligned}
+T(n)&amp;=2^2T(n-2)+2+1\\
+&amp;=2^{n-1}T(1)+\sum_{i=0}^{n-2}2^i\\
+&amp;=2^n-1.
+\end{aligned}</div><h3 class="subheading" id="section-13">插入排序 · Insertion Sort</h3>
+<p>数组下标从 <span class="math inline unit">1</span> 开始。进入第 <span class="math inline unit">j</span> 轮时，前 <span class="math inline unit">j-1</span> 个元素已排好序。将 <span class="math inline unit">x=A[j]</span> 暂存，从右向左把比 <span class="math inline unit">x</span> 大的元素逐一右移，直到遇到第一个不大于 <span class="math inline unit">x</span> 的元素，或越过左端，再将 <span class="math inline unit">x</span> 放到空位。使用严格小于号能保证相等元素保持原有次序。</p>
+<div class="pair">
+<div class="text">
+<pre><code class="language-text">Insert(A, n)
+    for j ← 2 to n
+        x ← A[j]
+        i ← j − 1
+        while i &gt; 0 and x &lt; A[i]
+            A[i + 1] ← A[i]
+            i ← i − 1
+        A[i + 1] ← x
+</code></pre>
+<p>降序且元素互异时，插入第 <span class="math inline unit">n</span> 个元素需要与前 <span class="math inline unit">n-1</span> 项逐个比较，因而</p>
+<div class="math equation">\begin{aligned}
+W(1)&amp;=0,\\
+W(n)&amp;=W(n-1)+n-1\\
+&amp;=W(n-2)+(n-2)+(n-1)\\
+&amp;=\sum_{i=1}^{n-1}i=\frac{n(n-1)}2.
+\end{aligned}</div>
+</div>
+<div class="sketch" data-args="" data-panel="algInsert"></div>
+</div>
+<h3 class="subheading" id="section-14">二分归并排序 · Merge Sort</h3>
+<p>将 <span class="math inline unit">A[p..r]</span> 分为两个部分。递归排好左右两段，再比较两段当前首元素，将较小者放入结果，直到一段耗尽，最后直接拼接另一段剩余元素。</p>
+<pre><code class="language-text">MergeSort(A, p, r)
+    if p &lt; r
+        q ← floor((p + r) / 2)
+        MergeSort(A, p, q)
+        MergeSort(A, q + 1, r)
+        Merge(A, p, q, r)
+</code></pre>
+<p>合并两段共 <span class="math inline unit">n</span> 个元素的有序表，最多比较 <span class="math inline unit">n-1</span> 次。因为只剩一个元素时，另一段必为空。两段元素交替取出时达到这个上界。</p>
+<h3 id="section-15">换元 · 令 <span class="math inline unit">n=2^k</span></h3>
+<p>此时左右子问题等大，<span class="math inline unit">W(1)=0</span>。将 <span class="math inline unit">n</span> 换成 <span class="math inline unit">2^k</span> 并展开，</p>
+<div class="math equation">\begin{aligned}
+W(n)&amp;=2W(n/2)+n-1\\
+&amp;=2^2W(2^{k-2})+(2^k-2)+(2^k-1)\\
+&amp;=2^k W(1)+k2^k-\sum_{i=0}^{k-1}2^i\\
+&amp;=k2^k-2^k+1\\
+&amp;=n\log_2 n-n+1.
+\end{aligned}</div><p>当长度不是 <span class="math inline unit">2</span> 的幂时，两个子问题规模为 <span class="math inline unit">\lfloor n/2\rfloor</span> 与 <span class="math inline unit">\lceil n/2\rceil</span>，仍有 <span class="math inline unit">W(n)=\Theta(n\log n)</span>。</p>
+<h3 class="subheading" id="section-16">差消法 · 消去公共求和项</h3>
+<p>手稿中的递推式为 <span class="math inline unit">T(1)=0</span> 且</p>
+<div class="math equation">T(n)=\frac2n\sum_{i=1}^{n-1}T(i)+O(n).</div><p>为了展示差消过程，先将非递归代价具体写为 <span class="math inline unit">cn</span>，其中 <span class="math inline unit">c&gt;0</span>。两边乘以 <span class="math inline unit">n</span>，再对 <span class="math inline unit">n-1</span> 写一次，<span class="math inline unit">n\ge3</span> 时有</p>
+<div class="math equation">\begin{aligned}
+nT(n)&amp;=2\sum_{i=1}^{n-1}T(i)+cn^2,\\
+(n-1)T(n-1)&amp;=2\sum_{i=1}^{n-2}T(i)+c(n-1)^2.
+\end{aligned}</div><p>两行相减，公共求和项抵消，只剩 <span class="math inline unit">2T(n-1)</span>，并且 <span class="math inline unit">n^2-(n-1)^2=2n-1</span>。移项得到</p>
+<div class="math equation">nT(n)=(n+1)T(n-1)+c(2n-1).</div><p>两边除以 <span class="math inline unit">n(n+1)</span>，令 <span class="math inline unit">U(n)=T(n)/(n+1)</span>，</p>
+<div class="math equation">\begin{aligned}
+U(n)-U(n-1)&amp;=\frac{c(2n-1)}{n(n+1)}\\
+&amp;=c\left(\frac3{n+1}-\frac1n\right).
+\end{aligned}</div><p>右端是 <span class="math inline unit">\Theta(1/n)</span>。从 <span class="math inline unit">3</span> 累加到 <span class="math inline unit">n</span>，由调和和式得到 <span class="math inline unit">U(n)=\Theta(\log n)</span>，再乘回 <span class="math inline unit">n+1</span>，故 <span class="math inline unit">T(n)=\Theta(n\log n)</span>。</p>
+<aside class="note"><h3>上界与紧界</h3>
+<p>若只知道非递归代价是非负的 <span class="math inline unit">O(n)</span>，可与 <span class="math inline unit">cn</span> 的递推式比较得到 <span class="math inline unit">O(n\log n)</span> 上界。要推出同阶结论，还需相应下界，例如代价为 <span class="math inline unit">\Theta(n)</span>。两个任意的 <span class="math inline unit">O(n^2)</span> 项相减未必降为 <span class="math inline unit">O(n)</span>，所以差消前先明确代价函数。</p>
+</aside>
+</section><a class="continue" href="#recursion-tree">递归树与主定理 →</a></section><section aria-label="递归树与主定理" class="chapter" id="recursion-tree"><h2 class="part-label">递归树与主定理</h2><section class="topic" data-num="03" id="page-3"><h2 data-num="03" id="section-17"><span>按层求和、尝试法和 Master Theorem</span></h2>
+<h3 class="subheading" id="section-18">递归树 · Recursion Tree</h3>
+<p>当递推式生成多个子问题，尤其各子问题规模不同，可将调用关系画成树。结点上写本次调用自身的代价，同一深度的代价相加，最后再对各层求和。终止规模的代价应有定义且有限。</p>
+<h3 id="section-19">例一 · 等分</h3>
+<p>重新求解 <span class="math inline unit">W(n)=2W(n/2)+n-1</span>，取 <span class="math inline unit">n=2^k</span>。根的成本为 <span class="math inline unit">n-1</span>，下一层有两个子问题，各自成本为 <span class="math inline unit">n/2-1</span>，合计 <span class="math inline unit">n-2</span>。深度 <span class="math inline unit">j</span> 共有 <span class="math inline unit">2^j</span> 个结点，故该层总成本为</p>
+<div class="math equation">2^j\left(\frac n{2^j}-1\right)=n-2^j.</div><p>叶子上 <span class="math inline unit">W(1)=0</span>，所以只计 <span class="math inline unit">k</span> 层内部结点。</p>
+<div class="math equation" data-small="\small \begin{aligned}
+W(n)&amp;=(n-1)+(n-2)+\cdots+(n-2^{k-1})\\
+&amp;=kn-(2^k-1)=n\log_2 n-n+1.
+\end{aligned}">\begin{aligned}
+W(n)&amp;=(n-1)+(n-2)+\cdots+(n-2^{k-1})\\
+&amp;=kn-(2^k-1)=n\log_2 n-n+1.
+\end{aligned}</div>
+<div class="sketch" data-args="" data-panel="algMergeTree"></div>
+<h3 id="section-20">例二 · 非等分</h3>
+<p>考虑 <span class="math inline unit">T(n)=T(n/3)+T(2n/3)+n</span>。下一层的规模之和为 <span class="math inline unit">n</span>。第二层四个子问题的规模分别为 <span class="math inline unit">4n/9,2n/9,2n/9,n/9</span>，仍然相加为 <span class="math inline unit">n</span>。一旦有分支到达终止规模，后续层的内部工作量便开始减小。</p>
+<div class="pair">
+<div class="text">
+<p>最长路径每次保留 <span class="math inline unit">2/3</span>，令 <span class="math inline unit">n(2/3)^d=1</span>，则</p>
+<div class="math equation">\begin{aligned}
+\log n+d(\log2-\log3)&amp;=0,\\
+d&amp;=\log_{3/2}n.
+\end{aligned}</div><p>每层至多花费 <span class="math inline unit">n</span>，因此有讲义中的 <span class="math inline unit">O(n\log n)</span>。最短路径也有约 <span class="math inline unit">\log_3 n</span> 层，在此前每层都要付出 <span class="math inline unit">n</span>，又得 <span class="math inline unit">\Omega(n\log n)</span>。合起来即 <span class="math inline unit">\Theta(n\log n)</span>。</p>
+</div>
+<div class="sketch" data-args="" data-panel="algSplitTree"></div>
+</div>
+<h3 class="subheading" id="section-21">尝试法 · Substitution</h3>
+<p>先借助递归树猜测，再以归纳法验证。仍取上例，对 <span class="math inline unit">T(m)\le C m\ln m+D m</span> 作归纳假设。代入两个子问题，得到</p>
+<div class="math equation">T(n)\le Cn\ln n+Dn+n(1-CH),</div><div class="math equation">H=-\frac13\ln\frac13-\frac23\ln\frac23&gt;0.</div><p>选择 <span class="math inline unit">C\ge1/H</span>，最后一项非正。再调节 <span class="math inline unit">D</span> 使基本情形成立，上界即闭合。这里为便于运算略去取整，遇到 <span class="math inline unit">\lfloor x\rfloor</span>、<span class="math inline unit">\lceil x\rceil</span> 时需要在归纳步骤中检查取整后的界。</p>
+<h3 class="subheading" id="section-22">主定理 · Master Theorem</h3>
+<p>设 <span class="math inline unit">a\ge1</span>、<span class="math inline unit">b&gt;1</span> 为常数，<span class="math inline unit">f(n)</span> 最终为正，基本情形代价为正常数。令 <span class="math inline unit">p=\log_b a</span>，考虑</p>
+<div class="math equation">T(n)=aT(n/b)+f(n).</div><p>深度为 <span class="math inline unit">\log_b n</span> 的规则递归树约有 <span class="math inline unit">a^{\log_b n}=n^p</span> 个叶子。比较 <span class="math inline unit">f(n)</span> 和 <span class="math inline unit">n^p</span>，区分以下三种情况。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>条件</th>
+<th>紧界</th>
+<th>树上的主要贡献</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>存在 <span class="math inline unit">\varepsilon&gt;0</span> 使 <span class="math inline unit">f(n)=O(n^{p-\varepsilon})</span></td>
+<td data-col="紧界"><span class="math inline unit">\Theta(n^p)</span></td>
+<td data-col="树上的主要贡献">靠近叶子的层</td>
+</tr>
+<tr>
+<td><span class="math inline unit">f(n)=\Theta(n^p)</span></td>
+<td data-col="紧界"><span class="math inline unit">\Theta(n^p\log n)</span></td>
+<td data-col="树上的主要贡献">各层同阶，须乘层数</td>
+</tr>
+<tr>
+<td>存在 <span class="math inline unit">\varepsilon&gt;0</span> 使 <span class="math inline unit">f(n)=\Omega(n^{p+\varepsilon})</span>，且满足正则条件</td>
+<td data-col="紧界"><span class="math inline unit">\Theta(f(n))</span></td>
+<td data-col="树上的主要贡献">靠近根的层</td>
+</tr>
+</tbody>
+</table></div>
+<p>第三种情况的正则条件为，存在 <span class="math inline unit">0&lt;c&lt;1</span>，对充分大的 <span class="math inline unit">n</span> 有 <span class="math inline unit">af(n/b)\le cf(n)</span>。这使各层工作量至多按等比级数递减。</p>
+<div class="front">
+<div class="text">
+<p>若每个结点的额外工作为 <span class="math inline unit">f(n)=n^q</span>，第 <span class="math inline unit">j</span> 层总工作量可以直接写成</p>
+<div class="math equation">a^j\left(\frac n{b^j}\right)^q=n^q\left(\frac a{b^q}\right)^j.</div><p>因此相邻层的比值 <span class="math inline unit">a/b^q</span> 大于、等于或小于 <span class="math inline unit">1</span>，恰好对应三种情况。图中固定 <span class="math inline unit">n=b^k</span> 并包含叶子层。</p>
+</div>
+<div class="sketch" data-args="" data-panel="algMaster"></div>
+</div>
+<h3 id="section-23">例一 · <span class="math inline unit">T(n)=9T(n/3)+n</span></h3>
+<p><span class="math inline unit">a=9,b=3</span>，故 <span class="math inline unit">p=\log_3 9=2</span>。<span class="math inline unit">f(n)=n</span>，可取 <span class="math inline unit">\varepsilon=1</span>，满足第一种情况，得 <span class="math inline unit">T(n)=\Theta(n^2)</span>。</p>
+<h3 id="section-24">例二 · <span class="math inline unit">T(n)=T(2n/3)+1</span></h3>
+<p>写成 <span class="math inline unit">T(n/(3/2))+1</span>，此时 <span class="math inline unit">a=1,b=3/2</span>，故 <span class="math inline unit">p=0</span>。<span class="math inline unit">n^p=1=f(n)</span>，属于第二种情况，<span class="math inline unit">T(n)=\Theta(\log n)</span>。</p>
+<h3 id="section-25">例三 · <span class="math inline unit">T(n)=3T(n/4)+n\log n</span></h3>
+<p><span class="math inline unit">a=3,b=4</span>，<span class="math inline unit">p=\log_4 3&lt;1</span>，可取 <span class="math inline unit">\varepsilon=1-p</span>。当 <span class="math inline unit">n</span> 充分大时，<span class="math inline unit">n\log n=\Omega(n^{p+\varepsilon})</span>。还需验证</p>
+<div class="math equation">\begin{aligned}
+3f(n/4)&amp;=\frac34n\log(n/4)\\
+&amp;&lt;\frac34n\log n\le c f(n),
+\end{aligned}</div><p>其中 <span class="math inline unit">3/4\le c&lt;1</span>。因此 <span class="math inline unit">T(n)=\Theta(n\log n)</span>。</p>
+<aside class="note"><h3>方法选择</h3>
+<p>原式含不同规模的分支，或增长率不落入这三个区间时，优先使用递归树、展开或代入证明。上面的 <span class="math inline unit">1/3</span> 与 <span class="math inline unit">2/3</span> 分支就不能直接套用等规模主定理。若 <span class="math inline unit">T(1)</span> 尚未给出有限值，须先明确递归的终止条件。</p>
+<p><a href="https://ocw.mit.edu/courses/6-046j-introduction-to-algorithms-sma-5503-fall-2005/resources/lecture-2-asymptotic-notation-recurrences-substitution-master-method/">MIT 6.046J · Asymptotic Notation and Recurrences</a></p>
+</aside>
+</section></section></div></article><nav aria-label="前后篇" class="neighbours"><a href="/notes/#algorithms">算法设计与分析目录</a><a href="/post/b1414bbf.html">分治策略 →</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
+<a aria-label="回到开头" class="up" hidden="" href="#top">↑</a>
+<dialog aria-label="查看插图" id="zoom"><div class="zoom-body"><img alt=""/></div><div class="zoom-tools"><button aria-label="上一张" data-move="-1">←</button><span></span><button aria-label="下一张" data-move="1">→</button><button aria-label="切换原尺寸" id="actual">放大</button><button aria-label="关闭插图" id="exit">×</button></div></dialog></body></html>

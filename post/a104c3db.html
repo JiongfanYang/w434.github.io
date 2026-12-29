@@ -1,8 +1,125 @@
-<!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!DOCTYPE html>
+
+<html lang="zh-CN"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
 <title>算法设计与分析 04 贪心法 · w434</title>
-<meta name="theme-color" content="#fbf7ef"><link rel="icon" href="/favicon.svg">
-<link rel="stylesheet" href="/design.css?v=18fa3490e7"><script defer src="/site.js?v=57789d0f14"></script><link rel="stylesheet" href="/read.css?v=48001b0671"><script defer src="/read.js?v=ca457b8b08"></script></head>
-<body class="article-page bound"><nav id="top" aria-label="站点"><div><a class="brand" href="/"><svg viewBox="0 0 48 42" width="40" height="35" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"/><path fill="#bc744a" stroke="none" d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0"/></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a href="/notes/" aria-current="page">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a href="/notes/?search" aria-label="搜索笔记" class="find"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.9"/><path d="m16 16 5.2 5.2"/></svg></a></div></div></nav><main id="reader"><article class="compendium"><h1>算法设计与分析 04 贪心法</h1><details class="toc"><summary>目录</summary><a href="#page-1">1　活动选择</a><a href="#page-2">2　最小生成树</a></details><section id="page-1"><h2>活动选择</h2><span class="proof"><span class="equation">按结束时间递增排序，选择与上一个活动相容的最早结束者</span>把最优方案中的第一个活动换成更早结束的活动，不会挤占后续活动的时间。这给出了贪心选择的交换论证。</span></section><section id="page-2"><h2>最小生成树</h2><span class="proof"><span class="equation">Prim 扩展一棵树，Kruskal 合并不同连通分量</span>两种算法都利用割的性质。Kruskal 按边权从小到大处理边，用并查集判断新边会不会形成环。</span></section></article><nav class="neighbours" aria-label="前后篇"><a href="/post/ebeea66a.html">← 动态规划</a><a href="/post/56c5a7fe.html">回溯、分支限界与线性规划 →</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
- <a class="up" href="#top" hidden aria-label="回到开头">↑</a>
- <dialog id="zoom" aria-label="查看插图"><div class="zoom-body"><img alt=""></div><div class="zoom-tools"><button data-move="-1" aria-label="上一张">←</button><span></span><button data-move="1" aria-label="下一张">→</button><button id="actual" aria-label="切换原尺寸">放大</button><button id="exit" aria-label="关闭插图">×</button></div></dialog></body></html>
+<meta content="#fbf7ef" name="theme-color"/><link href="/favicon.svg" rel="icon"/>
+<link href="/design.css?v=18fa3490e7" rel="stylesheet"/><script defer="" src="/site.js?v=57789d0f14"></script><link href="/read.css?v=48001b0671" rel="stylesheet"/><link href="/math/katex.min.css" rel="stylesheet"/><script defer="" src="/math/katex.min.js"></script><link href="/sketches.css?v=e00c1d3fc5" rel="stylesheet"/><script defer="" src="/draw-algorithms.js?v=ed3b201b29"></script><script defer="" src="/notebook.js?v=78896fb0fb"></script><script defer="" src="/read.js?v=ca457b8b08"></script><link href="/lecture.css?v=2f2e0a0f9c" rel="stylesheet"/><link href="/volumes.css?v=e4a6028856" rel="stylesheet"/></head>
+<body class="article-page learn lectures"><nav aria-label="站点" id="top"><div><a class="brand" href="/"><svg aria-hidden="true" fill="none" height="35" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85" viewbox="0 0 48 42" width="40"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"></path><path d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0" fill="#bc744a" stroke="none"></path></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a aria-current="page" href="/notes/">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a aria-label="搜索笔记" class="find" href="/notes/?search"><svg aria-hidden="true" fill="none" height="21" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" viewbox="0 0 24 24" width="21"><circle cx="10.5" cy="10.5" r="6.9"></circle><path d="m16 16 5.2 5.2"></path></svg></a></div></div></nav><main id="reader"><article data-course="algorithms" data-slug="a104c3db"><header class="mast"><div><div class="crumb"><a href="/notes/#algorithms">← 算法设计与分析 · 04</a></div><h1>贪心法</h1></div><i aria-hidden="true" class="stamp" style="--x:100%;--y:75%"></i></header><nav aria-label="本篇目录" class="tabs"><div><div class="tablinks"><a href="#activities">活动与装载</a><a href="#scheduling">调度、归并与图</a></div><button aria-pressed="false" class="spread" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section aria-label="活动与装载" class="chapter" id="activities"><h2 class="part-label">活动与装载</h2><section class="topic" data-num="01" id="page-1"><h2 data-num="01" id="section-1"><span>贪心选择、归纳与交换论证</span></h2>
+<h3 class="subheading" id="section-2">活动选择 · Activity Selection</h3>
+<p>共有 <span class="math inline unit">n</span> 个活动。活动 <span class="math inline unit">i</span> 的开始时间是 <span class="math inline unit">s_i</span>，结束时间是 <span class="math inline unit">f_i</span>，占用半开区间 <span class="math inline unit">[s_i,f_i)</span>。同一时刻最多举办一个活动。目标是在互不冲突的条件下使活动数最多。</p>
+<h3 id="section-3">按结束时间选择</h3>
+<p>按 <span class="math inline unit">f_1\le\cdots\le f_n</span> 排好序。先选结束最早的活动，再从后面找到第一个开始时间不早于当前结束时间的活动。每次只需记住最近选入的活动 <span class="math inline unit">j</span>。</p>
+<div class="pair">
+<div class="text">
+<pre><code class="language-text">GreedySelect(s, f)
+    if n = 0
+        return ∅
+    A ← {1}
+    j ← 1
+    for i ← 2 to n
+        if s[i] ≥ f[j]
+            A ← A ∪ {i}
+            j ← i
+    return A
+</code></pre>
+<p>给定已按结束时间排好的序列，扫描只需 <span class="math inline unit">O(n)</span>。若原输入无序，还要计入 <span class="math inline unit">O(n\log n)</span> 的排序时间。</p>
+</div>
+<div class="sketch" data-args="" data-panel="algActivities"></div>
+</div>
+<h3 id="section-4">正确性 · 按贪心选择的步数归纳</h3>
+<p><strong>归纳基础。</strong> 先证明总有一个最优解包含第一个活动。设 <span class="math inline unit">A=\{i_1,i_2,\ldots,i_j\}</span> 为按时间排列的一个最优解。若 <span class="math inline unit">i_1\ne1</span>，将它替换为活动 <span class="math inline unit">1</span>，</p>
+<div class="math equation">A'=(A\setminus\{i_1\})\cup\{1\}.</div><p>由于 <span class="math inline unit">f_1\le f_{i_1}</span>，后面的活动都仍可安排。<span class="math inline unit">|A'|=|A|</span>，故 <span class="math inline unit">A'</span> 仍为最优解。</p>
+<p><strong>归纳步骤。</strong> 假设前 <span class="math inline unit">k</span> 次选择 <span class="math inline unit">P=\{i_1,\ldots,i_k\}</span> 已包含在某个最优解 <span class="math inline unit">A=P\cup B</span> 中。令 <span class="math inline unit">S'</span> 为剩下与这段前缀相容、可排在它之后的活动集合。若 <span class="math inline unit">B</span> 不是 <span class="math inline unit">S'</span> 的最优解，则存在 <span class="math inline unit">B'</span> 使 <span class="math inline unit">|B'|&gt;|B|</span>，用它替换得到</p>
+<div class="math equation">|P\cup B'|&gt;|P\cup B|=|A|,</div><p>与 <span class="math inline unit">A</span> 的最优性矛盾。对 <span class="math inline unit">S'</span> 再用归纳基础中的替换，得到包含下一个贪心活动 <span class="math inline unit">i_{k+1}</span> 的最优后缀 <span class="math inline unit">B^\ast</span>。于是 <span class="math inline unit">P\cup B^\ast</span> 仍最优，并包含前 <span class="math inline unit">k+1</span> 次选择。直到没有剩余相容活动，算法的结果已是完整最优解。</p>
+<aside class="note"><h3>贪心算法常用的两种证明</h3>
+<p><strong>归纳法</strong> 可按问题规模或已选择的步数进行。<strong>交换论证</strong> 从某个最优解出发，做有限次不损失最优性的交换，最后得到贪心算法构造的解。活动选择的证明同时用到了这两种方法。</p>
+</aside>
+<h3 class="subheading" id="section-5">集装箱装载 · 按重量选择</h3>
+<p>有编号为 <span class="math inline unit">1,\ldots,n</span> 的集装箱，重量为 <span class="math inline unit">w_i&gt;0</span>。船的载重上限为 <span class="math inline unit">c</span>，目标是装入尽可能多的箱子。把重量按非递减次序排序，先装轻的，遇到下一个箱子超过剩余容量就停止。</p>
+<h3 id="section-6">正确性 · 按问题规模归纳</h3>
+<p>当最轻的箱子都装不下时，最优解为空。否则总有最优解包含最轻的箱子 <span class="math inline unit">1</span>。设某个最优解 <span class="math inline unit">I=\{i_1,\ldots,i_k\}</span> 中没有 <span class="math inline unit">1</span>，以 <span class="math inline unit">1</span> 替换 <span class="math inline unit">i_1</span>，总重量不增，箱子数不变，故 <span class="math inline unit">I'=(I\setminus\{i_1\})\cup\{1\}</span> 仍然最优。</p>
+<p>对 <span class="math inline unit">k+1</span> 个候选箱子的实例，取走 <span class="math inline unit">1</span> 后只剩 <span class="math inline unit">k</span> 个候选，<strong>剩余容量变为 <span class="math inline unit">c-w_1</span></strong>。令 <span class="math inline unit">J</span> 是这 <span class="math inline unit">k</span> 个箱子在新容量下的最优解。若 <span class="math inline unit">J\cup\{1\}</span> 还不是原问题的最优解，取包含 <span class="math inline unit">1</span> 且更好的解 <span class="math inline unit">I^\ast</span>，则</p>
+<div class="math equation">|I^\ast\setminus\{1\}|&gt;|J|,</div><p>与 <span class="math inline unit">J</span> 的最优性矛盾。排序主导总时间，使用保证 <span class="math inline unit">O(n\log n)</span> 的比较排序可得该上界。讲义提到的普通快速排序按平均时间计也是 <span class="math inline unit">O(n\log n)</span>。</p>
+<h3 class="subheading" id="section-7">最小延迟调度 · 目标函数</h3>
+<p>任务集合为 <span class="math inline unit">S</span>，任务 <span class="math inline unit">i</span> 的截止时间为 <span class="math inline unit">d_i</span>、加工时间为 <span class="math inline unit">t_i</span>。所有任务同时可用，一台机器连续处理，每项不可中断。令 <span class="math inline unit">f(i)</span> 为开始时间，完成时间为 <span class="math inline unit">C_i=f(i)+t_i</span>。原问题为</p>
+<div class="math equation">\min_f\ \max_{i\in S}\{f(i)+t_i-d_i\}.</div><p>贪心规则按 <span class="math inline unit">d_i</span> 从小到大安排任务，即 Earliest Due Date。活动选择依据给定的结束时刻筛选子集，本题要为所有任务安排顺序。</p>
+</section><a class="continue" href="#scheduling">调度、归并与图 →</a></section><section aria-label="调度、归并与图" class="chapter" id="scheduling"><h2 class="part-label">调度、归并与图</h2><section class="topic" data-num="02" id="page-2"><h2 data-num="02" id="section-8"><span>最小延迟、文件归并、最小生成树与最短路</span></h2>
+<h3 class="subheading" id="section-9">最小延迟调度的交换论证</h3>
+<p>贪心结果没有空闲时间，也没有截止时间逆序。任取一个最优解。去掉空闲只会把后续完成时刻提前，因此仍存在无空闲的最优解。</p>
+<p>设一对相邻任务先执行 <span class="math inline unit">i</span> 再执行 <span class="math inline unit">j</span>，且 <span class="math inline unit">d_i&gt;d_j</span>。它们从时刻 <span class="math inline unit">s</span> 开始，合计结束于 <span class="math inline unit">C=s+t_i+t_j</span>。交换两者后，其他任务的完成时间完全不变。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>任务</th>
+<th>交换前的延迟</th>
+<th>交换后的延迟</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><span class="math inline unit">i</span></td>
+<td data-col="交换前的延迟"><span class="math inline unit">s+t_i-d_i</span></td>
+<td data-col="交换后的延迟"><span class="math inline unit">C-d_i\le C-d_j</span></td>
+</tr>
+<tr>
+<td><span class="math inline unit">j</span></td>
+<td data-col="交换前的延迟"><span class="math inline unit">C-d_j</span></td>
+<td data-col="交换后的延迟"><span class="math inline unit">s+t_j-d_j\le C-d_j</span></td>
+</tr>
+</tbody>
+</table></div>
+<p>两项新的延迟都不超过原来任务 <span class="math inline unit">j</span> 的延迟，最大延迟因此不增。每次交换消去一个相邻逆序，逆序数恰好减少 <span class="math inline unit">1</span>。至多经过 <span class="math inline unit">n(n-1)/2</span> 次就得到无逆序的最优解。同截止时间的任务互换也不影响该组最大延迟。</p>
+<div class="sketch" data-args="" data-panel="algDeadline"></div>
+<p>若将提前完成的延迟截断为 <span class="math inline unit">0</span>，目标变成 <span class="math inline unit">\max\{0,\max_i(C_i-d_i)\}</span>，同一顺序仍然最优。<a href="https://www.cs.dartmouth.edu/~deepc/Courses/S09/Lectures/lecture5.pdf#page=1">Dartmouth · Earliest Due Date 的交换证明</a></p>
+<h3 class="subheading" id="section-10">文件归并 · Optimal Merge Pattern</h3>
+<p>给定长度不同且内部已排好序的文件集合 <span class="math inline unit">S=\{f_1,\ldots,f_n\}</span>，每次只能做二路归并。若以处理总长度计，合并 <span class="math inline unit">f_i,f_j</span> 的代价为 <span class="math inline unit">|f_i|+|f_j|</span>。若以最坏关键字比较次数计，还要减去 <span class="math inline unit">1</span>。</p>
+<p>以叶子代表初始文件、内结点代表归并操作，得到二叉树 <span class="math inline unit">T</span>。文件 <span class="math inline unit">f_k</span> 被反复合并的次数恰为它的深度，树中共有 <span class="math inline unit">n-1</span> 次归并，所以最坏比较次数为</p>
+<div class="math equation">C(T)=\sum_{k=1}^{n}|f_k|\,\operatorname{depth}(f_k)-(n-1).</div>
+<div class="pair">
+<div class="text">
+<h3 id="section-11">Huffman 树</h3>
+<p>每轮取出两个最小权重，创建一个以它们为孩子的父结点，把新权重之和放回候选集合。直到只剩根结点。使用最小堆时，总时间为 <span class="math inline unit">O(n\log n)</span>。</p>
+<p>在最优归并树中，可通过交换使两个最小权重位于最深的一对兄弟叶子上，而不增加加权路径长。把它们收缩成一个结点后，剩余问题仍需最优，从而可以递归应用同一规则。</p>
+</div>
+<div class="sketch" data-args="" data-panel="algMergeFiles"></div>
+</div>
+<h3 class="subheading" id="section-12">最小生成树 · Minimum Spanning Tree</h3>
+<p>设 <span class="math inline unit">G=(V,E)</span> 为连通无向带权图，<span class="math inline unit">n=|V|</span>、<span class="math inline unit">m=|E|</span>。生成树恰有 <span class="math inline unit">n-1</span> 条边。若 <span class="math inline unit">T</span> 是一棵生成树，额外加入 <span class="math inline unit">e\notin T</span>，树上原本唯一的端点路径与 <span class="math inline unit">e</span> 构成唯一回路。</p>
+<h3 id="section-13">Prim · 从点集扩张</h3>
+<p>维护已连接的顶点集合 <span class="math inline unit">S</span>，每次选择从 <span class="math inline unit">S</span> 通往 <span class="math inline unit">V\setminus S</span> 的最轻边，将新顶点加入。用数组维护每个未选点到 <span class="math inline unit">S</span> 的最小边权，逐轮线性扫描，总时间 <span class="math inline unit">O(n^2)</span>。</p>
+<p><strong>按步数归纳。</strong> 假设已经选出的边都包含在某棵最小生成树中。若新选边 <span class="math inline unit">e</span> 不在该树中，加入它会形成回路。回路上还存在另一条跨同一割的边 <span class="math inline unit">e'</span>，且不属于已经选择的边。由最轻性 <span class="math inline unit">w(e)\le w(e')</span>，删除 <span class="math inline unit">e'</span> 即得到包含全部新选择、权重不增的生成树，归纳成立。</p>
+<h3 id="section-14">Kruskal · 从边集合并</h3>
+<p>将边按权重非递减排序。若两端在不同连通分量内，选入该边并合并两个分量，否则跳过。可用并查集维护分量。每次把其中一个分量作为割的一侧，同样可用上述回路交换证明安全性。简单图中总时间为 <span class="math inline unit">O(m\log n)</span>。</p>
+<h3 class="subheading" id="section-15">单源最短路径 · Dijkstra</h3>
+<p>对非负权图，令源点 <span class="math inline unit">s</span> 的初始距离为 <span class="math inline unit">0</span>，其余为正无穷。每次加入当前暂定距离最小的未确定顶点 <span class="math inline unit">u</span>，再沿它的出边更新</p>
+<div class="math equation">d(v)\leftarrow\min\{d(v),d(u)+w(u,v)\}.</div><p>由于边权非负，所有仍需经过其他未确定点的路径都不可能给 <span class="math inline unit">u</span> 带来更小的距离。数组版总时间为 <span class="math inline unit">O(n^2)</span>。</p>
+<div class="sketch" data-args="" data-panel="algGreedyGraph"></div>
+<div class="table"><table>
+<thead>
+<tr>
+<th>算法</th>
+<th>每次选择的量</th>
+<th>最终目标</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Prim</td>
+<td data-col="每次选择的量">跨越当前割的最小边权</td>
+<td data-col="最终目标">树的总权重最小</td>
+</tr>
+<tr>
+<td>Kruskal</td>
+<td data-col="每次选择的量">连接不同分量的最小边权</td>
+<td data-col="最终目标">树的总权重最小</td>
+</tr>
+<tr>
+<td>Dijkstra</td>
+<td data-col="每次选择的量">从源点累积的最小暂定距离</td>
+<td data-col="最终目标">各顶点到源点的路径分别最短</td>
+</tr>
+</tbody>
+</table></div>
+</section></section></div></article><nav aria-label="前后篇" class="neighbours"><a href="/post/ebeea66a.html">← 动态规划</a><a href="/post/56c5a7fe.html">回溯、分支限界与线性规划 →</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
+<a aria-label="回到开头" class="up" hidden="" href="#top">↑</a>
+<dialog aria-label="查看插图" id="zoom"><div class="zoom-body"><img alt=""/></div><div class="zoom-tools"><button aria-label="上一张" data-move="-1">←</button><span></span><button aria-label="下一张" data-move="1">→</button><button aria-label="切换原尺寸" id="actual">放大</button><button aria-label="关闭插图" id="exit">×</button></div></dialog></body></html>

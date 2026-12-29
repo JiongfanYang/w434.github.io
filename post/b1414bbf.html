@@ -1,8 +1,219 @@
-<!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!DOCTYPE html>
+
+<html lang="zh-CN"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
 <title>算法设计与分析 02 分治策略 · w434</title>
-<meta name="theme-color" content="#fbf7ef"><link rel="icon" href="/favicon.svg">
-<link rel="stylesheet" href="/design.css?v=18fa3490e7"><script defer src="/site.js?v=57789d0f14"></script><link rel="stylesheet" href="/read.css?v=48001b0671"><script defer src="/read.js?v=ca457b8b08"></script></head>
-<body class="article-page bound"><nav id="top" aria-label="站点"><div><a class="brand" href="/"><svg viewBox="0 0 48 42" width="40" height="35" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"/><path fill="#bc744a" stroke="none" d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0"/></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a href="/notes/" aria-current="page">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a href="/notes/?search" aria-label="搜索笔记" class="find"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.9"/><path d="m16 16 5.2 5.2"/></svg></a></div></div></nav><main id="reader"><article class="compendium"><h1>算法设计与分析 02 分治策略</h1><details class="toc"><summary>目录</summary><a href="#page-1">1　二分查找</a><a href="#page-2">2　快速排序</a><a href="#page-3">3　第 k 小元素</a></details><section id="page-1"><h2>二分查找</h2><span class="proof"><span class="equation">T(n) = T(⌊n/2⌋) + Θ(1)</span>有序数组中，每次比较都能排除约一半候选位置，最坏情况下需要对数级次数的比较。</span></section><section id="page-2"><h2>快速排序</h2><span class="proof"><span class="equation">T(n) = T(k) + T(n−1−k) + Θ(n)</span>划分后左侧有 k 个元素。若枢轴每次都是最小值，递归树会退化为链，时间复杂度变成平方级。</span></section><section id="page-3"><h2>第 k 小元素</h2><span class="proof"><span class="equation">分区 → 统计小于和等于枢轴的元素数 → 只递归一侧</span>若 k 落在等于枢轴的区间内，直接返回枢轴。进入右区间时要扣除左区间和相等区间的长度。</span></section></article><nav class="neighbours" aria-label="前后篇"><a href="/post/b97fb6a6.html">← 基础知识与递归算法</a><a href="/post/ebeea66a.html">动态规划 →</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
- <a class="up" href="#top" hidden aria-label="回到开头">↑</a>
- <dialog id="zoom" aria-label="查看插图"><div class="zoom-body"><img alt=""></div><div class="zoom-tools"><button data-move="-1" aria-label="上一张">←</button><span></span><button data-move="1" aria-label="下一张">→</button><button id="actual" aria-label="切换原尺寸">放大</button><button id="exit" aria-label="关闭插图">×</button></div></dialog></body></html>
+<meta content="#fbf7ef" name="theme-color"/><link href="/favicon.svg" rel="icon"/>
+<link href="/design.css?v=18fa3490e7" rel="stylesheet"/><script defer="" src="/site.js?v=57789d0f14"></script><link href="/read.css?v=48001b0671" rel="stylesheet"/><link href="/math/katex.min.css" rel="stylesheet"/><script defer="" src="/math/katex.min.js"></script><link href="/sketches.css?v=e00c1d3fc5" rel="stylesheet"/><script defer="" src="/draw-algorithms.js?v=ed3b201b29"></script><script defer="" src="/notebook.js?v=78896fb0fb"></script><script defer="" src="/read.js?v=ca457b8b08"></script><link href="/lecture.css?v=2f2e0a0f9c" rel="stylesheet"/><link href="/volumes.css?v=e4a6028856" rel="stylesheet"/></head>
+<body class="article-page learn lectures"><nav aria-label="站点" id="top"><div><a class="brand" href="/"><svg aria-hidden="true" fill="none" height="35" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85" viewbox="0 0 48 42" width="40"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"></path><path d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0" fill="#bc744a" stroke="none"></path></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a aria-current="page" href="/notes/">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a aria-label="搜索笔记" class="find" href="/notes/?search"><svg aria-hidden="true" fill="none" height="21" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" viewbox="0 0 24 24" width="21"><circle cx="10.5" cy="10.5" r="6.9"></circle><path d="m16 16 5.2 5.2"></path></svg></a></div></div></nav><main id="reader"><article data-course="algorithms" data-slug="b1414bbf"><header class="mast"><div><div class="crumb"><a href="/notes/#algorithms">← 算法设计与分析 · 02</a></div><h1>分治策略</h1></div><i aria-hidden="true" class="stamp" style="--x:100%;--y:75%"></i></header><nav aria-label="本篇目录" class="tabs"><div><div class="tablinks"><a href="#divide">查找、归并与芯片测试</a><a href="#quicksort">快速排序与极值</a><a href="#selection">选择第 k 小</a></div><button aria-pressed="false" class="spread" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section aria-label="查找、归并与芯片测试" class="chapter" id="divide"><h2 class="part-label">查找、归并与芯片测试</h2><section class="topic" data-num="01" id="page-1"><h2 data-num="01" id="section-1"><span>分治策略与严格多数</span></h2>
+<h3 class="subheading" id="section-2">Divide and Conquer</h3>
+<p>从规模为 <span class="math inline unit">n</span> 的原问题出发，把它归约为若干个更小的子问题。最常见的规模变化是减半。分别求解之后，将这些解综合为原问题的解。</p>
+<ol class="route"><li>分 · Divide</li><li>治 · Conquer</li><li>合 · Combine</li></ol>
+<h3 class="subheading" id="section-3">二分查找 · Binary Search</h3>
+<p><strong>前提是数组已经排好序。</strong> 给定非递减数组 <span class="math inline unit">T[1..n]</span> 和目标值 <span class="math inline unit">x</span>，找到时输出一个下标 <span class="math inline unit">j</span>，找不到时输出 <span class="math inline unit">0</span>。用闭区间 <span class="math inline unit">[l,r]</span> 表示仍有可能包含 <span class="math inline unit">x</span> 的范围。</p>
+<div class="pair">
+<div class="text">
+<pre><code class="language-text">BinarySearch(T, x)
+    l ← 1
+    r ← n
+    while l ≤ r
+        m ← floor((l + r) / 2)
+        if T[m] = x
+            return m
+        else if T[m] &gt; x
+            r ← m − 1
+        else
+            l ← m + 1
+    return 0
+</code></pre>
+<p>当 <span class="math inline unit">T[m]&gt;x</span> 时，所有下标不小于 <span class="math inline unit">m</span> 的元素都大于 <span class="math inline unit">x</span>，故把右边界移到 <span class="math inline unit">m-1</span>。小于时同理。循环终止而未命中意味着 <span class="math inline unit">l&gt;r</span>，候选区间已经为空。</p>
+</div>
+<div class="sketch" data-args="" data-panel="algBinary"></div>
+</div>
+<p>以一次中点探查为一次基本运算。最坏情况下每次保留 <span class="math inline unit">\lfloor n/2\rfloor</span> 个候选，故</p>
+<div class="math equation">\begin{aligned}
+W(n)&amp;=W(\lfloor n/2\rfloor)+1,\quad W(1)=1,\\
+W(n)&amp;=\lfloor\log_2 n\rfloor+1 \qquad(n\ge1).
+\end{aligned}</div><p>实际程序在下标较大时可以改用 <code>l + (r - l) / 2</code>，避免先计算 <code>l+r</code> 造成溢出。</p>
+<h3 class="subheading" id="section-4">二分归并</h3>
+<p>把数组分成两个尽量等长的子数组，用同样的方法分别排序，最后合并。归并时反复比较 <span class="math inline unit">A</span>、<span class="math inline unit">B</span> 当前的第一个元素，取较小者。若相等，优先取左段的元素以保持稳定性。</p>
+<p>当 <span class="math inline unit">n</span> 为 <span class="math inline unit">2</span> 的幂，以关键字比较次数计，</p>
+<div class="math equation">\begin{aligned}
+W(n)&amp;=2W(n/2)+n-1,\quad W(1)=0,\\
+W(n)&amp;=n\log_2 n-n+1.
+\end{aligned}</div><p><a href="/post/b97fb6a6.html#page-3">上一讲的换元与递归树推导</a></p>
+<h3 class="subheading" id="section-5">重点 · 芯片测试</h3>
+<p><span class="math inline unit">n</span> 片芯片中好芯片严格多于坏芯片。好芯片能正确判断对方好坏，坏芯片的报告可以任意。目标是找出一片确定为好的芯片。这个淘汰策略也适用于只能判断是否相同、没有大小次序的多数元素问题。</p>
+<h3 id="section-6">两两配对</h3>
+<p>将偶数片芯片两两一组，每组互测。若都说对方好，保留其中一片。其他情况两片都淘汰。互相认可的两片也可能都是坏的，所以须证明保留下来的总体仍然具有严格多数。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>实际组成</th>
+<th>可能的报告</th>
+<th>保留结果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>好、好</td>
+<td data-col="可能的报告">必定互相认可</td>
+<td data-col="保留结果">一片好芯片</td>
+</tr>
+<tr>
+<td>好、坏</td>
+<td data-col="可能的报告">好芯片必定指出对方坏</td>
+<td data-col="保留结果">两片均淘汰</td>
+</tr>
+<tr>
+<td>坏、坏</td>
+<td data-col="可能的报告">任意</td>
+<td data-col="保留结果">至多保留一片坏芯片</td>
+</tr>
+</tbody>
+</table></div>
+<div class="pair">
+<div class="text">
+<p>设有 <span class="math inline unit">u</span> 对好好、<span class="math inline unit">v</span> 对好坏、<span class="math inline unit">w</span> 对坏坏。原来的好坏数量差为</p>
+<div class="math equation">G-B=(2u+v)-(v+2w)=2(u-w).</div><p>由 <span class="math inline unit">G&gt;B</span> 得 <span class="math inline unit">u&gt;w</span>。保留后好芯片有 <span class="math inline unit">u</span> 片，坏芯片最多 <span class="math inline unit">w</span> 片，所以仍然严格过半。递归规模不超过原来的一半。</p>
+</div>
+<div class="sketch" data-args="" data-panel="algChips"></div>
+</div>
+<h3 id="section-7">奇数片与边界</h3>
+<p>当 <span class="math inline unit">n=2k+1</span> 时，先取出落单的芯片，请另外 <span class="math inline unit">2k</span> 片评价它。若它是好的，至少有 <span class="math inline unit">k</span> 片好芯片认可它。若它是坏的，剩余坏芯片至多 <span class="math inline unit">k-1</span> 片，最多只能得到 <span class="math inline unit">k-1</span> 票。因此认可票达到 <span class="math inline unit">k</span> 就可直接返回，未达到则丢弃它，余下偶数片中好芯片仍过半。</p>
+<p>当 <span class="math inline unit">n\le3</span>，有一片或两片时由多数条件即可确定。有三片时任选两片互测，互相认可就任选一片，否则第三片为好。原笔记将这一常数代价记为 <span class="math inline unit">W(n)=1</span>。</p>
+<h3 id="section-8">时间复杂度</h3>
+<p>互测、处理落单芯片都只需线性代价。保留问题的最坏规模上界，写成</p>
+<div class="math equation">W(n)\le W(\lfloor n/2\rfloor)+O(n).</div><p>每层至多付出 <span class="math inline unit">cn,cn/2,cn/4,\ldots</span>，总和小于 <span class="math inline unit">2cn</span>。以主定理核对，<span class="math inline unit">a=1,b=2</span>，<span class="math inline unit">\log_b a=0</span>，故 <span class="math inline unit">n^{\log_b a}=1</span>。非递归代价取 <span class="math inline unit">f(n)=kn</span> 时，<span class="math inline unit">af(n/b)=kn/2\le c f(n)</span>，可取 <span class="math inline unit">c\in[1/2,1)</span>。最坏情况下第一轮已需线性次测试，得 <span class="math inline unit">W(n)=\Theta(n)</span>。</p>
+</section><a class="continue" href="#quicksort">快速排序与极值 →</a></section><section aria-label="快速排序与极值" class="chapter" id="quicksort"><h2 class="part-label">快速排序与极值</h2><section class="topic" data-num="02" id="page-2"><h2 data-num="02" id="section-9"><span>首元划分、最大最小与第二大元素</span></h2>
+<h3 class="subheading" id="section-10">快速排序 · Quicksort</h3>
+<p>用数组的首元素作为划分标准（Pivot），把比它小的元素放到前部，比它大的元素放到后部。枢轴归位后，分别递归处理两侧子数组。下面将与枢轴相等的其余元素归入左边，沿用从后向前先扫描的顺序。</p>
+<p>输入 <span class="math inline unit">A[p..r]</span>，<span class="math inline unit">1\le p\le r\le n</span>。输出仍保存在原数组的 <span class="math inline unit">p</span> 至 <span class="math inline unit">r</span> 位置，按非递减次序排列。</p>
+<div class="pair">
+<div class="text">
+<pre><code class="language-text">QuickSort(A, p, r)
+    if p &lt; r
+        q ← Partition(A, p, r)
+        swap A[p], A[q]
+        QuickSort(A, p, q − 1)
+        QuickSort(A, q + 1, r)
+</code></pre>
+<pre><code class="language-text">Partition(A, p, r)
+    x ← A[p]
+    i ← p + 1
+    j ← r
+    loop
+        while j &gt; p and A[j] &gt; x
+            j ← j − 1
+        while i ≤ r and A[i] ≤ x
+            i ← i + 1
+        if i ≥ j
+            return j
+        swap A[i], A[j]
+        i ← i + 1
+        j ← j − 1
+</code></pre>
+</div>
+<div class="sketch" data-args="" data-panel="algPartition"></div>
+</div>
+<p><strong>划分不变量。</strong> 从右往左寻找第一个不大于 <span class="math inline unit">x</span> 的 <span class="math inline unit">A[j]</span>，再从左往右寻找第一个大于 <span class="math inline unit">x</span> 的 <span class="math inline unit">A[i]</span>。若 <span class="math inline unit">i&lt;j</span>，这两个元素位置颠倒，交换后两端的已分类区间各扩大一格。指针交错时，<span class="math inline unit">j</span> 就是枢轴应处的位置。上面的 <code>Partition</code> 只返回下标，最后交换由 <code>QuickSort</code> 完成一次。</p>
+<h3 id="section-11">时间复杂度</h3>
+<p>一次划分线性扫描。令 <span class="math inline unit">s=q-p</span> 表示枢轴左侧元素数，则</p>
+<div class="math equation">T(n)=T(s)+T(n-1-s)+\Theta(n).</div>
+<div class="twin">
+<div class="text">
+<p><strong>近似平分。</strong> <span class="math inline unit">T(1)=0</span>，忽略一个已归位的元素和取整，可写作</p>
+<div class="math equation">T(n)\approx2T(n/2)+\Theta(n).</div><p>每层总成本为线性量级，深度为对数量级，故为 <span class="math inline unit">\Theta(n\log n)</span>。</p>
+</div>
+<div class="text">
+<p><strong>最坏情况。</strong> 每轮都只能排除一个枢轴，<span class="math inline unit">W(1)=0</span>，有</p>
+<div class="math equation">W(n)=W(n-1)+\Theta(n).</div><p>累加得到 <span class="math inline unit">\Theta(n^2)</span>。固定首元素作枢轴时，已经升序且互异的数组就是一例。</p>
+</div>
+</div>
+<h3 class="subheading" id="section-12">选择最大值</h3>
+<p>从前向后扫描 <span class="math inline unit">n</span> 个元素。以第一个元素为当前最大值，随后每读一个元素比较一次并在必要时更新。最坏比较次数 <span class="math inline unit">W(n)=n-1</span>。在比较模型下，除最大值外的 <span class="math inline unit">n-1</span> 个元素都必须至少输过一次，因此不能再减少。</p>
+<h3 class="subheading" id="section-13">同时选择最大值和最小值</h3>
+<p>将元素两两分组，做 <span class="math inline unit">\lfloor n/2\rfloor</span> 次组内比较。大者进入较大组，小者进入较小组。若有落单元素，将它同时放到两个候选集合。分别用 <code>FindMax</code> 和 <code>FindMin</code> 扫描，两个集合大小都是 <span class="math inline unit">\lceil n/2\rceil</span>，所以</p>
+<div class="math equation">\begin{aligned}
+W(n)&amp;=\lfloor n/2\rfloor+2(\lceil n/2\rceil-1)\\
+&amp;=\lceil3n/2\rceil-2.
+\end{aligned}</div><p>当 <span class="math inline unit">n</span> 为偶数时即为 <span class="math inline unit">3n/2-2</span>。奇数时要先把 <span class="math inline unit">3n/2</span> 整体向上取整。</p>
+<h3 class="subheading" id="section-14">选择第二大元素 · Tournament</h3>
+<p>假设各元素互异且 <span class="math inline unit">n\ge2</span>。两两比赛，较小者淘汰，较大者和轮空者进入下一轮，直到只剩冠军。为各个胜者保留指向链表的指针，链表中只记录 <strong>直接输给该元素</strong> 的对手。</p>
+<div class="front">
+<div class="text">
+<p>第二名除了冠军之外不能输给任何人。因此只取冠军链表，调用 <code>FindMax</code> 即可，不必重新扫描所有未夺冠的元素。</p>
+<p>每次比较淘汰一个元素，第一阶段恰好 <span class="math inline unit">n-1</span> 次。平衡赛程中，冠军直接击败的人数 <span class="math inline unit">d\le\lceil\log_2 n\rceil</span>，第二阶段再比较 <span class="math inline unit">d-1</span> 次。最坏值为</p>
+<div class="math equation">W(n)=n+\lceil\log_2 n\rceil-2.</div>
+</div>
+<div class="sketch" data-args="" data-panel="algRunnerUp"></div>
+</div>
+</section><a class="continue" href="#selection">选择第 k 小 →</a></section><section aria-label="选择第 k 小" class="chapter" id="selection"><h2 class="part-label">选择第 k 小</h2><section class="topic" data-num="03" id="page-3"><h2 data-num="03" id="section-15"><span>五元分组与中位数的中位数</span></h2>
+<h3 class="subheading" id="section-16">重点 · Deterministic Selection</h3>
+<p>给定元素集合 <span class="math inline unit">S</span> 和从 <span class="math inline unit">1</span> 开始的秩 <span class="math inline unit">k</span>，找出第 <span class="math inline unit">k</span> 小的元素。若已知某个枢轴在最终顺序中的位置，选择时只须进入一侧。要控制最坏时间，需要使每次舍弃的比例有正的常数下界。</p>
+<h3 id="section-17">第一步 · 给每个五元组找中位数</h3>
+<p>按每组五个元素将 <span class="math inline unit">S</span> 划为 <span class="math inline unit">\lceil n/5\rceil</span> 组。完整组排好后取第三个，即手稿中的 <code>Select(group,3)</code>。最后不足五个的组取实际的中位数。把各组中位数放入 <span class="math inline unit">M</span>，递归求</p>
+<div class="math equation">m^\ast=\operatorname{Select}\bigl(M,\lceil |M|/2\rceil\bigr).</div><h3 id="section-18">第二步 · 由四部分构成左右集合</h3>
+<p>先假设所有值互异。保留原稿中 <span class="math inline unit">A,B,C,D</span> 的定义，组内已经确定的相对次序可直接利用。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>集合</th>
+<th>含义</th>
+<th>分配</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><span class="math inline unit">A</span></td>
+<td data-col="含义">各组内大于本组中位数的元素</td>
+<td data-col="分配">与 <span class="math inline unit">m^\ast</span> 比较</td>
+</tr>
+<tr>
+<td><span class="math inline unit">B</span></td>
+<td data-col="含义"><span class="math inline unit">M</span> 中大于 <span class="math inline unit">m^\ast</span> 的中位数</td>
+<td data-col="分配">直接放入 <span class="math inline unit">S_2</span></td>
+</tr>
+<tr>
+<td><span class="math inline unit">C</span></td>
+<td data-col="含义"><span class="math inline unit">M</span> 中小于 <span class="math inline unit">m^\ast</span> 的中位数</td>
+<td data-col="分配">直接放入 <span class="math inline unit">S_1</span></td>
+</tr>
+<tr>
+<td><span class="math inline unit">D</span></td>
+<td data-col="含义">各组内小于本组中位数的元素</td>
+<td data-col="分配">与 <span class="math inline unit">m^\ast</span> 比较</td>
+</tr>
+</tbody>
+</table></div>
+<p>将 <span class="math inline unit">A,D</span> 中小于枢轴的元素放在 <span class="math inline unit">S_1</span>，大于枢轴的放在 <span class="math inline unit">S_2</span>。再执行 <span class="math inline unit">S_1\leftarrow S_1\cup C</span>，<span class="math inline unit">S_2\leftarrow S_2\cup B</span>。</p>
+<div class="sketch" data-args="" data-panel="algSelect"></div>
+<h3 id="section-19">第三步 · 更新秩</h3>
+<p>枢轴前有 <span class="math inline unit">|S_1|</span> 个元素，故它的秩为 <span class="math inline unit">|S_1|+1</span>。进入右侧时，要从原秩中减去左侧元素数和枢轴自身。</p>
+<pre><code class="language-text">Select(S, k)
+    if |S| ≤ 5
+        sort S and return its k-th item
+    split S into groups of at most five
+    M ← the median of each group
+    m* ← Select(M, ceil(|M| / 2))
+    form A, B, C, D from the groups
+    S1 ← elements in A ∪ D smaller than m*
+    S2 ← elements in A ∪ D larger than m*
+    S1 ← S1 ∪ C
+    S2 ← S2 ∪ B
+    if k = |S1| + 1
+        return m*
+    if k ≤ |S1|
+        return Select(S1, k)
+    return Select(S2, k − |S1| − 1)
+</code></pre>
+<p>若可能有重复值，将所有与枢轴相等的元素保存在单独的区间 <span class="math inline unit">E</span>。当 <span class="math inline unit">|S_1|&lt;k\le |S_1|+|E|</span> 时直接返回枢轴。右侧的新秩相应改为 <span class="math inline unit">k-|S_1|-|E|</span>。</p>
+<h3 class="subheading" id="section-20">最坏时间为线性的推导</h3>
+<p>至少一半的组中位数不小于 <span class="math inline unit">m^\ast</span>。其中每个完整组至少有三个元素不小于 <span class="math inline unit">m^\ast</span>。除去一个残组以及枢轴所在组，任一侧都至少能排除 <span class="math inline unit">3n/10-O(1)</span> 个元素。因此有</p>
+<div class="math equation">\begin{aligned}
+W(n)\ \le\ &amp;W(\lceil n/5\rceil)\\
+&amp;+W(7n/10+O(1))+O(n).
+\end{aligned}</div><p>两次递归的规模系数之和为 <span class="math inline unit">1/5+7/10=9/10&lt;1</span>。若每层非递归代价不超过 <span class="math inline unit">cn</span>，归纳代入 <span class="math inline unit">W(m)\le Cm</span>，右侧的主要部分为 <span class="math inline unit">(0.9C+c)n</span>。取 <span class="math inline unit">C&gt;10c</span>，再把取整的常数和小规模输入纳入归纳起点，就得到 <span class="math inline unit">W(n)=O(n)</span>。</p>
+<p><a href="https://www.cs.cmu.edu/afs/cs/academic/class/15451-s14/www/LectureNotes/median.pdf#page=4">Carnegie Mellon · Deterministic and Randomized Selection</a></p>
+</section></section></div></article><nav aria-label="前后篇" class="neighbours"><a href="/post/b97fb6a6.html">← 基础知识与递归算法</a><a href="/post/ebeea66a.html">动态规划 →</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
+<a aria-label="回到开头" class="up" hidden="" href="#top">↑</a>
+<dialog aria-label="查看插图" id="zoom"><div class="zoom-body"><img alt=""/></div><div class="zoom-tools"><button aria-label="上一张" data-move="-1">←</button><span></span><button aria-label="下一张" data-move="1">→</button><button aria-label="切换原尺寸" id="actual">放大</button><button aria-label="关闭插图" id="exit">×</button></div></dialog></body></html>

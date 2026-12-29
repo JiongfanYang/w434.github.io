@@ -1,8 +1,187 @@
-<!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!DOCTYPE html>
+
+<html lang="zh-CN"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
 <title>算法设计与分析 03 动态规划 · w434</title>
-<meta name="theme-color" content="#fbf7ef"><link rel="icon" href="/favicon.svg">
-<link rel="stylesheet" href="/design.css?v=18fa3490e7"><script defer src="/site.js?v=57789d0f14"></script><link rel="stylesheet" href="/read.css?v=48001b0671"><script defer src="/read.js?v=ca457b8b08"></script></head>
-<body class="article-page bound"><nav id="top" aria-label="站点"><div><a class="brand" href="/"><svg viewBox="0 0 48 42" width="40" height="35" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"/><path fill="#bc744a" stroke="none" d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0"/></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a href="/notes/" aria-current="page">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a href="/notes/?search" aria-label="搜索笔记" class="find"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.9"/><path d="m16 16 5.2 5.2"/></svg></a></div></div></nav><main id="reader"><article class="compendium"><h1>算法设计与分析 03 动态规划</h1><details class="toc"><summary>目录</summary><a href="#page-1">1　矩阵链乘法</a><a href="#page-2">2　最长公共子序列</a><a href="#page-3">3　最优二叉搜索树</a></details><section id="page-1"><h2>矩阵链乘法</h2><span class="proof"><span class="equation">m[i,j] = minₖ {m[i,k] + m[k+1,j] + pᵢ₋₁ pₖ pⱼ}</span>枚举最后一次乘法的切分点 i ≤ k &lt; j。单个矩阵的代价为零，按区间长度递增填表。</span></section><section id="page-2"><h2>最长公共子序列</h2><span class="proof"><span class="equation">相同　L[i,j] = L[i−1,j−1] + 1<br/>不同　L[i,j] = max(L[i−1,j], L[i,j−1])</span>比较两个前缀的最后一个字符。只要有一个前缀为空，最长公共子序列长度就是零。</span></section><section id="page-3"><h2>最优二叉搜索树</h2><span class="proof"><span class="equation">区间代价 = 左子树代价 + 右子树代价 + 区间总权重</span>枚举作为树根的关键字。子树挂到树根下后，其中每次查询都要多做一次比较，因此要加上对应的总权重。</span></section></article><nav class="neighbours" aria-label="前后篇"><a href="/post/b1414bbf.html">← 分治策略</a><a href="/post/a104c3db.html">贪心法 →</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
- <a class="up" href="#top" hidden aria-label="回到开头">↑</a>
- <dialog id="zoom" aria-label="查看插图"><div class="zoom-body"><img alt=""></div><div class="zoom-tools"><button data-move="-1" aria-label="上一张">←</button><span></span><button data-move="1" aria-label="下一张">→</button><button id="actual" aria-label="切换原尺寸">放大</button><button id="exit" aria-label="关闭插图">×</button></div></dialog></body></html>
+<meta content="#fbf7ef" name="theme-color"/><link href="/favicon.svg" rel="icon"/>
+<link href="/design.css?v=18fa3490e7" rel="stylesheet"/><script defer="" src="/site.js?v=57789d0f14"></script><link href="/read.css?v=48001b0671" rel="stylesheet"/><link href="/math/katex.min.css" rel="stylesheet"/><script defer="" src="/math/katex.min.js"></script><link href="/sketches.css?v=e00c1d3fc5" rel="stylesheet"/><script defer="" src="/draw-algorithms.js?v=ed3b201b29"></script><script defer="" src="/notebook.js?v=78896fb0fb"></script><script defer="" src="/read.js?v=ca457b8b08"></script><link href="/lecture.css?v=2f2e0a0f9c" rel="stylesheet"/><link href="/volumes.css?v=e4a6028856" rel="stylesheet"/></head>
+<body class="article-page learn lectures"><nav aria-label="站点" id="top"><div><a class="brand" href="/"><svg aria-hidden="true" fill="none" height="35" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85" viewbox="0 0 48 42" width="40"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"></path><path d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0" fill="#bc744a" stroke="none"></path></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a aria-current="page" href="/notes/">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a aria-label="搜索笔记" class="find" href="/notes/?search"><svg aria-hidden="true" fill="none" height="21" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" viewbox="0 0 24 24" width="21"><circle cx="10.5" cy="10.5" r="6.9"></circle><path d="m16 16 5.2 5.2"></path></svg></a></div></div></nav><main id="reader"><article data-course="algorithms" data-slug="ebeea66a"><header class="mast"><div><div class="crumb"><a href="/notes/#algorithms">← 算法设计与分析 · 03</a></div><h1>动态规划</h1></div><i aria-hidden="true" class="stamp" style="--x:100%;--y:75%"></i></header><nav aria-label="本篇目录" class="tabs"><div><div class="tablinks"><a href="#optimal">最优子结构与建模</a><a href="#resources">资源分配与序列</a><a href="#optimal-tree">连续子段与最优检索树</a></div><button aria-pressed="false" class="spread" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section aria-label="最优子结构与建模" class="chapter" id="optimal"><h2 class="part-label">最优子结构与建模</h2><section class="topic" data-num="01" id="page-1"><h2 data-num="01" id="section-1"><span>矩阵链乘法与投资问题</span></h2>
+<h3 class="subheading" id="section-2">优化原则与最优子结构 · Optimal Substructure</h3>
+<p>在满足优化原则的问题中，一个最优决策序列截取出的子序列，对于它自己的初始和终止状态也应当最优。证明时使用替换法。若找到满足相同边界条件、更优的子序列，并能把它换回原解而保持可行，则原解还可以改进，产生矛盾。</p>
+<ol class="route"><li>建模与约束</li><li>定义目标函数</li><li>递推式与边界</li><li>标记函数</li><li>迭代或递归</li></ol>
+<p>状态说明当前子问题还允许怎样的选择。目标函数记录这个状态的最优值，标记函数记录达到最优值的决策。两者分开保存，就能在计算数值后还原具体方案。</p>
+<h3 class="subheading" id="section-3">矩阵乘法顺序 · Matrix Chain Multiplication</h3>
+<p>矩阵的顺序固定为 <span class="math inline unit">A_1A_2\cdots A_n</span>，其中 <span class="math inline unit">A_i</span> 的维度为 <span class="math inline unit">p_{i-1}\times p_i</span>。目标是安排括号，使按常规算法计算所需的标量乘法总次数最少。</p>
+<h3 id="section-4">先确定最后一次乘法</h3>
+<p>令 <span class="math inline unit">m[i,j]</span> 为求得 <span class="math inline unit">A_i\cdots A_j</span> 的最少乘法次数，最终要求 <span class="math inline unit">m[1,n]</span>。若最后在 <span class="math inline unit">k</span> 与 <span class="math inline unit">k+1</span> 之间分开，左右乘积的形状分别是 <span class="math inline unit">p_{i-1}\times p_k</span> 与 <span class="math inline unit">p_k\times p_j</span>。每个输出元素要做 <span class="math inline unit">p_k</span> 次乘法，共有 <span class="math inline unit">p_{i-1}p_j</span> 个输出元素。</p>
+<div class="math equation">\begin{aligned}
+t(i,k,j)={}&amp;m[i,k]+m[k+1,j]\\
+&amp;+p_{i-1}p_kp_j.
+\end{aligned}</div><p>最后一步只关心两个乘积的形状。若一段使用的括号不是最优的，可替换为更优次序而不改变最后一步的代价。因此</p>
+<div class="math equation">m[i,j]=
+\begin{cases}
+0,&amp;i=j,\\
+\min\limits_{i\le k&lt;j} t(i,k,j),&amp;i&lt;j.
+\end{cases}</div><p>用 <span class="math inline unit">s[i,j]</span> 记录达到最优值时最后一次相乘的分界位置 <span class="math inline unit">k</span>。</p>
+<div class="pair">
+<div class="text">
+<h3 id="section-5">三个矩阵的两种结合次序</h3>
+<p>设维度序列为 <span class="math inline unit">(10,30,5,60)</span>。先算 <span class="math inline unit">A_1A_2</span> 时，中间矩阵是 <span class="math inline unit">10\times5</span>，总成本为</p>
+<div class="math equation">10\cdot30\cdot5+10\cdot5\cdot60=4500.</div><p>先算 <span class="math inline unit">A_2A_3</span> 时，中间矩阵是 <span class="math inline unit">30\times60</span>，成本变为</p>
+<div class="math equation">30\cdot5\cdot60+10\cdot30\cdot60=27000.</div><p>这两种方案都得到 <span class="math inline unit">10\times60</span> 的矩阵。</p>
+</div>
+<div class="sketch" data-args="" data-panel="algChain"></div>
+</div>
+<h3 id="section-6">自底向上与备忘录</h3>
+<p>直接递归会重复计算相同区间。记忆化（Memoization）在第一次算出子问题时保存结果，以后再访问就直接读取。自底向上则按链长 <span class="math inline unit">r</span> 遍历，计算长链时所需的短链已经算好。</p>
+<pre><code class="language-text">MatrixChain(p, n)
+    for i ← 1 to n
+        m[i,i] ← 0
+    for r ← 2 to n
+        for i ← 1 to n − r + 1
+            j ← i + r − 1
+            m[i,j] ← m[i+1,j] + p[i−1] p[i] p[j]
+            s[i,j] ← i
+            for k ← i + 1 to j − 1
+                t ← m[i,k] + m[k+1,j] + p[i−1] p[k] p[j]
+                if t &lt; m[i,j]
+                    m[i,j] ← t
+                    s[i,j] ← k
+    return m, s
+</code></pre>
+<p>第一种切分 <span class="math inline unit">k=i</span> 单独初始化，因为 <span class="math inline unit">m[i,i]=0</span>。以后只枚举剩余的 <span class="math inline unit">k</span>。共有 <span class="math inline unit">O(n^2)</span> 个区间，每个区间至多比较 <span class="math inline unit">n-1</span> 个切分，总时间 <span class="math inline unit">O(n^3)</span>、存储 <span class="math inline unit">O(n^2)</span>。从 <span class="math inline unit">s[1,n]</span> 开始向两个子区间递归，可重建最优括号。</p>
+<h3 class="subheading" id="section-7">投资问题 · 以收益建模</h3>
+<p>原题有 <span class="math inline unit">m</span> 元资金和 <span class="math inline unit">n</span> 项投资。用 <span class="math inline unit">f_i(x)</span> 表示把 <span class="math inline unit">x</span> 元投入第 <span class="math inline unit">i</span> 项的收益，按整数金额分配。优化目标与约束分别为</p>
+<div class="math equation" data-narrow="\begin{gathered}\max\ \sum_{i=1}^{n}f_i(x_i),\\\sum_{i=1}^{n}x_i=m.\end{gathered}">\max\ \sum_{i=1}^{n}f_i(x_i),\qquad \sum_{i=1}^{n}x_i=m.</div><p>每个 <span class="math inline unit">x_i</span> 为非负整数。把 <strong>项目种类</strong> 和 <strong>可分配金额</strong> 作为两个参数。<span class="math inline unit">F_k(x)</span> 表示把 <span class="math inline unit">x</span> 元全部分给前 <span class="math inline unit">k</span> 个项目所能取得的最大收益，目标便是 <span class="math inline unit">F_n(m)</span>。</p>
+</section><a class="continue" href="#resources">资源分配与序列 →</a></section><section aria-label="资源分配与序列" class="chapter" id="resources"><h2 class="part-label">资源分配与序列</h2><section class="topic" data-num="02" id="page-2"><h2 data-num="02" id="section-8"><span>投资递推、背包、LCS 与最大子段和</span></h2>
+<h3 class="subheading" id="section-9">投资问题的递推式</h3>
+<p>决定第 <span class="math inline unit">k</span> 项投入 <span class="math inline unit">x_k=t</span>，其余 <span class="math inline unit">x-t</span> 元最优地分配给前 <span class="math inline unit">k-1</span> 项。边界是 <span class="math inline unit">F_1(x)=f_1(x)</span>，递推为</p>
+<div class="math equation">F_k(x)=\max_{0\le t\le x}\{f_k(t)+F_{k-1}(x-t)\}.</div><p>手稿中单列了 <span class="math inline unit">F_{k-1}(x)</span> 这一候选。在 <span class="math inline unit">f_k(0)=0</span> 时，它对应上式的 <span class="math inline unit">t=0</span>。用标记函数 <span class="math inline unit">x_k(x)</span> 记录使最大值成立的 <span class="math inline unit">t</span>。</p>
+<div class="front">
+<div class="text">
+<h3 id="section-10">递推与回溯</h3>
+<p>从 <span class="math inline unit">F_1(x)</span> 开始，依次求出各行，直到 <span class="math inline unit">F_n(m)</span>。每个项目的候选总数为 <span class="math inline unit">\sum_{x=0}^{m}(x+1)</span>，所以总时间 <span class="math inline unit">O(nm^2)</span>。</p>
+<p>从最后一项开始读出 <span class="math inline unit">t=x_k(x)</span>，将可用金额改为 <span class="math inline unit">x-t</span>，项目数减一，直到回到第一项。示例采用离散收益表，仅用于演示状态转移。</p>
+</div>
+<div class="sketch" data-args="" data-panel="algInvest"></div>
+</div>
+<h3 class="subheading" id="section-11">背包问题 · Knapsack</h3>
+<p><span class="math inline unit">n</span> 种物品的重量和价值为 <span class="math inline unit">w_j,v_j</span>，容量为 <span class="math inline unit">b</span>。设重量为正整数，价值非负。优化模型为</p>
+<div class="math equation" data-narrow="\begin{gathered}\max\sum_{j=1}^{n}v_jx_j,\\\sum_{j=1}^{n}w_jx_j\le b.\end{gathered}">\max\sum_{j=1}^{n}v_jx_j,\qquad \sum_{j=1}^{n}w_jx_j\le b.</div><p>当 <span class="math inline unit">x_j\in\{0,1\}</span> 时是 0–1 背包。当每个 <span class="math inline unit">x_j</span> 都可取任意非负整数时，得到完全背包。两者都属于整数规划。</p>
+<h3 id="section-12">建模与两类转移</h3>
+<p>同投资问题一样，<span class="math inline unit">F_k(y)</span> 表示只取前 <span class="math inline unit">k</span> 种物品，重量不超过 <span class="math inline unit">y</span> 时的最大价值。目标是 <span class="math inline unit">F_n(b)</span>。物品种类与容量构成状态，价值作为优化结果存入表中。</p>
+<div class="math equation">\begin{aligned}
+F_0(y)&amp;=0\quad(y\ge0),\\
+F_k(0)&amp;=0,\qquad F_k(y)=-\infty\quad(y&lt;0).
+\end{aligned}</div>
+<div class="twin">
+<div class="text">
+<p><strong>0–1 Knapsack</strong></p>
+<p>第 <span class="math inline unit">k</span> 件不装或只装一次。装入后剩余容量为 <span class="math inline unit">y-w_k</span>，只能继续使用前 <span class="math inline unit">k-1</span> 种。</p>
+<div class="math equation">F_k(y)=\max\begin{cases}
+F_{k-1}(y),\\
+F_{k-1}(y-w_k)+v_k.
+\end{cases}</div><p>第一行在 <span class="math inline unit">y&lt;w_1</span> 时为 <span class="math inline unit">0</span>，否则为 <span class="math inline unit">v_1</span>。</p>
+</div>
+<div class="text">
+<p><strong>Unbounded Knapsack</strong></p>
+<p>装入一件后仍可使用第 <span class="math inline unit">k</span> 种。</p>
+<div class="math equation">F_k(y)=\max\begin{cases}
+F_{k-1}(y),\\
+F_k(y-w_k)+v_k.
+\end{cases}</div><p>手稿中的边界 <span class="math inline unit">F_1(y)=\lfloor y/w_1\rfloor v_1</span> 对应这一版本。</p>
+</div>
+</div>
+<div class="sketch" data-args="" data-panel="algKnapsack"></div>
+<h3 id="section-13">标记函数与附加约束</h3>
+<p>令 <span class="math inline unit">i_k(y)</span> 为某个最优解中被选物品的最大编号，空解记为 <span class="math inline unit">0</span>。令 <span class="math inline unit">P=F_{k-1}(y)</span>，<span class="math inline unit">Q</span> 为所用版本中装入一件的价值。沿用原题相等时选当前物品的规则，</p>
+<div class="math equation">i_k(y)=
+\begin{cases}
+i_{k-1}(y),&amp;P&gt;Q,\\
+k,&amp;P\le Q.
+\end{cases}</div><p>回溯时扣掉所选物品的重量。0–1 版本还要排除已选编号，完全背包允许再次使用该种物品。两张表都能在 <span class="math inline unit">O(nb)</span> 时间内填完。若还受体积限制，则要增加一个状态维度，写成 <span class="math inline unit">F_k(y,\mathrm{vol})</span>，同时从剩余重量和体积中扣除已选物品的占用。</p>
+<h3 class="subheading" id="section-14">最长公共子序列 · LCS</h3>
+<p>给定 <span class="math inline unit">X=\langle x_1,\ldots,x_m\rangle</span> 与 <span class="math inline unit">Y=\langle y_1,\ldots,y_n\rangle</span>。<span class="math inline unit">X_i,Y_j</span> 分别表示长度为 <span class="math inline unit">i,j</span> 的前缀。子序列保持相对顺序，允许跳过字符。设 <span class="math inline unit">Z_k</span> 是这两个前缀的一条最长公共子序列，末项为 <span class="math inline unit">z_k</span>。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>最优子结构</th>
+<th>推论</th>
+<th>标记 <span class="math inline unit">B[i,j]</span></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><span class="math inline unit">x_i=y_j</span></td>
+<td data-col="推论"><span class="math inline unit">z_k=x_i=y_j</span>，去掉末项后 <span class="math inline unit">Z_{k-1}</span> 是 <span class="math inline unit">X_{i-1},Y_{j-1}</span> 的 LCS</td>
+<td data-col="标记 B[i,j]"><span class="math inline unit">\nwarrow</span></td>
+</tr>
+<tr>
+<td><span class="math inline unit">x_i\ne y_j</span> 且 <span class="math inline unit">z_k\ne x_i</span></td>
+<td data-col="推论">可舍去 <span class="math inline unit">x_i</span>，<span class="math inline unit">Z_k</span> 仍是 <span class="math inline unit">X_{i-1},Y_j</span> 的 LCS</td>
+<td data-col="标记 B[i,j]"><span class="math inline unit">\uparrow</span></td>
+</tr>
+<tr>
+<td><span class="math inline unit">x_i\ne y_j</span> 且 <span class="math inline unit">z_k\ne y_j</span></td>
+<td data-col="推论">可舍去 <span class="math inline unit">y_j</span>，<span class="math inline unit">Z_k</span> 仍是 <span class="math inline unit">X_i,Y_{j-1}</span> 的 LCS</td>
+<td data-col="标记 B[i,j]"><span class="math inline unit">\leftarrow</span></td>
+</tr>
+</tbody>
+</table></div>
+<p>当末项相同却未被使用时，可以将公共末项附在后面而得到更长序列，矛盾。当末项不同时，它们不可能同时成为公共子序列的同一个末项，故至少可以退回一个前缀。</p>
+<p>令 <span class="math inline unit">C[i,j]</span> 存放长度，边界 <span class="math inline unit">C[i,0]=C[0,j]=0</span>。当 <span class="math inline unit">i,j&gt;0</span> 时，</p>
+<div class="math equation" data-small="\footnotesize C[i,j]=\begin{cases}
+C[i-1,j-1]+1,&amp;x_i=y_j,\\
+\max\{C[i,j-1],C[i-1,j]\},&amp;x_i\ne y_j.
+\end{cases}">C[i,j]=\begin{cases}
+C[i-1,j-1]+1,&amp;x_i=y_j,\\
+\max\{C[i,j-1],C[i-1,j]\},&amp;x_i\ne y_j.
+\end{cases}</div>
+<div class="pair">
+<div class="text">
+<h3 id="section-15">沿标记反向恢复</h3>
+<p>从右下角沿 <span class="math inline unit">B</span> 中的箭头回溯。走左上对角线时记录相等的字符，上移或左移时不记录。到达空前缀后反转所得字符即为原序列中的次序。两个方向同优时可以得到不同的 LCS，长度相同。</p>
+<p>时间和保留长度、方向表的空间均为 <span class="math inline unit">O(mn)</span>。</p>
+</div>
+<div class="sketch" data-args="" data-panel="algLCS"></div>
+</div>
+<h3 class="subheading" id="section-16">最大子段和 · 引入结束位置</h3>
+<p>对 <span class="math inline unit">A=\langle a_1,\ldots,a_n\rangle</span>，原题求</p>
+<div class="math equation">\max\left\{0,\ \max_{1\le i\le j\le n}\sum_{k=i}^{j}a_k\right\}.</div><p>子段可以从任意位置开始，但必须连续并有确定的结束位置。固定右端点后，再对所有结束位置取最大值，就能把双重枚举改为逐项递推。</p>
+</section><a class="continue" href="#optimal-tree">连续子段与最优检索树 →</a></section><section aria-label="连续子段与最优检索树" class="chapter" id="optimal-tree"><h2 class="part-label">连续子段与最优检索树</h2><section class="topic" data-num="03" id="page-3"><h2 data-num="03" id="section-17"><span>最大子段和与最优二叉检索树</span></h2>
+<h3 class="subheading" id="section-18">最大子段和的递推式</h3>
+<p><span class="math inline unit">C[i]</span> 表示 <strong>以第 <span class="math inline unit">i</span> 个元素结束且必须含有它</strong> 的最大连续子段和。以前一格最优解接上 <span class="math inline unit">a_i</span>，或从 <span class="math inline unit">a_i</span> 重新开始，穷尽了所有以 <span class="math inline unit">i</span> 为右端点的选择。</p>
+<div class="math equation">\begin{aligned}
+C[0]&amp;=0,\\
+C[i]&amp;=\max\{C[i-1]+a_i,\ a_i\}\\
+&amp;=a_i+\max\{C[i-1],0\}.
+\end{aligned}</div>
+<div class="pair">
+<div class="text">
+<p>若 <span class="math inline unit">C[i-1]&gt;0</span>，接续前一段会提高总和。若其为负，则从当前位置重启更优。全局最优值为</p>
+<div class="math equation">\max\{0,C[1],\ldots,C[n]\}.</div><p>按原题允许空子段的约定，全负数组答案为 <span class="math inline unit">0</span>。若要求子段非空，应在 <span class="math inline unit">C[1..n]</span> 中选最大值。每个位置只需保留前一个值及目前的最大值，时间 <span class="math inline unit">O(n)</span>、辅助空间 <span class="math inline unit">O(1)</span>。</p>
+</div>
+<div class="sketch" data-args="" data-panel="algKadane"></div>
+</div>
+<h3 class="subheading" id="section-19">最优二叉检索树 · Optimal Binary Search Tree</h3>
+<p>给定有序键 <span class="math inline unit">x_1&lt;\cdots&lt;x_n</span>，集合为 <span class="math inline unit">S</span>。以根的深度为 <span class="math inline unit">0</span>。成功查找 <span class="math inline unit">x_i</span> 时，比较次数为 <span class="math inline unit">1+d(x_i)</span>。若查询值不在 <span class="math inline unit">S</span> 中，搜索会落入一个空隙结点 <span class="math inline unit">l_j</span>，比较次数等于这个外部结点的深度 <span class="math inline unit">d(l_j)</span>。</p>
+<div class="sketch" data-args="" data-panel="algBST"></div>
+<p>图中按手稿保留根 <span class="math inline unit">4</span>、左右子结点 <span class="math inline unit">2,6</span> 和其余键 <span class="math inline unit">1,3,5</span>。方形表示空隙。比如搜索 <span class="math inline unit">1</span> 要比较 <span class="math inline unit">4,2,1</span> 三次。若目标小于 <span class="math inline unit">1</span>，仍只比较三次，最后到达深度为 <span class="math inline unit">3</span> 的空隙。</p>
+<h3 id="section-20">代价函数</h3>
+<p>设成功查询键 <span class="math inline unit">x_i</span> 的概率为 <span class="math inline unit">b_i</span>，查询落在空隙 <span class="math inline unit">l_j</span> 的概率为 <span class="math inline unit">a_j</span>。<span class="math inline unit">l_0</span> 在最小键之前，<span class="math inline unit">l_n</span> 在最大键之后，<span class="math inline unit">l_j</span> 在 <span class="math inline unit">x_j,x_{j+1}</span> 之间。所有概率之和为 <span class="math inline unit">1</span>。最优二叉检索树使平均比较次数</p>
+<div class="math equation">t=\sum_{i=1}^n b_i\bigl(1+d(x_i)\bigr)+\sum_{j=0}^n a_jd(l_j)</div><p>达到最小。</p>
+<h3 id="section-21">最优子结构</h3>
+<p>记 <span class="math inline">S[i,j]=\langle x_i,\ldots,x_j\rangle</span>，其概率信息记为 <span class="math inline unit">P[i,j]</span>，相应子树为 <span class="math inline unit">T[i,j]</span>。若最优树以 <span class="math inline unit">x_k</span> 为根，左子树 <span class="math inline unit">T[i,k-1]</span> 和右子树 <span class="math inline unit">T[k+1,j]</span> 也必须分别最优。否则把其中一棵换成同键区间内期望代价更小的子树，树的有序性和其余节点深度都不受影响，总成本却会下降。</p>
+<p>令 <span class="math inline unit">m[i,j]</span> 为该区间单独成树时的最小加权比较次数。区间总权重包含它两侧的空隙，</p>
+<div class="math equation">w[i,j]=\sum_{p=i-1}^{j}a_p+\sum_{q=i}^{j}b_q.</div><p>用原分布中的概率，不把每个子区间再归一化。空树只有一个空隙，<span class="math inline unit">w[i,i-1]=a_{i-1}</span>，尚未发生关键字比较，<span class="math inline unit">m[i,i-1]=0</span>。</p>
+<h3 id="section-22">根的位置如何决定递推式</h3>
+<p>把左右子树挂到 <span class="math inline unit">x_k</span> 下面，所有成功与失败查询的深度都增加 <span class="math inline unit">1</span>。因此从左侧增加 <span class="math inline unit">w[i,k-1]</span>，从右侧增加 <span class="math inline unit">w[k+1,j]</span>，根本身贡献一次比较的权重 <span class="math inline unit">b_k</span>。</p>
+<div class="math equation">\begin{aligned}
+t_k={}&amp;m[i,k-1]+w[i,k-1]\\
+&amp;+m[k+1,j]+w[k+1,j]+b_k\\
+={}&amp;m[i,k-1]+m[k+1,j]+w[i,j].
+\end{aligned}</div><p>对 <span class="math inline unit">i\le k\le j</span> 取最小值，</p>
+<div class="math equation" data-small="\footnotesize m[i,j]=w[i,j]+\min_{i\le k\le j}\{m[i,k-1]+m[k+1,j]\}.">m[i,j]=w[i,j]+\min_{i\le k\le j}\{m[i,k-1]+m[k+1,j]\}.</div><p>按区间长度递增计算，枚举 <span class="math inline unit">O(n^2)</span> 个区间、每个区间至多 <span class="math inline unit">n</span> 个根。用前缀和或 <span class="math inline unit">w[i,j]=w[i,j-1]+a_j+b_j</span> 更新权重，得到 <span class="math inline unit">O(n^3)</span> 时间、<span class="math inline unit">O(n^2)</span> 空间的解法。标记最优 <span class="math inline unit">k</span> 可递归重建整棵树。</p>
+<div class="sketch" data-args="" data-panel="algOptBST"></div>
+</section></section></div></article><nav aria-label="前后篇" class="neighbours"><a href="/post/b1414bbf.html">← 分治策略</a><a href="/post/a104c3db.html">贪心法 →</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
+<a aria-label="回到开头" class="up" hidden="" href="#top">↑</a>
+<dialog aria-label="查看插图" id="zoom"><div class="zoom-body"><img alt=""/></div><div class="zoom-tools"><button aria-label="上一张" data-move="-1">←</button><span></span><button aria-label="下一张" data-move="1">→</button><button aria-label="切换原尺寸" id="actual">放大</button><button aria-label="关闭插图" id="exit">×</button></div></dialog></body></html>
