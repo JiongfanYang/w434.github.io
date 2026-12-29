@@ -1,136 +1,259 @@
-<!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!DOCTYPE html>
+
+<html lang="zh-CN"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
 <title>人工智能基础 用搜索解决问题部分总结 · w434</title>
-<meta name="theme-color" content="#fbf7ef"><link rel="icon" href="/favicon.svg">
-<link rel="stylesheet" href="/design.css?v=18fa3490e7"><script defer src="/site.js?v=57789d0f14"></script><link rel="stylesheet" href="/read.css?v=48001b0671"><link rel="stylesheet" href="/math/katex.min.css"><script defer src="/math/katex.min.js"></script><link rel="stylesheet" href="/sketches.css?v=e00c1d3fc5"><script defer src="/sketches.js?v=c9d94ef7d1"></script><script defer src="/read.js?v=ca457b8b08"></script></head>
-<body class="article-page learn"><nav id="top" aria-label="站点"><div><a class="brand" href="/"><svg viewBox="0 0 48 42" width="40" height="35" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"/><path fill="#bc744a" stroke="none" d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0"/></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a href="/notes/" aria-current="page">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a href="/notes/?search" aria-label="搜索笔记" class="find"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.9"/><path d="m16 16 5.2 5.2"/></svg></a></div></div></nav><main id="reader"><article><header class="mast"><div><div class="crumb"><a href="/notes/#ai">← 人工智能基础</a></div><h1>搜索问题</h1><p class="question">找到了终点，为什么还不能停？</p></div><i class="stamp" aria-hidden="true" style="--x:50%;--y:0%"></i></header><nav class="tabs" aria-label="本篇目录"><div><div class="tablinks"><a href="#model">把问题放进图里</a><a href="#frontier">同一张迷宫</a><a href="#estimate">A* 的两本账</a><a href="#relax">去掉一堵墙</a></div><button class="spread" aria-pressed="false" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section class="chapter" id="model" aria-label="把问题放进图里"><h2 class="part-label">把问题放进图里</h2><div class="standfirst"><p>从 S 走到 B，短路线只有两段，代价却是 310。多走一段，总代价反而降到 278。决定何时停下来的，是前面还有没有可能更便宜的路线。</p>
-</div><section class="topic" id="page-1" data-num="01"><h2 data-num="01"><span>到达同一个路口，两条走法算同一个状态吗？</span></h2><div class="cue" hidden>若未来的合法动作、代价和到达目标的条件全相同，可以共用一个状态。搜索节点还要记住到达它的路径和累计代价。若是否拿到钥匙会改变可走的路，状态就得包含钥匙信息。</div>
-<div class="pair">
-<div class="text">
-<h2>同一个目标，两种衡量方式</h2>
-<p>S 是起点，B 是目标，箭头是允许的方向，数字是一段路的代价。选「宽度优先」找经过边数最少的路线。再选「一致代价」比较沿途支付的总和。</p>
-<p><span class="math inline">S\to F\to B</span> 只有两步，<span class="math inline">99+211=310</span>。下路多一段，但 <span class="math inline">80+97+101=278</span>。目标检验相同，衡量走法的标尺不同。</p>
-
-</div>
-<div class="sketch" data-demo="road" data-args=""></div>
-</div>
-<ol class="route"><li>初始状态</li><li>可行动作</li><li>状态转移</li><li>目标检验</li><li>路径代价</li></ol>
-<p>从初始状态沿合法动作到达目标，这串动作就是解。状态空间图记录哪些局面彼此相通。把从起点出发的每条行动序列分别展开，就得到搜索树。同一状态可在树里出现很多次，有环的图还能展开成无限树。</p>
-
-<div class="pair">
-<aside class="case"><h3>前沿保存了什么</h3>
-<p>待处理的搜索节点除了状态，还可以存父节点、使用的动作、深度和累计代价 <span class="math inline">g</span>。从终点沿父指针倒着走，就能重建整条路径。</p>
-
-</aside>
-<aside class="note"><h3>怎样避免绕回原处</h3>
-<p>图搜索记录哪些状态已经访问或展开。若有不同的边权，还要比较已知最小代价。发现更低的代价时可能需要改写父节点，甚至重新打开已展开的状态。</p>
-
-</aside>
-</div>
-</section><a class="continue" href="#frontier">同一张迷宫 →</a></section><section class="chapter" id="frontier" aria-label="同一张迷宫"><h2 class="part-label">同一张迷宫</h2><section class="topic" id="page-2" data-num="02"><h2 data-num="02"><span>哪种搜索先走近处，哪种先走到底？</span></h2><div class="cue" hidden>BFS 用先进先出的队列逐层扩展。DFS 用后进先出的栈沿一支深入。等步长时 BFS 保证最短步数，DFS 的走法取决于相邻节点的次序。</div>
-<div class="tour">
-<div class="sketch" data-demo="searchMaze" data-args=""></div>
-<div class="stops">
-<details class="stop" data-act="BFS" data-values=""><summary><span>一层层铺开</span></summary><div>
-<p>从 S 出发只能上、右、下、左，每步代价相同。绿色是已取出的节点，橙块是前沿。先点「从起点出发」再播放。本图的 BFS 取出含终点在内的 66 个节点，路径长 15。</p>
-
-</div></details>
-<details class="stop" data-act="DFS" data-values=""><summary><span>沿一条路深入</span></summary><div>
-<p>把前沿换成栈，优先压向较深处。图中在进入前沿时去重，取出 59 个节点后找到 31 步的路径。有限图上的去重避免死循环，不能保证代价最小。</p>
-
-</div></details>
-<details class="stop" data-act="A*" data-values=""><summary><span>让终点指一下方向</span></summary><div>
-<p>在已走的步数上加到终点的曼哈顿距离。相同分数优先选估计剩余距离小的格子。这次取出 31 个节点，仍只走了 15 步。展开数取决于地图、估计和并列时的次序。</p>
-
-</div></details>
-</div>
-</div>
-<div class="choice">
-<section class="choice-pane" data-name="完备与最优"><h3>完备与最优</h3>
-<p>有解时保证能找到，叫完备。返回的路径代价最低，叫最优。有限分支且有有限深度解时 BFS 完备，等步长时最优。DFS 在无限深度的树上可能一直走下去。有限图上用访问记录能找全可达点。</p>
-
-</section>
-<section class="choice-pane" data-name="时间与空间"><h3>时间与空间</h3>
-<p>设分支上界为 <span class="math inline">b</span>，最浅解深度为 <span class="math inline">d</span>，最大深度为 <span class="math inline">m</span>。第 <span class="math inline">d</span> 层最多有 <span class="math inline">b^d</span> 个节点，BFS 储存整层的代价很高。若在出队时检查终点，还可能生成下一层。DFS 树搜索时间可达 <span class="math inline">O(b^m)</span>，每层保留兄弟时空间为 <span class="math inline">O(bm)</span>。对邻接表表示的有限显式图，去重 BFS 和 DFS 遍历时间均为 <span class="math inline">O(\vert V\vert+\vert E\vert)</span>，访问记录占 <span class="math inline">O(\vert V\vert)</span>。</p>
-
-</section>
-<section class="choice-pane" data-name="限深与迭代加深"><h3>限深与迭代加深</h3>
-<p>把 DFS 限在深度 <span class="math inline">L</span>，时间 <span class="math inline">O(b^L)</span>、空间 <span class="math inline">O(bL)</span>。若 <span class="math inline">L&lt;d</span> 就看不见解。迭代加深从 0 开始逐次增限，区分“被截断”和“真的耗尽”。当 <span class="math inline">b&gt;1</span> 时大部分节点在最后几层，重复浅层开销相对较小，等步长时先找到最浅解。</p>
-
-</section>
-<section class="choice-pane" data-name="从两头找"><h3>从两头找</h3>
-<p>已知单一目标、能生成前驱且两侧便于判重时，双向 BFS 能让两个方向各搜索约 <span class="math inline">d/2</span> 层，理想树状模型的时间和空间量级是 <span class="math inline">b^{d/2}</span>。要按完整层次或正确的下界判断何时停止。</p>
-
-</section>
-</div>
-</section><a class="continue" href="#estimate">A* 的两本账 →</a></section><section class="chapter" id="estimate" aria-label="A* 的两本账"><h2 class="part-label">A* 的两本账</h2><section class="topic" id="page-3" data-num="03"><h2 data-num="03"><span>为什么既要看已经花的钱，又要估计以后花的钱？</span></h2><div class="cue" hidden>一致代价只比较 <span class="math inline">g</span>，贪心只比较 <span class="math inline">h</span>，A* 比较 <span class="math inline">f=g+h</span>。若 <span class="math inline">h</span> 不高估真实剩余代价，<span class="math inline">f</span> 就是经过这条路径到达目标的代价下界。</div>
-<div class="choice">
-<section class="choice-pane" data-name="三种排序"><h3>三种排序</h3>
-<p>在开头的路网里，先设 <span class="math inline">h(F)=89,h(R)=161,h(P)=85,h(B)=0,h(S)=150</span>。这些数用来演示启发函数。贪心先到 F，接着 B 的 <span class="math inline">h=0</span>，就结束在 310。A* 先比较 <span class="math inline">99+89</span> 和 <span class="math inline">80+161</span>，也会先到 F。不过发现 310 后，R 的下界 241 仍然更好，值得再走下去。</p>
-
-</section>
-<section class="choice-pane" data-name="可采纳与一致"><h3>可采纳与一致</h3>
-<p>设到目标的真实最小代价为 <span class="math inline">h^*</span>。可采纳要求 <span class="math inline">0\le h(n)\le h^*(n)</span>。一致要求每条边都满足</p>
-<div class="math equation">h(n)\le c(n,n&#x27;)+h(n&#x27;),\qquad h(G)=0.</div><p>沿最短路累加，右端的中间估计依次消去，就得到可采纳性。一致性还使每条路径上的 <span class="math inline">f</span> 非递减，出队定值后不必重复展开。</p>
-
-</section>
-<section class="choice-pane" data-name="哪些条件不能少"><h3>哪些条件不能少</h3>
-<p>在有限分支且步代价有正下界等常见条件下，A* 树搜索使用可采纳启发函数可保证最优。若图搜索封闭后永不重开，通常要求一致。只有可采纳性时，可在找到更便宜的路径后重新打开状态。令 <span class="math inline">h=0</span> 则退化为一致代价搜索。参见 <a href="https://inst.eecs.berkeley.edu/~cs188/textbook/search/informed.html">CS 188 启发式搜索</a>。</p>
-
-</section>
-</div>
-</section><a class="continue" href="#relax">去掉一堵墙 →</a></section><section class="chapter" id="relax" aria-label="去掉一堵墙"><h2 class="part-label">去掉一堵墙</h2><section class="topic" id="page-4" data-num="04"><h2 data-num="04"><span>为什么放宽规则能给原题一个安全的下界？</span></h2><div class="cue" hidden>原题的每条合法路径在放宽后的题里仍可走，且代价不增加，所以放宽问题的最小代价不可能更高。多个可采纳估计取最大值仍可采纳。</div>
-<div class="pair">
-<div class="sketch" data-demo="relax" data-args=""></div>
-<div class="text">
-<h2>有墙时，直线会穿过去</h2>
-<p>图中一次只能走一格。先移去墙，最短距离变成横向距离加纵向距离。再允许任意方向的直线移动，得到欧氏距离。拖一下起点，就能看到</p>
-<div class="math equation">h_{\rm Euclidean}\le h_{\rm Manhattan}\le h^*.</div><p>两种估计相比，始终较大且仍可采纳的一个更紧。多个估计可取 <span class="math inline">\max_i h_i</span>。更强的估计通常节省展开，但计算估计本身也要时间。</p>
-
-</div>
-</div>
-<details class="fold"><summary>把开头的一致代价搜索从头算完</summary><div>
-<p>一致代价用最小优先队列。下面每一行都在取出该节点、处理完后继之后记录前沿。</p>
+<meta content="#fbf7ef" name="theme-color"/><link href="/favicon.svg" rel="icon"/>
+<link href="/design.css?v=18fa3490e7" rel="stylesheet"/><script defer="" src="/site.js?v=57789d0f14"></script><link href="/read.css?v=48001b0671" rel="stylesheet"/><link href="/math/katex.min.css" rel="stylesheet"/><script defer="" src="/math/katex.min.js"></script><link href="/sketches.css?v=e00c1d3fc5" rel="stylesheet"/><script defer="" src="/illustrations.js?v=f54aba39a2"></script><script defer="" src="/notebook.js?v=78896fb0fb"></script><script defer="" src="/read.js?v=ca457b8b08"></script><link href="/lecture.css?v=2f2e0a0f9c" rel="stylesheet"/><link href="/volumes.css?v=e4a6028856" rel="stylesheet"/></head>
+<body class="article-page learn lectures"><nav aria-label="站点" id="top"><div><a class="brand" href="/"><svg aria-hidden="true" fill="none" height="35" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85" viewbox="0 0 48 42" width="40"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"></path><path d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0" fill="#bc744a" stroke="none"></path></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a aria-current="page" href="/notes/">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a aria-label="搜索笔记" class="find" href="/notes/?search"><svg aria-hidden="true" fill="none" height="21" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" viewbox="0 0 24 24" width="21"><circle cx="10.5" cy="10.5" r="6.9"></circle><path d="m16 16 5.2 5.2"></path></svg></a></div></div></nav><main id="reader"><article data-course="ai" data-slug="8374f50b"><header class="mast"><div><div class="crumb"><a href="/notes/#ai">← 人工智能基础</a></div><h1>搜索问题</h1></div><i aria-hidden="true" class="stamp" style="--x:50%;--y:0%"></i></header><nav aria-label="本篇目录" class="tabs"><div><div class="tablinks"><a href="#model">问题建模</a><a href="#frontier">无信息搜索</a><a href="#estimate">启发式搜索</a><a href="#relax">松弛与 UCS 算例</a></div><button aria-pressed="false" class="spread" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section aria-label="问题建模" class="chapter" id="model"><h2 class="part-label">问题建模</h2><section class="topic" data-num="01" id="page-1"><h2 data-num="01" id="section-1"><span>问题描述模型与搜索求解</span></h2>
+<h3 class="subheading" id="section-2">一 · Problem Formulation</h3>
+<p>先把具体任务表述为统一的搜索问题，才能应用通用求解方法。这一步决定算法能区分哪些情况、生成哪些解，以及如何判断解的好坏。</p>
 <div class="table"><table>
 <thead>
 <tr>
-<th>取出</th>
-<th>前沿按 <span class="math inline">g</span> 排序</th>
-<th>这一步确定了什么</th>
+<th>组成部分</th>
+<th>形式化描述</th>
+<th>作用</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>S</td>
-<td>R 80，F 99</td>
-<td>先经 R</td>
+<td>初始状态 Initial State</td>
+<td data-col="形式化描述"><span class="math inline unit">s_0</span></td>
+<td data-col="作用">时刻 <span class="math inline unit">t=0</span> 所在的状态</td>
 </tr>
 <tr>
-<td>R</td>
-<td>F 99，P 177</td>
-<td>P 并没有比 F 更近</td>
+<td>可选动作 Actions</td>
+<td data-col="形式化描述"><span class="math inline unit">\mathcal A(s)</span></td>
+<td data-col="作用">当前状态下合法的动作集合，随 <span class="math inline unit">s</span> 改变</td>
 </tr>
 <tr>
-<td>F</td>
-<td>P 177，B 310</td>
-<td>第一次到达目标，尚未结束</td>
+<td>状态转移模型 Transition Model</td>
+<td data-col="形式化描述"><span class="math inline unit">s'=\operatorname{Result}(s,a)</span></td>
+<td data-col="作用">执行动作后得到的后继状态</td>
 </tr>
 <tr>
-<td>P</td>
-<td>B 278</td>
-<td>用更便宜的前驱改写 B</td>
+<td>目标测试 Goal Test</td>
+<td data-col="形式化描述"><span class="math inline unit">\operatorname{Goal}(s)</span></td>
+<td data-col="作用">判定当前状态是否满足结束条件</td>
 </tr>
 <tr>
-<td>B</td>
-<td>空</td>
-<td>目标成为最小代价节点，结束</td>
+<td>路径代价 Path Cost</td>
+<td data-col="形式化描述"><span class="math inline">g=\sum_{i=0}^{k-1}c(s_i,a_i,s_{i+1})</span></td>
+<td data-col="作用">衡量不同解的优劣</td>
 </tr>
 </tbody>
 </table></div>
-<p>只要取出的目标已经是最低有效代价，就不需要清空其余队列。若最优代价 <span class="math inline">C^*</span> 且每步至少花 <span class="math inline">\varepsilon&gt;0</span>，深度不会超过 <span class="math inline">\lfloor C^*/\varepsilon\rfloor</span> 就能穷尽代价不超过最优的路径。计入已生成的下一层，常用树模型上界为 <span class="math inline">O(b^{1+\lfloor C^*/\varepsilon\rfloor})</span>。</p>
-
-</div></details>
-</section>
-<div class="related"><a href="/post/65046563.html">人工智能基础 · 局部搜索与约束满足 ↗</a><a href="/post/db64592f.html">人工智能基础 · 对抗搜索 ↗</a><a href="/post/c047bfd7.html">数据结构与算法 A · 第七章图 ↗</a></div></section></div></article><nav class="neighbours" aria-label="前后篇"><a href="/notes/#ai">人工智能基础目录</a><a href="/post/65046563.html">局部搜索与约束满足 →</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
- <a class="up" href="#top" hidden aria-label="回到开头">↑</a>
- <dialog id="zoom" aria-label="查看插图"><div class="zoom-body"><img alt=""></div><div class="zoom-tools"><button data-move="-1" aria-label="上一张">←</button><span></span><button data-move="1" aria-label="下一张">→</button><button id="actual" aria-label="切换原尺寸">放大</button><button id="exit" aria-label="关闭插图">×</button></div></dialog></body></html>
+<p>由初始状态、动作和转移模型生成可达状态空间（State Space）。每个状态作为顶点，合法动作对应有向边。<strong>解</strong>是从初始状态到某个目标状态的动作序列，最优解使路径代价最小。</p>
+<aside class="note"><h3>建模先于搜索</h3>
+<p>若同一位置携带钥匙与否会改变合法动作，状态必须同时记录位置和钥匙。否则把两条路径合并到同一顶点，可能直接删去唯一可行解。若后续动作、代价和目标测试完全相同，则可以只保留代价更低的到达方式。</p>
+</aside>
+<h3 class="subheading" id="section-3">二 · Search</h3>
+<p>扩展（Expand）一个父节点，生成各个动作对应的子节点。搜索节点除了状态，还记录父节点、生成动作和从起点累积的路径代价。借助父指针可以逆向恢复解。叶节点位于当前搜索树的末端。</p>
+<ol class="route"><li>取出 Open 中的节点</li><li>检查目标</li><li>扩展后继</li><li>更新 Open 与 Closed</li></ol>
+<p><strong>Open / Frontier</strong> 是待处理的前沿，<strong>Closed / Explored Set</strong> 存放已展开的状态。扩展顺序和是否合并重复状态是两个独立的设计选择。</p>
+<div class="twin">
+<div class="text">
+<h3 id="section-4">Tree Search</h3>
+<p>不维护全局闭集。同一状态沿不同路径到达时可产生多个搜索节点，重复搜索可能导致死循环。设最大分支数为 <span class="math inline unit">b</span>，最浅目标深度为 <span class="math inline unit">d</span>。满树至第 <span class="math inline unit">d</span> 层的节点数为</p>
+<div class="math equation">1+b+\cdots+b^d=\frac{b^{d+1}-1}{b-1}.</div><p><span class="math inline unit">b&gt;1</span> 时数量级为 <span class="math inline unit">O(b^d)</span>。</p>
+</div>
+<div class="text">
+<h3 id="section-5">Graph Search</h3>
+<p>记录已展开状态，抑制重复与环。显式图有 <span class="math inline unit">|V|</span> 个顶点、<span class="math inline unit">|E|</span> 条边。邻接表表示下，若每点展开一次、每边检查一次，工作量为 <span class="math inline unit">O(|V|+|E|)</span>。</p>
+<p>若采用优先队列，还需计入其操作成本。有权图上发现更小代价时，可能要更新前沿甚至重新打开节点。</p>
+</div>
+</div>
+<h3 id="section-6">搜索算法的四项评价指标</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>指标</th>
+<th>判断依据</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Completeness 完备性</td>
+<td data-col="">存在解时是否一定能找到</td>
+</tr>
+<tr>
+<td>Optimality 最优性</td>
+<td data-col="">返回的解是否具有最小路径代价</td>
+</tr>
+<tr>
+<td>Time Complexity</td>
+<td data-col="">生成或展开的节点数，以及管理前沿的代价</td>
+</tr>
+<tr>
+<td>Space Complexity</td>
+<td data-col="">搜索过程中需同时保存的最大节点数</td>
+</tr>
+</tbody>
+</table></div>
+</section><a class="continue" href="#frontier">无信息搜索 →</a></section><section aria-label="无信息搜索" class="chapter" id="frontier"><h2 class="part-label">无信息搜索</h2><section class="topic" data-num="02" id="page-2"><h2 data-num="02" id="section-7"><span>Uninformed Search 的六种方法</span></h2>
+<h3 class="subheading" id="section-8">① Breadth-First Search 与 ② Depth-First Search</h3>
+<p>前沿数据结构直接决定取出顺序。BFS 常配合图搜索，用哈希表记录已访问状态。DFS 可以用栈或递归维护当前分支。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>比较项</th>
+<th>宽度优先 BFS</th>
+<th>深度优先 DFS</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Open</td>
+<td data-col="宽度优先 BFS">Queue，FIFO 先进先出</td>
+<td data-col="深度优先 DFS">Stack，LIFO 后进先出</td>
+</tr>
+<tr>
+<td>扩展顺序</td>
+<td data-col="宽度优先 BFS">按深度逐层</td>
+<td data-col="深度优先 DFS">先沿一个分支深入，再回溯</td>
+</tr>
+<tr>
+<td>完备性</td>
+<td data-col="宽度优先 BFS">有限分支且解在有限深度时完备</td>
+<td data-col="深度优先 DFS">无限深度或有环且不查重时不完备</td>
+</tr>
+<tr>
+<td>最优性</td>
+<td data-col="宽度优先 BFS">单位步长或各边等成本时保证最优</td>
+<td data-col="深度优先 DFS">一般不能保证</td>
+</tr>
+<tr>
+<td>时间</td>
+<td data-col="宽度优先 BFS">生成时判目标，<span class="math inline unit">O(b^d)</span></td>
+<td data-col="深度优先 DFS">最大深度 <span class="math inline unit">m</span> 时 <span class="math inline unit">O(b^m)</span></td>
+</tr>
+<tr>
+<td>空间</td>
+<td data-col="宽度优先 BFS"><span class="math inline unit">O(b^d)</span></td>
+<td data-col="深度优先 DFS">树搜索保留路径及兄弟节点，<span class="math inline unit">O(bm)</span></td>
+</tr>
+</tbody>
+</table></div>
+<p>DFS 占用的前沿空间小，因而可以搜索得更深。若在有限图上配合闭集，DFS 也能遍历所有可达状态，此时需要额外的查重空间。</p>
+<div class="pair">
+<div class="text">
+<h3 id="section-9">同一状态图的扩展顺序</h3>
+<p>迷宫中每一步代价相同。绿色表示已取出，浅橙色是前沿，折线由当前节点的父指针恢复。将进度回到起点再逐步推进，可以比较 BFS 的分层扩展和 DFS 的回溯。图中两种搜索都对重复位置查重，便于在同一张有限图上比较。</p>
+</div>
+<div class="sketch" data-args="" data-demo="searchMaze"></div>
+</div>
+<h3 class="subheading" id="section-10">③ Depth-Limited Search</h3>
+<p>给 DFS 设定最大深度 <span class="math inline unit">L</span>，到达上限且尚未命中目标时返回 Cutoff，避免沿一条路径无限下降。<span class="math inline unit">L&lt;d</span> 时无法找到最浅解，<span class="math inline unit">L&gt;d</span> 时可能先返回较深的解。上限选得过大又会浪费时间。时间 <span class="math inline unit">O(b^L)</span>，树搜索空间 <span class="math inline unit">O(bL)</span>。</p>
+<h3 class="subheading" id="section-11">④ Iterative Deepening Search</h3>
+<p>依次取 <span class="math inline unit">L=0,1,2,\ldots</span>，重复深度受限搜索，解决单次设置深度上限的困难。深度 <span class="math inline unit">i</span> 的节点最多被访问 <span class="math inline unit">d-i+1</span> 次，</p>
+<div class="math equation" data-narrow="\begin{gathered}\sum_{i=0}^d(d-i+1)b^i=O(b^d)\\(b&gt;1).\end{gathered}">\sum_{i=0}^d(d-i+1)b^i=O(b^d)\quad (b&gt;1).</div><p>空间 <span class="math inline unit">O(bd)</span>。首次找到的解深度最小，步长等价时最优，边权不同时最少步数不一定对应最低代价。</p>
+<h3 class="subheading" id="section-12">⑤ Bidirectional Search</h3>
+<p>从起点向前和目标向后同时搜索，反向搜索需要能生成前驱。两个方向都用 BFS、规模较均衡，且可高效检测前沿相交时，各自搜索深度约为 <span class="math inline unit">d/2</span>，时间、空间数量级都为 <span class="math inline unit">O(b^{d/2})</span>。按层推进并满足最短路停止条件后拼接两段路径。</p>
+<h3 class="subheading" id="section-13">⑥ Uniform-Cost Search</h3>
+<p>前五类的深度比较通常以各步等成本为背景。若边权不同，UCS 用从起点到 <span class="math inline unit">n</span> 的累计代价 <span class="math inline unit">g(n)</span> 排序。Open 用 Priority Queue，Closed 用哈希表。每次取出当前 <span class="math inline unit">g</span> 最小的节点，若后继已有更优路径则更新其代价和父指针。</p>
+<aside class="pitfall"><h3>目标测试的时机</h3>
+<p>第一次<strong>生成</strong>目标节点，只得到一条可行路径。另一个前沿节点可能通过尚未展开的边得到更小总代价。非负边权下，目标以当前最小有效代价<strong>出队</strong>时才能确认最优。</p>
+</aside>
+<p>设最优解代价为 <span class="math inline unit">C^*</span>，每步至少付出 <span class="math inline unit">\varepsilon&gt;0</span>。最优解出队前，展开节点的深度不超过 <span class="math inline unit">\lfloor C^*/\varepsilon\rfloor</span>，还会生成下一层，故时间与空间的常用上界为</p>
+<div class="math equation">O\!\left(b^{1+\lfloor C^*/\varepsilon\rfloor}\right).</div><p>有限分支和正的步代价下界保证完备性与最优性，但展开节点可能很多。</p>
+</section><a class="continue" href="#estimate">启发式搜索 →</a></section><section aria-label="启发式搜索" class="chapter" id="estimate"><h2 class="part-label">启发式搜索</h2><section class="topic" data-num="03" id="page-3"><h2 data-num="03" id="section-14"><span>Greedy Best-First Search 与 A*</span></h2>
+<h3 class="subheading" id="section-15">① 贪婪最佳优先搜索</h3>
+<p>与 UCS 类似，按估值函数 <span class="math inline unit">f(n)</span> 使用优先队列。令 <span class="math inline unit">h(n)</span> 估计从节点 <span class="math inline unit">n</span> 到目标的最短剩余代价，贪心搜索取 <span class="math inline unit">f(n)=h(n)</span>。它每次选择当前看起来离目标最近的节点，忽略到达该节点已经花费的代价。一般不能保证全局最优，在无限空间中也不保证完备。最坏情况下时间和空间均可达 <span class="math inline unit">O(b^m)</span>。</p>
+<h3 class="subheading" id="section-16">② A* Search</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>方法</th>
+<th>排序依据</th>
+<th>利用的信息</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>UCS</td>
+<td data-col="排序依据"><span class="math inline unit">g(n)</span></td>
+<td data-col="利用的信息">已走路径的真实代价</td>
+</tr>
+<tr>
+<td>Greedy Best-First</td>
+<td data-col="排序依据"><span class="math inline unit">h(n)</span></td>
+<td data-col="利用的信息">未来代价估计</td>
+</tr>
+<tr>
+<td>A*</td>
+<td data-col="排序依据"><span class="math inline unit">f(n)=g(n)+h(n)</span></td>
+<td data-col="利用的信息">经过当前路径到达目标的估计总代价</td>
+</tr>
+</tbody>
+</table></div>
+<p>令 <span class="math inline unit">h^*(n)</span> 为真实的最小剩余代价。直线距离可以作为道路长度的下界，前提是道路代价按实际路程计算。</p>
+<h3 id="section-17">Admissibility · 可采纳性</h3>
+<p>若对每个节点 <span class="math inline unit">0\le h(n)\le h^*(n)</span>，则经过当前路径的任一完整解代价都不小于 <span class="math inline unit">f(n)</span>。最优路径上尚未展开的前沿节点满足 <span class="math inline unit">f(n)\le C^*</span>。因此更昂贵的目标不会先于它出队，这给出树搜索 A* 的最优性。</p>
+<h3 id="section-18">Consistency · 一致性</h3>
+<p>对每条边 <span class="math inline unit">n\to n'</span> 要求</p>
+<div class="math equation" data-narrow="\begin{gathered}h(n)\le c(n,n')+h(n'),\\h(\mathrm{goal})=0.\end{gathered}">h(n)\le c(n,n')+h(n'),\qquad h(\mathrm{goal})=0.</div><p>这是局部的三角不等式。沿任意到目标的路径逐项相加，得到 <span class="math inline unit">h(n)\le h^*(n)</span>，所以一致性蕴含可采纳性。又有</p>
+<div class="math equation">f(n')-f(n)=c(n,n')+h(n')-h(n)\ge0.</div><p>因此 <span class="math inline unit">f</span> 沿路径单调不减，A* 图搜索可安全关闭已按最小代价取出的节点。若只满足可采纳性，需要允许更优路径重新打开节点。</p>
+<h3 class="subheading" id="section-19">③ 启发函数的质量</h3>
+<p>在有限分支、正步代价下界等条件下，A* 完备。可采纳性和相应的查重条件保证最优性，实际效率取决于启发函数。若两个启发函数都可采纳且</p>
+<div class="math equation" data-narrow="\begin{gathered}h_2(n)\ge h_1(n)\\\forall n,\end{gathered}">h_2(n)\ge h_1(n)\quad\forall n,</div><p>称 <span class="math inline unit">h_2</span> 支配 <span class="math inline unit">h_1</span>。更紧的下界排除更多不必要的候选，<span class="math inline unit">f=C^*</span> 边界上实际展开数还受平局处理影响。理想估计贴近 <span class="math inline unit">h^*</span>，<span class="math inline unit">h=0</span> 时退化为 UCS。</p>
+<h3 id="section-20">Relaxation</h3>
+<p>减少动作限制或放宽目标条件，使原问题的每个解仍是松弛问题的可行解。于是松弛问题的最小代价不会大于原问题最小代价，可用作可采纳启发函数。</p>
+</section><a class="continue" href="#relax">松弛与 UCS 算例 →</a></section><section aria-label="松弛与 UCS 算例" class="chapter" id="relax"><h2 class="part-label">松弛与 UCS 算例</h2><section class="topic" data-num="04" id="page-4"><h2 data-num="04" id="section-21"><span>复合启发函数与一致代价搜索过程</span></h2>
+<p>若产生 <span class="math inline unit">h_1</span> 的问题是产生 <span class="math inline unit">h_2</span> 的问题的进一步松弛，则 <span class="math inline unit">h_1\le h_2</span>。对多个可采纳启发函数可以取</p>
+<div class="math equation">h(n)=\max\{h_1(n),\ldots,h_k(n)\}.</div><p>每一项都不超过真实代价，最大值依然可采纳并支配各分量。启发值太小会扩大搜索范围，也要权衡每次求值的开销。</p>
+<div class="pair">
+<div class="text">
+<h3 id="section-22">四邻域网格的两个松弛</h3>
+<p>移去墙但保持四个移动方向，得到 Manhattan Distance。若进一步允许连续方向的直线移动，得到 Euclidean Distance。单位边长下，</p>
+<div class="math equation">\sqrt{\Delta x^2+\Delta y^2}\le|\Delta x|+|\Delta y|\le h^*.</div><p>改变起点或移去墙，可以观察两个下界和实际最短路之间的差距。</p>
+</div>
+<div class="sketch" data-args="" data-demo="relax"></div>
+</div>
+<h3 class="subheading" id="section-23">例 · 从 S 到 B 的 Uniform-Cost Search</h3>
+<p>图中两条候选路径分别为 <span class="math inline unit">S\to F\to B</span> 和 <span class="math inline unit">S\to R\to P\to B</span>。初始 Open 只含 <span class="math inline unit">S(0)</span>，Closed 为空。括号内为累计代价。</p>
+<div class="pair">
+<div class="text">
+<div class="table"><table>
+<thead>
+<tr>
+<th>出队</th>
+<th>按代价排列的 Open</th>
+<th>计算</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><span class="math inline unit">S</span></td>
+<td data-col="按代价排列的 Open"><span class="math inline unit">R(80),F(99)</span></td>
+<td data-col="计算"><span class="math inline unit">80&lt;99</span></td>
+</tr>
+<tr>
+<td><span class="math inline unit">R</span></td>
+<td data-col="按代价排列的 Open"><span class="math inline unit">F(99),P(177)</span></td>
+<td data-col="计算"><span class="math inline unit">80+97=177</span></td>
+</tr>
+<tr>
+<td><span class="math inline unit">F</span></td>
+<td data-col="按代价排列的 Open"><span class="math inline unit">P(177),B(310)</span></td>
+<td data-col="计算"><span class="math inline unit">99+211=310</span></td>
+</tr>
+<tr>
+<td><span class="math inline unit">P</span></td>
+<td data-col="按代价排列的 Open"><span class="math inline unit">B(278)</span></td>
+<td data-col="计算"><span class="math inline unit">177+101&lt;310</span></td>
+</tr>
+<tr>
+<td><span class="math inline unit">B</span></td>
+<td data-col="按代价排列的 Open">空</td>
+<td data-col="计算">目标以最小代价出队</td>
+</tr>
+</tbody>
+</table></div>
+<p>Closed 依次加入 <span class="math inline unit">S,R,F,P</span>。生成 <span class="math inline unit">B(310)</span> 时 <span class="math inline unit">P</span> 仍可提供更优路径，必须继续。</p>
+</div>
+<div class="sketch" data-args="" data-demo="road"></div>
+</div>
+<p>最终经 <span class="math inline unit">R,P</span> 到达 <span class="math inline unit">B</span>，最优代价为 <span class="math inline unit">80+97+101=278</span>。切换到 BFS 时返回只有两条边的路径，总代价为 310。这正是步数与路径代价不同的例子。</p>
+</section></section></div></article><nav aria-label="前后篇" class="neighbours"><a href="/notes/#ai">人工智能基础目录</a><a href="/post/65046563.html">局部搜索与约束满足 →</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
+<a aria-label="回到开头" class="up" hidden="" href="#top">↑</a>
+<dialog aria-label="查看插图" id="zoom"><div class="zoom-body"><img alt=""/></div><div class="zoom-tools"><button aria-label="上一张" data-move="-1">←</button><span></span><button aria-label="下一张" data-move="1">→</button><button aria-label="切换原尺寸" id="actual">放大</button><button aria-label="关闭插图" id="exit">×</button></div></dialog></body></html>

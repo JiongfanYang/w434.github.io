@@ -1,98 +1,133 @@
-<!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!DOCTYPE html>
+
+<html lang="zh-CN"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
 <title>人工智能基础 强化学习基本思想和问题模型部分总结 · w434</title>
-<meta name="theme-color" content="#fbf7ef"><link rel="icon" href="/favicon.svg">
-<link rel="stylesheet" href="/design.css?v=18fa3490e7"><script defer src="/site.js?v=57789d0f14"></script><link rel="stylesheet" href="/read.css?v=48001b0671"><link rel="stylesheet" href="/math/katex.min.css"><script defer src="/math/katex.min.js"></script><link rel="stylesheet" href="/sketches.css?v=e00c1d3fc5"><script defer src="/sketches.js?v=c9d94ef7d1"></script><script defer src="/read.js?v=ca457b8b08"></script></head>
-<body class="article-page learn"><nav id="top" aria-label="站点"><div><a class="brand" href="/"><svg viewBox="0 0 48 42" width="40" height="35" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"/><path fill="#bc744a" stroke="none" d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0"/></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a href="/notes/" aria-current="page">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a href="/notes/?search" aria-label="搜索笔记" class="find"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.9"/><path d="m16 16 5.2 5.2"/></svg></a></div></div></nav><main id="reader"><article><header class="mast"><div><div class="crumb"><a href="/notes/#ai">← 人工智能基础</a></div><h1>强化学习与问题建模</h1><p class="question">同一盘井字棋，换个对手，最好的一步会变吗？</p></div><i class="stamp" aria-hidden="true" style="--x:50%;--y:0%"></i></header><nav class="tabs" aria-label="本篇目录"><div><div class="tablinks"><a href="#game">对手是环境的一部分</a><a href="#value">从下一步学当前</a><a href="#bandit">探索该花几次</a></div><button class="spread" aria-pressed="false" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section class="chapter" id="game" aria-label="对手是环境的一部分"><h2 class="part-label">对手是环境的一部分</h2><div class="standfirst"><p>轮到你下 X。遇到每一步都能找到最强应对的对手，五个位置都只能保证和局。可要是对手偶尔走错，正中和右下角就更值得下。棋盘没有变，变的是一步棋之后会发生什么。</p>
-</div><section class="topic" id="page-1" data-num="01"><h2 data-num="01"><span>同一局面为什么会有不同价值？</span></h2><div class="cue" hidden>价值是从该状态出发、按某种策略继续行动的期望回报。对手的行动分布改变了状态转移，评估同一步棋的结果也会变。</div>
-<div class="tour">
-<div class="sketch" data-demo="tictac" data-args=""></div>
-<div class="stops">
-<details class="stop" data-act="最优对手" data-values=""><summary><span>如果对手从不失误</span></summary><div>
-<p>赢、平、负分别得 <span class="math inline">1,0,-1</span>，都在终局给分。我方总挑期望得分最高的下一步。对方也总能选到使我得分最低的一步时，五个候选都是 0。可以点空格换落点。</p>
-
-</div></details>
-<details class="stop" data-act="偶尔出错" data-values=""><summary><span>如果对手偶尔分神</span></summary><div>
-<p>每次轮到对手，有一半概率走最不利于我的一步，另一半在所有合法落点中均匀抽取。后者仍可能抽中最佳应对。现在为对手保留容易犯错的选择也会提高期望得分。</p>
-
-</div></details>
-<details class="stop" data-act="随机对手" data-values=""><summary><span>如果对手完全随机</span></summary><div>
-<p>用从左到右、从上到下的 1 到 9 编号。落 3 或 4 的期望得分为 0.5，落 5 或 9 为 0.875。这里枚举了完整的小棋树，0.875 表示胜率减负率。换成只奖励胜局，价值才直接对应胜率。</p>
-
-</div></details>
-</div>
-</div>
-<p>强化学习想知道的是，如果事先不知道对手的模型，能不能只靠多盘对弈把这些分数估出来。行为心理学里的斯金纳箱关注反馈如何改变行为。在这里还需要把一盘棋末尾的输赢，分配到先前做过的许多决定上。</p>
-
-<ol class="route"><li>局面 <span class="math inline">S_t</span></li><li>动作 <span class="math inline">A_t</span></li><li>环境响应</li><li>奖励与新局面</li></ol>
-<p>把初始棋盘叫 <span class="math inline">s_0</span>。状态还要记谁行动，动作空间随空格数变化。把对手的一手并进环境，每次回到自己的回合观察局面，或在终局 <span class="math inline">s_T</span> 停下。策略 <span class="math inline">\pi(a\mid s)</span> 给出自己的选择概率，转移核 <span class="math inline">p(s&#x27;,r\mid s,a)</span> 给出环境可能返回的后继与奖励，给定 <span class="math inline">s,a</span> 后对所有 <span class="math inline">(s&#x27;,r)</span> 求和为 1。</p>
-
-</section><a class="continue" href="#value">从下一步学当前 →</a></section><section class="chapter" id="value" aria-label="从下一步学当前"><h2 class="part-label">从下一步学当前</h2><section class="topic" id="page-2" data-num="02"><h2 data-num="02"><span>还没分胜负，可以先改一次价值表吗？</span></h2><div class="cue" hidden>可以。用 <span class="math inline">r+\gamma V(s&#x27;)</span> 作为暂时的目标，只把当前估计朝它移动一部分。终局以后的价值取 0，最后的输赢放在奖励里。</div>
+<meta content="#fbf7ef" name="theme-color"/><link href="/favicon.svg" rel="icon"/>
+<link href="/design.css?v=18fa3490e7" rel="stylesheet"/><script defer="" src="/site.js?v=57789d0f14"></script><link href="/read.css?v=48001b0671" rel="stylesheet"/><link href="/math/katex.min.css" rel="stylesheet"/><script defer="" src="/math/katex.min.js"></script><link href="/sketches.css?v=e00c1d3fc5" rel="stylesheet"/><script defer="" src="/illustrations.js?v=f54aba39a2"></script><script defer="" src="/notebook.js?v=78896fb0fb"></script><script defer="" src="/read.js?v=ca457b8b08"></script><link href="/lecture.css?v=2f2e0a0f9c" rel="stylesheet"/><link href="/volumes.css?v=e4a6028856" rel="stylesheet"/></head>
+<body class="article-page learn lectures"><nav aria-label="站点" id="top"><div><a class="brand" href="/"><svg aria-hidden="true" fill="none" height="35" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85" viewbox="0 0 48 42" width="40"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"></path><path d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0" fill="#bc744a" stroke="none"></path></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a aria-current="page" href="/notes/">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a aria-label="搜索笔记" class="find" href="/notes/?search"><svg aria-hidden="true" fill="none" height="21" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" viewbox="0 0 24 24" width="21"><circle cx="10.5" cy="10.5" r="6.9"></circle><path d="m16 16 5.2 5.2"></path></svg></a></div></div></nav><main id="reader"><article data-course="ai" data-slug="6bc54a9"><header class="mast"><div><div class="crumb"><a href="/notes/#ai">← 人工智能基础</a></div><h1>强化学习与问题建模</h1></div><i aria-hidden="true" class="stamp" style="--x:50%;--y:0%"></i></header><nav aria-label="本篇目录" class="tabs"><div><div class="tablinks"><a href="#game">反馈与问题模型</a><a href="#value">价值表与策略学习</a><a href="#bandit">多臂老虎机</a></div><button aria-pressed="false" class="spread" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section aria-label="反馈与问题模型" class="chapter" id="game"><h2 class="part-label">反馈与问题模型</h2><section class="topic" data-num="01" id="page-1"><h2 data-num="01" id="section-1"><span>强化理论、智能体与井字棋</span></h2>
+<h3 class="subheading" id="section-2">一 · 强化理论</h3>
+<p>Skinner Box 研究行为后果如何改变行为发生的频率。奖励和惩罚会改变后续选择，随机出现的奖励也可能使行为持续。强化学习（Reinforcement Learning）把反馈引入连续决策，通过交互经验改进策略，目标是最大化未来的期望累积回报。</p>
+<h3 class="subheading" id="section-3">二 · 强化学习的问题模型</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>要素</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>初始状态 <span class="math inline unit">S_0</span></td>
+<td data-col="">一次交互开始时的环境状态</td>
+</tr>
+<tr>
+<td>当前玩家与智能体 Agent</td>
+<td data-col="">观察状态并选择动作的决策者</td>
+</tr>
+<tr>
+<td>动作 <span class="math inline unit">A_t</span></td>
+<td data-col="">从当前状态的可行动作集合 <span class="math inline unit">\mathcal A(S_t)</span> 中选择</td>
+</tr>
+<tr>
+<td>状态转移 <span class="math inline unit">P</span></td>
+<td data-col=""><span class="math inline unit">P(s'\mid s,a)</span> 表示执行动作后到达后继的概率</td>
+</tr>
+<tr>
+<td>终止状态 <span class="math inline unit">S_T</span></td>
+<td data-col="">本轮交互结束的条件</td>
+</tr>
+<tr>
+<td>奖励 Reward</td>
+<td data-col=""><span class="math inline unit">R_{t+1}</span> 为在 <span class="math inline unit">S_t</span> 采取 <span class="math inline unit">A_t</span> 后收到的即时反馈</td>
+</tr>
+</tbody>
+</table></div>
+<p>状态空间包含可能到达的状态，动作空间描述各状态下可执行的动作。转移和奖励可以是确定的，也可以服从概率分布。本文统一把第 <span class="math inline unit">t</span> 次动作之后的奖励记为 <span class="math inline unit">R_{t+1}</span>。</p>
+<p><strong>策略</strong>规定智能体在每个状态下如何行动。确定性策略为 <span class="math inline unit">A_t=\pi(S_t)</span>，随机策略为 <span class="math inline unit">A_t\sim\pi(\cdot\mid S_t)</span>。任务的解是能覆盖各种可能状态的决策规则。目标是获得从初态到终态期望回报最大的 <span class="math inline unit">\pi^*</span>。</p>
+<h3 class="subheading" id="section-4">三 · Tic-Tac-Toe</h3>
+<h3 id="section-5">假设与目标</h3>
+<p>Minimax 假定对手每一步都作最优应对。强化学习可以考虑会犯错、有规律性弱点的对手，从重复对弈中了解对手的行为分布，针对它学习胜率更高的策略。</p>
+<ol>
+<li><strong>策略表示</strong>。建立状态价值表，每个棋局一个入口，估计从该局面出发最终获胜的概率。根据候选落子形成的局面估值选择动作。</li>
+<li><strong>学习策略</strong>。大概率利用当前表中估值最高的动作，小概率随机落子，探索未充分访问的局面。</li>
+<li><strong>最优策略</strong>。在给定对手的条件下，使从 <span class="math inline unit">S_0</span> 出发最终获胜的概率最大。核心问题是如何从对弈样本学习这张价值表。</li>
+</ol>
 <div class="pair">
 <div class="text">
-<h2>走完一手再回头看</h2>
-<p>先按游戏规则初始化价值表。每轮大多挑目前看来最好的动作，偶尔试别的动作。经历一次转移后，得到一个新目标。</p>
-<div class="math equation">\delta=R_{t+1}+\gamma V(S_{t+1})-V(S_t),</div><div class="math equation">V(S_t)\gets V(S_t)+\alpha\delta.</div><p>图中旧值为 0.4，这一步没有奖励，<span class="math inline">\gamma=1</span>，下一局面估 0.8。只走差距的四分之一，新值就是 0.5。点「赢棋」和「输棋」比较终局更新。</p>
-
+<h3 id="section-6">对手行为模型</h3>
+<p>图中轮到 X，O 以概率 <span class="math inline unit">p</span> 选择对 X 最不利的应对，以 <span class="math inline unit">1-p</span> 均匀随机落子。这里用胜、平、负分别计 <span class="math inline unit">1,0,-1</span>，穷举计算期望得分，展示对手行为对动作排序的影响。</p>
+<p>当 <span class="math inline unit">p=1</span>，各个候选首步在双方最优应对下都可达和局。若目标严格取胜率，则应把平局和失败都记为 0，获胜记为 1。</p>
 </div>
-<div class="sketch" data-demo="backup" data-args=""></div>
+<div class="sketch" data-args="" data-demo="tictac"></div>
 </div>
-<div class="choice">
-<section class="choice-pane" data-name="一条轨迹的收益"><h3>一条轨迹的收益</h3>
-<p>从时刻 <span class="math inline">t</span> 开始，</p>
-<div class="math equation">G_t=\sum_{k=0}^{T-t-1}\gamma^k R_{t+k+1}=R_{t+1}+\gamma G_{t+1}.</div><p><span class="math inline">\gamma=0</span> 只看立即奖励，有限局中 <span class="math inline">\gamma=1</span> 平等对待各步。无限时域若不折扣，还要另行检查总和是否收敛。切换起点，已经收到的奖励会从未来收益里消失。</p>
-
-<div class="sketch" data-demo="discount" data-args=""></div>
-</section>
-<section class="choice-pane" data-name="一张价值表"><h3>一张价值表</h3>
-<p>在状态 <span class="math inline">s</span> 上按策略行动，<span class="math inline">V^\pi(s)=\E_\pi[G_t\mid S_t=s]</span>。若第一步先固定为 <span class="math inline">a</span>，之后才按策略行动，得到 <span class="math inline">Q^\pi(s,a)</span>。两者的关系是</p>
-<div class="math equation">V^\pi(s)=\sum_a\pi(a\mid s)Q^\pi(s,a),</div><div class="math equation">Q^\pi(s,a)=\sum_{s&#x27;,r}p(s&#x27;,r\mid s,a)[r+\gamma V^\pi(s&#x27;)].</div><p>表格放不下时，可以用带参数的函数共享相近局面的经验。</p>
-
-</section>
-<section class="choice-pane" data-name="下一步怎么选"><h3>下一步怎么选</h3>
-<p>已知模型时，可从 <span class="math inline">V</span> 枚举各个动作的后果。只存 <span class="math inline">V</span> 又不知道转移时，比较动作就困难了。直接估计 <span class="math inline">Q</span>，同一行里就能比较。最优值满足</p>
-<div class="math equation">V^*(s)=\max_a Q^*(s,a),\quad Q^*(s,a)=\E[R_{t+1}+\gamma V^*(S_{t+1})\mid s,a].</div><p>更新一次不会立刻得到最优策略。固定策略的价值估计、根据估值改进策略，是两个不同的步骤。</p>
-
-</section>
+</section><a class="continue" href="#value">价值表与策略学习 →</a></section><section aria-label="价值表与策略学习" class="chapter" id="value"><h2 class="part-label">价值表与策略学习</h2><section class="topic" data-num="02" id="page-2"><h2 data-num="02" id="section-7"><span>从局面估值到状态价值与动作价值</span></h2>
+<h3 class="subheading" id="section-8">4. 学习步骤</h3>
+<p><strong>Step 1 · 建立价值表。</strong> 根据规则为终局赋准确值，例如胜局 1，其余终局 0。非终局按先验或统一常数初始化，后续通过对局更新。</p>
+<p><strong>Step 2 · 重复对局。</strong> 利用（Exploitation）时贪心选择估值最高的后继，探索（Exploration）时偶尔选择随机动作，避免只重复初始估计较高的路线。</p>
+<p><strong>Step 3 · 更新经过的局面。</strong> 设 <span class="math inline unit">s_t,s_{t+1}</span> 是从同一方视角记录的先后两个局面。把前一局面的估计向后一局面移动一步，</p>
+<div class="math equation">V(s_t)\leftarrow V(s_t)+\alpha[V(s_{t+1})-V(s_t)].</div><p>方括号内是估值误差，<span class="math inline unit">\alpha</span> 是步长或学习率。即使终局只有输赢一次反馈，经过多次对局，较晚局面的信息也能逐渐传到较早局面。</p>
+<div class="pair">
+<div class="text">
+<h3 id="section-9">即时奖励与终局约定</h3>
+<p>上式使用终局表值直接记录胜负，中间奖励为 0，<span class="math inline unit">\gamma=1</span>。另一种等价记法是把胜负记为进入终局时的奖励，并令终局剩余价值为 0。采用后一约定时，</p>
+<div class="math equation">Y=R_{t+1}+\gamma V(s_{t+1}),</div><div class="math equation">V(s_t)\leftarrow V(s_t)+\alpha[Y-V(s_t)].</div><p>在同一次更新中胜负只计一次。</p>
 </div>
-</section><a class="continue" href="#bandit">探索该花几次 →</a></section><section class="chapter" id="bandit" aria-label="探索该花几次"><h2 class="part-label">探索该花几次</h2><section class="topic" id="page-3" data-num="03"><h2 data-num="03"><span>如果一次选择不改变下一轮的环境，为什么还要探索？</span></h2><div class="cue" hidden>它改变了我们掌握的信息。估值最高的动作可能只是在最早的几次试验里运气好。另一动作没有被试过，低估就会持续。</div>
-<div class="tour">
-<div class="sketch" data-demo="bandit" data-args=""></div>
-<div class="stops">
-<details class="stop" data-act="贪心" data-values="60,0.15,0.65"><summary><span>第一轮的好运</span></summary><div>
-<p>三个选项各自独立地以 0.30、0.55、0.75 的概率给 1 分，否则给 0。竖线是真均值，色条是观察均值。初始样本里，三臂各试一次，只有 A 得分。此后一直选它，到第 60 轮共拿 18 分。</p>
-
-</div></details>
-<details class="stop" data-act="ε 贪心" data-values="60,0.15,0.65"><summary><span>偶尔随机挑</span></summary><div>
-<p>每一步以 <span class="math inline">\varepsilon</span> 的概率均匀抽一个选项，其余时候取估值最高的选项。原始样本中探索率 0.15 时选 C 共 38 次，合计拿 34 分。探索也会偶尔放弃已经很有把握的选择。</p>
-
-</div></details>
-<details class="stop" data-act="UCB" data-values="60,0.15,0.65"><summary><span>根据不确定性选</span></summary><div>
-<p>UCB 用尝试次数设置额外奖励。点「换组样本」再比较三种策略。每组内每个选项的第 <span class="math inline">k</span> 次尝试使用同一结果，策略可以在不同轮次得到它。单次领先并不代表长期最优。</p>
-
-</div></details>
+<div class="sketch" data-args="" data-demo="backup"></div>
 </div>
+<h3 id="section-10">转移、奖励与策略</h3>
+<p>对固定 <span class="math inline unit">(s,a)</span>，有 <span class="math inline unit">\sum_{s'}P(s'\mid s,a)=1</span>。随机奖励的概率质量满足 <span class="math inline unit">\sum_r p(r\mid s,a)=1</span>，联合模型为 <span class="math inline unit">p(s',r\mid s,a)</span>。策略也可随机，<span class="math inline">\sum_{a\in\mathcal A(s)}\pi(a\mid s)=1</span>。环境和策略的随机性需要分别处理。</p>
+<div class="pair">
+<div class="text">
+<h3 id="section-11">折扣因子与累计收益</h3>
+<div class="math equation">G_t=\sum_{i=t+1}^T\gamma^{i-t-1}R_i.</div><p>从初始时刻看，<span class="math inline">G_0=R_1+\gamma R_2+\cdots+\gamma^{T-1}R_T</span>。<span class="math inline unit">\gamma\in[0,1]</span> 衡量未来收益的重要性。取 0 时只考虑下一步，取 1 时有限轨迹中远近收益同权。沿轨迹改变起点，第一项始终使用权重 1。</p>
 </div>
-<div class="choice">
-<section class="choice-pane" data-name="平均值怎么算"><h3>平均值怎么算</h3>
-<p>只在抽到动作 <span class="math inline">a</span> 时更新。记 <span class="math inline">N_t(a)</span> 为第 <span class="math inline">t</span> 轮之前的访问次数。</p>
-<div class="math equation">Q_t(a)=\frac{\sum_{i&lt;t}\mathbf 1\{A_i=a\}R_i}{N_t(a)}.</div><p>第 <span class="math inline">n</span> 次抽到它时，用 <span class="math inline">Q\gets Q+(R-Q)/n</span> 就能得到等权平均。平稳、独立且被反复访问时，样本均值会趋近真实期望。若环境在变，用固定步长能让近期样本更有影响。</p>
-
-</section>
-<section class="choice-pane" data-name="乐观初值与 UCB"><h3>乐观初值与 UCB</h3>
-<p>把未试选项的初值设得高，贪心算法也会去试。奖励尺度不清时很难选好初值。UCB 把不确定性显式加到判断里。</p>
-<div class="math equation">A_t\in\argmax_a\left[Q_t(a)+c\sqrt{\frac{\ln t}{N_t(a)}}\right].</div><p>先各试一次以避免零分母。没被选中的动作奖励项随时间上升，常被选中的动作奖励项逐渐变小。</p>
-
-</section>
-<section class="choice-pane" data-name="直接学偏好"><h3>直接学偏好</h3>
-<p>为每个动作设实数偏好 <span class="math inline">H(a)</span>，通过 <span class="math inline">\pi(a)=e^{H(a)}/\sum_b e^{H(b)}</span> 生成概率。以过去奖励的均值 <span class="math inline">b</span> 作基线，做期望收益的梯度上升。</p>
-<div class="math equation">H(a)\gets H(a)+\alpha(R-b)[\mathbf1\{A=a\}-\pi(a)].</div><p>高于基线时，选中动作增加 <span class="math inline">\alpha(R-b)(1-\pi(A))</span>，其他动作各减 <span class="math inline">\alpha(R-b)\pi(a)</span>。低于基线时方向反转。所有偏好变化之和恰为零。</p>
-
-</section>
+<div class="sketch" data-args="" data-demo="discount"></div>
 </div>
-<p>继续看 <a href="https://inst.eecs.berkeley.edu/~cs188/textbook/rl/rl.html">CS 188 强化学习导论</a>，把没有状态变化的选择接回有延迟奖励的环境。</p>
-
-</section>
-<div class="related"><a href="/post/d4adf774.html">人工智能基础 · 马尔可夫决策过程与动态规划 ↗</a><a href="/post/db64592f.html">人工智能基础 · 对抗搜索 ↗</a><a href="/post/588ac659.html">多智能体基础 · 深度强化学习复习 ↗</a></div></section></div></article><nav class="neighbours" aria-label="前后篇"><a href="/post/d4adf774.html">← 马尔可夫决策过程与动态规划</a><a href="/post/8fe2d423.html">机器学习 →</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
- <a class="up" href="#top" hidden aria-label="回到开头">↑</a>
- <dialog id="zoom" aria-label="查看插图"><div class="zoom-body"><img alt=""></div><div class="zoom-tools"><button data-move="-1" aria-label="上一张">←</button><span></span><button data-move="1" aria-label="下一张">→</button><button id="actual" aria-label="切换原尺寸">放大</button><button id="exit" aria-label="关闭插图">×</button></div></dialog></body></html>
+<h3 class="subheading" id="section-12">5. 状态价值与动作价值</h3>
+<p>状态价值 <span class="math inline">V_\pi(s)=\mathbb E_\pi[G_t\mid S_t=s]</span> 评价从 <span class="math inline unit">s</span> 出发执行策略 <span class="math inline unit">\pi</span> 的期望累积收益。若对所有状态 <span class="math inline unit">\pi</span> 的值都不低于另一策略，便可据此比较两策略。最优策略的状态价值记为 <span class="math inline unit">V^*</span>。</p>
+<p>状态很多时存表困难。即使知道某个高价值后继，若转移模型未知，也未必知道哪个动作能到达它。动作价值 <span class="math inline unit">Q_\pi(s,a)</span> 指在 <span class="math inline unit">s</span> 先执行 <span class="math inline unit">a</span>，之后再遵循 <span class="math inline unit">\pi</span> 所获得的期望回报，</p>
+<div class="math equation">\begin{aligned}
+V_\pi(s)&amp;=\sum_{a\in\mathcal A(s)}\pi(a\mid s)Q_\pi(s,a),\\
+Q_\pi(s,a)&amp;=\sum_{s',r}p(s',r\mid s,a)[r+\gamma V_\pi(s')].
+\end{aligned}</div><p>第一式按动作选择概率加权，第二式按环境的联合转移概率加权。最优情形满足</p>
+<div class="math equation" data-narrow="\begin{gathered}V^*(s)=\max_a Q^*(s,a),\\Q^*(s,a)=\mathbb E[R_{t+1}+\gamma V^*(S_{t+1})\mid s,a].\end{gathered}">V^*(s)=\max_a Q^*(s,a),\qquad Q^*(s,a)=\mathbb E[R_{t+1}+\gamma V^*(S_{t+1})\mid s,a].</div><p>有了 <span class="math inline unit">Q^*</span> 就可直接贪心取最优动作。有模型时也可由 <span class="math inline unit">V^*</span> 一步前瞻。大规模问题使用带参数函数逼近 <span class="math inline unit">V_\pi,Q_\pi</span>，从 <span class="math inline unit">\pi_0</span> 出发与环境交互，积累经验，交替估值与改进策略。</p>
+</section><a class="continue" href="#bandit">多臂老虎机 →</a></section><section aria-label="多臂老虎机" class="chapter" id="bandit"><h2 class="part-label">多臂老虎机</h2><section class="topic" data-num="03" id="page-3"><h2 data-num="03" id="section-13"><span>Multi-armed Bandit</span></h2>
+<h3 class="subheading" id="section-14">四 · 状态固定时的动作选择</h3>
+<p>Bandit 中状态保持不变，不需要处理动作引起的未来状态变化。每个动作对应一个奖励分布，目标是在有限轮次内取得尽可能大的累积奖励。</p>
+<h3 id="section-15">1. 动作价值计算</h3>
+<p>令 <span class="math inline">N_t(a)=\sum_{i=1}^{t-1}\mathbf 1\{A_i=a\}</span>。在第 <span class="math inline unit">t</span> 轮选择前，若 <span class="math inline unit">N_t(a)&gt;0</span>，</p>
+<div class="math equation">Q_t(a)=\frac{\sum_{i=1}^{t-1}R_i\mathbf1\{A_i=a\}}{N_t(a)}.</div><p>在平稳、独立抽样且该动作被无限次选择等条件下，大数定律保证样本均值收敛到真实均值 <span class="math inline unit">q_*(a)</span>。</p>
+<p>只对某个动作的历次奖励重新编号，令 <span class="math inline unit">Q_n</span> 为第 <span class="math inline unit">n</span> 次观察前的均值，</p>
+<div class="math equation">\begin{aligned}
+Q_{n+1}&amp;=\frac1n\sum_{i=1}^nR_i\\
+&amp;=\frac{(n-1)Q_n+R_n}{n}\\
+&amp;=Q_n+\frac1n(R_n-Q_n).
+\end{aligned}</div><p>取 <span class="math inline unit">\alpha_n=1/n</span> 得到精确样本均值。若步长固定为 <span class="math inline unit">\alpha</span>，早期样本的权重按 <span class="math inline unit">(1-\alpha)</span> 的幂衰减，更重视新值，便于跟踪非平稳奖励。</p>
+<h3 id="section-16">2–3. Greedy 与 ε-greedy</h3>
+<p>贪心选择 <span class="math inline unit">A_t\in\arg\max_a Q_t(a)</span>。<span class="math inline unit">\varepsilon</span>-greedy 以 <span class="math inline unit">1-\varepsilon</span> 利用当前最佳动作，以 <span class="math inline unit">\varepsilon</span> 在全部动作中均匀抽取。适量探索可能纠正早期误判，从而提高长期平均收益。<span class="math inline unit">\varepsilon</span> 太大则把过多轮次用于探索。</p>
+<h3 id="section-17">4. Optimistic Initial Values</h3>
+<p>贪心和 <span class="math inline unit">\varepsilon</span>-贪心在早期均受初始值 <span class="math inline unit">Q_1(a)</span> 影响。若初始值高于各动作的期望奖励，已试动作的估值通常会下降，未试动作便有机会成为最大值，从而鼓励探索。代价是必须给出适合奖励尺度的初值。这既引入了先验，也能表达对量级的粗略判断。</p>
+<h3 id="section-18">5. Upper Confidence Bound</h3>
+<div class="math equation">A_t\in\arg\max_a\left[Q_t(a)+c\sqrt{\frac{\ln t}{N_t(a)}}\right].</div><p>第一项是估值，第二项是探索奖励。<span class="math inline unit">t</span> 为时间，<span class="math inline unit">N_t(a)</span> 为该动作已选次数。若次数为零，先赋予最高尝试优先级。<span class="math inline unit">c</span> 太小时，早期低估的优良动作可能长期得不到重试。</p>
+<div class="pair">
+<div class="text">
+<p>图中三臂真实均值为 <span class="math inline unit">0.30,0.55,0.75</span>，每臂先试一次。竖线标出真实均值，色条为样本均值。保持样本不变切换策略，可以比较动作分配和平均奖励。更换一组样本可观察早期随机性造成的差异，一次模拟不能代表平均性能。</p>
+</div>
+<div class="sketch" data-args="" data-demo="bandit"></div>
+</div>
+<h3 id="section-19">6. Gradient Bandit</h3>
+<p>为每个动作维护实数偏好 <span class="math inline unit">H_t(a)</span>，通过 Softmax 转化为选择概率，</p>
+<div class="math equation">\pi_t(a)=\Pr(A_t=a)=\frac{e^{H_t(a)}}{\sum_{b=1}^{k}e^{H_t(b)}}.</div><p>以平均奖励 <span class="math inline unit">\bar R_t</span> 为基线。对所选动作的对数概率求导，</p>
+<div class="math equation">\frac{\partial\log\pi_t(A_t)}{\partial H_t(a)}
+=\mathbf1\{a=A_t\}-\pi_t(a).</div><p>将梯度乘以相对奖励，得到最大化期望奖励的上升更新，也等价于对其负值做梯度下降。分别写为</p>
+<div class="math equation" data-small="\footnotesize \begin{aligned}
+H_{t+1}(A_t)&amp;=H_t(A_t)+\alpha(R_t-\bar R_t)(1-\pi_t(A_t)),\\
+H_{t+1}(a)&amp;=H_t(a)-\alpha(R_t-\bar R_t)\pi_t(a),\quad a\ne A_t.
+\end{aligned}">\begin{aligned}
+H_{t+1}(A_t)&amp;=H_t(A_t)+\alpha(R_t-\bar R_t)(1-\pi_t(A_t)),\\
+H_{t+1}(a)&amp;=H_t(a)-\alpha(R_t-\bar R_t)\pi_t(a),\quad a\ne A_t.
+\end{aligned}</div><p>当 <span class="math inline unit">R_t&gt;\bar R_t</span>，提高所选动作的偏好并降低其余动作的偏好，反之亦然。所有偏好可从零开始，此时各动作等概率。</p>
+<div class="related"><a href="/post/d4adf774.html">人工智能基础 · 马尔可夫决策过程与动态规划 ↗</a><a href="/post/588ac659.html">多智能体基础 · 深度强化学习复习 ↗</a></div>
+</section></section></div></article><nav aria-label="前后篇" class="neighbours"><a href="/post/d4adf774.html">← 马尔可夫决策过程与动态规划</a><a href="/post/8fe2d423.html">机器学习 →</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
+<a aria-label="回到开头" class="up" hidden="" href="#top">↑</a>
+<dialog aria-label="查看插图" id="zoom"><div class="zoom-body"><img alt=""/></div><div class="zoom-tools"><button aria-label="上一张" data-move="-1">←</button><span></span><button aria-label="下一张" data-move="1">→</button><button aria-label="切换原尺寸" id="actual">放大</button><button aria-label="关闭插图" id="exit">×</button></div></dialog></body></html>

@@ -1,100 +1,246 @@
-<!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!DOCTYPE html>
+
+<html lang="zh-CN"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
 <title>人工智能基础 马尔科夫决策过程和动态规划部分总结 · w434</title>
-<meta name="theme-color" content="#fbf7ef"><link rel="icon" href="/favicon.svg">
-<link rel="stylesheet" href="/design.css?v=18fa3490e7"><script defer src="/site.js?v=57789d0f14"></script><link rel="stylesheet" href="/read.css?v=48001b0671"><link rel="stylesheet" href="/math/katex.min.css"><script defer src="/math/katex.min.js"></script><link rel="stylesheet" href="/sketches.css?v=e00c1d3fc5"><script defer src="/sketches.js?v=c9d94ef7d1"></script><script defer src="/read.js?v=ca457b8b08"></script></head>
-<body class="article-page learn"><nav id="top" aria-label="站点"><div><a class="brand" href="/"><svg viewBox="0 0 48 42" width="40" height="35" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"/><path fill="#bc744a" stroke="none" d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0"/></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a href="/notes/" aria-current="page">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a href="/notes/?search" aria-label="搜索笔记" class="find"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.9"/><path d="m16 16 5.2 5.2"/></svg></a></div></div></nav><main id="reader"><article><header class="mast"><div><div class="crumb"><a href="/notes/#ai">← 人工智能基础</a></div><h1>马尔可夫决策过程与动态规划</h1><p class="question">每走一步扣一分，出门只需一步，为什么这个格子值 −14？</p></div><i class="stamp" aria-hidden="true" style="--x:50%;--y:0%"></i></header><nav class="tabs" aria-label="本篇目录"><div><div class="tablinks"><a href="#mdp">两重随机性</a><a href="#evaluation">价值表会变</a><a href="#loop">多出一格</a><a href="#control">改策略还是改值</a></div><button class="spread" aria-pressed="false" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section class="chapter" id="mdp" aria-label="两重随机性"><h2 class="part-label">两重随机性</h2><div class="standfirst"><p>从格子 11 向下走，立刻到达终点。若上下左右等概率，走错方向之后还会绕很久。−1 和 −14 都对，一个说的是指定动作的代价，另一个说的是遵循随机策略的平均结果。</p>
-</div><section class="topic" id="page-1" data-num="01"><h2 data-num="01"><span>选择换乘的概率，和赶上车的概率，应该放在同一个求和里吗？</span></h2><div class="cue" hidden>先给定动作，对后继状态和奖励求条件期望得到 <span class="math inline">Q^\pi(s,a)</span>，再按策略在动作上求平均得到 <span class="math inline">V^\pi(s)</span>。前者来自环境，后者来自决策。</div>
-<div class="tour">
-<div class="sketch" data-demo="mdpCafe" data-args=""></div>
-<div class="stops">
-<details class="stop" data-act="各走一半" data-values=""><summary><span>先选路线，再等结果</span></summary><div>
-<p>直达这一步就得 2。换乘第一步得 0，下一步若接上得 4，没接上得 0。接上概率 0.7，折扣 0.9，所以换乘的期望回报为 <span class="math inline">0.9\times0.7\times4=2.52</span>。两条路线各选一半，起点值为 2.26。</p>
-
-</div></details>
-<details class="stop" data-act="总是换乘" data-values=""><summary><span>只改自己的决定</span></summary><div>
-<p>确定性策略也可以面对随机环境。把选择换乘的概率推到 1，当前策略的价值变成 2.52。环境本身没有改变。</p>
-
-</div></details>
-<details class="stop" data-act="晚点风险" data-values=""><summary><span>只改环境</span></summary><div>
-<p>保持总选换乘，把接上车的概率降到 0.35。换乘只值 1.26，直达更划算。若能否赶上取决于剩余时间，状态里就需要包含时间。</p>
-
-</div></details>
-</div>
-</div>
-<p>马尔可夫性质要求给定当前状态和动作后，下一状态与奖励的条件分布不再依赖更早的历史。</p>
-<div class="math equation">p(s&#x27;,r\mid s_t,a_t,s_{t-1},a_{t-1},\dots)=p(s&#x27;,r\mid s_t,a_t).</div><p>把回报拆成眼前一次和以后的全部，就得到贝尔曼方程。</p>
-<div class="math equation">Q^\pi(s,a)=\sum_{s&#x27;,r}p(s&#x27;,r\mid s,a)[r+\gamma V^\pi(s&#x27;)],</div><div class="math equation">V^\pi(s)=\sum_a\pi(a\mid s)Q^\pi(s,a).</div>
-<details class="fold"><summary>把平均换成最大，会得到什么？</summary><div>
-<p>有限折扣问题中 <span class="math inline">V^*(s)=\max_\pi V^\pi(s)</span>。指定第一步，总能从抵达的新状态起继续最优地行动。</p>
-<div class="math equation">V^*(s)=\max_a\sum_{s&#x27;,r}p(s&#x27;,r\mid s,a)[r+\gamma V^*(s&#x27;)],</div><div class="math equation">Q^*(s,a)=\sum_{s&#x27;,r}p(s&#x27;,r\mid s,a)[r+\gamma\max_{a&#x27;}Q^*(s&#x27;,a&#x27;)].</div><p>对同一问题，最优价值是确定的，达到它的动作可以并列。在每个状态只给最优动作分配概率，也能构成最优策略。未来可以根据已经看到的后继选动作，现在却不能预知这次随机转移的结果。</p>
-
-</div></details>
-</section><a class="continue" href="#evaluation">价值表会变 →</a></section><section class="chapter" id="evaluation" aria-label="价值表会变"><h2 class="part-label">价值表会变</h2><section class="topic" id="page-2" data-num="02"><h2 data-num="02"><span>一张全写着零的表，怎样填出各格到终点的平均代价？</span></h2><div class="cue" hidden>固定策略，把每个可能后继的即时奖励加折扣后的旧值，再按概率求和。反复整表更新。这里每步扣 1 且不折扣，负的状态值等于期望剩余步数。</div>
-<div class="tour">
-<div class="sketch" data-demo="gridWorld" data-args=""></div>
-<div class="stops">
-<details class="stop" data-act="策略评估" data-values="11,1,1"><summary><span>只走一步</span></summary><div>
-<p>四个方向各占四分之一，撞墙原地不动，每步都得到 <span class="math inline">-1</span>。两个角是终点，终点价值固定为 0。第一轮所有非终点都只有 <span class="math inline">-1</span>。点任一格，右侧列出按这一轮数值计算的下一步结果。</p>
-
-</div></details>
-<details class="stop" data-act="策略评估" data-values="11,240,1"><summary><span>再把未来算进来</span></summary><div>
-<p>多次更新后，格子 11 的四个后继是 7、11、终点、10。对应的四个动作值趋近 <span class="math inline">-21,-15,-1,-19</span>。取平均得 <span class="math inline">-14</span>。图中文字作了舍入。</p>
-
-</div></details>
-<details class="stop" data-act="值迭代" data-values="11,6,1"><summary><span>只留最好的方向</span></summary><div>
-<p>把平均改为最大，11 会选择向下，价值变成 <span class="math inline">-1</span>。每次更新都采用最好的后继，短路的信息一轮向外传一格。现在换到 7，再看向下的值。</p>
-
-</div></details>
-</div>
-</div>
-<div class="choice">
-<section class="choice-pane" data-name="一轮更新"><h3>一轮更新</h3>
-<p>对固定策略，令 <span class="math inline">V_0=0</span>。同步更新中所有格子都读同一张旧表。</p>
-<div class="math equation">V_{k+1}(s)=\sum_a\pi(a\mid s)\sum_{s&#x27;,r}p(s&#x27;,r\mid s,a)[r+\gamma V_k(s&#x27;)].</div><p>已知模型时可以列举全部后继，做一次完整备份。也可以一次只改某几个状态，原地读取刚写入的新值。异步更新要保证相关状态持续得到更新，收敛速度会随顺序变化。</p>
-
-</section>
-<section class="choice-pane" data-name="何时可以停"><h3>何时可以停</h3>
-<p>记录 <span class="math inline">\Delta=\max_s\vert V_{k+1}(s)-V_k(s)\vert</span>，足够小时停止。若奖励有界、<span class="math inline">\gamma&lt;1</span>，评估算子把最大误差至多缩小到 <span class="math inline">\gamma</span> 倍，从而有唯一不动点。<span class="math inline">\gamma=1</span> 时要另外检验终止性。本图随机游走在有限地图上有有限的期望到达时间。</p>
-
-</section>
-<section class="choice-pane" data-name="直接解方程"><h3>直接解方程</h3>
-<p>固定策略的平均即时奖励为 <span class="math inline">r_\pi</span>，转移矩阵为 <span class="math inline">P_\pi</span>。把所有格子写在一起，</p>
-<div class="math equation">(I-\gamma P_\pi)V^\pi=r_\pi.</div><p>终点价值固定时，只对非终止状态列方程。小表可以直接解，大表通常利用转移的稀疏性反复更新。新表尚未收敛时不要把某一轮的 <span class="math inline">V_k</span> 当成精确的 <span class="math inline">V^\pi</span>。</p>
-
-</section>
-</div>
-</section><a class="continue" href="#loop">多出一格 →</a></section><section class="chapter" id="loop" aria-label="多出一格"><h2 class="part-label">多出一格</h2><section class="topic" id="page-3" data-num="03"><h2 data-num="03"><span>在 13 的下方加一个格子 15，向下又回到 15，方程怎么解？</span></h2><div class="cue" hidden>四个方向等概率时 <span class="math inline">V(15)=-1+[-22-20-14+V(15)]/4</span>。把自环移到左边得到 <span class="math inline">3V(15)/4=-15</span>，即 <span class="math inline">V(15)=-20</span>。</div>
+<meta content="#fbf7ef" name="theme-color"/><link href="/favicon.svg" rel="icon"/>
+<link href="/design.css?v=18fa3490e7" rel="stylesheet"/><script defer="" src="/site.js?v=57789d0f14"></script><link href="/read.css?v=48001b0671" rel="stylesheet"/><link href="/math/katex.min.css" rel="stylesheet"/><script defer="" src="/math/katex.min.js"></script><link href="/sketches.css?v=e00c1d3fc5" rel="stylesheet"/><script defer="" src="/illustrations.js?v=f54aba39a2"></script><script defer="" src="/draw-ai.js?v=46e1028128"></script><script defer="" src="/notebook.js?v=78896fb0fb"></script><script defer="" src="/read.js?v=ca457b8b08"></script><link href="/lecture.css?v=2f2e0a0f9c" rel="stylesheet"/><link href="/volumes.css?v=e4a6028856" rel="stylesheet"/></head>
+<body class="article-page learn lectures"><nav aria-label="站点" id="top"><div><a class="brand" href="/"><svg aria-hidden="true" fill="none" height="35" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85" viewbox="0 0 48 42" width="40"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"></path><path d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0" fill="#bc744a" stroke="none"></path></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a aria-current="page" href="/notes/">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a aria-label="搜索笔记" class="find" href="/notes/?search"><svg aria-hidden="true" fill="none" height="21" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" viewbox="0 0 24 24" width="21"><circle cx="10.5" cy="10.5" r="6.9"></circle><path d="m16 16 5.2 5.2"></path></svg></a></div></div></nav><main id="reader"><article data-course="ai" data-slug="d4adf774"><header class="mast"><div><div class="crumb"><a href="/notes/#ai">← 人工智能基础</a></div><h1>马尔可夫决策过程与动态规划</h1></div><i aria-hidden="true" class="stamp" style="--x:50%;--y:0%"></i></header><nav aria-label="本篇目录" class="tabs"><div><div class="tablinks"><a href="#mdp">Markov 与 Bellman</a><a href="#evaluation">评估与改进</a><a href="#loop">方格世界</a><a href="#control">策略迭代与值迭代</a></div><button aria-pressed="false" class="spread" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section aria-label="Markov 与 Bellman" class="chapter" id="mdp"><h2 class="part-label">Markov 与 Bellman</h2><section class="topic" data-num="01" id="page-1"><h2 data-num="01" id="section-1"><span>马尔可夫决策过程</span></h2>
+<h3 class="subheading" id="section-2">一 · Markov Decision Process</h3>
+<h3 id="section-3">1. 马尔可夫性</h3>
+<p>给定当前状态 <span class="math inline unit">S_t</span> 和动作 <span class="math inline unit">A_t</span> 后，下一状态和即时奖励的条件分布不再依赖此前的历史。若 <span class="math inline unit">H_t</span> 表示截至 <span class="math inline unit">S_t</span> 的交互历史，</p>
+<div class="math equation">\begin{aligned}
+&amp;\Pr(S_{t+1}=s',R_{t+1}=r\mid H_t,A_t=a)\\
+&amp;=p(s',r\mid S_t,a).
+\end{aligned}</div><p>状态须包含影响未来决策的必要信息。策略 <span class="math inline unit">\pi(a\mid s)</span> 决定在 <span class="math inline unit">s</span> 下各动作的概率，环境模型 <span class="math inline unit">p(s',r\mid s,a)</span> 决定执行动作后的结果。</p>
+<h3 id="section-4">2. Bellman 方程</h3>
+<p>将回报写为 <span class="math inline unit">G_t=R_{t+1}+\gamma G_{t+1}</span>，按第一步动作与环境结果取条件期望，</p>
+<div class="math equation" data-small="\footnotesize \begin{aligned}
+V_\pi(s)&amp;=\mathbb E_\pi[G_t\mid S_t=s]\\
+&amp;=\sum_a\pi(a\mid s)\sum_{s',r}p(s',r\mid s,a)[r+\gamma V_\pi(s')].
+\end{aligned}">\begin{aligned}
+V_\pi(s)&amp;=\mathbb E_\pi[G_t\mid S_t=s]\\
+&amp;=\sum_a\pi(a\mid s)\sum_{s',r}p(s',r\mid s,a)[r+\gamma V_\pi(s')].
+\end{aligned}</div><p>若指定第一步动作再遵循 <span class="math inline unit">\pi</span>，得到动作价值函数</p>
+<div class="math equation">Q_\pi(s,a)=\sum_{s',r}p(s',r\mid s,a)[r+\gamma V_\pi(s')].</div><p>故 <span class="math inline">V_\pi(s)=\sum_a\pi(a\mid s)Q_\pi(s,a)</span>。利用马尔可夫性，当前价值仅需下一层的价值，无需枚举全部未来轨迹。</p>
 <div class="pair">
 <div class="text">
-<h2>那个回到原地的四分之一</h2>
-<p>只新增从 15 出发的转移，原格子的规则保持不变。从 15 向左、上、右分别到 12、13、14，向下留在 15。四个动作都先扣 1 分。</p>
-<p>把自环概率记作 <span class="math inline">p</span>，其余方向平分剩余概率。移项得到</p>
-<div class="math equation">V(15)=-\frac1{1-p}+\frac{-22-20-14}{3}.</div><p>第一项正好是离开 15 之前所付的期望代价，包含离开的那一步。第二项是到达三个老格子后还要付出的代价。</p>
-
+<h3 id="section-5">环境与策略的两重随机性</h3>
+<p>直达立即获得 2。换乘的第一步收益为 0，下一步以概率 <span class="math inline unit">p</span> 获得 4，否则为 0。设策略选择换乘的概率为 <span class="math inline unit">q</span>，</p>
+<div class="math equation" data-narrow="\begin{gathered}Q_{\rm direct}=2,\\Q_{\rm transfer}=4\gamma p,\end{gathered}">Q_{\rm direct}=2,\quad Q_{\rm transfer}=4\gamma p,</div><div class="math equation">V_\pi=2(1-q)+4\gamma pq.</div><p>调整 <span class="math inline unit">p</span> 改变转移环境，调整 <span class="math inline unit">q</span> 改变动作分布。若两项动作价值相同，任何混合比例都获得相同价值。</p>
 </div>
-<div class="sketch" data-demo="newCell" data-args=""></div>
+<div class="sketch" data-args="" data-demo="mdpCafe"></div>
 </div>
-<fieldset class="quiz"><legend>在原等概率策略下，先从 7 向下走一步的动作值是多少？</legend><div><button data-answer="0">−20</button><button data-answer="0">−14</button><button data-answer="1">−15</button></div><p aria-live="polite" hidden>这一步花 1，后继为 11，随后重新服从随机策略，得到 <span class="math inline">-1+V^\pi(11)=-15</span>。从 11 再指定向下才有 <span class="math inline">Q^\pi(11,\downarrow)=-1</span>。</p></fieldset>
-</section><a class="continue" href="#control">改策略还是改值 →</a></section><section class="chapter" id="control" aria-label="改策略还是改值"><h2 class="part-label">改策略还是改值</h2><section class="topic" id="page-4" data-num="04"><h2 data-num="04"><span>策略迭代和值迭代都比较动作，差别在哪？</span></h2><div class="cue" hidden>策略迭代先评估一套策略，再据此改策略。值迭代在每轮直接对各动作的一步回看取最大。两者都可从最终价值恢复贪心策略。</div>
-<div class="choice">
-<section class="choice-pane" data-name="策略迭代"><h3>策略迭代</h3>
-<ol class="route"><li>固定策略</li><li>算出策略价值</li><li>比较所有动作</li><li>更新策略</li></ol>
-<p>先用 <span class="math inline">V^\pi</span> 计算各动作的 <span class="math inline">Q^\pi</span>，再取 <span class="math inline">\pi&#x27;(s)\in\argmax_a Q^\pi(s,a)</span>。此后必须评估新策略。有限折扣情形中，精确评估、并列保留原动作且有改进才更新，可避免在等价策略中来回更换。策略稳定时满足最优方程。</p>
-
-</section>
-<section class="choice-pane" data-name="值迭代"><h3>值迭代</h3>
-<p>不等一套策略完全评估完，直接更新</p>
-<div class="math equation">V_{k+1}(s)=\max_a\sum_{s&#x27;,r}p(s&#x27;,r\mid s,a)[r+\gamma V_k(s&#x27;)].</div><p>得到近似最优值之后，贪心选择一步回看最大的动作。也可以在两次策略改进之间做若干轮评估。广义策略迭代概括了评估和改进彼此推动的过程。<a href="https://inst.eecs.berkeley.edu/~cs188/textbook/mdp/value-iteration.html">值迭代图解</a></p>
-
-</section>
-<section class="choice-pane" data-name="模型未知时"><h3>模型未知时</h3>
-<p>动态规划知道环境转移，可以算期望。蒙特卡洛方法从走完的一局读取实际累计回报，一般不使用后继估计。一步时序差分只采一次转移，用 <span class="math inline">R_{t+1}+\gamma V(S_{t+1})</span> 更新当前值。用已有估计构造新目标称为自举。目标比原估计大才上调，不能只看本步奖励的正负。</p>
-
-<div class="sketch" data-demo="backup" data-args=""></div>
-</section>
+<h3 id="section-6">3. 最优状态价值和最优动作价值</h3>
+<div class="math equation" data-narrow="\begin{gathered}V^*(s)=\max_\pi V_\pi(s),\\Q^*(s,a)=\max_\pi Q_\pi(s,a).\end{gathered}">V^*(s)=\max_\pi V_\pi(s),\qquad Q^*(s,a)=\max_\pi Q_\pi(s,a).</div><p><span class="math inline unit">V^*</span> 给出从状态出发可取得的最大期望累积回报。<span class="math inline unit">Q^*</span> 指定第一步动作后再采取最优策略。最优价值函数唯一，达到它的策略 <span class="math inline unit">\pi^*</span> 可以有多个。若同一状态有多个最优动作，任意只在这些动作上分配概率的策略仍在该处最优。</p>
+<h3 id="section-7">4. Bellman Optimality Equation</h3>
+<div class="math equation" data-small="\footnotesize \begin{aligned}
+V^*(s)&amp;=\max_a\sum_{s',r}p(s',r\mid s,a)[r+\gamma V^*(s')]\\
+&amp;=\max_a Q^*(s,a),\\
+Q^*(s,a)&amp;=\sum_{s',r}p(s',r\mid s,a)
+\left[r+\gamma\max_{a'}Q^*(s',a')\right].
+\end{aligned}">\begin{aligned}
+V^*(s)&amp;=\max_a\sum_{s',r}p(s',r\mid s,a)[r+\gamma V^*(s')]\\
+&amp;=\max_a Q^*(s,a),\\
+Q^*(s,a)&amp;=\sum_{s',r}p(s',r\mid s,a)
+\left[r+\gamma\max_{a'}Q^*(s',a')\right].
+\end{aligned}</div><p>在 <span class="math inline unit">V^*</span> 中先选动作再经历环境转移，故 <span class="math inline unit">\max</span> 在期望外。在 <span class="math inline unit">Q^*</span> 中第一步已指定，下一动作可以依照实际到达的 <span class="math inline unit">s'</span> 选择，故对 <span class="math inline unit">a'</span> 的最大化在期望内。</p>
+<h3 class="subheading" id="section-8">二 · 环境已知时的 Dynamic Programming</h3>
+<ol>
+<li><strong>多阶段决策</strong>。用一组状态变量描述每一阶段，动作经状态转移模型产生下一阶段的状态。</li>
+<li><strong>无后效性</strong>。给定中间状态后，后续问题不依赖到达该状态的路径。这正是以状态为单位存储子问题结果的依据。</li>
+<li><strong>最优性原理</strong>。最优策略从某个状态出发，其后续决策对实际可达的后继也必须最优。否则可把该处的后续策略替换为更好的策略，从而提高起点价值。反过来，若当前动作也实现 Bellman 最优式中的最大值，且在所有可达后继继续最优，则 <span class="math inline unit">V_\pi(s)=V^*(s)</span>。</li>
+</ol>
+</section><a class="continue" href="#evaluation">评估与改进 →</a></section><section aria-label="评估与改进" class="chapter" id="evaluation"><h2 class="part-label">评估与改进</h2><section class="topic" data-num="02" id="page-2"><h2 data-num="02" id="section-9"><span>Policy Evaluation 与 Policy Improvement</span></h2>
+<h3 class="subheading" id="section-10">4. 策略估值</h3>
+<p>固定策略 <span class="math inline unit">\pi</span>，计算它的状态价值。准确值 <span class="math inline unit">V_\pi</span> 满足 Bellman 方程，有限状态下可写成线性方程组，</p>
+<div class="math equation" data-narrow="\begin{gathered}V_\pi=r_\pi+\gamma P_\pi V_\pi,\\(I-\gamma P_\pi)V_\pi=r_\pi.\end{gathered}">V_\pi=r_\pi+\gamma P_\pi V_\pi,\qquad
+(I-\gamma P_\pi)V_\pi=r_\pi.</div><p>其中 <span class="math inline">P_\pi(s,s')=\sum_{a,r}\pi(a\mid s)p(s',r\mid s,a)</span>，<span class="math inline unit">r_\pi(s)</span> 为该状态的即时奖励期望。除直接解方程外，还可以将等号改写成迭代赋值。</p>
+<h3 id="section-11">Iterative Policy Evaluation</h3>
+<p>初始化 <span class="math inline unit">V_0</span>，令终止状态价值固定为零，逐轮计算</p>
+<div class="math equation">\begin{aligned}
+Q_k(s,a)&amp;=\sum_{s',r}p(s',r\mid s,a)[r+\gamma V_k(s')],\\
+V_{k+1}(s)&amp;=\sum_a\pi(a\mid s)Q_k(s,a).
+\end{aligned}</div><p><span class="math inline unit">k</span> 是估值迭代轮次，每轮维护所有状态的估计。<span class="math inline unit">V_k</span> 在收敛前可能不准确。一次 <strong>Full Backup</strong> 枚举被评估策略下所有可能的一步转移，用下一状态的旧估值更新当前状态。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>更新方式</th>
+<th>存储</th>
+<th>每轮计算</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>同步迭代 Synchronous</td>
+<td data-col="存储">新旧两份数组</td>
+<td data-col="每轮计算">对每个状态读 <span class="math inline unit">V_k</span>、写 <span class="math inline unit">V_{k+1}</span>，整轮结束后交换</td>
+</tr>
+<tr>
+<td>异步迭代 Asynchronous</td>
+<td data-col="存储">一份数组可原位更新</td>
+<td data-col="每轮计算">可先改部分状态，后续计算立即使用新值，合适顺序能加快信息传播</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="section-12">终止与收敛</h3>
+<p>同步迭代常在 <span class="math inline unit">\max_s|V_{k+1}(s)-V_k(s)|&lt;\theta</span> 时停止。有限 MDP、奖励有界且 <span class="math inline unit">\gamma&lt;1</span> 时，</p>
+<div class="math equation">\Vert T_\pi U-T_\pi V\Vert _\infty\le\gamma\Vert U-V\Vert _\infty.</div><p>因此不动点唯一，从任意有界初值迭代都收敛到 <span class="math inline unit">V_\pi</span>。异步更新也须保证必要状态得到持续更新。<span class="math inline unit">\gamma=1</span> 的回合任务另需终止性等条件。</p>
+<h3 class="subheading" id="section-13">5. 策略提升</h3>
+<p>先用旧策略的 <span class="math inline unit">V_\pi</span> 计算每个动作的一步价值，</p>
+<div class="math equation">q_\pi(s,a)=\sum_{s',r}p(s',r\mid s,a)[r+\gamma V_\pi(s')].</div><p>再贪心选动作，得到新策略</p>
+<div class="math equation">\pi'(s)\in\arg\max_a q_\pi(s,a).</div><p>因最大值不小于按 <span class="math inline unit">\pi</span> 求的均值，</p>
+<div class="math equation">q_\pi(s,\pi'(s))\ge\sum_a\pi(a\mid s)q_\pi(s,a)=V_\pi(s).</div><p>若只在某一个状态用更好的动作替换原动作，其他状态不变，上式也成立。反复应用新策略的 Bellman 算子得到 <span class="math inline unit">V_{\pi'}\ge V_\pi</span>。更新策略后，旧估值一般已不能准确描述新策略，需要重新评估。</p>
+</section><a class="continue" href="#loop">方格世界 →</a></section><section aria-label="方格世界" class="chapter" id="loop"><h2 class="part-label">方格世界</h2><section class="topic" data-num="03" id="page-3"><h2 data-num="03" id="section-14"><span>等概率随机策略下的价值计算</span></h2>
+<h3 class="subheading" id="section-15">Gridworld</h3>
+<p>四行四列，左上角和右下角为终止状态，其余按行编号 <span class="math inline unit">1,\ldots,14</span>。向上、下、左、右各以 <span class="math inline unit">1/4</span> 的概率行动。指定动作后转移确定，越界则留在原格。每步 <span class="math inline unit">R=-1</span>，<span class="math inline unit">\gamma=1</span>。例如 <span class="math inline unit">p(5,-1\mid6,\leftarrow)=1</span>。该随机策略下有有限期望终止时间，此时 <span class="math inline unit">-V_\pi(s)</span> 等于到终点还需的期望步数。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>第一列</th>
+<th>第二列</th>
+<th>第三列</th>
+<th>第四列</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>终止 · 0</td>
+<td data-col="第二列">1 · −14</td>
+<td data-col="第三列">2 · −20</td>
+<td data-col="第四列">3 · −22</td>
+</tr>
+<tr>
+<td>4 · −14</td>
+<td data-col="第二列">5 · −18</td>
+<td data-col="第三列">6 · −20</td>
+<td data-col="第四列">7 · −20</td>
+</tr>
+<tr>
+<td>8 · −20</td>
+<td data-col="第二列">9 · −20</td>
+<td data-col="第三列">10 · −18</td>
+<td data-col="第四列">11 · −14</td>
+</tr>
+<tr>
+<td>12 · −22</td>
+<td data-col="第二列">13 · −20</td>
+<td data-col="第三列">14 · −14</td>
+<td data-col="第四列">终止 · 0</td>
+</tr>
+</tbody>
+</table></div>
+<div class="pair">
+<div class="text">
+<h3 id="section-16">例一 · 指定向下的动作价值</h3>
+<p>从状态 11 向下进入右下终点，</p>
+<div class="math equation">q_\pi(11,\downarrow)=1[-1+1\cdot0]=-1.</div><p>从状态 7 向下到达 11，</p>
+<div class="math equation">q_\pi(7,\downarrow)=1[-1+1\cdot(-14)]=-15.</div><p>这里第一步动作由题目指定，不再乘 <span class="math inline unit">1/4</span>。后续回报通过 <span class="math inline unit">V_\pi(11)</span> 计入，仍取决于策略。</p>
+<p>图中可切换策略评估与值迭代。前者平均四个方向，后者在每格取最大值。</p>
 </div>
-</section>
-<div class="related"><a href="/post/6bc54a9.html">人工智能基础 · 强化学习与问题建模 ↗</a><a href="/post/588ac659.html">多智能体基础 · 深度强化学习复习 ↗</a><a href="/post/8374f50b.html">人工智能基础 · 搜索问题 ↗</a></div></section></div></article><nav class="neighbours" aria-label="前后篇"><a href="/post/db64592f.html">← 对抗搜索</a><a href="/post/6bc54a9.html">强化学习与问题建模 →</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
- <a class="up" href="#top" hidden aria-label="回到开头">↑</a>
- <dialog id="zoom" aria-label="查看插图"><div class="zoom-body"><img alt=""></div><div class="zoom-tools"><button data-move="-1" aria-label="上一张">←</button><span></span><button data-move="1" aria-label="下一张">→</button><button id="actual" aria-label="切换原尺寸">放大</button><button id="exit" aria-label="关闭插图">×</button></div></dialog></body></html>
+<div class="sketch" data-args="" data-demo="gridWorld"></div>
+</div>
+<h3 class="subheading" id="section-17">例二 · 在状态 13 下方增加状态 15</h3>
+<p>原有状态的转移保持不变。新增状态 15 向上到 13，向左到 12，向右到 14，向下回到 15。每个指定方向的条件转移概率为 1。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>动作</th>
+<th>后继</th>
+<th>目标 <span class="math inline unit">-1+V_\pi(s')</span></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>上</td>
+<td data-col="后继">13</td>
+<td data-col="目标 -1+V_\pi(s')"><span class="math inline unit">-1-20=-21</span></td>
+</tr>
+<tr>
+<td>左</td>
+<td data-col="后继">12</td>
+<td data-col="目标 -1+V_\pi(s')"><span class="math inline unit">-1-22=-23</span></td>
+</tr>
+<tr>
+<td>右</td>
+<td data-col="后继">14</td>
+<td data-col="目标 -1+V_\pi(s')"><span class="math inline unit">-1-14=-15</span></td>
+</tr>
+<tr>
+<td>下</td>
+<td data-col="后继">15</td>
+<td data-col="目标 -1+V_\pi(s')"><span class="math inline unit">-1+V_\pi(15)</span></td>
+</tr>
+</tbody>
+</table></div>
+<p>令 <span class="math inline unit">v=V_\pi(15)</span>。四项各乘以 <span class="math inline unit">0.25\times1</span>，得到</p>
+<div class="math equation">\begin{aligned}
+v&amp;=\tfrac14[(-1-20)+(-1-22)\\&amp;\qquad+(-1-14)+(-1+v)]\\
+&amp;=-1-5-5.5-3.5+\tfrac14 v,\\
+\tfrac34v&amp;=-15,\qquad v=-20.
+\end{aligned}</div>
+<div class="pair">
+<div class="text">
+<h3 id="section-18">自环的影响</h3>
+<p>若向下自环概率改为 <span class="math inline unit">p</span>，其他三个方向等分剩余概率，则</p>
+<div class="math equation">v=-1+pv+\frac{1-p}{3}(-56),</div><div class="math equation">v=-\frac1{1-p}-\frac{56}{3}.</div><p>第一项对应离开 15 之前的期望代价，第二项对应离开后所到状态的平均价值。<span class="math inline unit">p=1/4</span> 恢复原题。</p>
+</div>
+<div class="sketch" data-args="" data-demo="newCell"></div>
+</div>
+</section><a class="continue" href="#control">策略迭代与值迭代 →</a></section><section aria-label="策略迭代与值迭代" class="chapter" id="control"><h2 class="part-label">策略迭代与值迭代</h2><section class="topic" data-num="04" id="page-4"><h2 data-num="04" id="section-19"><span>从最优策略到未知模型下的学习</span></h2>
+<h3 class="subheading" id="section-20">6. Policy Iteration</h3>
+<p>交替执行完整的策略评估 E 与贪心策略提升 I，</p>
+<div class="math equation" data-small="\small \pi_0\xrightarrow E V_{\pi_0}\xrightarrow I\pi_1
+\xrightarrow E V_{\pi_1}\xrightarrow I\cdots\to\pi^*\xrightarrow E V^*.">\pi_0\xrightarrow E V_{\pi_0}\xrightarrow I\pi_1
+\xrightarrow E V_{\pi_1}\xrightarrow I\cdots\to\pi^*\xrightarrow E V^*.</div><p>有限状态、有限动作下，精确评估并在并列最优时保留原动作，每次实质性改进都不会退回此前策略，因此可在有限次改进后停止。</p>
+<p>若一次贪心改进得到 <span class="math inline unit">V_\pi=V_{\pi'}</span>，则</p>
+<div class="math equation">V_{\pi'}(s)=\max_a\sum_{s',r}p(s',r\mid s,a)[r+\gamma V_{\pi'}(s')].</div><p>该值满足 Bellman 最优方程，说明已达到最优。</p>
+<h3 class="subheading" id="section-21">7. Value Iteration</h3>
+<p>策略评估有时很耗时。某些情况下贪心策略已经最优，数值却还没有完全收敛。可以只做一步备份就改进，把两步组合成</p>
+<div class="math equation" data-small="\small V_{k+1}(s)=\max_a\sum_{s',r}p(s',r\mid s,a)[r+\gamma V_k(s')].">V_{k+1}(s)=\max_a\sum_{s',r}p(s',r\mid s,a)[r+\gamma V_k(s')].</div><p>先给每个状态一个初值，迭代计算从该状态可获得的最大期望回报，再依据收敛的 <span class="math inline unit">V^*</span> 贪心提取动作。<span class="math inline unit">\gamma&lt;1</span> 且奖励有界时，最优算子同样具有压缩性。</p>
+<h3 class="subheading" id="section-22">8. Generalized Policy Iteration</h3>
+<p>评估使价值更符合当前策略，提升使策略对当前价值更贪心。两者可按不同粒度交替。异步动态规划用单数组原位迭代，优先更新部分状态，若更新次序合理，可以减少不必要的更新并更快传播信息。</p>
+<h3 class="subheading" id="section-23">三 · 转移与奖励未知时的采样方法</h3>
+<p><strong>Bootstrapping</strong> 指计算当前状态的估计时使用后继状态的估计。是否已知环境与是否 Bootstrap 是两项不同的性质。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>方法</th>
+<th>环境模型</th>
+<th>更新目标</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Dynamic Programming</td>
+<td data-col="环境模型">已知</td>
+<td data-col="更新目标">对一步所有后继取期望，使用 <span class="math inline unit">V(s')</span></td>
+</tr>
+<tr>
+<td>Monte Carlo</td>
+<td data-col="环境模型">未知</td>
+<td data-col="更新目标">沿一次采样轨迹直至终点，用 <span class="math inline unit">G_t</span>，无需 Bootstrap</td>
+</tr>
+<tr>
+<td>Temporal Difference</td>
+<td data-col="环境模型">未知</td>
+<td data-col="更新目标">观察一步奖励和 <span class="math inline unit">s'</span>，用 <span class="math inline unit">R_{t+1}+\gamma V(s')</span></td>
+</tr>
+</tbody>
+</table></div>
+<div class="pair">
+<div class="text">
+<p>路径中每步都有奖励。MC 将整条剩余路径的实际奖励折扣相加。一步 TD 在第一条边后截断，用当前 <span class="math inline unit">V(s_{t+1})</span> 代替后续回报。将截断位置逐步后移，可得到多步 TD。真正到终点时 <span class="math inline unit">V(s_T)=0</span>。</p>
+</div>
+<div class="sketch" data-args="" data-panel="backupDepth"></div>
+</div>
+<div class="pair">
+<div class="text">
+<h3 id="section-24">一步价值更新</h3>
+<div class="math equation">\begin{gathered}\delta=R+\gamma V(s')-V(s),\\ V(s)\leftarrow V(s)+\alpha\delta.\end{gathered}</div><p>当目标大于当前估值，更新提高 <span class="math inline unit">V(s)</span>，反之降低。图中旧值为 0.4，若 <span class="math inline unit">R=0,\gamma=1,V(s')=0.8</span>，学习率 0.25 给出新值 0.5。</p>
+</div>
+<div class="sketch" data-args="" data-demo="backup"></div>
+</div>
+<div class="related"><a href="/post/6bc54a9.html">人工智能基础 · 强化学习与问题建模 ↗</a><a href="/post/588ac659.html">多智能体基础 · 深度强化学习复习 ↗</a></div>
+</section></section></div></article><nav aria-label="前后篇" class="neighbours"><a href="/post/db64592f.html">← 对抗搜索</a><a href="/post/6bc54a9.html">强化学习与问题建模 →</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
+<a aria-label="回到开头" class="up" hidden="" href="#top">↑</a>
+<dialog aria-label="查看插图" id="zoom"><div class="zoom-body"><img alt=""/></div><div class="zoom-tools"><button aria-label="上一张" data-move="-1">←</button><span></span><button aria-label="下一张" data-move="1">→</button><button aria-label="切换原尺寸" id="actual">放大</button><button aria-label="关闭插图" id="exit">×</button></div></dialog></body></html>

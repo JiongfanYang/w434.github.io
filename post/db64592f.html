@@ -1,111 +1,238 @@
-<!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!DOCTYPE html>
+
+<html lang="zh-CN"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
 <title>人工智能基础 对抗搜索部分总结 · w434</title>
-<meta name="theme-color" content="#fbf7ef"><link rel="icon" href="/favicon.svg">
-<link rel="stylesheet" href="/design.css?v=18fa3490e7"><script defer src="/site.js?v=57789d0f14"></script><link rel="stylesheet" href="/read.css?v=48001b0671"><link rel="stylesheet" href="/math/katex.min.css"><script defer src="/math/katex.min.js"></script><link rel="stylesheet" href="/sketches.css?v=e00c1d3fc5"><script defer src="/sketches.js?v=c9d94ef7d1"></script><script defer src="/read.js?v=ca457b8b08"></script></head>
-<body class="article-page learn"><nav id="top" aria-label="站点"><div><a class="brand" href="/"><svg viewBox="0 0 48 42" width="40" height="35" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"/><path fill="#bc744a" stroke="none" d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0"/></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a href="/notes/" aria-current="page">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a href="/notes/?search" aria-label="搜索笔记" class="find"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.9"/><path d="m16 16 5.2 5.2"/></svg></a></div></div></nav><main id="reader"><article><header class="mast"><div><div class="crumb"><a href="/notes/#ai">← 人工智能基础</a></div><h1>对抗搜索</h1><p class="question">为什么有些棋，连看都不用看完？</p></div><i class="stamp" aria-hidden="true" style="--x:50%;--y:0%"></i></header><nav class="tabs" aria-label="本篇目录"><div><div class="tablinks"><a href="#minimax">对手也在选</a><a href="#prune">少看几步</a><a href="#negamax">每层换个视角</a><a href="#mcts">用模拟找方向</a></div><button class="spread" aria-pressed="false" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section class="chapter" id="minimax" aria-label="对手也在选"><h2 class="part-label">对手也在选</h2><div class="standfirst"><p>对手只要能把你的收益压到 2，就足以让你放弃这条路，前提是你在别处已经拿稳了 3。知道一个局面“不可能更好”，有时和知道它的精确得分同样有用。</p>
-</div><section class="topic" id="page-1" data-num="01"><h2 data-num="01"><span>叶子里明明有 89，为什么根上只写了 33？</span></h2><div class="cue" hidden>叶子的分数按 MAX 的收益记。最下一层先取小，再向上取大，根由 MIN 选择，最终取 <span class="math inline">\min(33,46)=33</span>。单方不能指定对手如何走。</div>
+<meta content="#fbf7ef" name="theme-color"/><link href="/favicon.svg" rel="icon"/>
+<link href="/design.css?v=18fa3490e7" rel="stylesheet"/><script defer="" src="/site.js?v=57789d0f14"></script><link href="/read.css?v=48001b0671" rel="stylesheet"/><link href="/math/katex.min.css" rel="stylesheet"/><script defer="" src="/math/katex.min.js"></script><link href="/sketches.css?v=e00c1d3fc5" rel="stylesheet"/><script defer="" src="/illustrations.js?v=f54aba39a2"></script><script defer="" src="/notebook.js?v=78896fb0fb"></script><script defer="" src="/read.js?v=ca457b8b08"></script><link href="/lecture.css?v=2f2e0a0f9c" rel="stylesheet"/><link href="/volumes.css?v=e4a6028856" rel="stylesheet"/></head>
+<body class="article-page learn lectures"><nav aria-label="站点" id="top"><div><a class="brand" href="/"><svg aria-hidden="true" fill="none" height="35" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85" viewbox="0 0 48 42" width="40"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"></path><path d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0" fill="#bc744a" stroke="none"></path></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a aria-current="page" href="/notes/">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a aria-label="搜索笔记" class="find" href="/notes/?search"><svg aria-hidden="true" fill="none" height="21" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" viewbox="0 0 24 24" width="21"><circle cx="10.5" cy="10.5" r="6.9"></circle><path d="m16 16 5.2 5.2"></path></svg></a></div></div></nav><main id="reader"><article data-course="ai" data-slug="db64592f"><header class="mast"><div><div class="crumb"><a href="/notes/#ai">← 人工智能基础</a></div><h1>对抗搜索</h1></div><i aria-hidden="true" class="stamp" style="--x:50%;--y:0%"></i></header><nav aria-label="本篇目录" class="tabs"><div><div class="tablinks"><a href="#minimax">零和博弈与 Minimax</a><a href="#prune">α–β 剪枝</a><a href="#negamax">Negamax 与实时决策</a><a href="#mcts">Monte Carlo Tree Search</a></div><button aria-pressed="false" class="spread" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section aria-label="零和博弈与 Minimax" class="chapter" id="minimax"><h2 class="part-label">零和博弈与 Minimax</h2><section class="topic" data-num="01" id="page-1"><h2 data-num="01" id="section-1"><span>游戏模型与极大极小搜索</span></h2>
+<h3 class="subheading" id="section-2">一 · Zero-sum Games</h3>
+<p>两人零和博弈中，A 收益的增加等于 B 收益的减少，对任一终局有 <span class="math inline unit">u_A+u_B=0</span>。非零和情形中，各方分别最大化自己的利益，收益总和可以变化，也可能有第三方。以下讨论两人轮流行动、确定性、完美信息的零和模型。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>游戏模型</th>
+<th>定义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><span class="math inline unit">s_0</span></td>
+<td data-col="">初始状态，描述游戏开始的局面</td>
+</tr>
+<tr>
+<td><span class="math inline unit">\operatorname{Player}(s)</span></td>
+<td data-col="">局面 <span class="math inline unit">s</span> 下轮到的行动者</td>
+</tr>
+<tr>
+<td><span class="math inline unit">\operatorname{Actions}(s)</span></td>
+<td data-col="">当前局面所有合法操作</td>
+</tr>
+<tr>
+<td><span class="math inline unit">\operatorname{Result}(s,a)</span></td>
+<td data-col="">执行动作后的新局面</td>
+</tr>
+<tr>
+<td><span class="math inline unit">\operatorname{TerminalTest}(s)</span></td>
+<td data-col="">是否已结束</td>
+</tr>
+<tr>
+<td><span class="math inline unit">\operatorname{Utility}(s,p)</span></td>
+<td data-col="">终局中玩家 <span class="math inline unit">p</span> 的效用或得分</td>
+</tr>
+</tbody>
+</table></div>
+<p>普通搜索可选择一条从起点到目标的路径。对抗搜索中，对方会主动选择后继，因此己方的策略必须规定对不同应对的后续选择。主要计算困难在于博弈树很大。</p>
+<h3 class="subheading" id="section-3">二 · Minimax Search</h3>
+<p>假设对手也采取最优行动。固定以 MAX 方的效用计分，MAX 尽可能提高这一得分，MIN 尽可能降低它。由此求得在对方最优应对下仍能保证的结果。</p>
+<p>令 <span class="math inline unit">C(s)</span> 是所有合法子局面，递推关系为</p>
+<div class="math equation">V(s)=\begin{cases}
+U(s,\mathrm{MAX})&amp;s\text{ 为终局},\\
+\max_{s'\in C(s)}V(s')&amp;\mathrm{MAX}\text{ 行动},\\
+\min_{s'\in C(s)}V(s')&amp;\mathrm{MIN}\text{ 行动}.
+\end{cases}</div><p>常用正三角表示取最大值的行动者，倒三角表示取最小值的行动者。先后手与计分视角分开指定。</p>
 <div class="pair">
 <div class="text">
-<h2>从终局往回想</h2>
-<p>橙线给出双方都选最优应对时的一条路径。点「初始树」再逐层回传。四对叶子分别给出最小值 <span class="math inline">33,7,46,24</span>。MAX 左右比较后能拿到 33 或 46，这次先走的 MIN 会让它拿 33。</p>
-<p>把最左边的得分从 33 调到 64。左子树变值后，橙线会拐向右边。再改到 90，根值还变吗？</p>
-
+<h3 id="section-4">例 · 从叶节点向根回传</h3>
+<p>本题根为 MIN。叶子从左到右按两两一组，先取各组较小值，</p>
+<div class="math equation">\begin{aligned}
+\min(33,76)&amp;=33,&amp;\min(7,88)&amp;=7,\\
+\min(46,89)&amp;=46,&amp;\min(24,48)&amp;=24.
+\end{aligned}</div><p>上一层的 MAX 得到 <span class="math inline unit">\max(33,7)=33</span> 和 <span class="math inline unit">\max(46,24)=46</span>。根再取 <span class="math inline unit">\min(33,46)=33</span>。修改第一个叶子的得分，可以观察哪些祖先的最优选择发生变化。</p>
 </div>
-<div class="sketch" data-demo="minimax" data-args=""></div>
+<div class="sketch" data-args="" data-demo="minimax"></div>
 </div>
-<p>设 <span class="math inline">T(s,a)</span> 为走一步后的局面，<span class="math inline">U(s)</span> 为终局时 MAX 得分。两人零和意味着对方得分为 <span class="math inline">-U(s)</span>，双方都争取自己的最大收益，可以在同一把尺上反向比较。</p>
-<div class="math equation">V(s)=\begin{cases}U(s)&amp;s\text{ 终局}\\ \max_{a\in A(s)} V(T(s,a))&amp;\text{MAX 行动}\\ \min_{a\in A(s)} V(T(s,a))&amp;\text{MIN 行动}.\end{cases}</div>
-<details class="fold"><summary>游戏模型需要交代哪些事？</summary><div>
-<p>从初始状态 <span class="math inline">s_0</span> 出发，Player 指定轮到谁，Actions 列出合法动作，Result 给出状态转移，TerminalTest 区分终局，Utility 为各玩家计分。非零和博弈即使只有两名玩家，收益也可能一起增长。此时把自己的最低分当成对手的目标会丢失信息。</p>
-
-</div></details>
-</section><a class="continue" href="#prune">少看几步 →</a></section><section class="chapter" id="prune" aria-label="少看几步"><h2 class="part-label">少看几步</h2><section class="topic" id="page-2" data-num="02"><h2 data-num="02"><span>MAX 已经能拿到 3，下一条分支最少看几个叶子？</span></h2><div class="cue" hidden>如果轮到 MIN，第一片叶子就给出 2，那么该分支值至多为 2。只看这一片就足以排除整条候选。</div>
-<div class="tour">
-<div class="sketch" data-demo="cutTree" data-args=""></div>
-<div class="stops">
-<details class="stop" data-act="原顺序" data-values="3"><summary><span>先拿稳一个数</span></summary><div>
-<p>根是 MAX。A 的三个分数为 3、12、8，轮到 MIN 取 3，根的下界 <span class="math inline">\alpha</span> 由 <span class="math inline">-\infty</span> 升到 3。进入 B 时把这个信息带过去。</p>
-
-</div></details>
-<details class="stop" data-act="原顺序" data-values="4"><summary><span>不必知道 B 的值</span></summary><div>
-<p>看见 2，B 的上界 <span class="math inline">\beta</span> 已经降到 2。另两格无论写什么都不能让 B 超过 A。点「全展开」可以看到为了对照补入的 4 和 9。C 则按 14、5、2 依次收紧上界，到最后一格才排除。</p>
-
-</div></details>
-<details class="stop" data-act="小值优先" data-values=""><summary><span>给对手的好棋排在前面</span></summary><div>
-<p>同样的叶子，在三个 MIN 节点都把小数排前面。C 立刻给出 2，全树只查看 <span class="math inline">3+1+1=5</span> 个终局。次序改变了计算量，最终选择仍是 A。</p>
-
-</div></details>
-</div>
-</div>
-<p>深度 <span class="math inline">m</span>、每层分支数 <span class="math inline">b</span>，完整搜索需 <span class="math inline">O(b^m)</span> 时间。若每层一次保留所有兄弟节点，深度优先需 <span class="math inline">O(bm)</span> 空间，逐个生成可进一步压缩。缓存已算过的局面能减少重复，但必须区分搜索深度、行动方和上下界。</p>
-<p>在 MAX 更新 <span class="math inline">\alpha\gets\max(\alpha,v)</span>，在 MIN 更新 <span class="math inline">\beta\gets\min(\beta,v)</span>。当 <span class="math inline">\alpha\ge\beta</span>，剩余兄弟及其后代都无法改善祖先已有的选择。最理想的次序可将叶子量级降到 <span class="math inline">O(b^{m/2})</span>，最差仍为 <span class="math inline">O(b^m)</span>。有时会见到随机排序约 <span class="math inline">b^{3m/4}</span> 的估计，具体表现依赖树和分值分布。参见 <a href="https://inst.eecs.berkeley.edu/~cs188/textbook/games/minimax.html">CS 188 的 Minimax 与剪枝图解</a>。</p>
-
-</section><a class="continue" href="#negamax">每层换个视角 →</a></section><section class="chapter" id="negamax" aria-label="每层换个视角"><h2 class="part-label">每层换个视角</h2><section class="topic" id="page-3" data-num="03"><h2 data-num="03"><span>MAX 与 MIN 能否共用一次递归？</span></h2><div class="cue" hidden>严格轮流的两人零和游戏可从当前行动者的立场计分。孩子给出的值取负，传入窗口也要取负并交换次序，即 <span class="math inline">(-\beta,-\alpha)</span>。</div>
+</section><a class="continue" href="#prune">α–β 剪枝 →</a></section><section aria-label="α–β 剪枝" class="chapter" id="prune"><h2 class="part-label">α–β 剪枝</h2><section class="topic" data-num="02" id="page-2"><h2 data-num="02" id="section-5"><span>效率分析与 Alpha–Beta Pruning</span></h2>
+<h3 class="subheading" id="section-6">Minimax 的复杂度</h3>
+<p>采用深度优先递归。若每个节点有 <span class="math inline unit">b</span> 个合法操作，最大深度为 <span class="math inline unit">m</span>，完整树约有 <span class="math inline unit">b^m</span> 个叶节点。时间 <span class="math inline unit">O(b^m)</span>，只保存递归路径和待处理兄弟时空间 <span class="math inline unit">O(bm)</span>。规模增加后，时间、空间都可能超过允许范围。</p>
+<p>两种改进分别利用重复局面与相似局面。</p>
+<ul>
+<li><strong>Rote Learning</strong> 直接记忆以前计算过的结果。对重复局面可用 Transposition Table，复用时还需区分搜索深度及记录的是精确值还是上下界。</li>
+<li><strong>Generalization</strong> 为估值函数设置可调参数，学习减小局面估值与实际结果的差距，使未见过的局面也能获得估计。</li>
+</ul>
+<h3 class="subheading" id="section-7">三 · α–β 剪枝 ★</h3>
+<p>沿当前搜索路径，<span class="math inline unit">\alpha</span> 是 MAX 已能保证的下界，<span class="math inline unit">\beta</span> 是 MIN 已能保证的上界。初始窗口为 <span class="math inline unit">(-\infty,+\infty)</span>，只需继续检查会影响祖先决策的分支。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>当前节点</th>
+<th>读取一个后继值 <span class="math inline unit">u</span></th>
+<th>更新界</th>
+<th>提前停止</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>MAX</td>
+<td data-col="读取一个后继值 u"><span class="math inline unit">v\leftarrow\max(v,u)</span></td>
+<td data-col="更新界"><span class="math inline unit">\alpha\leftarrow\max(\alpha,v)</span></td>
+<td data-col="提前停止"><span class="math inline unit">v\ge\beta</span></td>
+</tr>
+<tr>
+<td>MIN</td>
+<td data-col="读取一个后继值 u"><span class="math inline unit">v\leftarrow\min(v,u)</span></td>
+<td data-col="更新界"><span class="math inline unit">\beta\leftarrow\min(\beta,v)</span></td>
+<td data-col="提前停止"><span class="math inline unit">v\le\alpha</span></td>
+</tr>
+</tbody>
+</table></div>
+<p>两类停止条件统一为 <span class="math inline unit">\alpha\ge\beta</span>。局部已读到的界足以排除该子树时，即使还不知道该子树的精确值，也不会改变根的最优决策。</p>
+<h3 id="section-8">例 · 根 D 取 MAX，A、B、C 取 MIN</h3>
 <div class="pair">
 <div class="text">
-<h2>负极大值</h2>
-<p>若 <span class="math inline">F(s)</span> 始终表示轮到走棋一方的价值，就有</p>
-<div class="math equation">F(s)=\max_a\{-F(T(s,a))\}.</div><p>当孩子的分数介于 <span class="math inline">l,u</span> 之间，父亲看到的数介于 <span class="math inline">-u,-l</span> 之间。这就是上下界需要交换的原因。终局也必须使用相同视角，若同一方能连走两步，就不能机械地每层取负。</p>
-
+<p>按从左到右的顺序检查。A 的三个叶子为 <span class="math inline unit">3,12,8</span>，B 的第一个叶子为 2，C 的三个叶子为 <span class="math inline unit">14,5,2</span>。图中 B 余下两个位置在关闭剪枝时用 4、9 演示，它们可以换成任意值而不影响根的选择。</p>
+<p>A 保证根至少得到 3。只要其他 MIN 子树中已经出现不大于 3 的数，其余子节点就无需继续计算。</p>
 </div>
-<aside class="case"><h3>截止深度怎么定</h3>
-<p>终局直接用真实结果。尚未终局但到达深度限制时，使用能快速计算且与胜负相关的评价，例如 <span class="math inline">\hat V(s)=w^\top f(s)</span>。权重可由经验指定或从对局学习。迭代加深会先完整算浅层，时间用完时返回上一次完整搜索的决策，再用浅层优选动作帮助下一次排序。</p>
-
-</aside>
+<div class="sketch" data-args="" data-demo="cutTree"></div>
 </div>
-<details class="fold"><summary>带窗口的递归写法</summary><div>
-<pre><code class="language-python">def negamax(s, depth, alpha, beta):
-    if terminal(s):
-        return utility_for_side_to_move(s)
-    if depth == 0:
-        return evaluate_for_side_to_move(s)
-    v = float(&quot;-inf&quot;)
-    for a in ordered_actions(s):
-        child = result(s, a)
-        v = max(v, -negamax(child, depth - 1, -beta, -alpha))
-        alpha = max(alpha, v)
-        if alpha &gt;= beta:
-            break
-    return v
+<div class="table"><table>
+<thead>
+<tr>
+<th>次序</th>
+<th>访问与回传</th>
+<th>当前可确定的范围</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>① ② ③</td>
+<td data-col="访问与回传">A 依次读取 <span class="math inline unit">3,12,8</span></td>
+<td data-col="当前可确定的范围">局部上界均为 3，全部读完得 <span class="math inline unit">A=3</span></td>
+</tr>
+<tr>
+<td>④</td>
+<td data-col="访问与回传">A 返回 D</td>
+<td data-col="当前可确定的范围"><span class="math inline unit">D\in[3,+\infty)</span>，故 <span class="math inline unit">\alpha=3</span></td>
+</tr>
+<tr>
+<td>⑤ ⑥</td>
+<td data-col="访问与回传">B 读取 2</td>
+<td data-col="当前可确定的范围"><span class="math inline unit">B\in(-\infty,2]</span>，<span class="math inline unit">\beta=2\le3</span>，剪去余下两枝</td>
+</tr>
+<tr>
+<td>⑦</td>
+<td data-col="访问与回传">C 读取 14</td>
+<td data-col="当前可确定的范围"><span class="math inline unit">C\in(-\infty,14]</span></td>
+</tr>
+<tr>
+<td>⑧</td>
+<td data-col="访问与回传">C 再读取 5</td>
+<td data-col="当前可确定的范围">上界收紧为 5，仍大于 3</td>
+</tr>
+<tr>
+<td>⑨ ⑩</td>
+<td data-col="访问与回传">C 最后读取 2</td>
+<td data-col="当前可确定的范围">上界降到 2，已无未读叶子，返回 D</td>
+</tr>
+</tbody>
+</table></div>
+<p>根选择 A，值为 3。若在 C 中先查看 2，还可省去 14、5 两次检查。行动顺序影响剪枝效率。</p>
+</section><a class="continue" href="#negamax">Negamax 与实时决策 →</a></section><section aria-label="Negamax 与实时决策" class="chapter" id="negamax"><h2 class="part-label">Negamax 与实时决策</h2><section class="topic" data-num="03" id="page-3"><h2 data-num="03" id="section-9"><span>统一递归、剪枝复杂度与启发式估值</span></h2>
+<h3 class="subheading" id="section-10">Minimax 二合一</h3>
+<p>零和条件给出 <span class="math inline unit">\min_i x_i=-\max_i(-x_i)</span>。若每层都以<strong>当前行动者</strong>的效用计分，向下一层切换视角时取负，</p>
+<div class="math equation">V(s)=\max_{y\in C(s)}[-V(y)].</div><p>因此 MAX 和 MIN 可使用同一个 Negamax 函数。当前已知最好值记为 <span class="math inline unit">v</span>，下一个子节点的窗口为 <span class="math inline unit">(-\beta,-\max(\alpha,v))</span>，</p>
+<div class="math equation" data-small="\small v\leftarrow\max\big(v,-\operatorname{GetValue}(y,-\beta,-\max(\alpha,v))\big).">v\leftarrow\max\big(v,-\operatorname{GetValue}(y,-\beta,-\max(\alpha,v))\big).</div><p>先合并下界 <span class="math inline unit">\max(\alpha,v)</span>，再取负传到子节点的 <span class="math inline unit">\beta</span> 位置。原 <span class="math inline unit">\beta</span> 取负传到子节点的 <span class="math inline unit">\alpha</span> 位置。回传时再取负。</p>
+<pre><code class="language-python"><span class="line" style="--hanging:3ch"><span class="keyword">def</span> <span class="type">negamax</span>(<wbr/>node,<wbr/> depth,<wbr/> alpha,<wbr/> beta):</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">if</span> node.<wbr/>terminal(<wbr/>):</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">return</span> node.<wbr/>utility_to_move(<wbr/>)</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">if</span> depth == <span class="number">0</span>:</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">return</span> node.<wbr/>evaluate_to_move(<wbr/>)</span>
+<span class="line" style="--hanging:7ch">    value = <span class="built_in">float</span>(<wbr/><span class="string">"-inf"</span>)</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">for</span> child <span class="keyword">in</span> node.<wbr/>children(<wbr/>):</span>
+<span class="line" style="--hanging:11ch">        score = -negamax(<wbr/>child,<wbr/> depth - <span class="number">1</span>,<wbr/> -beta,<wbr/> -alpha)</span>
+<span class="line" style="--hanging:11ch">        value = <span class="built_in">max</span>(<wbr/>value,<wbr/> score)</span>
+<span class="line" style="--hanging:11ch">        alpha = <span class="built_in">max</span>(<wbr/>alpha,<wbr/> value)</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">if</span> alpha &gt;= beta:</span>
+<span class="line" style="--hanging:14ch">            <span class="keyword">break</span></span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">return</span> value</span>
 </code></pre>
-<p>这里假设所有非终局都有合法动作，必要时把跳过一回合建模成动作。发生截止时，返回值可能只是界。若存入缓存，需要同时标明类型。</p>
-
-</div></details>
+<h3 id="section-11">复杂度</h3>
+<p>最好的排序下，先检查真正最有利的动作，大量分支只需一个反例便可剪去。有效时间约为 <span class="math inline unit">O(b^{m/2})</span>。常用的随机次序估计为 <span class="math inline unit">O(b^{3m/4})</span>，具体取决于树和叶值分布。最坏排序仍可达 <span class="math inline unit">O(b^m)</span>。即便剪枝有效，完整搜索对大型游戏仍可能过慢。</p>
+<h3 class="subheading" id="section-12">四 · 不完美的实时决策</h3>
+<p>在规定时间内作出决策，可以限制搜索深度，在尚未到达终局时用启发式状态估值函数代替真实终局收益。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>位置</th>
+<th>返回值与要求</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>终局</td>
+<td data-col="">返回游戏规则定义的真实效用，估值的胜负排序必须与其一致</td>
+</tr>
+<tr>
+<td>非终局且达到截断条件</td>
+<td data-col="">返回 <span class="math inline unit">\operatorname{Eval}(s)</span>，应计算迅速，与最终胜负有较强相关性</td>
+</tr>
+<tr>
+<td>尚能展开</td>
+<td data-col="">继续 Minimax 或 α–β 搜索</td>
+</tr>
+</tbody>
+</table></div>
+<p>估值可以近似胜率或期望效用，一种常用形式是线性加权函数 <span class="math inline">\operatorname{Eval}(s)=\sum_i w_i f_i(s)</span>。特征与权重可由经验设计，也可通过机器学习得到。估值还可用于子节点排序，将较好的动作提前，提高剪枝效率。</p>
+<p>若事先难以确定能搜到的深度，使用 Iterative Deepening，在时间允许范围内逐层加深，时间耗尽时采用最近一次完整搜索的结果。截断缓解了规模问题，也使估值函数的质量直接影响决策。</p>
 </section>
-<section class="topic" id="page-4" data-num="04"><h2 data-num="04"><span>已经走到右子树 Q，为什么看到一个 2 就能剪掉 A、B、C？</span></h2><div class="cue" hidden>根已有 3，Q 的上界是 <span class="math inline">-3</span>。Q 从一个得分 2 的孩子得到 <span class="math inline">-2</span>，已满足 <span class="math inline">-2\ge-3</span>，剩余动作只可能让 Q 的最大值更高。</div>
+<section class="topic" data-num="04" id="page-4"><h2 data-num="04" id="section-13"><span>负极大值搜索的窗口传递算例</span></h2>
+<p>用三元组 <span class="math inline unit">[v,\alpha,\beta]</span> 记录局部状态。每个节点初始 <span class="math inline unit">v=-\infty</span>。图中每个叶值用它自己的视角计分，沿每条边回传一次就改变符号。</p>
 <div class="pair">
-<div class="sketch" data-demo="nega" data-args=""></div>
 <div class="text">
-<h2>在一棵树上验算符号</h2>
-<p>左侧先读到叶子 5，取负得到 <span class="math inline">-5</span>。轮到 P 时，窗口上界是 5。两个叶子 <span class="math inline">-3,-2</span> 分别给 P 带来 3 和 2，P 选择 3。它的父节点比较 <span class="math inline">-5</span> 和 <span class="math inline">-3</span>，选择 <span class="math inline">-3</span>，根于是已有 3。</p>
-<p>进入 Q 时，窗口变为 <span class="math inline">(-\infty,-3)</span>。Q 的第一个候选就能得到 <span class="math inline">-2</span>，即使再找到一个更大的值，根取负后只会更差。虚线上的整棵子树都可以跳过。</p>
-
+<h3 id="section-14">左子树</h3>
+<p>首个叶子返回 5，左侧父节点更新为 <span class="math inline unit">[-5,-\infty,+\infty]</span>。向 P 传递时，</p>
+<div class="math equation" data-narrow="\begin{gathered}\alpha_P=-\infty,\\\beta_P=-\max(-\infty,-5)=5.\end{gathered}">\alpha_P=-\infty,\quad\beta_P=-\max(-\infty,-5)=5.</div><p>P 的两个叶子依次给 <span class="math inline unit">-3,-2</span>，P 比较的是 <span class="math inline unit">3,2</span>。读到 3 后，传向第二个叶子的窗口为 <span class="math inline unit">[-5,-3]</span>。第二个叶值 <span class="math inline unit">-2</span> 取负得 2，不能改善 3。</p>
+<p>P 返回 3，其父得到 <span class="math inline unit">-3</span>。由于 <span class="math inline unit">-3&gt;-5</span>，保留 <span class="math inline unit">-3</span> 并向根回传。根的候选值变成 3。</p>
 </div>
+<div class="sketch" data-args="" data-demo="nega"></div>
 </div>
-</section><a class="continue" href="#mcts">用模拟找方向 →</a></section><section class="chapter" id="mcts" aria-label="用模拟找方向"><h2 class="part-label">用模拟找方向</h2><section class="topic" id="page-5" data-num="05"><h2 data-num="05"><span>模拟次数不多时，为什么会选胜率更低的一支？</span></h2><div class="cue" hidden>UCT 为访问较少的动作加上探索奖励。它在选择下次模拟的方向，最终落子可另按访问次数等规则决定。</div>
-<div class="tour">
-<div class="sketch" data-demo="uct" data-args=""></div>
-<div class="stops">
-<details class="stop" data-act="只按平均值" data-values=""><summary><span>只看平均回报</span></summary><div>
-<p>把一次模拟的收益放在 0 到 1 之间。A 已试 40 次，平均 0.7。B 只试了 10 次。若一直走 A，就不会发现 B 或 C 的平均表现是否被低估。</p>
-
-</div></details>
-<details class="stop" data-act="少试过的分支" data-values=""><summary><span>给未知分支机会</span></summary><div>
-<p>在同一个父节点，比较 <span class="math inline">\bar X_i+c\sqrt{\ln N/n_i}</span>。当 <span class="math inline">c=0.7</span>，只访问三次的 C 获得最大的额外奖励。未访问过的合法子节点通常先各试一次。</p>
-
-</div></details>
-<details class="stop" data-act="补足样本" data-values=""><summary><span>如果均值不变</span></summary><div>
-<p>固定三条分支的均值，只增加 C 的样本量。它的探索奖励逐渐变小，选择转向 B。真实模拟中均值也会更新。这个实验单独拆出了访问次数的作用。</p>
-
-</div></details>
+<h3 id="section-15">右子树</h3>
+<p>根的有效下界为 3，所以 Q 收到 <span class="math inline unit">[-\infty,-3]</span> 的窗口。Q 的第一个叶子给 2，换到 Q 的视角为 <span class="math inline unit">-2</span>。由于 <span class="math inline unit">-2\ge-3</span>，发生 Beta Cutoff。</p>
+<p>若展开 A，Q 最终只可能取得 <span class="math inline unit">-2</span> 或比 <span class="math inline unit">-2</span> 更大的值。回到根后，该分支至多为 2，无法超过已得到的 3。因此 A 以及它的后继 B、C 可以全部剪去。此处保留的是对 Q 的下界，根的最优值已经确定。</p>
+</section><a class="continue" href="#mcts">Monte Carlo Tree Search →</a></section><section aria-label="Monte Carlo Tree Search" class="chapter" id="mcts"><h2 class="part-label">Monte Carlo Tree Search</h2><section class="topic" data-num="05" id="page-5"><h2 data-num="05" id="section-16"><span>蒙特卡洛树搜索与策略</span></h2>
+<h3 class="subheading" id="section-17">五 · 从随机模拟到增量搜索树</h3>
+<p>Monte Carlo 方法通过大量随机采样作统计估计。在决策空间内模拟行动和后续结果，逐步构造搜索树，并根据经验回报选择动作。计算预算越多，通常能得到越稳定的估值。即使缺少领域专用的局面估值函数，也可借助合法动作、状态转移和终局收益进行模拟。</p>
+<h3 id="section-18">纯随机 Monte Carlo</h3>
+<p>根节点有 <span class="math inline unit">N</span> 个可选动作。对每个子节点分别作 <span class="math inline unit">M</span> 次随机模拟直到终局，以胜局比例或平均效用作为估值，再贪心选择估值最大的动作。总计 <span class="math inline unit">NM</span> 次模拟。它很难复用深层局面的统计信息，也将同样多的资源用于明显较差的动作。样本少或随机对手与实际策略差异大时，估计不够准确。</p>
+<h3 id="section-19">MCTS · 四个阶段</h3>
+<p>在时间、内存或迭代次数预算内重复四步，构造增量且通常不对称的搜索树。</p>
+<ol class="route"><li>Selection</li><li>Expansion</li><li>Simulation</li><li>Backpropagation</li></ol>
+<ol>
+<li><strong>选择</strong>。从根按 Tree Policy 在已展开节点间向下递归，兼顾 Exploration 与 Exploitation，直到终局或尚有未尝试动作的节点。</li>
+<li><strong>扩展</strong>。若未到终局，从合法但尚未展开的动作中选一个，创建子节点。该节点可以直接作为本轮模拟起点。</li>
+<li><strong>模拟</strong>。从新局面按 Default Policy 选择动作并转移，直到终局或规定的评估点，得到本次回报。</li>
+<li><strong>反向传播</strong>。沿访问路径更新子节点和祖先的访问次数 <span class="math inline unit">N</span> 与累计回报 <span class="math inline unit">W</span>。两人零和时要统一计分视角，若以轮到方计分则逐层变号。</li>
+</ol>
+<h3 class="subheading" id="section-20">两种策略</h3>
+<p>Tree Policy 负责选择和扩展，决定在已有树中沿哪条路径走、创建哪个节点。Default Policy 负责从未搜索完的非终止状态获得价值估计，可用随机策略或经验规则。</p>
+<div class="pair">
+<div class="text">
+<h3 id="section-21">UCT · 探索项与利用项</h3>
+<p>一种常用树策略按下式选子节点，</p>
+<div class="math equation">\operatorname{UCT}_i=\frac{W_i}{N_i}+c\sqrt{\frac{\ln N_p}{N_i}}.</div><p><span class="math inline unit">N_p</span> 为父节点访问次数。第一项偏向回报高的分支，第二项鼓励尝试较少的分支。未访问动作先单独处理，避免除以零。调整 <span class="math inline unit">c</span> 可观察下一次采样对象的变化。</p>
 </div>
+<div class="sketch" data-args="" data-demo="uct"></div>
 </div>
-<ol class="route"><li>选择</li><li>扩展</li><li>模拟</li><li>回传</li></ol>
-<p>给每个第一步平均分配 <span class="math inline">M</span> 局随机对弈，是最朴素的蒙特卡洛方法。MCTS 保存一棵不均匀生长的树。树策略沿统计值选到尚能扩展的局面，添加一个合法动作。默认策略从那里走到终局或估值点，随后沿来路给各节点的访问次数加一，累加相应视角的回报。</p>
-<p>预算可以用时间、内存或轮数限定。多模拟有助于稳定估计，却不能让一次策略很差的随机对局变成最优对局。两人对抗时尤其要在回传时处理好各自的立场。详见 <a href="https://inst.eecs.berkeley.edu/~cs188/textbook/games/monte-carlo.html">CS 188 的树搜索示例</a>。</p>
-
-</section>
-<div class="related"><a href="/post/7a2cfc2f.html">多智能体基础 · 博弈论复习 ↗</a><a href="/post/8374f50b.html">人工智能基础 · 搜索问题 ↗</a><a href="/post/6bc54a9.html">人工智能基础 · 强化学习与问题建模 ↗</a></div></section></div></article><nav class="neighbours" aria-label="前后篇"><a href="/post/65046563.html">← 局部搜索与约束满足</a><a href="/post/d4adf774.html">马尔可夫决策过程与动态规划 →</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
- <a class="up" href="#top" hidden aria-label="回到开头">↑</a>
- <dialog id="zoom" aria-label="查看插图"><div class="zoom-body"><img alt=""></div><div class="zoom-tools"><button data-move="-1" aria-label="上一张">←</button><span></span><button data-move="1" aria-label="下一张">→</button><button id="actual" aria-label="切换原尺寸">放大</button><button id="exit" aria-label="关闭插图">×</button></div></dialog></body></html>
+<p>模拟预算耗尽时，常返回根节点下访问次数最多的动作。搜索中选取的探索分支与最终实际执行的动作可以不同。MCTS 也可以扩展到多人博弈，此时需分别维护各玩家的效用。</p>
+</section></section></div></article><nav aria-label="前后篇" class="neighbours"><a href="/post/65046563.html">← 局部搜索与约束满足</a><a href="/post/d4adf774.html">马尔可夫决策过程与动态规划 →</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
+<a aria-label="回到开头" class="up" hidden="" href="#top">↑</a>
+<dialog aria-label="查看插图" id="zoom"><div class="zoom-body"><img alt=""/></div><div class="zoom-tools"><button aria-label="上一张" data-move="-1">←</button><span></span><button aria-label="下一张" data-move="1">→</button><button aria-label="切换原尺寸" id="actual">放大</button><button aria-label="关闭插图" id="exit">×</button></div></dialog></body></html>
