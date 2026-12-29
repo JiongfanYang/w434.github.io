@@ -1,154 +1,358 @@
-<!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!DOCTYPE html>
+
+<html lang="zh-CN"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
 <title>AI中的编程 Parallel Communication · w434</title>
-<meta name="theme-color" content="#fbf7ef"><link rel="icon" href="/favicon.svg">
-<link rel="stylesheet" href="/design.css?v=18fa3490e7"><script defer src="/site.js?v=57789d0f14"></script><link rel="stylesheet" href="/read.css?v=48001b0671"><script defer src="/read.js?v=ca457b8b08"></script></head>
-<body class="article-page bound"><nav id="top" aria-label="站点"><div><a class="brand" href="/"><svg viewBox="0 0 48 42" width="40" height="35" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"/><path fill="#bc744a" stroke="none" d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0"/></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a href="/notes/" aria-current="page">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a href="/notes/?search" aria-label="搜索笔记" class="find"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.9"/><path d="m16 16 5.2 5.2"/></svg></a></div></div></nav><main id="reader"><article class="study"><h1>AI中的编程 Parallel Communication</h1><details class="toc"><summary>目录</summary><a class="main" href="#GPU-Hardware">GPU Hardware</a><a class="sub" href="#Thread-Blocks-And-GPU-Hardware">Thread Blocks And GPU Hardware</a><a class="sub" href="#A-Thread-Block-Programming-Example">A Thread-Block Programming Example</a><a class="sub" href="#What-does-CUDA-guarantee">What does CUDA guarantee</a><a class="sub" href="#SIMT-Single-Instruction-Multiple-Thread">SIMT: Single-Instruction, Multiple-Thread</a><a class="sub" href="#Thread-Divergence">Thread Divergence</a><a class="main" href="#Synchronization-and-Parallel-Patterns">Synchronization and Parallel Patterns</a><a class="sub" href="#Synchronization-and-Parallel-Patterns-1">Synchronization and Parallel Patterns</a><a class="sub" href="#Use-Barriers-to-Avoid-Data-Races">Use Barriers to Avoid Data Races</a><a class="sub" href="#Another-Example-on-Thread-Collaboration">Another Example on Thread Collaboration</a><a class="sub" href="#Atomic-Memory-Operations">Atomic Memory Operations</a><a class="main" href="#Measure-Speed">Measure Speed</a><a class="sub" href="#Measure-Speed-On-CPU">Measure Speed On CPU</a><a class="sub" href="#Measure-Speed-On-GPU">Measure Speed On GPU</a><a class="sub" href="#PyTorch-Wrapper-around-the-CUDA-Even">PyTorch Wrapper around the CUDA Even</a><a class="main" href="#Communication-Patterns">Communication Patterns</a><a class="sub" href="#Map-One-to-One">Map: One-to-One</a><a class="sub" href="#Gather-Many-to-One">Gather: Many-to-One</a><a class="sub" href="#Scatter-One-to-Many">Scatter: One-to-Many</a><a class="sub" href="#Stencil">Stencil</a><a class="sub" href="#Transpose">Transpose</a></details><h2 id="GPU-Hardware">GPU Hardware</h2><h3 id="Thread-Blocks-And-GPU-Hardware">Thread Blocks And GPU Hardware</h3><ul>
-<li><p>一个thread对应GPU核，tread block对应SM(Streaming Multiprocessor)，而一个grid对应若干个SM</p>
-</li>
-<li><p>A thread block contains many threads</p>
-</li>
-<li><p>A thread block must be on one SM; a SM may run more than one block</p>
-</li>
-<li><p>The programmer is responsible for defining blocks</p>
-</li>
-<li><p>The GPU is responsible for allocating thread blocks to hardware SMs</p>
-</li>
-<li><p>The threads run in parallel, and CUDA makes few guarantees about when and where thread blocks will run.thread block间的运行是并行的，无约束的</p>
-</li>
-</ul>
-<p><img alt="AI中的编程 Parallel Communication · 1" decoding="async" height="847" loading="lazy" src="/media/30647dc606fe91983564.webp" tabindex="0" width="1642"/></p>
-<h3 id="A-Thread-Block-Programming-Example">A Thread-Block Programming Example</h3><pre><span class="line"><span class="meta">#<span class="keyword">include</span> <span class="string">&lt;stdio.h&gt;</span></span></span><br/><span class="line"><span class="function">__global__ <span class="type">void</span> <span class="title">hello</span><span class="params">()</span> </span></span><br/><span class="line"><span class="function"></span>{</span><br/><span class="line">    <span class="built_in">printf</span>(<span class="string">"Hello world! I'm a thread"</span><span class="string">"in block %d\n"</span>, blockIdx.x);</span><br/><span class="line">}</span><br/><span class="line"><span class="function"><span class="type">int</span> <span class="title">main</span><span class="params">(<span class="type">int</span> argc,<span class="type">char</span> **argv)</span></span></span><br/><span class="line"><span class="function"></span>{</span><br/><span class="line">    <span class="comment">// launch the kernel</span></span><br/><span class="line">    hello&lt;&lt;&lt;<span class="number">16</span>, <span class="number">1</span>&gt;&gt;&gt;();</span><br/><span class="line">    <span class="comment">// !!! force the printf()s to flush</span></span><br/><span class="line">    <span class="built_in">cudaDeviceSynchronize</span>();</span><br/><span class="line">    <span class="built_in">printf</span>(<span class="string">"That's all!\n"</span>);</span><br/><span class="line">    <span class="keyword">return</span> <span class="number">0</span>;</span><br/><span class="line">}</span><br/></pre>
-<ul>
-<li><p>如果不加cudaDeviceSynchronize();CPU发出指令后，直接向后执行”That’s all”后主程序退出，不会等GPU执行完</p>
-</li>
-<li><p>执行顺序不一定，先执行完的先输出，所以一共有16！种结果</p>
-</li>
-</ul>
-<pre><span class="line"><span class="meta">#<span class="keyword">include</span> <span class="string">&lt;stdio.h&gt;</span></span></span><br/><span class="line"><span class="function">__global__ <span class="type">void</span> <span class="title">hello</span><span class="params">(<span class="type">float</span> f)</span> </span></span><br/><span class="line"><span class="function"></span>{</span><br/><span class="line">    <span class="built_in">printf</span>(<span class="string">"Hello world! I'm thread "</span><span class="string">"%d, f=%f\n"</span>, threadIdx.x,f);</span><br/><span class="line">}</span><br/><span class="line"><span class="function"><span class="type">int</span> <span class="title">main</span><span class="params">(<span class="type">int</span> argc,<span class="type">char</span> **argv)</span></span></span><br/><span class="line"><span class="function"></span>{</span><br/><span class="line">    <span class="comment">// launch the kernel</span></span><br/><span class="line">    hello&lt;&lt;&lt;<span class="number">1</span>, <span class="number">5</span>&gt;&gt;&gt;(<span class="number">1.2345f</span>);</span><br/><span class="line">    <span class="comment">// force the printf()s to flush</span></span><br/><span class="line">    <span class="built_in">cudaDeviceSynchronize</span>();</span><br/><span class="line">    <span class="built_in">printf</span>(<span class="string">"That's all!\n"</span>);</span><br/><span class="line">    <span class="keyword">return</span> <span class="number">0</span>;</span><br/><span class="line">}</span><br/></pre>
-<ul>
-<li><p>得到的结果每组(wrap)线程执行顺序不同而组内的每个县城都执行相同的代码，基本同事执行完成</p>
-</li>
-<li><p>可以认为treads,threads block,warp间是并行的</p>
-</li>
-</ul>
-<h3 id="What-does-CUDA-guarantee">What does CUDA guarantee</h3><ul>
-<li><p>CUDA makes few guarantees about when and where thread blocks will run and different blocks / threads run in parallel</p>
-</li>
-<li><p>All threads in a block run on the same SM at the same time</p>
-</li>
-<li><p>All blocks in a kernel finish before any blocks from the next kernel run</p>
-</li>
-</ul>
-<h3 id="SIMT-Single-Instruction-Multiple-Thread">SIMT: Single-Instruction, Multiple-Thread</h3><ul>
-<li><p>The multiprocessor of GPU creates, manages, schedules, and executes threads in groups of 32 parallel threads, called warps</p>
-</li>
-<li><p>A warp executes one common instruction at a time, so full efficiency is realized when all 32 threads of a warp agree on their execution path</p>
-</li>
-<li><p>If threads of a warp diverge(分歧) via a data-dependent conditional branch, the warp executes each branch path taken, disabling threads that are not on that path. Branch divergence occurs only within a warp; different warps execute independently regardless of whether they are executing common or disjoint code paths</p>
-</li>
-</ul>
-<h3 id="Thread-Divergence">Thread Divergence</h3><p><img alt="AI中的编程 Parallel Communication · 2" decoding="async" height="649" loading="lazy" src="/media/70d68d0758f96532977d.webp" tabindex="0" width="1795"/></p>
-<p><img alt="AI中的编程 Parallel Communication · 3" decoding="async" height="790" loading="lazy" src="/media/be9451fabc059cc6b7db.webp" tabindex="0" width="1555"/></p>
-<ul>
-<li>并行编程：尽量减少逻辑判断和for循环语句</li>
-</ul>
-<h2 id="Synchronization-and-Parallel-Patterns">Synchronization and Parallel Patterns</h2><h3 id="Synchronization-and-Parallel-Patterns-1">Synchronization and Parallel Patterns</h3><ul>
-<li><p>Threads can access each others’ results through global and shared memory</p>
-</li>
-<li><p>多个线程一起写(修改)的时候必须加同步</p>
-</li>
-<li><p>warning：</p>
-<ol>
-<li>A thread reads a result before another thread writes</li>
-<li>Multiple threads writes into the same memory location (e.g., sum)</li>
-</ol>
-</li>
-<li><p>Threads need to synchronize to collaborate</p>
-</li>
-<li><p>Barrier: A point in the program where threads stop and wait until all threads have reached the barrier; then threads proceed</p>
-</li>
-</ul>
-<h3 id="Use-Barriers-to-Avoid-Data-Races">Use Barriers to Avoid Data Races</h3><ul>
-<li>多个线程一起写，可能某一个线程修改完后面的线程才读入</li>
-</ul>
-<pre><span class="line"><span class="type">const</span> <span class="type">int</span> N = <span class="number">128</span>;</span><br/><span class="line"><span class="function">__global__ <span class="type">void</span> <span class="title">shift_sum</span><span class="params">(<span class="type">float</span>* array)</span></span></span><br/><span class="line"><span class="function"></span>{   <span class="comment">//一位一求和</span></span><br/><span class="line">    <span class="comment">// do the "shift and sum"</span></span><br/><span class="line">    <span class="type">int</span> idx = threadIdx.x;</span><br/><span class="line">    <span class="keyword">if</span> (idx &lt; N<span class="number">-1</span>) </span><br/><span class="line">    {</span><br/><span class="line">        array[idx] = array[idx] + array[idx<span class="number">+1</span>];</span><br/><span class="line">    }</span><br/><span class="line">}</span><br/><span class="line"><span class="comment">// . . .</span></span><br/><span class="line">shift_sum&lt;&lt;&lt;<span class="number">1</span>, N&gt;&gt;&gt;(array);</span><br/></pre>
-<ul>
-<li>Barrier解决竞争：</li>
-</ul>
-<pre><span class="line"><span class="function">__global__ <span class="type">void</span> <span class="title">shift_sum</span><span class="params">(<span class="type">float</span>* array)</span> </span></span><br/><span class="line"><span class="function"></span>{</span><br/><span class="line">    <span class="comment">// do the "shift and sum"</span></span><br/><span class="line">    <span class="type">int</span> idx = threadIdx.x;</span><br/><span class="line">    <span class="keyword">if</span> (idx &lt; N<span class="number">-1</span>)</span><br/><span class="line">    {</span><br/><span class="line">        <span class="type">float</span> tmp = array[idx] + array[idx<span class="number">+1</span>];</span><br/><span class="line">        __syncthreads();</span><br/><span class="line">        array[idx] = tmp;</span><br/><span class="line">    }</span><br/><span class="line">}</span><br/></pre>
-<ul>
-<li>Use shared memory to reduce the visits of global memory</li>
-</ul>
-<pre><span class="line"><span class="function">__global__ <span class="type">void</span> <span class="title">shift_sum</span><span class="params">(<span class="type">float</span>* array)</span></span></span><br/><span class="line"><span class="function"></span>{</span><br/><span class="line">    <span class="comment">// shared memory can be accessed</span></span><br/><span class="line">    <span class="comment">// by all threads in the block.</span></span><br/><span class="line">    __shared__ <span class="type">float</span> shared[N];</span><br/><span class="line">    <span class="comment">// fill the shared memory</span></span><br/><span class="line">    <span class="type">int</span> idx = threadIdx.x;</span><br/><span class="line">    shared[idx] = array[idx];</span><br/><span class="line">    __syncthreads();</span><br/><span class="line">    <span class="comment">// 以上位模板可以直接用于程序代码中</span></span><br/><span class="line">    <span class="comment">// 一定要同步再进行后面操作</span></span><br/><span class="line">    <span class="comment">// do the "shift and sum"</span></span><br/><span class="line">    <span class="keyword">if</span> (idx &lt; N<span class="number">-1</span>) </span><br/><span class="line">    {</span><br/><span class="line">        array[idx] = shared[idx] + shared[idx<span class="number">+1</span>];</span><br/><span class="line">    }</span><br/><span class="line">    <span class="comment">// the following code has NO EFFECT</span></span><br/><span class="line">    <span class="comment">// 因为要写到global中才能看到</span></span><br/><span class="line">    shared[idx] = <span class="number">3.14</span>;</span><br/><span class="line">}</span><br/></pre>
-<h3 id="Another-Example-on-Thread-Collaboration">Another Example on Thread Collaboration</h3><ul>
-<li>Lots of threads reading and writing same memory locations,For example, 10k threads increment 10 array element</li>
-</ul>
-<pre><span class="line"><span class="type">const</span> <span class="type">int</span> kNumThreads = <span class="number">1000000</span>;</span><br/><span class="line"><span class="type">const</span> <span class="type">int</span> kArraySize = <span class="number">100</span>;</span><br/><span class="line"><span class="type">const</span> <span class="type">int</span> kBlockWidth = <span class="number">1000</span>;</span><br/><span class="line"></span><br/><span class="line"><span class="function">__global__ <span class="type">void</span> <span class="title">increment_naive</span><span class="params">(<span class="type">int</span> *g)</span> </span></span><br/><span class="line"><span class="function"></span>{</span><br/><span class="line">    <span class="comment">// thread index</span></span><br/><span class="line">    <span class="type">int</span> i = blockIdx.x * blockDim.x + threadIdx.x;</span><br/><span class="line">    <span class="comment">// each thread to increment consecutive elements</span></span><br/><span class="line">    i = i % kArraySize;</span><br/><span class="line">    g[i] = g[i] + <span class="number">1</span>;</span><br/><span class="line">}</span><br/><span class="line"></span><br/><span class="line">increment_naive &lt;&lt;&lt;kNumThreads/kBlockWidth,kBlockWidth&gt;&gt;&gt;(d_array);</span><br/></pre>
-<p><img alt="AI中的编程 Parallel Communication · 4" decoding="async" height="361" loading="lazy" src="/media/683d15133ef86658fe9a.webp" tabindex="0" width="457"/></p>
-<ul>
-<li><p>线程多，空间小，反复写,__syncthreads();失效</p>
-</li>
-<li><p>have to use atomicAdd()</p>
-</li>
-</ul>
-<pre><span class="line"><span class="type">const</span> <span class="type">int</span> kNumThreads = <span class="number">1000000</span>;</span><br/><span class="line"><span class="type">const</span> <span class="type">int</span> kArraySize = <span class="number">100</span>;</span><br/><span class="line"><span class="type">const</span> <span class="type">int</span> kBlockWidth = <span class="number">1000</span>;</span><br/><span class="line"></span><br/><span class="line"><span class="function">__global__ <span class="type">void</span> <span class="title">increment_atomic</span><span class="params">(<span class="type">int</span> *g)</span> </span></span><br/><span class="line"><span class="function"></span>{</span><br/><span class="line">    <span class="comment">// thread index</span></span><br/><span class="line">    <span class="type">int</span> i = blockIdx.x * blockDim.x + threadIdx.x;</span><br/><span class="line">    <span class="comment">// each thread to increment consecutive elements</span></span><br/><span class="line">    i = i % kArraySize;</span><br/><span class="line">    <span class="built_in">atomicAdd</span>(&amp;g[i], <span class="number">1</span>);</span><br/><span class="line">}</span><br/><span class="line"></span><br/><span class="line">increment_automic &lt;&lt;&lt;kNumThreads/kBlockWidth,kBlockWidth&gt;&gt;&gt;(d_array);</span><br/></pre>
-<h3 id="Atomic-Memory-Operations">Atomic Memory Operations</h3><ul>
-<li><p>原子操作：一次只能有一个thread对内存进行修改</p>
-</li>
-<li><p>Atomic memory operations: perform read-modify-write operations on a memory location in a thread-safe manner</p>
-</li>
-<li><p>atomicCAS: compare and swap，We can construct general atomic operations with atomicCAS</p>
-</li>
-<li><p>Limitations of Atomic Memory Operations：</p>
-<ol>
-<li>The results are not fully reproducible(结果可能有偏差，代码不可复现，有波动)</li>
-<li>Greatly slow down the program</li>
-</ol>
-</li>
-</ul>
-<h2 id="Measure-Speed">Measure Speed</h2><h3 id="Measure-Speed-On-CPU">Measure Speed On CPU</h3><ul>
-<li>不能用CUDA kernel function来测量CPU时间，因为CPU、GPU执行是异步的</li>
-</ul>
-<pre><span class="line"><span class="comment">// A naïve method for measure time on CPU</span></span><br/><span class="line"><span class="meta">#<span class="keyword">include</span> <span class="string">&lt;ctime&gt;</span></span></span><br/><span class="line">std::<span class="type">clock_t</span> start = std::<span class="built_in">clock</span>();</span><br/><span class="line"><span class="comment">////////////////////////////</span></span><br/><span class="line"><span class="comment">// put your C++ code here //</span></span><br/><span class="line"><span class="comment">////////////////////////////</span></span><br/><span class="line">std::<span class="type">clock_t</span> end = std::<span class="built_in">clock</span>();</span><br/><span class="line"><span class="type">double</span> time_elapsed = (end - start) / CLOCKS_PER_SEC;</span><br/></pre>
-<h3 id="Measure-Speed-On-GPU">Measure Speed On GPU</h3><ul>
-<li>use cuda event APIs &amp; C++ to implement a class to simplify its usage</li>
-</ul>
-<pre><span class="line"><span class="comment">// Measure time on GPU</span></span><br/><span class="line">cudaEvent_t start = <span class="built_in">cudaEventCreate</span>(&amp;start);</span><br/><span class="line">cudaEvent_t stop = <span class="built_in">cudaEventCreate</span>(&amp;stop);</span><br/><span class="line"><span class="built_in">cudaEventRecord</span>(start, <span class="number">0</span>);</span><br/><span class="line"><span class="comment">///////////////////////////////</span></span><br/><span class="line"><span class="comment">// put your CUDA kernel here //</span></span><br/><span class="line"><span class="comment">///////////////////////////////</span></span><br/><span class="line"><span class="built_in">cudaEventRecord</span>(stop, <span class="number">0</span>);</span><br/><span class="line"><span class="built_in">cudaEventSynchronize</span>(stop);</span><br/><span class="line"><span class="type">float</span> elapsed;</span><br/><span class="line"><span class="built_in">cudaEventElapsedTime</span>(&amp;elapsed, start, stop);</span><br/><span class="line"><span class="built_in">cudaEventDestroy</span>(start);</span><br/><span class="line"><span class="built_in">cudaEventDestroy</span>(stop);</span><br/></pre>
-<h3 id="PyTorch-Wrapper-around-the-CUDA-Even">PyTorch Wrapper around the CUDA Even</h3><pre><span class="line"><span class="keyword">import</span> torch</span><br/><span class="line">start = torch.cuda.<span class="built_in">Event</span>(enable_timing=True)</span><br/><span class="line">end = torch.cuda.<span class="built_in">Event</span>(enable_timing=True)</span><br/><span class="line">start.<span class="built_in">record</span>()</span><br/><span class="line"><span class="meta"># whatever you are timing goes here</span></span><br/><span class="line">end.<span class="built_in">record</span>()</span><br/><span class="line"># Waits <span class="keyword">for</span> everything to finish running</span><br/><span class="line">torch.cuda.<span class="built_in">synchronize</span>()</span><br/><span class="line"><span class="built_in">print</span>(start.<span class="built_in">elapsed_time</span>(end))</span><br/></pre>
-<h2 id="Communication-Patterns">Communication Patterns</h2><h3 id="Map-One-to-One">Map: One-to-One</h3><ul>
-<li>Read from and write to specific memory locations，读完后一一映射e.g.激活函数</li>
-</ul>
-<p><img alt="AI中的编程 Parallel Communication · 5" decoding="async" height="439" loading="lazy" src="/media/884a0729afdc9ab943a4.webp" tabindex="0" width="999"/></p>
-<h3 id="Gather-Many-to-One">Gather: Many-to-One</h3><ul>
-<li>读-写：多对一，e.g.卷积是二维Gather(图二)</li>
-</ul>
-<p><img alt="AI中的编程 Parallel Communication · 6" decoding="async" height="516" loading="lazy" src="/media/516ff36402bc6b5e52c1.webp" tabindex="0" width="957"/></p>
-<p><img alt="AI中的编程 Parallel Communication · 7" decoding="async" height="927" loading="lazy" src="/media/1b2917f2c9e29428a6b4.webp" tabindex="0" width="478"/></p>
-<h3 id="Scatter-One-to-Many">Scatter: One-to-Many</h3><ul>
-<li>Scatter is the reverse of Gather，与Gather常常配对出现</li>
-</ul>
-<p><img alt="AI中的编程 Parallel Communication · 8" decoding="async" height="451" loading="lazy" src="/media/85cc04e85148ee130117.webp" tabindex="0" width="903"/></p>
-<p><img alt="AI中的编程 Parallel Communication · 9" decoding="async" height="916" loading="lazy" src="/media/4abf3a8dda1fd2f85a44.webp" tabindex="0" width="541"/></p>
-<h3 id="Stencil">Stencil</h3><ul>
-<li><p>Read input from a fixed neighborhood in an array</p>
-</li>
-<li><p>Stencil is a special kind of gather</p>
-</li>
-<li><p>The backward pass of stencil is a special kind of scatter</p>
-</li>
-</ul>
-<p><img alt="AI中的编程 Parallel Communication · 10" decoding="async" height="376" loading="lazy" src="/media/b81b832038f91ec51fe3.webp" tabindex="0" width="1612"/></p>
-<h3 id="Transpose">Transpose</h3><ul>
-<li>转置：一种特殊的map，也是一一映射</li>
-</ul>
-<p><img alt="AI中的编程 Parallel Communication · 11" decoding="async" height="514" loading="lazy" src="/media/d9f93ffb13b93482f4d3.webp" tabindex="0" width="1794"/></p>
-<p><img alt="AI中的编程 Parallel Communication · 12" decoding="async" height="892" loading="lazy" src="/media/c717ee1833318f8aea0c.webp" tabindex="0" width="1780"/><span class="scan" hidden="">自动识别，公式以原图为准
-Iranspose</span></p>
-<ul>
-<li>可以将四维tensor:N*(H<em>W</em>C)变成N*(C<em>H</em>W)</li>
-</ul>
-<hr/>
-</article><nav class="neighbours" aria-label="前后篇"><a href="/post/9e13d013.html">← 用 PyTorch 写 LeNet</a><a href="/post/9c2d776c.html">并行编程 →</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
- <a class="up" href="#top" hidden aria-label="回到开头">↑</a>
- <dialog id="zoom" aria-label="查看插图"><div class="zoom-body"><img alt=""></div><div class="zoom-tools"><button data-move="-1" aria-label="上一张">←</button><span></span><button data-move="1" aria-label="下一张">→</button><button id="actual" aria-label="切换原尺寸">放大</button><button id="exit" aria-label="关闭插图">×</button></div></dialog></body></html>
+<meta content="#fbf7ef" name="theme-color"/><link href="/favicon.svg" rel="icon"/>
+<link href="/design.css?v=18fa3490e7" rel="stylesheet"/><script defer="" src="/site.js?v=57789d0f14"></script><link href="/read.css?v=48001b0671" rel="stylesheet"/><link href="/math/katex.min.css" rel="stylesheet"/><script defer="" src="/math/katex.min.js"></script><link href="/sketches.css?v=e00c1d3fc5" rel="stylesheet"/><script defer="" src="/draw-aicode.js?v=c84edeb764"></script><script defer="" src="/notebook.js?v=78896fb0fb"></script><script defer="" src="/read.js?v=ca457b8b08"></script><link href="/lecture.css?v=2f2e0a0f9c" rel="stylesheet"/><link href="/volumes.css?v=e4a6028856" rel="stylesheet"/></head>
+<body class="article-page learn lectures"><nav aria-label="站点" id="top"><div><a class="brand" href="/"><svg aria-hidden="true" fill="none" height="35" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85" viewbox="0 0 48 42" width="40"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"></path><path d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0" fill="#bc744a" stroke="none"></path></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a aria-current="page" href="/notes/">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a aria-label="搜索笔记" class="find" href="/notes/?search"><svg aria-hidden="true" fill="none" height="21" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" viewbox="0 0 24 24" width="21"><circle cx="10.5" cy="10.5" r="6.9"></circle><path d="m16 16 5.2 5.2"></path></svg></a></div></div></nav><main id="reader"><article data-course="ai-code" data-slug="8c2d9c9a"><header class="mast"><div><div class="crumb"><a href="/notes/#ai-code">← AI中的编程</a></div><h1>并行通信</h1></div><i aria-hidden="true" class="stamp" style="--x:0%;--y:50%"></i></header><nav aria-label="本篇目录" class="tabs"><div><div class="tablinks"><a href="#hardware">GPU Hardware</a><a href="#simt">SIMT 与分歧</a><a href="#synchronization">同步与竞争</a><a href="#atomic">原子操作</a><a href="#timing">Measure Speed</a><a href="#patterns">Communication Patterns</a></div><button aria-pressed="false" class="spread" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section aria-label="GPU Hardware" class="chapter" id="hardware"><h2 class="part-label">GPU Hardware</h2><h2 data-outline="" id="GPU-Hardware"><span class="group-anchor" id="Thread-Blocks-And-GPU-Hardware"></span>Thread Blocks and GPU Hardware</h2>
+<p>程序员定义 grid、block 和 thread 的逻辑结构，GPU 负责将 block 分派到 Streaming Multiprocessor（SM）。一个 block 包含多个线程。在普通 CUDA 执行模型中，一个 block 在一个 SM 上执行，一个 SM 可以同时驻留多个 block。</p>
+<div class="front">
+<div class="text">
+<h3 id="section-2">逻辑划分与硬件资源</h3>
+<p>单个 thread 有自己的指令状态和寄存器需求。SM 中的执行单元按 warp 调度工作，线程与物理 GPU core 之间没有永久的一一绑定关系。</p>
+<p>以 6 个 block、2 个 SM、每个 SM 最多驻留 2 个 block 为例。图中的两轮仅表示一种可能的安排。资源一旦腾出，硬件可以立即分派后续 block，无需等待全体完成一轮。</p>
+</div>
+<div class="sketch" data-args="" data-art-from="1" data-panel="smMapper" id="fig-1"></div>
+</div>
+<p>同一次 launch 中，普通 block 的执行先后次序、具体在哪个 SM 上运行均未指定。不同 block 可以先后执行，也可以重叠执行。算法必须容许这些调度差异。</p>
+<h2 data-outline="" id="A-Thread-Block-Programming-Example"><span class="group-anchor" id="Thread-Divergence"></span><span class="group-anchor" id="What-does-CUDA-guarantee"></span>A Thread-Block Programming Example</h2>
+<h3 id="section-4">16 个 block，每块一个线程</h3>
+<details class="fold"><summary>Hello world · 输出 blockIdx.x</summary><div>
+<pre><code class="language-cuda"><span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;cuda_runtime.h&gt;</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;stdio.h&gt;</span></span>
+<span class="line" style="--hanging:3ch"><span class="keyword">__global__</span> <span class="type">void</span> hello(<wbr/>)</span>
+<span class="line" style="--hanging:3ch">{</span>
+<span class="line" style="--hanging:7ch">    printf(<wbr/><span class="string">"</span><span class="string">Hello world! I'm a thread in block %d</span><span class="string">\n</span><span class="string">"</span>,<wbr/> <span class="built_in">blockIdx</span>.x);</span>
+<span class="line" style="--hanging:3ch">}</span>
+<span class="line" style="--hanging:3ch"><span class="type">int</span> main(<wbr/><span class="type">int</span> argc,<wbr/><span class="type">char</span> **argv)</span>
+<span class="line" style="--hanging:3ch">{</span>
+<span class="line" style="--hanging:7ch">    <span class="comment">// launch the kernel</span></span>
+<span class="line" style="--hanging:7ch">    hello&lt;&lt;&lt;<span class="number">16</span>,<wbr/> <span class="number">1</span>&gt;&gt;&gt;(<wbr/>);</span>
+<span class="line" style="--hanging:7ch">    <span class="comment">// !!! force the printf()s to flush</span></span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">if</span> (<wbr/>cudaDeviceSynchronize(<wbr/>) != cudaSuccess) <span class="keyword">return</span> <span class="number">1</span>;</span>
+<span class="line" style="--hanging:7ch">    printf(<wbr/><span class="string">"</span><span class="string">That's all!</span><span class="string">\n</span><span class="string">"</span>);</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">return</span> <span class="number">0</span>;</span>
+<span class="line" style="--hanging:3ch">}</span>
+</code></pre>
+</div></details>
+<p><code>cudaDeviceSynchronize()</code> 让 host 等待已提交的设备工作完成，也给设备端 <code>printf</code> 缓冲区提供刷新时机。若省略，CPU 可能先打印 <code>That's all!</code>，甚至在结果输出前退出。</p>
+<p>若只考虑 16 个编号的任意排列，组合数为 <span class="math inline unit">16!</span>。这个数描述顺序未加约束时的排列空间，不能据此断言硬件一定能展示每一种排列。观察到的打印次序也不足以推断各个 block 的准确完成时刻。</p>
+<h3 id="section-5">一个 block，5 个线程</h3>
+<details class="fold"><summary>Hello world · 输出 threadIdx.x 和参数 1.2345</summary><div>
+<pre><code class="language-cuda"><span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;cuda_runtime.h&gt;</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;stdio.h&gt;</span></span>
+<span class="line" style="--hanging:3ch"><span class="keyword">__global__</span> <span class="type">void</span> hello(<wbr/><span class="type">float</span> f)</span>
+<span class="line" style="--hanging:3ch">{</span>
+<span class="line" style="--hanging:7ch">    printf(<wbr/><span class="string">"</span><span class="string">Hello world! I'm thread %d, f=%f</span><span class="string">\n</span><span class="string">"</span>,<wbr/> <span class="built_in">threadIdx</span>.x,<wbr/>f);</span>
+<span class="line" style="--hanging:3ch">}</span>
+<span class="line" style="--hanging:3ch"><span class="type">int</span> main(<wbr/><span class="type">int</span> argc,<wbr/><span class="type">char</span> **argv)</span>
+<span class="line" style="--hanging:3ch">{</span>
+<span class="line" style="--hanging:7ch">    <span class="comment">// launch the kernel</span></span>
+<span class="line" style="--hanging:7ch">    hello&lt;&lt;&lt;<span class="number">1</span>,<wbr/> <span class="number">5</span>&gt;&gt;&gt;(<wbr/><span class="number">1.2345f</span>);</span>
+<span class="line" style="--hanging:7ch">    <span class="comment">// force the printf()s to flush</span></span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">if</span> (<wbr/>cudaDeviceSynchronize(<wbr/>) != cudaSuccess) <span class="keyword">return</span> <span class="number">1</span>;</span>
+<span class="line" style="--hanging:7ch">    printf(<wbr/><span class="string">"</span><span class="string">That's all!</span><span class="string">\n</span><span class="string">"</span>);</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">return</span> <span class="number">0</span>;</span>
+<span class="line" style="--hanging:3ch">}</span>
+</code></pre>
+</div></details>
+<p>这 5 个线程属于同一个 warp，执行相同的 kernel，使用不同的 <code>threadIdx.x</code>。即使连续运行的输出看似相同，代码也不应依赖 warp 内 <code>printf</code> 的排列。</p>
+<h2 data-outline="" id="section-6">CUDA 的执行保证</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>范围</th>
+<th>可依赖的性质</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>同一 block</td>
+<td data-col="">驻留在同一个 SM，可使用共享内存和块内屏障，线程的指令进度仍可能不同</td>
+</tr>
+<tr>
+<td>不同 block</td>
+<td data-col="">普通 launch 中不提供一般的块间执行次序</td>
+</tr>
+<tr>
+<td>同一 stream 的先后两个普通 kernel</td>
+<td data-col="">前一个 kernel 完成后再执行后一个，可作为拆分计算阶段的边界</td>
+</tr>
+<tr>
+<td>不同 stream</td>
+<td data-col="">操作可并发，有依赖时显式使用事件等机制建立顺序</td>
+</tr>
+</tbody>
+</table></div>
+<a class="continue" href="#simt">SIMT 与分歧 →</a></section><section aria-label="SIMT 与分歧" class="chapter" id="simt"><h2 class="part-label">SIMT 与分歧</h2><h2 data-outline="" id="SIMT-Single-Instruction-Multiple-Thread">Single-Instruction, Multiple-Thread</h2>
+<p>SM 以 32 个线程为一组创建、管理和调度 warp。一次发射共同指令时，只有当前路径上的活跃通道（lane）参与。32 个线程沿相同路径推进时，可以充分利用这些通道。</p>
+<p>同一 warp 内的线程依据数据进入不同分支时，执行相应指令需要不同的活跃掩码（active mask）。互斥的路径会增加所需的指令工作量。不同 warp 可以独立执行，即使各自的控制流并不相同，也不会因此在彼此之间产生 warp divergence。</p>
+<div class="pair">
+<div class="text">
+<h3 id="section-8">条件分支</h3>
+<p><code>if (condition) … else …</code> 对每个线程求值。图中取 4 条通道，令前 <span class="math inline unit">k</span> 条走 if。<span class="math inline unit">k=2</span> 时两条路径的掩码分别为 <code>1100</code> 和 <code>0011</code>。<span class="math inline unit">k=0</span> 或 <span class="math inline unit">4</span> 时只需经过一条路径。</p>
+<p>图示为活跃通道的逻辑关系，实际编译可能采用谓词指令。独立线程调度也使依赖隐式步调一致的写法不可靠。</p>
+</div>
+<div class="sketch" data-args="branch" data-art-from="2" data-panel="warpMask" id="fig-2"></div>
+</div>
+<div class="pair">
+<div class="text">
+<h3 id="section-9">循环边界不同</h3>
+<pre><code class="language-cuda"><span class="line" style="--hanging:3ch"><span class="keyword">for</span> (<wbr/><span class="type">int</span> i = <span class="number">0</span>; i &lt;= <span class="built_in">threadIdx</span>.x; ++i) {</span>
+<span class="line" style="--hanging:7ch">    <span class="comment">// 每轮相同的计算</span></span>
+<span class="line" style="--hanging:3ch">}</span>
+</code></pre>
+<p>线程 0 到 3 分别执行 1、2、3、4 次。按每轮消耗相同的模型，共需 4 轮，有效通道数依次为 4、3、2、1，利用比例为</p>
+<div class="math equation">\frac{4+3+2+1}{4\cdot4}=62.5\%.</div>
+</div>
+<div class="sketch" data-args="loop" data-art-from="3" data-panel="warpMask" id="fig-3"></div>
+</div>
+<p>应尽量使同一 warp 的分支选择和循环次数接近。统一的循环边界本身不会引起这种分歧。实际优化还要同时考虑访存连续性。</p>
+<a class="continue" href="#synchronization">同步与竞争 →</a></section><section aria-label="同步与竞争" class="chapter" id="synchronization"><h2 class="part-label">同步与竞争</h2><h2 data-outline="" id="Synchronization-and-Parallel-Patterns"><span class="group-anchor" id="Communication-Patterns"></span><span class="group-anchor" id="Synchronization-and-Parallel-Patterns-1"></span>Synchronization and Parallel Patterns</h2>
+<p>线程通过 global memory 或 shared memory 交换中间结果。若一个线程尚未写完，另一个线程就读取该位置，或者多个线程无序地修改同一位置，就会产生 Data Race。多个线程只读同一位置则没有这种写冲突。</p>
+<p>Barrier 指定一个所有参与线程都要到达的等待点。块内 <code>__syncthreads()</code> 分隔前后两个阶段，并使先前的共享和全局存储器访问对块内线程可见。</p>
+<h2 data-outline="" id="section-11">Shift and Sum</h2>
+<p>考虑一个 block，<span class="math inline unit">N=128</span> 个线程。目标是用同一份原数组 <span class="math inline unit">a</span> 计算</p>
+<div class="math equation">a'_i=\begin{cases}a_i+a_{i+1},&amp;0\le i&lt;N-1,\\a_i,&amp;i=N-1.\end{cases}</div>
+<details class="fold"><summary>反例 · 就地更新覆盖了相邻线程要读取的数据</summary><div>
+<pre><code class="language-cuda"><span class="line" style="--hanging:3ch"><span class="keyword">const</span> <span class="type">int</span> N = <span class="number">128</span>;</span>
+<span class="line" style="--hanging:3ch"><span class="keyword">__global__</span> <span class="type">void</span> shift_sum(<wbr/><span class="type">float</span>* array)</span>
+<span class="line" style="--hanging:3ch">{   <span class="comment">//反例：就地读写相邻元素</span></span>
+<span class="line" style="--hanging:7ch">    <span class="comment">// do the "shift and sum"</span></span>
+<span class="line" style="--hanging:7ch">    <span class="type">int</span> idx = <span class="built_in">threadIdx</span>.x;</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">if</span> (<wbr/>idx &lt; N<span class="number">-1</span>)</span>
+<span class="line" style="--hanging:7ch">    {</span>
+<span class="line" style="--hanging:11ch">        array[idx] = array[idx] + array[idx+<span class="number">1</span>];</span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:3ch">}</span>
+<span class="line" style="--hanging:3ch"><span class="comment">// . . .</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">// shift_sum&lt;&lt;&lt;1, N&gt;&gt;&gt;(array);</span></span>
+</code></pre>
+</div></details>
+<p>初始片段为 <span class="math inline unit">(1,2,4)</span>，若线程 1 先把 2 替换成 6，线程 0 随后可能读到 6，算出 7。目标值应为 <span class="math inline unit">1+2=3</span>。这种交错仅解释风险，存在数据竞争的程序没有可靠的计算结果。</p>
+<h3 id="Use-Barriers-to-Avoid-Data-Races">用 Barrier 分离读写阶段</h3>
+<ol class="route"><li>全部线程读入</li><li>局部暂存 tmp</li><li>块内屏障</li><li>前 127 个线程写回</li></ol>
+<pre><code class="language-cuda"><span class="line" style="--hanging:3ch"><span class="comment">// 单块，blockDim.x == N == 128</span></span>
+<span class="line" style="--hanging:3ch"><span class="keyword">__global__</span> <span class="type">void</span> shift_sum(<wbr/><span class="type">float</span>* array) {</span>
+<span class="line" style="--hanging:7ch">    <span class="type">int</span> idx = <span class="built_in">threadIdx</span>.x;</span>
+<span class="line" style="--hanging:7ch">    <span class="type">float</span> tmp = <span class="number">0.0f</span>;</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">if</span> (<wbr/>idx &lt; N<span class="number">-1</span>) {</span>
+<span class="line" style="--hanging:11ch">        tmp = array[idx] + array[idx+<span class="number">1</span>];</span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:7ch">    <span class="type">__syncthreads</span>(<wbr/>);  <span class="comment">// 所有线程到达，包括最后一个</span></span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">if</span> (<wbr/>idx &lt; N<span class="number">-1</span>) array[idx] = tmp;</span>
+<span class="line" style="--hanging:3ch">}</span>
+</code></pre>
+<p>两种修复版本都沿用 <code>const int N = 128;</code> 和 <code>shift_sum&lt;&lt;&lt;1, N&gt;&gt;&gt;(array)</code>。最后一个线程没有加法和写回工作，仍需到达屏障。把屏障放进 <code>idx &lt; N-1</code> 的分支会使线程的参与条件不一致。</p>
+<h3 id="section-13">将原值暂存在 Shared Memory</h3>
+<details class="fold"><summary>共享数组与两次同步</summary><div>
+<pre><code class="language-cuda"><span class="line" style="--hanging:3ch"><span class="keyword">__global__</span> <span class="type">void</span> shift_sum(<wbr/><span class="type">float</span>* array)</span>
+<span class="line" style="--hanging:3ch">{</span>
+<span class="line" style="--hanging:7ch">    <span class="comment">// shared memory can be accessed</span></span>
+<span class="line" style="--hanging:7ch">    <span class="comment">// by all threads in the block.</span></span>
+<span class="line" style="--hanging:7ch">    <span class="type">__shared__</span> <span class="type">float</span> shared[N];</span>
+<span class="line" style="--hanging:7ch">    <span class="comment">// fill the shared memory</span></span>
+<span class="line" style="--hanging:7ch">    <span class="type">int</span> idx = <span class="built_in">threadIdx</span>.x;</span>
+<span class="line" style="--hanging:7ch">    shared[idx] = array[idx];</span>
+<span class="line" style="--hanging:7ch">    <span class="type">__syncthreads</span>(<wbr/>);</span>
+<span class="line" style="--hanging:7ch">    <span class="comment">// 先确保每个线程都完成加载</span></span>
+<span class="line" style="--hanging:7ch">    <span class="comment">// 一定要同步再进行后面操作</span></span>
+<span class="line" style="--hanging:7ch">    <span class="comment">// do the "shift and sum"</span></span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">if</span> (<wbr/>idx &lt; N<span class="number">-1</span>)</span>
+<span class="line" style="--hanging:7ch">    {</span>
+<span class="line" style="--hanging:11ch">        array[idx] = shared[idx] + shared[idx+<span class="number">1</span>];</span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:7ch">    <span class="comment">// 如果接下来确实要复用 shared，须等前一个阶段读完</span></span>
+<span class="line" style="--hanging:7ch">    <span class="type">__syncthreads</span>(<wbr/>);</span>
+<span class="line" style="--hanging:7ch">    shared[idx] = <span class="number">3.14f</span>;  <span class="comment">// 演示性写入，不会回写全局数组</span></span>
+<span class="line" style="--hanging:3ch">}</span>
+</code></pre>
+</div></details>
+<p>所有线程各读一个全局元素并写入自己的 shared 位置。第一次同步后，线程 <span class="math inline unit">i</span> 可安全读取 <code>shared[i+1]</code>。这样保证每个原值只需从 global 加载一次。</p>
+<p>后续若要复用 shared 数组，应先确保所有旧读操作结束。例中第二次同步后写入的 <code>3.14f</code> 只改变 shared 数据，函数退出前没有再将其复制回 global，主机端看不到这个值。上述方法依赖单块条件，多块边界不能靠块内屏障解决。</p>
+<a class="continue" href="#atomic">原子操作 →</a></section><section aria-label="原子操作" class="chapter" id="atomic"><h2 class="part-label">原子操作</h2><h2 data-outline="" id="section-14">多线程递增同一个位置</h2>
+<p>让 10,000 个线程轮流映射到 10 个数组位置，每个位置有 1,000 次递增。原程序扩大为 1,000,000 个线程、100 个位置，每块 1,000 个线程。线程全局编号 <span class="math inline unit">i</span> 被映射到 <span class="math inline unit">i\bmod100</span>，每个位置应累加 10,000 次。</p>
+<details class="fold"><summary>反例 · increment_naive</summary><div>
+<pre><code class="language-cuda"><span class="line" style="--hanging:3ch"><span class="keyword">const</span> <span class="type">int</span> kNumThreads = <span class="number">1000000</span>;</span>
+<span class="line" style="--hanging:3ch"><span class="keyword">const</span> <span class="type">int</span> kArraySize = <span class="number">100</span>;</span>
+<span class="line" style="--hanging:3ch"><span class="keyword">const</span> <span class="type">int</span> kBlockWidth = <span class="number">1000</span>;</span>
+
+<span class="line" style="--hanging:3ch"><span class="keyword">__global__</span> <span class="type">void</span> increment_naive(<wbr/><span class="type">int</span> *g)</span>
+<span class="line" style="--hanging:3ch">{</span>
+<span class="line" style="--hanging:7ch">    <span class="comment">// thread index</span></span>
+<span class="line" style="--hanging:7ch">    <span class="type">int</span> i = <span class="built_in">blockIdx</span>.x * <span class="built_in">blockDim</span>.x + <span class="built_in">threadIdx</span>.x;</span>
+<span class="line" style="--hanging:7ch">    <span class="comment">// each thread to increment consecutive elements</span></span>
+<span class="line" style="--hanging:7ch">    i = i % kArraySize;</span>
+<span class="line" style="--hanging:7ch">    g[i] = g[i] + <span class="number">1</span>;</span>
+<span class="line" style="--hanging:3ch">}</span>
+
+<span class="line" style="--hanging:3ch"><span class="comment">// 反例，仅供分析</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">// increment_naive &lt;&lt;&lt;kNumThreads/kBlockWidth,kBlockWidth&gt;&gt;&gt;(d_array);</span></span>
+</code></pre>
+</div></details>
+<div class="front">
+<div class="text">
+<h3 id="section-15">Read–Modify–Write</h3>
+<p><code>g[i] = g[i] + 1</code> 包含读、计算和写三个步骤。多个线程可以同时读到相同旧值，导致后一次写入覆盖前一次更新。</p>
+<p>图中只取竞争同一地址的两个线程。对照两种交错次序，再将整个递增替换为一次原子操作。</p>
+</div>
+<div class="sketch" data-args="" data-art-from="4" data-panel="atomicTrace" id="fig-4"></div>
+</div>
+<p><code>__syncthreads()</code> 只能协调同一 block。即使所有线程同时完成读取，再各自写回相同的新值，也没有把多次递增累积起来。</p>
+<details class="fold"><summary>increment_atomic · 初值清零与 atomicAdd</summary><div>
+<pre><code class="language-cuda"><span class="line" style="--hanging:3ch"><span class="keyword">const</span> <span class="type">int</span> kNumThreads = <span class="number">1000000</span>;</span>
+<span class="line" style="--hanging:3ch"><span class="keyword">const</span> <span class="type">int</span> kArraySize = <span class="number">100</span>;</span>
+<span class="line" style="--hanging:3ch"><span class="keyword">const</span> <span class="type">int</span> kBlockWidth = <span class="number">1000</span>;</span>
+
+<span class="line" style="--hanging:3ch"><span class="keyword">__global__</span> <span class="type">void</span> increment_atomic(<wbr/><span class="type">int</span> *g)</span>
+<span class="line" style="--hanging:3ch">{</span>
+<span class="line" style="--hanging:7ch">    <span class="comment">// thread index</span></span>
+<span class="line" style="--hanging:7ch">    <span class="type">int</span> i = <span class="built_in">blockIdx</span>.x * <span class="built_in">blockDim</span>.x + <span class="built_in">threadIdx</span>.x;</span>
+<span class="line" style="--hanging:7ch">    <span class="comment">// each thread to increment consecutive elements</span></span>
+<span class="line" style="--hanging:7ch">    i = i % kArraySize;</span>
+<span class="line" style="--hanging:7ch">    atomicAdd(<wbr/>&amp;g[i],<wbr/> <span class="number">1</span>);</span>
+<span class="line" style="--hanging:3ch">}</span>
+
+<span class="line" style="--hanging:3ch"><span class="type">void</span> launch_increment(<wbr/><span class="type">int</span>* d_array) {</span>
+<span class="line" style="--hanging:7ch">    <span class="comment">// 本例线程总数能整除 block 宽度，设备需支持每块 1000 个线程</span></span>
+<span class="line" style="--hanging:7ch">    cudaMemset(<wbr/>d_array,<wbr/> <span class="number">0</span>,<wbr/> kArraySize * <span class="keyword">sizeof</span>(<wbr/><span class="type">int</span>));</span>
+<span class="line" style="--hanging:7ch">    increment_atomic&lt;&lt;&lt;kNumThreads / kBlockWidth,<wbr/> kBlockWidth&gt;&gt;&gt;(<wbr/>d_array);</span>
+<span class="line" style="--hanging:3ch">}</span>
+</code></pre>
+</div></details>
+<h3 id="Another-Example-on-Thread-Collaboration"><span class="group-anchor" id="Measure-Speed-On-CPU"></span><span class="group-anchor" id="Measure-Speed"></span><span class="group-anchor" id="Atomic-Memory-Operations"></span>Atomic Memory Operations</h3>
+<p><code>atomicAdd(&amp;g[i], 1)</code> 使针对该地址的读改写成为不可分割的操作。对同一地址的这些更新有某个串行次序。不同地址上的其他工作仍可并行。</p>
+<p><code>atomicCAS</code>（Compare and Swap）先比较旧值与期望值，相等时写入新值，返回实际观察到的旧值。若比较失败，就以新观察值重新计算候选值并重试，可以据此构造更一般的原子更新。</p>
+<aside class="note"><h3>可复现性与性能</h3>
+<p>本例中从 0 开始的整数加一没有溢出，所有原子更新完成后，每个位置的最终值都应是 10,000。对于浮点加法，因结合顺序会影响舍入结果，改变调度可能带来末位差异。</p>
+<p>大量线程竞争同一地址会降低吞吐量。常见改进是先做 warp 或 block 内归约，再由每组提交少量全局原子更新。</p>
+</aside><a class="continue" href="#timing">Measure Speed →</a></section><section aria-label="Measure Speed" class="chapter" id="timing"><h2 class="part-label">Measure Speed</h2><h2 data-outline="" id="section-17">CPU Time</h2>
+<p><code>std::clock()</code> 统计进程消耗的 CPU 时间。将两次时钟读数之差先转成浮点数再除以 <code>CLOCKS_PER_SEC</code>，保留不到一秒的部分。若需要实际经过的时间，可用 <code>std::chrono::steady_clock</code>。</p>
+<pre><code class="language-cpp"><span class="line" style="--hanging:3ch"><span class="comment">// A naïve method for measure time on CPU</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;ctime&gt;</span></span>
+<span class="line" style="--hanging:3ch">std::<span class="type">clock_t</span> start = std::clock(<wbr/>);</span>
+<span class="line" style="--hanging:3ch"><span class="comment">////////////////////////////</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">// put your C++ code here //</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">////////////////////////////</span></span>
+<span class="line" style="--hanging:3ch">std::<span class="type">clock_t</span> end = std::clock(<wbr/>);</span>
+<span class="line" style="--hanging:3ch"><span class="type">double</span> time_elapsed = <span class="keyword">static_cast</span>&lt;<span class="type">double</span>&gt;(<wbr/>end - start) / CLOCKS_PER_SEC;</span>
+</code></pre>
+<p>Kernel 启动通常是异步的。只在 launch 前后读 host 时钟，可能主要量到提交工作的成本。若要计入计算和回传，应在明确的同步边界之间测量整个过程。</p>
+<h2 data-outline="" id="section-18">GPU Time · CUDA Events</h2>
+<ol class="route"><li>记录 start</li><li>提交 kernel</li><li>记录 stop</li><li>等待 stop</li><li>计算毫秒差</li></ol>
+<p><code>cudaEvent_t</code> 是事件句柄，<code>cudaEventCreate</code> 通过指针写入句柄并返回错误码。把两次记录安排在同一 stream，等待结束事件完成，<code>cudaEventElapsedTime</code> 即可求出这段设备时间。</p>
+<details class="fold"><summary>CUDA Runtime API · 配合 increment_atomic 使用</summary><div>
+<pre><code class="language-cuda"><span class="line" style="--hanging:3ch"><span class="comment">// 与前面的 increment_atomic 例子配合，传入已经初始化的数组</span></span>
+<span class="line" style="--hanging:3ch"><span class="type">float</span> <span class="type">measure_increment</span>(<wbr/><span class="type">int</span>* d_array) {</span>
+<span class="line" style="--hanging:7ch">    cudaEvent_t start,<wbr/> stop;</span>
+<span class="line" style="--hanging:7ch">    cudaEventCreate(<wbr/>&amp;start);</span>
+<span class="line" style="--hanging:7ch">    cudaEventCreate(<wbr/>&amp;stop);</span>
+<span class="line" style="--hanging:7ch">    cudaEventRecord(<wbr/>start,<wbr/> <span class="number">0</span>);</span>
+<span class="line" style="--hanging:7ch">    increment_atomic&lt;&lt;&lt;kNumThreads / kBlockWidth,<wbr/> kBlockWidth&gt;&gt;&gt;(<wbr/>d_array);</span>
+<span class="line" style="--hanging:7ch">    cudaEventRecord(<wbr/>stop,<wbr/> <span class="number">0</span>);</span>
+<span class="line" style="--hanging:7ch">    cudaEventSynchronize(<wbr/>stop);</span>
+<span class="line" style="--hanging:7ch">    <span class="type">float</span> elapsed = <span class="number">0.0f</span>;</span>
+<span class="line" style="--hanging:7ch">    cudaEventElapsedTime(<wbr/>&amp;elapsed,<wbr/> start,<wbr/> stop);</span>
+<span class="line" style="--hanging:7ch">    cudaEventDestroy(<wbr/>start);</span>
+<span class="line" style="--hanging:7ch">    cudaEventDestroy(<wbr/>stop);</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">return</span> elapsed;  <span class="comment">// 单位为 ms</span></span>
+<span class="line" style="--hanging:3ch">}</span>
+</code></pre>
+</div></details>
+<p>实际测量可用 C++ 类封装事件的创建、计时与销毁，并检查各个调用的返回码。预热后重复多次取单次平均值，区分核心运算、数据搬运与端到端延时。</p>
+<h2 data-outline="" id="PyTorch-Wrapper-around-the-CUDA-Even">PyTorch Wrapper</h2>
+<p><code>torch.cuda.Event(enable_timing=True)</code> 对应开启计时的事件。<code>record()</code> 将事件记录在当前流上，<code>torch.cuda.synchronize()</code> 等待当前设备上此前提交的工作完成。下面 100 次 ReLU 共用一对事件，返回值再除以 100。</p>
+<details class="fold"><summary>PyTorch · ReLU 的平均毫秒数</summary><div>
+<pre><code class="language-python"><span class="line" style="--hanging:3ch"><span class="keyword">import</span> <span class="built_in">torch</span></span>
+
+<span class="line" style="--hanging:3ch"><span class="keyword">if</span> <span class="built_in">torch</span>.<wbr/>cuda.<wbr/>is_available(<wbr/>):</span>
+<span class="line" style="--hanging:7ch">    x = <span class="built_in">torch</span>.<wbr/>randn(<wbr/><span class="number">1024</span>,<wbr/> <span class="number">1024</span>,<wbr/> device=<span class="string">"cuda"</span>)</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">for</span> _ <span class="keyword">in</span> <span class="built_in">range</span>(<wbr/><span class="number">5</span>):</span>
+<span class="line" style="--hanging:11ch">        y = x.<wbr/>relu(<wbr/>)  <span class="comment"># 预热</span></span>
+<span class="line" style="--hanging:7ch">    start = <span class="built_in">torch</span>.<wbr/>cuda.<wbr/><span class="type">Event</span>(<wbr/>enable_timing=<span class="keyword">True</span>)</span>
+<span class="line" style="--hanging:7ch">    end = <span class="built_in">torch</span>.<wbr/>cuda.<wbr/><span class="type">Event</span>(<wbr/>enable_timing=<span class="keyword">True</span>)</span>
+<span class="line" style="--hanging:7ch">    start.<wbr/>record(<wbr/>)</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">for</span> _ <span class="keyword">in</span> <span class="built_in">range</span>(<wbr/><span class="number">100</span>):</span>
+<span class="line" style="--hanging:11ch">        y = x.<wbr/>relu(<wbr/>)</span>
+<span class="line" style="--hanging:7ch">    end.<wbr/>record(<wbr/>)</span>
+<span class="line" style="--hanging:7ch">    <span class="built_in">torch</span>.<wbr/>cuda.<wbr/>synchronize(<wbr/>)</span>
+<span class="line" style="--hanging:7ch">    <span class="built_in">print</span>(<wbr/>start.<wbr/>elapsed_time(<wbr/>end) / <span class="number">100</span>,<wbr/> <span class="string">"ms"</span>)</span>
+<span class="line" style="--hanging:3ch"><span class="keyword">else</span>:</span>
+<span class="line" style="--hanging:7ch">    <span class="built_in">print</span>(<wbr/><span class="string">"此计时示例需要 CUDA 设备"</span>)</span>
+</code></pre>
+</div></details><a class="continue" href="#patterns">Communication Patterns →</a></section><section aria-label="Communication Patterns" class="chapter" id="patterns"><h2 class="part-label">Communication Patterns</h2><h2 data-outline="" id="Measure-Speed-On-GPU"><span class="group-anchor" id="Map-One-to-One"></span>Map · One-to-One</h2>
+<div class="pair">
+<div class="text">
+<p>给定输入 <span class="math inline unit">x</span>，每个线程独立计算</p>
+<div class="math equation">y_i=f(x_i).</div><p>ReLU 就是一例。图中选中一个线程，连线标出它唯一的读地址与唯一的写地址。</p>
+</div>
+<div class="sketch" data-args="map" data-art-from="5" data-panel="arrayFlow" id="fig-5"></div>
+</div>
+<h2 data-outline="" id="Gather-Many-to-One">Gather · Many-to-One</h2>
+<div class="pair">
+<div class="text">
+<p>按输出位置分配线程。一个线程从多个输入位置收集数据，归并后写回一个输出。</p>
+<div class="math equation">y_i=\sum_{j\in\mathcal N(i)}x_j.</div><p>相邻输出可以共享输入。图中取左右各一个邻居与中心，数组之外按零处理。</p>
+</div>
+<div class="sketch" data-args="gather" data-art-from="6" data-panel="arrayFlow" id="fig-6"></div>
+</div>
+<div class="pair">
+<div class="text">
+<h3 id="section-22">二维卷积</h3>
+<p>在二维网格中固定一个输出位置 <span class="math inline unit">(r,c)</span>，取中心、上、下、左、右五个元素求和。这个十字形 kernel 是二维 Gather。图中的坐标从 0 开始。</p>
+<p>在中心，<span class="math inline unit">13+8+18+12+14=65</span>。移到左上角，两个位置落到补零区域，只有 <span class="math inline unit">1+2+6=9</span>。</p>
+</div>
+<div class="sketch" data-args="forward" data-art-from="7" data-panel="crossFlow" id="fig-7"></div>
+</div>
+<h2 data-outline="" id="Scatter-One-to-Many">Scatter · One-to-Many</h2>
+<div class="pair">
+<div class="text">
+<p>由输入位置确定要写入的多个输出位置。若 <span class="math inline unit">i</span> 对 <span class="math inline unit">j\in\mathcal N(i)</span> 都有贡献，可写成</p>
+<div class="math equation">y_j\mathrel{+}=x_i.</div><p>不同输入可能写入同一输出。图中只展示一个线程的贡献，多个贡献需用归约或原子加等方式合并。</p>
+</div>
+<div class="sketch" data-args="scatter" data-art-from="8" data-panel="arrayFlow" id="fig-8"></div>
+</div>
+<div class="pair">
+<div class="text">
+<h3 id="section-24">Gather 的反向传播</h3>
+<p>设 <span class="math inline unit">y_i=\sum_j A_{ij}x_j</span>。链式法则给出</p>
+<div class="math equation">\frac{\partial L}{\partial x_j}=\sum_i A_{ij}\frac{\partial L}{\partial y_i}.</div><p>一个输出梯度向前向时读取的各输入位置分发。图中只让选中的输出梯度等于 1，其他等于 0。对十字形全 1 权重，全部有效邻居各收到 1。</p>
+</div>
+<div class="sketch" data-args="back" data-art-from="9" data-panel="crossFlow" id="fig-9"></div>
+</div>
+<h2 data-outline="" id="Stencil">Stencil</h2>
+<div class="pair">
+<div class="text">
+<p>Stencil 是模板固定的一类 Gather。相对位移集合 <span class="math inline unit">S</span> 固定，随中心位置平移，</p>
+<div class="math equation">y_p=\sum_{\delta\in S}w_\delta x_{p+\delta}.</div><p>一维三点、二维十字五点、二维九点和三维二十七点都是常用邻域。三维图按深度分成三个切片。反向传播可按前面的 Scatter 方式分配贡献。</p>
+</div>
+<div class="sketch" data-args="" data-art-from="10" data-panel="stencilView" id="fig-10"></div>
+</div>
+<h2 data-outline="" id="Transpose">Transpose</h2>
+<div class="front">
+<div class="text">
+<h3 id="section-27">元素置换</h3>
+<p>转置是特殊的一一映射。令 <span class="math inline unit">A</span> 为 <span class="math inline unit">3\times5</span>，<span class="math inline unit">B=A^\top</span> 为 <span class="math inline unit">5\times3</span>。若两个矩阵各自按行连续存储，</p>
+<div class="math equation">A_{r,c}\longmapsto B_{c,r},</div><div class="math equation">5r+c\longmapsto 3c+r.</div><p>原矩阵相邻的列元素，写出时相距 3 个位置。图下方的两行给出完整的内存次序。逻辑转置也可以只交换视图的形状和步长，物化成连续数组时才需要重排。</p>
+</div>
+<div class="sketch" data-args="" data-art-from="11" data-panel="transposeFlow" id="fig-11"></div>
+</div>
+<div class="front">
+<div class="text">
+<h3 id="section-28">Array of Structures 与 Structure of Arrays</h3>
+<pre><code class="language-cpp"><span class="line" style="--hanging:3ch"><span class="keyword">struct</span> <span class="type">A</span> {</span>
+<span class="line" style="--hanging:7ch">    <span class="type">float</span> f;</span>
+<span class="line" style="--hanging:7ch">    <span class="type">int</span> i;</span>
+<span class="line" style="--hanging:3ch">};</span>
+</code></pre>
+<p>假定两个字段各占 4 B，结构体无额外填充。AoS 中按元素成对存储，所有 <code>f</code> 字段相隔 8 B。SoA 中把同名字段分别存入连续数组，访问同一字段的步长变为 4 B。</p>
+</div>
+<div class="sketch" data-args="" data-art-from="12" data-panel="structFlow" id="fig-12"></div>
+</div>
+<h3 id="section-29">四维 Tensor 的布局</h3>
+<p>固定 batch 维 <span class="math inline unit">N</span>，每幅图的 <span class="math inline unit">HWC</span> 可视为 <span class="math inline unit">(HW)\times C</span>，转置为 <span class="math inline unit">C\times(HW)</span> 就得到 CHW。令 <span class="math inline unit">p=hW+w</span>，同一张图内的偏移从 <span class="math inline unit">pC+c</span> 变为 <span class="math inline unit">cHW+p</span>。在 PyTorch 中可用 <code>x.permute(0, 3, 1, 2)</code> 从 NHWC 切换到 NCHW，按需要再调用 <code>.contiguous()</code>。</p>
+<p>参阅 <a href="https://docs.nvidia.com/cuda/cuda-programming-guide/index.html">CUDA Programming Guide</a> 与 <a href="https://docs.pytorch.org/docs/stable/generated/torch.cuda.Event.html">PyTorch CUDA Event</a>。</p>
+<div class="related"><a href="/post/9c2d776c.html">AI中的编程 · 并行编程 ↗</a><a href="/post/9e13d013.html">AI中的编程 · 用 PyTorch 写 LeNet ↗</a></div>
+</section></div></article><nav aria-label="前后篇" class="neighbours"><a href="/post/9e13d013.html">← 用 PyTorch 写 LeNet</a><a href="/post/9c2d776c.html">并行编程 →</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
+<a aria-label="回到开头" class="up" hidden="" href="#top">↑</a>
+<dialog aria-label="查看插图" id="zoom"><div class="zoom-body"><img alt=""/></div><div class="zoom-tools"><button aria-label="上一张" data-move="-1">←</button><span></span><button aria-label="下一张" data-move="1">→</button><button aria-label="切换原尺寸" id="actual">放大</button><button aria-label="关闭插图" id="exit">×</button></div></dialog></body></html>

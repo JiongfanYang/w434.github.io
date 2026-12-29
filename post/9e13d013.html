@@ -1,16 +1,278 @@
-<!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!DOCTYPE html>
+
+<html lang="zh-CN"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
 <title>AI中的编程 LeNet(pytorch讲解) · w434</title>
-<meta name="theme-color" content="#fbf7ef"><link rel="icon" href="/favicon.svg">
-<link rel="stylesheet" href="/design.css?v=18fa3490e7"><script defer src="/site.js?v=57789d0f14"></script><link rel="stylesheet" href="/read.css?v=48001b0671"><script defer src="/read.js?v=ca457b8b08"></script></head>
-<body class="article-page bound"><nav id="top" aria-label="站点"><div><a class="brand" href="/"><svg viewBox="0 0 48 42" width="40" height="35" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"/><path fill="#bc744a" stroke="none" d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0"/></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a href="/notes/" aria-current="page">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a href="/notes/?search" aria-label="搜索笔记" class="find"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.9"/><path d="m16 16 5.2 5.2"/></svg></a></div></div></nav><main id="reader"><article class="study"><h1>AI中的编程 LeNet(pytorch讲解)</h1><details class="toc"><summary>目录</summary><a class="main" href="#Data-Representation-in-PyTorch">Data Representation in PyTorch</a><a class="sub" href="#The-Tensor-in-PyTorch-is-actually-a-multidimensional-array">The Tensor in PyTorch is actually a multidimensional array</a><a class="main" href="#Load-Data">Load Data</a><a class="sub" href="#CiFAR-dataset-training-–-50k-testing-–-10k-10-categories">CiFAR dataset: training – 50k, testing – 10k, 10 categories</a><a class="main" href="#Implement-LeNet">Implement LeNet</a><a class="main" href="#Auto-Differentiation-in-PyTorch">Auto-Differentiation in PyTorch</a><a class="main" href="#Optimization-in-PyTorch">Optimization in PyTorch</a><a class="sub" href="#Implement-the-gradient-decent-in-python">Implement the gradient decent in python</a><a class="sub" href="#Parameters-Tensors-with-gradients">Parameters: Tensors with gradients</a></details><h2 id="Data-Representation-in-PyTorch">Data Representation in PyTorch</h2><h3 id="The-Tensor-in-PyTorch-is-actually-a-multidimensional-array">The Tensor in PyTorch is actually a multidimensional array</h3><pre><span class="line"><span class="keyword">import</span> torch</span><br/><span class="line"><span class="keyword">import</span> numpy <span class="keyword">as</span> np</span><br/><span class="line"><span class="comment"># 类比于C++中的include</span></span><br/><span class="line">data = [[<span class="number">1</span>, <span class="number">2</span>], [<span class="number">3</span>, <span class="number">4</span>]]</span><br/><span class="line"><span class="comment"># []代表多维(2x2)数组</span></span><br/><span class="line">x_data = torch.tensor(data)</span><br/><span class="line"><span class="comment"># 转换成pytorch的tensor,将Python列表转换为PyTorch张量，数据类型根据输入自动推断</span></span><br/><span class="line">np_array = np.array(data)</span><br/><span class="line"><span class="comment"># 将Python列表转换为NumPy数组，方便与NumPy库进行后续操作</span></span><br/><span class="line">x_np = torch.from_numpy(np_array)</span><br/><span class="line"><span class="comment"># 将NumPy数组转换为PyTorch张量，这样可以利用NumPy的操作，且数据存储方式相同</span></span><br/><span class="line">x_rand = torch.rand_like(x_data, dtype=torch.<span class="built_in">float</span>)</span><br/><span class="line"><span class="comment"># 创建一个与x_data形状相同的张量,初始化，生成浮点数的噪音 </span></span><br/><span class="line">x_ones = torch.ones_like(x_data) </span><br/><span class="line"><span class="comment"># 创建一个与x_data形状相同的张量，所有元素值为1，数据类型与x_data相同</span></span><br/><span class="line">tensor = tensor.to(<span class="string">'cuda'</span>)</span><br/><span class="line"><span class="comment"># 把cpu储存编程gpu储存</span></span><br/></pre>
-<h2 id="Load-Data">Load Data</h2><h3 id="CiFAR-dataset-training-–-50k-testing-–-10k-10-categories">CiFAR dataset: training – 50k, testing – 10k, 10 categories</h3><pre><span class="line"><span class="keyword">import</span> torch</span><br/><span class="line"><span class="keyword">import</span> torchvision</span><br/><span class="line">batch_size = <span class="number">4</span></span><br/><span class="line"><span class="comment"># 定义批量大小为4，用于每次加载4张图片</span></span><br/><span class="line"></span><br/><span class="line"><span class="comment"># 定义数据预处理操作：首先将图像转换为张量，然后对其进行标准化处理</span></span><br/><span class="line">transform = torchvision.transforms.Compose(</span><br/><span class="line">[transforms.ToTensor(), transforms.Normalize((<span class="number">0.5</span>, <span class="number">0.5</span>, <span class="number">0.5</span>), (<span class="number">0.5</span>, <span class="number">0.5</span>, <span class="number">0.5</span>))])</span><br/><span class="line"><span class="comment"># 将PIL图像或NumPy数组转换为PyTorch张量</span></span><br/><span class="line"><span class="comment"># 0-1之间，先进行归一化，再转换成tensor</span></span><br/><span class="line"></span><br/><span class="line"><span class="comment"># 加载 CIFAR-10 训练集，并对其应用预处理操作</span></span><br/><span class="line">trainset = torchvision.datasets.CIFAR10(</span><br/><span class="line">root=<span class="string">'./data'</span>, train=<span class="literal">True</span>, download=<span class="literal">True</span>, transform=transform)</span><br/><span class="line"></span><br/><span class="line"><span class="comment"># 使用 DataLoader 以小批量的方式加载数据</span></span><br/><span class="line">trainloader = torch.utils.data.DataLoader(</span><br/><span class="line">trainset, batch_size=batch_size, shuffle=<span class="literal">True</span>, num_workers=<span class="number">2</span>)</span><br/><span class="line"><span class="comment"># get some random training images</span></span><br/><span class="line">dataiter = <span class="built_in">iter</span>(trainloader)</span><br/><span class="line"><span class="comment"># 创建一个可迭代的训练数据加载器</span></span><br/><span class="line">images, labels = <span class="built_in">next</span>(dataiter)</span><br/><span class="line"><span class="comment"># 获取下一个批次的图像和标签</span></span><br/></pre>
-<h2 id="Implement-LeNet">Implement LeNet</h2><pre><span class="line"><span class="keyword">class</span> <span class="title class_">LeNet</span>(torch.nn.Module):  </span><br/><span class="line">    <span class="comment"># 定义一个继承自torch.nn.Module的LeNet类，代表LeNet神经网络</span></span><br/><span class="line">    <span class="keyword">def</span> <span class="title function_">__init__</span>(<span class="params">self</span>):  </span><br/><span class="line">        <span class="comment"># self可以类比于C++中的this</span></span><br/><span class="line">        <span class="comment"># 构造函数，用于初始化网络的各层</span></span><br/><span class="line">        <span class="built_in">super</span>().__init__()  </span><br/><span class="line">        <span class="comment"># 调用父类的初始化函数</span></span><br/><span class="line">        <span class="variable language_">self</span>.conv1 = nn.Conv2d(<span class="number">3</span>, <span class="number">6</span>, <span class="number">5</span>)  </span><br/><span class="line">        <span class="comment"># 定义第一个卷积层，输入通道数为3（RGB图像），输出通道数为6，卷积核大小为5x5</span></span><br/><span class="line">        <span class="variable language_">self</span>.pool = nn.MaxPool2d(<span class="number">2</span>, <span class="number">2</span>)  </span><br/><span class="line">        <span class="comment"># 定义一个2x2的最大池化层，用于下采样，步长为2</span></span><br/><span class="line">        <span class="variable language_">self</span>.conv2 = nn.Conv2d(<span class="number">6</span>, <span class="number">16</span>, <span class="number">5</span>)  </span><br/><span class="line">        <span class="comment"># 定义第二个卷积层，输入通道数为6，输出通道数为16，卷积核大小为5x5</span></span><br/><span class="line">        <span class="variable language_">self</span>.fc1 = nn.Linear(<span class="number">16</span> * <span class="number">5</span> * <span class="number">5</span>, <span class="number">120</span>)  </span><br/><span class="line">        <span class="comment"># 定义第一个全连接层，输入大小为16*5*5（经过卷积和池化后的特征图展平），输出大小为120</span></span><br/><span class="line">        <span class="variable language_">self</span>.fc2 = nn.Linear(<span class="number">120</span>, <span class="number">84</span>)  </span><br/><span class="line">        <span class="comment"># 定义第二个全连接层，输入大小为120，输出大小为84</span></span><br/><span class="line">        <span class="variable language_">self</span>.fc3 = nn.Linear(<span class="number">84</span>, <span class="number">10</span>)  </span><br/><span class="line">        <span class="comment"># 定义第三个全连接层，输入大小为84，输出大小为10（对应10个分类）</span></span><br/><span class="line">    <span class="keyword">def</span> <span class="title function_">forward</span>(<span class="params">self, x</span>):  </span><br/><span class="line">        <span class="comment"># 前向传播函数，定义数据如何经过每一层</span></span><br/><span class="line">        x = <span class="variable language_">self</span>.pool(F.relu(<span class="variable language_">self</span>.conv1(x)))  </span><br/><span class="line">        <span class="comment"># 输入x经过第一个卷积层，然后通过ReLU激活函数，再经过池化层</span></span><br/><span class="line">        x = <span class="variable language_">self</span>.pool(F.relu(<span class="variable language_">self</span>.conv2(x)))  </span><br/><span class="line">        <span class="comment"># 输入x经过第二个卷积层，然后通过ReLU激活函数，再经过池化层</span></span><br/><span class="line">        x = torch.flatten(x, <span class="number">1</span>)  </span><br/><span class="line">        <span class="comment"># 将x展平成一维向量，跳过第一个维度（批次维度），从第一个维度开始展平,拉成一个长数组</span></span><br/><span class="line">        x = F.relu(<span class="variable language_">self</span>.fc1(x))  </span><br/><span class="line">        <span class="comment"># 经过第一个全连接层，再通过ReLU激活函数</span></span><br/><span class="line">        x = F.relu(<span class="variable language_">self</span>.fc2(x))  </span><br/><span class="line">        <span class="comment"># 经过第二个全连接层，再通过ReLU激活函数</span></span><br/><span class="line">        x = <span class="variable language_">self</span>.fc3(x)  </span><br/><span class="line">        <span class="comment"># 经过第三个全连接层，得到最终输出，不再经过激活函数</span></span><br/><span class="line">        <span class="keyword">return</span> x  </span><br/><span class="line">        <span class="comment"># 返回前向传播的输出</span></span><br/></pre>
-<h2 id="Auto-Differentiation-in-PyTorch">Auto-Differentiation in PyTorch</h2><pre><span class="line">net = Net()  </span><br/><span class="line"><span class="comment"># 实例化自定义的神经网络 `Net`（可以假设 `Net` 是 LeNet 的实现类）</span></span><br/><span class="line"><span class="built_in">print</span>(net)  </span><br/><span class="line"><span class="comment"># 打印网络的结构和参数，帮助我们查看网络的各层以及参数数量</span></span><br/><span class="line"><span class="built_in">input</span> = torch.randn(<span class="number">1</span>, <span class="number">1</span>, <span class="number">32</span>, <span class="number">32</span>)  </span><br/><span class="line"><span class="comment"># 生成一个形状为 (1, 1, 32, 32) 的随机输入张量，表示批量大小为1，单通道的32x32大小图像</span></span><br/><span class="line">out = net(<span class="built_in">input</span>)  </span><br/><span class="line"><span class="comment"># 将输入张量 `input` 传递给网络 `net`，执行前向传播，得到网络的输出 `out`</span></span><br/><span class="line">params = <span class="built_in">list</span>(net.parameters())  </span><br/><span class="line"><span class="comment"># list可以类比成C++中的vector</span></span><br/><span class="line"><span class="comment"># 将网络的所有可学习参数（权重和偏置）转换为一个列表，并存储在 `params` 中</span></span><br/><span class="line">criterion = nn.CrossEntropyLoss()  </span><br/><span class="line"><span class="comment"># 定义交叉熵损失函数，用于计算分类任务中的损失。通常用于多分类问题</span></span><br/><span class="line">loss = criterion(out, target)  </span><br/><span class="line"><span class="comment"># 计算网络输出 `out` 与目标 `target` 之间的损失值，`target` 是正确的类别标签</span></span><br/><span class="line">net.zero_grad()  </span><br/><span class="line"><span class="comment"># 将网络中所有参数的梯度清零，避免梯度累积，因为 PyTorch 默认会累积梯度</span></span><br/><span class="line">loss.backward(torch.randn(<span class="number">1</span>, <span class="number">10</span>))  </span><br/><span class="line"><span class="comment"># 计算损失函数的梯度，并执行反向传播，`torch.randn(1, 10)` 表示自定义的梯度值</span></span><br/></pre>
-<h2 id="Optimization-in-PyTorch">Optimization in PyTorch</h2><h3 id="Implement-the-gradient-decent-in-python">Implement the gradient decent in python</h3><pre><span class="line">learning_rate = <span class="number">0.001</span>  </span><br/><span class="line"><span class="comment"># 定义学习率，表示每次更新权重时的步长为0.001,或者0.0005也常用</span></span><br/><span class="line"><span class="keyword">for</span> weights <span class="keyword">in</span> net.parameters():  </span><br/><span class="line">    <span class="comment"># 遍历神经网络 `net` 中所有可学习的参数（权重和偏置）</span></span><br/><span class="line">    grad = weights.grad + <span class="number">2</span> * weights  </span><br/><span class="line">    <span class="comment"># 计算梯度更新公式，其中 `weights.grad` 是当前权重的梯度，`2 * weights` 是L2正则化的项</span></span><br/><span class="line">    weights.data = weights.data - grad * learning_rate  </span><br/><span class="line">    <span class="comment"># 更新权重，使用梯度下降法：新权重 = 旧权重 - 学习率 * 梯度</span></span><br/><span class="line">    <span class="comment"># `weights.data` 访问权重的实际值，并进行就地更新</span></span><br/></pre>
-<h3 id="Parameters-Tensors-with-gradients">Parameters: Tensors with gradients</h3><pre><span class="line">x = torch.rand(<span class="number">5</span>, <span class="number">5</span>)  </span><br/><span class="line"><span class="comment"># 生成一个 5x5 的随机张量 `x`，所有值均在 [0, 1) 范围内，默认不需要计算梯度</span></span><br/><span class="line">y = torch.rand((<span class="number">5</span>, <span class="number">5</span>), requires_grad=<span class="literal">True</span>)  </span><br/><span class="line"><span class="comment"># 生成一个 5x5 的随机张量 `y`，并设置 `requires_grad=True`，表示该张量在计算图中会追踪梯度，对函数求梯度</span></span><br/><span class="line">a = x + y  </span><br/><span class="line"><span class="comment"># 进行张量 `x` 和 `y` 的逐元素相加操作，得到结果 `a`，这一步操作会被记录在计算图中</span></span><br/><span class="line">out = a.<span class="built_in">sum</span>()  </span><br/><span class="line"><span class="comment"># 将张量 `a` 中所有元素求和，得到标量 `out`，因为 `a` 包含了 `y` 的操作，所以 `out` 会依赖于 `y`</span></span><br/><span class="line">out.backward()  </span><br/><span class="line"><span class="comment"># 计算标量 `out` 对 `y` 的梯度，进行反向传播操作，PyTorch 会根据计算图自动计算梯度</span></span><br/><span class="line"><span class="built_in">print</span>(y.grad)  </span><br/><span class="line"><span class="comment"># 打印张量 `y` 的梯度，这里 `y.grad` 包含了 `out` 对 `y` 的偏导数（梯度）</span></span><br/></pre>
-<pre><span class="line"><span class="meta">&gt;&gt;&gt; </span>y.grad</span><br/><span class="line">tensor([[<span class="number">1.</span>, <span class="number">1.</span>, <span class="number">1.</span>, <span class="number">1.</span>, <span class="number">1.</span>],</span><br/><span class="line">[<span class="number">1.</span>, <span class="number">1.</span>, <span class="number">1.</span>, <span class="number">1.</span>, <span class="number">1.</span>],</span><br/><span class="line">[<span class="number">1.</span>, <span class="number">1.</span>, <span class="number">1.</span>, <span class="number">1.</span>, <span class="number">1.</span>],</span><br/><span class="line">[<span class="number">1.</span>, <span class="number">1.</span>, <span class="number">1.</span>, <span class="number">1.</span>, <span class="number">1.</span>],</span><br/><span class="line">[<span class="number">1.</span>, <span class="number">1.</span>, <span class="number">1.</span>, <span class="number">1.</span>, <span class="number">1.</span>]])</span><br/><span class="line"></span><br/></pre>
-<hr/>
-</article><nav class="neighbours" aria-label="前后篇"><a href="/notes/#ai-code">AI中的编程目录</a><a href="/post/8c2d9c9a.html">并行通信 →</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
- <a class="up" href="#top" hidden aria-label="回到开头">↑</a>
- <dialog id="zoom" aria-label="查看插图"><div class="zoom-body"><img alt=""></div><div class="zoom-tools"><button data-move="-1" aria-label="上一张">←</button><span></span><button data-move="1" aria-label="下一张">→</button><button id="actual" aria-label="切换原尺寸">放大</button><button id="exit" aria-label="关闭插图">×</button></div></dialog></body></html>
+<meta content="#fbf7ef" name="theme-color"/><link href="/favicon.svg" rel="icon"/>
+<link href="/design.css?v=18fa3490e7" rel="stylesheet"/><script defer="" src="/site.js?v=57789d0f14"></script><link href="/read.css?v=48001b0671" rel="stylesheet"/><link href="/math/katex.min.css" rel="stylesheet"/><script defer="" src="/math/katex.min.js"></script><link href="/sketches.css?v=e00c1d3fc5" rel="stylesheet"/><script defer="" src="/draw-aicode.js?v=c84edeb764"></script><script defer="" src="/notebook.js?v=78896fb0fb"></script><script defer="" src="/read.js?v=ca457b8b08"></script><link href="/lecture.css?v=2f2e0a0f9c" rel="stylesheet"/><link href="/volumes.css?v=e4a6028856" rel="stylesheet"/></head>
+<body class="article-page learn lectures"><nav aria-label="站点" id="top"><div><a class="brand" href="/"><svg aria-hidden="true" fill="none" height="35" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85" viewbox="0 0 48 42" width="40"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"></path><path d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0" fill="#bc744a" stroke="none"></path></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a aria-current="page" href="/notes/">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a aria-label="搜索笔记" class="find" href="/notes/?search"><svg aria-hidden="true" fill="none" height="21" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" viewbox="0 0 24 24" width="21"><circle cx="10.5" cy="10.5" r="6.9"></circle><path d="m16 16 5.2 5.2"></path></svg></a></div></div></nav><main id="reader"><article data-course="ai-code" data-slug="9e13d013"><header class="mast"><div><div class="crumb"><a href="/notes/#ai-code">← AI中的编程</a></div><h1>用 PyTorch 写 LeNet</h1></div><i aria-hidden="true" class="stamp" style="--x:0%;--y:50%"></i></header><nav aria-label="本篇目录" class="tabs"><div><div class="tablinks"><a href="#tensors">Tensor 与数据</a><a href="#network">Implement LeNet</a><a href="#gradients">自动微分与优化</a></div><button aria-pressed="false" class="spread" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section aria-label="Tensor 与数据" class="chapter" id="tensors"><h2 class="part-label">Tensor 与数据</h2><h2 data-outline="" id="Data-Representation-in-PyTorch"><span class="group-anchor" id="The-Tensor-in-PyTorch-is-actually-a-multidimensional-array"></span>Data Representation in PyTorch</h2>
+<p>Tensor 是多维数组。Python 用 <code>import</code> 引入模块，类似这里在 C++ 程序开头引入声明的用途。将列表 <code>[[1, 2], [3, 4]]</code> 转换为张量，得到形状为 <span class="math inline unit">(2,2)</span> 的整数矩阵。</p>
+<details class="fold"><summary>列表、NumPy 数组与 PyTorch Tensor</summary><div>
+<pre><code class="language-python"><span class="line" style="--hanging:3ch"><span class="keyword">import</span> <span class="built_in">torch</span></span>
+<span class="line" style="--hanging:3ch"><span class="keyword">import</span> numpy <span class="keyword">as</span> np</span>
+<span class="line" style="--hanging:3ch"><span class="comment"># 类比于C++中的include</span></span>
+<span class="line" style="--hanging:3ch">data = [[<span class="number">1</span>,<wbr/> <span class="number">2</span>],<wbr/> [<span class="number">3</span>,<wbr/> <span class="number">4</span>]]</span>
+<span class="line" style="--hanging:3ch"><span class="comment"># []代表多维(2x2)数组</span></span>
+<span class="line" style="--hanging:3ch">x_data = <span class="built_in">torch</span>.<wbr/>tensor(<wbr/>data)</span>
+<span class="line" style="--hanging:3ch"><span class="comment"># 转换成pytorch的tensor,将Python列表转换为PyTorch张量，数据类型根据输入自动推断</span></span>
+<span class="line" style="--hanging:3ch">np_array = np.<wbr/>array(<wbr/>data)</span>
+<span class="line" style="--hanging:3ch"><span class="comment"># 将Python列表转换为NumPy数组，方便与NumPy库进行后续操作</span></span>
+<span class="line" style="--hanging:3ch">x_np = <span class="built_in">torch</span>.<wbr/>from_numpy(<wbr/>np_array)</span>
+<span class="line" style="--hanging:3ch"><span class="comment"># 将NumPy数组转换为PyTorch张量，这样可以利用NumPy的操作，且数据存储方式相同</span></span>
+<span class="line" style="--hanging:3ch">x_rand = <span class="built_in">torch</span>.<wbr/>rand_like(<wbr/>x_data,<wbr/> dtype=<span class="built_in">torch</span>.<wbr/><span class="built_in">float</span>)</span>
+<span class="line" style="--hanging:3ch"><span class="comment"># 创建一个与x_data形状相同的张量,初始化，生成浮点数的噪音</span></span>
+<span class="line" style="--hanging:3ch">x_ones = <span class="built_in">torch</span>.<wbr/>ones_like(<wbr/>x_data)</span>
+<span class="line" style="--hanging:3ch"><span class="comment"># 创建一个与x_data形状相同的张量，所有元素值为1，数据类型与x_data相同</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment"># 将张量从 CPU 转到 GPU。无 CUDA 时留在 CPU</span></span>
+<span class="line" style="--hanging:3ch">device = <span class="built_in">torch</span>.<wbr/>device(<wbr/><span class="string">"cuda"</span> <span class="keyword">if</span> <span class="built_in">torch</span>.<wbr/>cuda.<wbr/>is_available(<wbr/>) <span class="keyword">else</span> <span class="string">"cpu"</span>)</span>
+<span class="line" style="--hanging:3ch">tensor = x_data.<wbr/>to(<wbr/>device)</span>
+</code></pre>
+</div></details>
+<div class="table"><table>
+<thead>
+<tr>
+<th>构造和变换</th>
+<th>形状、类型与存储</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>torch.tensor(data)</code></td>
+<td data-col="">按输入推断类型，建立新存储</td>
+</tr>
+<tr>
+<td><code>torch.from_numpy(np_array)</code></td>
+<td data-col="">与兼容的 CPU 数组共享存储，修改时要考虑双向影响</td>
+</tr>
+<tr>
+<td><code>torch.rand_like(x_data, dtype=torch.float)</code></td>
+<td data-col="">保留形状，改用浮点类型，在 <span class="math inline unit">[0,1)</span> 内采样</td>
+</tr>
+<tr>
+<td><code>torch.ones_like(x_data)</code></td>
+<td data-col="">形状与类型都保持，全部填 1</td>
+</tr>
+<tr>
+<td><code>tensor.to('cuda')</code></td>
+<td data-col="">返回目标设备上的张量，跨设备时发生复制，需接住返回值</td>
+</tr>
+</tbody>
+</table></div>
+<h2 data-outline="" id="Load-Data">Load Data · CIFAR-10</h2>
+<p>CIFAR-10 有 50,000 张训练图、10,000 张测试图和 10 个类别。每张图是 <span class="math inline unit">32\times32</span> 的 RGB 图像。一次取 4 张，先转换为张量，再做逐通道标准化。</p>
+<ol class="route"><li>uint8 图像</li><li>ToTensor</li><li>Normalize</li><li>DataLoader</li><li>Mini-batch</li></ol>
+<p>对 8 位像素值 <span class="math inline unit">u</span>，</p>
+<div class="math equation">x=\frac{u/255-0.5}{0.5}=\frac{2u}{255}-1.</div><p><code>ToTensor</code> 将通道移到空间维度之前，<code>Normalize</code> 的均值和标准差都指定为三通道的 <span class="math inline unit">(0.5,0.5,0.5)</span>。这一步将 0 和 255 映射到 <span class="math inline unit">-1</span> 和 1。</p>
+<details class="fold"><summary>CIFAR10、Compose 与第一个随机批次</summary><div>
+<pre><code class="language-python"><span class="line" style="--hanging:3ch"><span class="keyword">import</span> <span class="built_in">torch</span></span>
+<span class="line" style="--hanging:3ch"><span class="keyword">import</span> torchvision</span>
+<span class="line" style="--hanging:3ch"><span class="keyword">from</span> torchvision <span class="keyword">import</span> transforms</span>
+<span class="line" style="--hanging:3ch">batch_size = <span class="number">4</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment"># 定义批量大小为4，用于每次加载4张图片</span></span>
+
+<span class="line" style="--hanging:3ch"><span class="comment"># 定义数据预处理操作：首先将图像转换为张量，然后对其进行标准化处理</span></span>
+<span class="line" style="--hanging:3ch">transform = torchvision.<wbr/>transforms.<wbr/><span class="type">Compose</span>(<wbr/></span>
+<span class="line" style="--hanging:7ch">    [transforms.<wbr/><span class="type">ToTensor</span>(<wbr/>),<wbr/></span>
+<span class="line" style="--hanging:8ch">     transforms.<wbr/><span class="type">Normalize</span>(<wbr/>(<wbr/><span class="number">0.5</span>,<wbr/> <span class="number">0.5</span>,<wbr/> <span class="number">0.5</span>),<wbr/> (<wbr/><span class="number">0.5</span>,<wbr/> <span class="number">0.5</span>,<wbr/> <span class="number">0.5</span>))]</span>
+<span class="line" style="--hanging:3ch">)</span>
+<span class="line" style="--hanging:3ch"><span class="comment"># 将PIL图像或NumPy数组转换为PyTorch张量</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment"># uint8 图像转为 [0, 1] 的浮点张量，再按通道标准化</span></span>
+
+<span class="line" style="--hanging:3ch"><span class="comment"># 加载 CIFAR-10 训练集，并对其应用预处理操作</span></span>
+<span class="line" style="--hanging:3ch">trainset = torchvision.<wbr/>datasets.<wbr/><span class="type">CIFAR10</span>(<wbr/></span>
+<span class="line" style="--hanging:7ch">    root=<span class="string">'./data'</span>,<wbr/> train=<span class="keyword">True</span>,<wbr/> download=<span class="keyword">True</span>,<wbr/> transform=transform)</span>
+
+<span class="line" style="--hanging:3ch"><span class="comment"># 使用 DataLoader 以小批量的方式加载数据</span></span>
+<span class="line" style="--hanging:3ch"><span class="keyword">def</span> <span class="type">first_batch</span>(<wbr/>dataset,<wbr/> workers=<span class="number">0</span>):</span>
+<span class="line" style="--hanging:7ch">    trainloader = <span class="built_in">torch</span>.<wbr/>utils.<wbr/>data.<wbr/><span class="type">DataLoader</span>(<wbr/></span>
+<span class="line" style="--hanging:11ch">        dataset,<wbr/> batch_size=batch_size,<wbr/> shuffle=<span class="keyword">True</span>,<wbr/></span>
+<span class="line" style="--hanging:11ch">        num_workers=workers</span>
+<span class="line" style="--hanging:7ch">    )</span>
+<span class="line" style="--hanging:7ch">    dataiter = iter(<wbr/>trainloader)</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">return</span> next(<wbr/>dataiter)</span>
+
+<span class="line" style="--hanging:3ch"><span class="comment"># Notebook 先使用单进程。在独立脚本的 main 入口可选 workers=2</span></span>
+<span class="line" style="--hanging:3ch">images,<wbr/> labels = first_batch(<wbr/>trainset)</span>
+<span class="line" style="--hanging:3ch"><span class="built_in">print</span>(<wbr/>images.<wbr/>shape,<wbr/> labels.<wbr/>shape)</span>
+</code></pre>
+</div></details>
+<p><code>shuffle=True</code> 表示重新打乱样本顺序。<code>iter(trainloader)</code> 创建迭代器，<code>next</code> 得到形状为 <span class="math inline unit">(4,3,32,32)</span> 的 <code>images</code> 和形状为 <span class="math inline unit">(4,)</span> 的类别标签。讲义中 <code>num_workers=2</code> 使用两个工作进程。交互式环境可从 0 开始，独立脚本启用多进程时将数据加载入口放在 <code>if __name__ == "__main__":</code> 下。</p>
+<a class="continue" href="#network">Implement LeNet →</a></section><section aria-label="Implement LeNet" class="chapter" id="network"><h2 class="part-label">Implement LeNet</h2><h2 data-outline="" id="section-3">从输入通道到分类输出</h2>
+<p>定义继承自 <code>torch.nn.Module</code> 的 <code>LeNet</code>。<code>self</code> 指向当前实例，与 C++ 的 <code>this</code> 作用相近。<code>super().__init__()</code> 先初始化父类，随后在构造函数中注册卷积、池化和全连接层。<code>forward</code> 定义这些层的调用顺序。</p>
+<details class="fold"><summary>LeNet · 两层卷积、两次池化与三层全连接</summary><div>
+<pre><code class="language-python"><span class="line" style="--hanging:3ch"><span class="keyword">import</span> <span class="built_in">torch</span>.<wbr/><span class="built_in">nn</span> <span class="keyword">as</span> <span class="built_in">nn</span></span>
+<span class="line" style="--hanging:3ch"><span class="keyword">import</span> <span class="built_in">torch</span>.<wbr/><span class="built_in">nn</span>.<wbr/>functional <span class="keyword">as</span> <span class="type">F</span></span>
+
+<span class="line" style="--hanging:3ch"><span class="keyword">class</span> <span class="type">LeNet</span>(<wbr/><span class="built_in">torch</span>.<wbr/><span class="built_in">nn</span>.<wbr/><span class="type">Module</span>):</span>
+<span class="line" style="--hanging:7ch">    <span class="comment"># 定义一个继承自torch.nn.Module的LeNet类，代表LeNet神经网络</span></span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">def</span> <span class="type">__init__</span>(<wbr/><span class="built_in">self</span>):</span>
+<span class="line" style="--hanging:11ch">        <span class="comment"># self可以类比于C++中的this</span></span>
+<span class="line" style="--hanging:11ch">        <span class="comment"># 构造函数，用于初始化网络的各层</span></span>
+<span class="line" style="--hanging:11ch">        <span class="built_in">super</span>(<wbr/>).<wbr/>__init__(<wbr/>)</span>
+<span class="line" style="--hanging:11ch">        <span class="comment"># 调用父类的初始化函数</span></span>
+<span class="line" style="--hanging:11ch">        <span class="built_in">self</span>.<wbr/>conv1 = <span class="built_in">nn</span>.<wbr/><span class="type">Conv2d</span>(<wbr/><span class="number">3</span>,<wbr/> <span class="number">6</span>,<wbr/> <span class="number">5</span>)</span>
+<span class="line" style="--hanging:11ch">        <span class="comment"># 定义第一个卷积层，输入通道数为3（RGB图像），输出通道数为6，卷积核大小为5x5</span></span>
+<span class="line" style="--hanging:11ch">        <span class="built_in">self</span>.<wbr/>pool = <span class="built_in">nn</span>.<wbr/><span class="type">MaxPool2d</span>(<wbr/><span class="number">2</span>,<wbr/> <span class="number">2</span>)</span>
+<span class="line" style="--hanging:11ch">        <span class="comment"># 定义一个2x2的最大池化层，用于下采样，步长为2</span></span>
+<span class="line" style="--hanging:11ch">        <span class="built_in">self</span>.<wbr/>conv2 = <span class="built_in">nn</span>.<wbr/><span class="type">Conv2d</span>(<wbr/><span class="number">6</span>,<wbr/> <span class="number">16</span>,<wbr/> <span class="number">5</span>)</span>
+<span class="line" style="--hanging:11ch">        <span class="comment"># 定义第二个卷积层，输入通道数为6，输出通道数为16，卷积核大小为5x5</span></span>
+<span class="line" style="--hanging:11ch">        <span class="built_in">self</span>.<wbr/>fc1 = <span class="built_in">nn</span>.<wbr/><span class="type">Linear</span>(<wbr/><span class="number">16</span> * <span class="number">5</span> * <span class="number">5</span>,<wbr/> <span class="number">120</span>)</span>
+<span class="line" style="--hanging:11ch">        <span class="comment"># 定义第一个全连接层，输入大小为16*5*5（经过卷积和池化后的特征图展平），输出大小为120</span></span>
+<span class="line" style="--hanging:11ch">        <span class="built_in">self</span>.<wbr/>fc2 = <span class="built_in">nn</span>.<wbr/><span class="type">Linear</span>(<wbr/><span class="number">120</span>,<wbr/> <span class="number">84</span>)</span>
+<span class="line" style="--hanging:11ch">        <span class="comment"># 定义第二个全连接层，输入大小为120，输出大小为84</span></span>
+<span class="line" style="--hanging:11ch">        <span class="built_in">self</span>.<wbr/>fc3 = <span class="built_in">nn</span>.<wbr/><span class="type">Linear</span>(<wbr/><span class="number">84</span>,<wbr/> <span class="number">10</span>)</span>
+<span class="line" style="--hanging:11ch">        <span class="comment"># 定义第三个全连接层，输入大小为84，输出大小为10（对应10个分类）</span></span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">def</span> <span class="type">forward</span>(<wbr/><span class="built_in">self</span>,<wbr/> x):</span>
+<span class="line" style="--hanging:11ch">        <span class="comment"># 前向传播函数，定义数据如何经过每一层</span></span>
+<span class="line" style="--hanging:11ch">        x = <span class="built_in">self</span>.<wbr/>pool(<wbr/><span class="type">F</span>.<wbr/>relu(<wbr/><span class="built_in">self</span>.<wbr/>conv1(<wbr/>x)))</span>
+<span class="line" style="--hanging:11ch">        <span class="comment"># 输入x经过第一个卷积层，然后通过ReLU激活函数，再经过池化层</span></span>
+<span class="line" style="--hanging:11ch">        x = <span class="built_in">self</span>.<wbr/>pool(<wbr/><span class="type">F</span>.<wbr/>relu(<wbr/><span class="built_in">self</span>.<wbr/>conv2(<wbr/>x)))</span>
+<span class="line" style="--hanging:11ch">        <span class="comment"># 输入x经过第二个卷积层，然后通过ReLU激活函数，再经过池化层</span></span>
+<span class="line" style="--hanging:11ch">        x = <span class="built_in">torch</span>.<wbr/>flatten(<wbr/>x,<wbr/> <span class="number">1</span>)</span>
+<span class="line" style="--hanging:11ch">        <span class="comment"># 将x展平成一维向量，跳过第一个维度（批次维度），从索引 1 开始展平，每幅图得到一个长向量</span></span>
+<span class="line" style="--hanging:11ch">        x = <span class="type">F</span>.<wbr/>relu(<wbr/><span class="built_in">self</span>.<wbr/>fc1(<wbr/>x))</span>
+<span class="line" style="--hanging:11ch">        <span class="comment"># 经过第一个全连接层，再通过ReLU激活函数</span></span>
+<span class="line" style="--hanging:11ch">        x = <span class="type">F</span>.<wbr/>relu(<wbr/><span class="built_in">self</span>.<wbr/>fc2(<wbr/>x))</span>
+<span class="line" style="--hanging:11ch">        <span class="comment"># 经过第二个全连接层，再通过ReLU激活函数</span></span>
+<span class="line" style="--hanging:11ch">        x = <span class="built_in">self</span>.<wbr/>fc3(<wbr/>x)</span>
+<span class="line" style="--hanging:11ch">        <span class="comment"># 经过第三个全连接层，得到最终输出，不再经过激活函数</span></span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">return</span> x</span>
+<span class="line" style="--hanging:11ch">        <span class="comment"># 返回前向传播的输出</span></span>
+</code></pre>
+</div></details>
+<p>对输入边长 <span class="math inline unit">H</span>、卷积核 <span class="math inline unit">K</span>、步长 <span class="math inline unit">S</span>、填充 <span class="math inline unit">P</span> 和单位膨胀率，输出边长为 <span class="math inline unit">\lfloor(H+2P-K)/S\rfloor+1</span>。这里两层卷积均为 <span class="math inline unit">5\times5</span>、步长 1、无填充，池化窗口为 <span class="math inline unit">2\times2</span>、步长 2。</p>
+<div class="front">
+<div class="text">
+<h3 data-outline="" id="section-4">特征图与参数量</h3>
+<p>第一层卷积输出 6 个通道，每个卷积核跨越 3 个输入通道。权重和偏置共 <span class="math inline unit">6(3\cdot5^2+1)=456</span> 个。</p>
+<p>第二次池化之后为 <span class="math inline unit">16\times5\times5</span>。<code>torch.flatten(x, 1)</code> 保留批次维，每幅图产生 400 个特征。图中沿网络移动，观察参数量与单幅图激活数的变化。</p>
+</div>
+<div class="sketch" data-args="" data-panel="lenetLayers"></div>
+</div>
+<div class="table"><table>
+<thead>
+<tr>
+<th>层</th>
+<th>单个输入对应的输出</th>
+<th>可训练参数</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Conv1、ReLU</td>
+<td data-col="单个输入对应的输出"><span class="math inline unit">6\times28\times28</span></td>
+<td data-col="可训练参数">456</td>
+</tr>
+<tr>
+<td>MaxPool</td>
+<td data-col="单个输入对应的输出"><span class="math inline unit">6\times14\times14</span></td>
+<td data-col="可训练参数">0</td>
+</tr>
+<tr>
+<td>Conv2、ReLU</td>
+<td data-col="单个输入对应的输出"><span class="math inline unit">16\times10\times10</span></td>
+<td data-col="可训练参数">2,416</td>
+</tr>
+<tr>
+<td>MaxPool、Flatten</td>
+<td data-col="单个输入对应的输出">400</td>
+<td data-col="可训练参数">0</td>
+</tr>
+<tr>
+<td>Linear 1、ReLU</td>
+<td data-col="单个输入对应的输出">120</td>
+<td data-col="可训练参数">48,120</td>
+</tr>
+<tr>
+<td>Linear 2、ReLU</td>
+<td data-col="单个输入对应的输出">84</td>
+<td data-col="可训练参数">10,164</td>
+</tr>
+<tr>
+<td>Linear 3</td>
+<td data-col="单个输入对应的输出">10</td>
+<td data-col="可训练参数">850</td>
+</tr>
+</tbody>
+</table></div>
+<p>总计 62,006 个参数。最后一层直接返回 logits，后续交叉熵内部会处理归一化。</p>
+<a class="continue" href="#gradients">自动微分与优化 →</a></section><section aria-label="自动微分与优化" class="chapter" id="gradients"><h2 class="part-label">自动微分与优化</h2><h2 data-outline="" id="CiFAR-dataset-training-–-50k-testing-–-10k-10-categories"><span class="group-anchor" id="Auto-Differentiation-in-PyTorch"></span><span class="group-anchor" id="Implement-LeNet"></span>Auto-Differentiation in PyTorch</h2>
+<p>实例化网络后，<code>print(net)</code> 显示层结构，<code>list(net.parameters())</code> 得到类似 C++ 容器的参数列表。要求总数还需对每个张量的 <code>numel()</code> 求和。</p>
+<p>原单通道随机输入适用于首层 <code>in_channels=1</code> 的版本。这里沿用上面的 CIFAR-10 结构，取 <span class="math inline unit">(1,3,32,32)</span> 随机输入，标签是长度为 1 的整型张量。若测试灰度图，可同时将输入和首层改成单通道。</p>
+<details class="fold"><summary>前向计算、CrossEntropyLoss 与标量反向传播</summary><div>
+<pre><code class="language-python"><span class="line" style="--hanging:3ch">net = <span class="type">LeNet</span>(<wbr/>).<wbr/>to(<wbr/>device)</span>
+<span class="line" style="--hanging:3ch"><span class="built_in">print</span>(<wbr/>net)</span>
+<span class="line" style="--hanging:3ch"><span class="comment"># 与 C++ 的 vector 类似，list 存放权重与偏置张量</span></span>
+<span class="line" style="--hanging:3ch">params = <span class="built_in">list</span>(<wbr/>net.<wbr/>parameters(<wbr/>))</span>
+<span class="line" style="--hanging:3ch"><span class="built_in">print</span>(<wbr/><span class="built_in">sum</span>(<wbr/>w.<wbr/>numel(<wbr/>) <span class="keyword">for</span> w <span class="keyword">in</span> params))  <span class="comment"># 62006</span></span>
+
+<span class="line" style="--hanging:3ch"><span class="comment"># 单幅 32 × 32 的 RGB 图像。若换用灰度图，第一层输入通道也要改为 1</span></span>
+<span class="line" style="--hanging:3ch">inputs = <span class="built_in">torch</span>.<wbr/>randn(<wbr/><span class="number">1</span>,<wbr/> <span class="number">3</span>,<wbr/> <span class="number">32</span>,<wbr/> <span class="number">32</span>,<wbr/> device=device)</span>
+<span class="line" style="--hanging:3ch">target = <span class="built_in">torch</span>.<wbr/>tensor(<wbr/>[<span class="number">3</span>],<wbr/> dtype=<span class="built_in">torch</span>.<wbr/>long,<wbr/> device=device)</span>
+<span class="line" style="--hanging:3ch">out = net(<wbr/>inputs)                     <span class="comment"># [1, 10]，未归一化 logits</span></span>
+<span class="line" style="--hanging:3ch">criterion = <span class="built_in">nn</span>.<wbr/><span class="type">CrossEntropyLoss</span>(<wbr/>)</span>
+<span class="line" style="--hanging:3ch">loss = criterion(<wbr/>out,<wbr/> target)         <span class="comment"># 标量损失</span></span>
+<span class="line" style="--hanging:3ch">net.<wbr/>zero_grad(<wbr/>)                       <span class="comment"># 避免不同步骤间梯度累加</span></span>
+<span class="line" style="--hanging:3ch">loss.<wbr/>backward(<wbr/>)</span>
+<span class="line" style="--hanging:3ch"><span class="built_in">print</span>(<wbr/>loss.<wbr/>item(<wbr/>),<wbr/> net.<wbr/>conv1.<wbr/>weight.<wbr/>grad.<wbr/>shape)</span>
+</code></pre>
+</div></details>
+<p>令 <span class="math inline unit">z</span> 为一行输出，正确类别为 <span class="math inline unit">y</span>。由负对数似然</p>
+<div class="math equation">\ell(z,y)=-z_y+\log\sum_{j=1}^{10}e^{z_j},</div><p>得到</p>
+<div class="math equation">\frac{\partial\ell}{\partial z_j}=\mathrm{softmax}(z)_j-\mathbf1_{\{j=y\}}.</div><p><code>loss.backward()</code> 通过计算图传回这些梯度。PyTorch 会累加叶张量梯度，因此每次独立更新前用 <code>net.zero_grad()</code> 清除旧梯度。</p>
+<details class="fold"><summary>形状为 (1, 10) 的上游梯度适用于向量输出</summary><div>
+<p>原示例中的随机上游梯度可直接传给 <code>out.backward</code>。若输出为向量 <span class="math inline unit">z(\theta)</span>，反向传播计算的是 <span class="math inline unit">J_z(\theta)^\top v</span>。交叉熵默认已归约为标量，此时隐含的上游梯度为 1。</p>
+<pre><code class="language-python"><span class="line" style="--hanging:3ch"><span class="comment"># 单独演示，先重新前向计算</span></span>
+<span class="line" style="--hanging:3ch">net.<wbr/>zero_grad(<wbr/>)</span>
+<span class="line" style="--hanging:3ch">logits = net(<wbr/>inputs)</span>
+<span class="line" style="--hanging:3ch">v = <span class="built_in">torch</span>.<wbr/>randn_like(<wbr/>logits)</span>
+<span class="line" style="--hanging:3ch">logits.<wbr/>backward(<wbr/>v)</span>
+<span class="line" style="--hanging:3ch"><span class="comment"># 若继续训练，重新运行上一段的交叉熵反传</span></span>
+</code></pre>
+</div></details>
+<h2 data-outline="" id="Optimization-in-PyTorch">Optimization in PyTorch</h2>
+<h3 data-outline="" id="Implement-the-gradient-decent-in-python">手动实现 Gradient Descent</h3>
+<p>原更新将交叉熵梯度与 <span class="math inline unit">2W</span> 相加，对应在目标中加入 <span class="math inline unit">\Vert W\Vert _2^2</span>。若学习率为 <span class="math inline unit">\eta</span>，则</p>
+<div class="math equation">W\leftarrow W-\eta(\nabla_W\ell+2W).</div>
+<details class="fold"><summary>学习率 0.001 与 L2 正则项</summary><div>
+<pre><code class="language-python"><span class="line" style="--hanging:3ch">learning_rate = <span class="number">0.001</span>  <span class="comment"># 也可取 0.0005</span></span>
+<span class="line" style="--hanging:3ch"><span class="keyword">with</span> <span class="built_in">torch</span>.<wbr/>no_grad(<wbr/>):</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">for</span> weights <span class="keyword">in</span> net.<wbr/>parameters(<wbr/>):  <span class="comment"># 此例也对偏置正则化</span></span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">if</span> weights.<wbr/>grad <span class="keyword">is</span> <span class="keyword">None</span>:</span>
+<span class="line" style="--hanging:14ch">            <span class="keyword">continue</span></span>
+<span class="line" style="--hanging:11ch">        grad = weights.<wbr/>grad + <span class="number">2</span> * weights  <span class="comment"># L2 项的系数为 1</span></span>
+<span class="line" style="--hanging:11ch">        weights.<wbr/>sub_(<wbr/>grad,<wbr/> alpha=learning_rate)</span>
+</code></pre>
+</div></details>
+<p>示例遍历所有参数，因此偏置也被正则化。更新在 <code>torch.no_grad()</code> 下原地执行，保留参数对象并避免记录更新运算。实际训练时可以采用优化器，注意不要重复加同一正则项。</p>
+<h3 data-outline="" id="Parameters-Tensors-with-gradients">Parameters · Tensors with Gradients</h3>
+<p><span class="math inline unit">x,y</span> 都是 <span class="math inline unit">5\times5</span> 的张量。仅 <span class="math inline unit">y</span> 设置 <code>requires_grad=True</code>。令 <span class="math inline unit">a=x+y</span>，再沿所有维度求和，</p>
+<div class="math equation" data-narrow="\begin{gathered}s=\sum_{i,j}(x_{ij}+y_{ij}),\\\frac{\partial s}{\partial y_{ij}}=1.\end{gathered}">s=\sum_{i,j}(x_{ij}+y_{ij}),\qquad\frac{\partial s}{\partial y_{ij}}=1.</div><p>因此 <code>out.backward()</code> 后，<code>y.grad</code> 为全 1 矩阵，<code>x.grad</code> 仍为空。</p>
+<details class="fold"><summary>逐元素相加与 sum 的计算图</summary><div>
+<pre><code class="language-python"><span class="line" style="--hanging:3ch">x = <span class="built_in">torch</span>.<wbr/>rand(<wbr/><span class="number">5</span>,<wbr/> <span class="number">5</span>)  </span>
+<span class="line" style="--hanging:3ch"><span class="comment"># 生成一个 5x5 的随机张量 `x`，所有值均在 [0, 1) 范围内，默认不需要计算梯度</span></span>
+<span class="line" style="--hanging:3ch">y = <span class="built_in">torch</span>.<wbr/>rand(<wbr/>(<wbr/><span class="number">5</span>,<wbr/> <span class="number">5</span>),<wbr/> requires_grad=<span class="keyword">True</span>)  </span>
+<span class="line" style="--hanging:3ch"><span class="comment"># 生成一个 5x5 的随机张量 `y`，并设置 `requires_grad=True`，表示该张量在计算图中会追踪梯度，对函数求梯度</span></span>
+<span class="line" style="--hanging:3ch">a = x + y  </span>
+<span class="line" style="--hanging:3ch"><span class="comment"># 进行张量 `x` 和 `y` 的逐元素相加操作，得到结果 `a`，这一步操作会被记录在计算图中</span></span>
+<span class="line" style="--hanging:3ch">out = a.<wbr/><span class="built_in">sum</span>(<wbr/>)  </span>
+<span class="line" style="--hanging:3ch"><span class="comment"># 将张量 `a` 中所有元素求和，得到标量 `out`，因为 `a` 包含了 `y` 的操作，所以 `out` 会依赖于 `y`</span></span>
+<span class="line" style="--hanging:3ch">out.<wbr/>backward(<wbr/>)  </span>
+<span class="line" style="--hanging:3ch"><span class="comment"># 计算标量 `out` 对 `y` 的梯度，进行反向传播操作，PyTorch 会根据计算图自动计算梯度</span></span>
+<span class="line" style="--hanging:3ch"><span class="built_in">print</span>(<wbr/>y.<wbr/>grad)  </span>
+<span class="line" style="--hanging:3ch"><span class="comment"># 打印张量 `y` 的梯度，这里 `y.grad` 包含了 `out` 对 `y` 的偏导数（梯度）</span></span>
+</code></pre>
+</div></details>
+<details class="fold"><summary>原运行结果 · y.grad</summary><div>
+<pre><code class="language-python"><span class="line" style="--hanging:3ch"><span class="comment"># 原运行记录</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment"># &gt;&gt;&gt; y.grad</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment"># tensor([[1., 1., 1., 1., 1.],</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment"># [1., 1., 1., 1., 1.],</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment"># [1., 1., 1., 1., 1.],</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment"># [1., 1., 1., 1., 1.],</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment"># [1., 1., 1., 1., 1.]])</span></span>
+</code></pre>
+</div></details>
+<div class="related"><a href="/post/660339e0.html">PyTorch 自学笔记 · 一小时入门 PyTorch ↗</a><a href="/post/9c2d776c.html">AI中的编程 · 并行编程 ↗</a><a href="/post/8c2d9c9a.html">AI中的编程 · 并行通信 ↗</a></div>
+</section></div></article><nav aria-label="前后篇" class="neighbours"><a href="/notes/#ai-code">AI中的编程目录</a><a href="/post/8c2d9c9a.html">并行通信 →</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
+<a aria-label="回到开头" class="up" hidden="" href="#top">↑</a>
+<dialog aria-label="查看插图" id="zoom"><div class="zoom-body"><img alt=""/></div><div class="zoom-tools"><button aria-label="上一张" data-move="-1">←</button><span></span><button aria-label="下一张" data-move="1">→</button><button aria-label="切换原尺寸" id="actual">放大</button><button aria-label="关闭插图" id="exit">×</button></div></dialog></body></html>
