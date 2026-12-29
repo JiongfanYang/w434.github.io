@@ -1,233 +1,250 @@
-<!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!DOCTYPE html>
+
+<html lang="zh-CN"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
 <title>角色动画与运动仿真 05 Data-driven Character Animation · w434</title>
-<meta name="theme-color" content="#fbf7ef"><link rel="icon" href="/favicon.svg">
-<link rel="stylesheet" href="/design.css?v=18fa3490e7"><script defer src="/site.js?v=57789d0f14"></script><link rel="stylesheet" href="/read.css?v=48001b0671"><script defer src="/read.js?v=ca457b8b08"></script></head>
-<body class="article-page bound"><nav id="top" aria-label="站点"><div><a class="brand" href="/"><svg viewBox="0 0 48 42" width="40" height="35" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"/><path fill="#bc744a" stroke="none" d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0"/></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a href="/notes/" aria-current="page">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a href="/notes/?search" aria-label="搜索笔记" class="find"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.9"/><path d="m16 16 5.2 5.2"/></svg></a></div></div></nav><main id="reader"><article class="study"><h1>角色动画与运动仿真 05 Data-driven Character Animation</h1><details class="toc"><summary>目录</summary><a class="main" href="#Motion-Capture">Motion Capture</a><a class="sub" href="#The-History-of-Mocap">The History of Mocap</a><a class="sub" href="#Mechanical-Mocap">Mechanical Mocap</a><a class="sub" href="#Inertial-Mocap">Inertial Mocap</a><a class="sub" href="#Optical-MocapOptical-Mocap">Optical MocapOptical Mocap</a><a class="main" href="#Motion-Synthesis">Motion Synthesis</a><a class="sub" href="#Motion-Data">Motion Data</a><a class="sub" href="#Motion-Retargeting">Motion Retargeting</a><a class="sub" href="#Motion-Editing">Motion Editing</a><a class="sub" href="#Motion-Transition">Motion Transition</a><a class="sub" href="#Motion-Composition">Motion Composition</a><a class="sub" href="#Motion-Graphs">Motion Graphs</a><a class="sub" href="#Motion-Fields">Motion Fields</a><a class="sub" href="#Motion-Matching">Motion Matching</a></details><h2 id="Motion-Capture">Motion Capture</h2><h3 id="The-History-of-Mocap">The History of Mocap</h3><ul>
-<li><p>快速摄影</p>
-</li>
-<li><p>转描</p>
-</li>
-<li><p>现代动捕设备系统：</p>
-<ol>
-<li>外骨骼</li>
-<li>基于惯性</li>
-<li>基于光学</li>
-</ol>
-</li>
-</ul>
-<h3 id="Mechanical-Mocap">Mechanical Mocap</h3><ul>
-<li>外骨骼：</li>
-</ul>
-<p><img alt="角色动画与运动仿真 05 Data-driven Character Animation · 1" decoding="async" height="648" loading="lazy" src="/media/defc920c3974da6376fe.webp" tabindex="0" width="1897"/></p>
-<ul>
-<li>外骨骼的问题：影响人类运动</li>
-</ul>
-<h3 id="Inertial-Mocap">Inertial Mocap</h3><ul>
-<li><p>惯性测量单元(IMU)：Accelerometers (3dof) + axis gyroscope (3dof)，可以通过积分得到位置和速度</p>
-</li>
-<li><p>问题：误差较大，精度高的传感器价格较高</p>
-</li>
-<li><p>还需要加入其他传感器：重力加速度传感器，电磁传感器</p>
-</li>
-</ul>
-<p><img alt="角色动画与运动仿真 05 Data-driven Character Animation · 2" decoding="async" height="520" loading="lazy" src="/media/243327533d58ca493c0d.webp" tabindex="0" width="1901"/></p>
-<h3 id="Optical-MocapOptical-Mocap">Optical MocapOptical Mocap</h3><ul>
-<li><p>光学动捕：依靠光学设备采集标志点的位置</p>
-</li>
-<li><p>一般使用红外相机，精度高(毫米级)</p>
-</li>
-</ul>
-<p><img alt="角色动画与运动仿真 05 Data-driven Character Animation · 3" decoding="async" height="405" loading="lazy" src="/media/fdbd9c86b61003d4f88b.webp" tabindex="0" width="1901"/></p>
-<ul>
-<li>计算点的位置：三角测量</li>
-</ul>
-<p><img alt="角色动画与运动仿真 05 Data-driven Character Animation · 4" decoding="async" height="657" loading="lazy" src="/media/bb8d77d33cd9a1285b69.webp" tabindex="0" width="1902"/></p>
-<ul>
-<li><p>问题：人的动作非常多非常复杂，可能造成遮挡，因而需要更多的相机进行测量</p>
-</li>
-<li><p>光学动捕只能得到标记点，之后还需labeling，进行补点</p>
-</li>
-<li><p>无需补点marker的方法：</p>
-<ol>
-<li>Markerless Mocap with Multiple Cameras</li>
-<li>Markerless Mocap with Depth Cameras</li>
-<li>Motion Estimation with Monocular Videos</li>
-<li>Motion Estimation with Sparse Sensor</li>
-<li>A Typical Motion Capture Session</li>
-</ol>
-</li>
-</ul>
-<hr/>
-<h2 id="Motion-Synthesis">Motion Synthesis</h2><h3 id="Motion-Data">Motion Data</h3><ul>
-<li>数据：一系列的pose,{𝑝𝑡},𝑡=1,…,N。𝑝𝑡=(𝒕0,𝑅0, 𝑅1,𝑅2,…)</li>
-</ul>
-<p><img alt="角色动画与运动仿真 05 Data-driven Character Animation · 5" decoding="async" height="401" loading="lazy" src="/media/fd33646207fc803ab1a2.png" tabindex="0" width="1000"/></p>
-<ul>
-<li>数据流程：</li>
-</ul>
-<p><img alt="角色动画与运动仿真 05 Data-driven Character Animation · 6" decoding="async" height="632" loading="lazy" src="/media/c7b182c06dae9902fe2a.webp" tabindex="0" width="1903"/><span class="scan" hidden="">自动识别，公式以原图为准
-Data
-Retargeting
-Transition
-Blending
-Composition
-Play</span></p>
-<h3 id="Motion-Retargeting">Motion Retargeting</h3><ul>
-<li><p>重定位运动以驱动角色有：</p>
-<ol>
-<li>不同数量的骨骼</li>
-<li>不同骨骼名称</li>
-<li>不同的参考姿势</li>
-<li>不同的骨骼结构</li>
-</ol>
-</li>
-<li><p>将动作驱动不同的角色可能导致穿模问题，动作幅度和速度难以完成的问题…</p>
-</li>
-<li><p>A possible retargeting pipeline：</p>
-<ol>
-<li>匹配骨骼的名称</li>
-<li>缩放变换</li>
-<li>复制重定向关键固定参考pose</li>
-<li>用IK进行后处理：<ol>
-<li>Foot-skating</li>
-<li>Self penetration</li>
-</ol>
-</li>
-</ol>
-</li>
-</ul>
-<h3 id="Motion-Editing">Motion Editing</h3><ul>
-<li>可以改变动作的某一帧，通过插值曲线完成整个动作序列的修改</li>
-</ul>
-<p><img alt="角色动画与运动仿真 05 Data-driven Character Animation · 7" decoding="async" height="805" loading="lazy" src="/media/a601686b6ad4c61ecb20.webp" tabindex="0" width="1906"/><span class="scan" hidden="">自动识别，公式以原图为准
-interactive motion editing for human-like figures，</span></p>
-<ul>
-<li>也可以用几何的方式进行修改编辑</li>
-</ul>
-<h3 id="Motion-Transition">Motion Transition</h3><ul>
-<li>动作的迁移：例如想要从走路变成跑步</li>
-</ul>
-<p><img alt="角色动画与运动仿真 05 Data-driven Character Animation · 8" decoding="async" height="781" loading="lazy" src="/media/301c5db45f2a03553262.webp" tabindex="0" width="1886"/><span class="scan" hidden="">自动识别，公式以原图为准
-transition frame</span></p>
-<ul>
-<li><p>播放到某一帧的时候从上面的动作变为下面的动作，问题：动作突变，不连续</p>
-</li>
-<li><p>解决方法：进行插值，逐渐过渡</p>
-</li>
-</ul>
-<p><img alt="角色动画与运动仿真 05 Data-driven Character Animation · 9" decoding="async" height="837" loading="lazy" src="/media/fd84a674bf2399ade11c.webp" tabindex="0" width="1899"/><span class="scan" hidden="">自动识别，公式以原图为准
-Time</span></p>
-<ul>
-<li>问题：希望走路和跑步的方向一致，还需要做一个动作的变换</li>
-</ul>
-<h4 id="“Facing-Frame”">“Facing Frame”</h4><ul>
-<li>随着角色移动的局部坐标系，且旋转不会使角色的方向发生倾斜：平移+y轴的旋转，其中一个轴指向角色的“朝向”</li>
-</ul>
-<p><img alt="角色动画与运动仿真 05 Data-driven Character Animation · 10" decoding="async" height="547" loading="lazy" src="/media/f74724ee02a267e06a74.webp" tabindex="0" width="1888"/></p>
-<ul>
-<li>Possible definitions of R:<ol>
-<li>R是将全局框架的 z 轴与航向对齐的 y 旋转</li>
-<li>R是将全局帧的 x 轴与肩部和臀部之间矢量的平均方向对齐的 y 旋转</li>
-<li>将根关节旋转分解为 R0=RyRxz</li>
-</ol>
-</li>
-</ul>
-<h4 id="Rotation-Decomposition">Rotation Decomposition</h4><ul>
-<li>旋转在某个方向上做分解：e.g. facing frame</li>
-</ul>
-<p><img alt="角色动画与运动仿真 05 Data-driven Character Animation · 11" decoding="async" height="812" loading="lazy" src="/media/2202b8eb97c6867dece7.webp" tabindex="0" width="1921"/></p>
-<ul>
-<li>首先用R旋转y向量，R’是旋转后的y用最小的旋转转回到原来y的旋转，可以通过叉乘来计算</li>
-</ul>
-<p><img alt="角色动画与运动仿真 05 Data-driven Character Animation · 12" decoding="async" height="759" loading="lazy" src="/media/dd8cac3d1c7d89e3e0be.webp" tabindex="0" width="1892"/></p>
-<ul>
-<li>计算两帧的facing frame，然后应用变换做一个对齐</li>
-</ul>
-<p><img alt="角色动画与运动仿真 05 Data-driven Character Animation · 13" decoding="async" height="1003" loading="lazy" src="/media/01325af73b59f87cf537.webp" tabindex="0" width="1902"/></p>
-<ul>
-<li>通过facing frame的对齐插值，可以使得前后的动作连续</li>
-</ul>
-<h4 id="Path-Fitting">Path Fitting</h4><p><img alt="角色动画与运动仿真 05 Data-driven Character Animation · 14" decoding="async" height="739" loading="lazy" src="/media/35263adbcc02885df865.webp" tabindex="0" width="1906"/></p>
-<h3 id="Motion-Composition">Motion Composition</h3><ul>
-<li>根据实时的信息的计算生成运动：<ol>
-<li>玩家控制</li>
-<li>同一环境中的对象交互</li>
-<li>其他角色的动作</li>
-</ol>
-</li>
-</ul>
-<h3 id="Motion-Graphs">Motion Graphs</h3><ul>
-<li>本质上是状态机，每个状态节点保存一些动作(动捕数据)，根据搜索的结果完成动作<ol>
-<li>节点表示运动剪辑</li>
-<li>边表示潜在的过渡</li>
-<li>必要时触发过渡：User input或 Clip end</li>
-<li>检查下一个动作剪辑的即时连接</li>
-</ol>
-</li>
-</ul>
-<p><img alt="角色动画与运动仿真 05 Data-driven Character Animation · 15" decoding="async" height="776" loading="lazy" src="/media/ae25e5e622582a64ac0c.webp" tabindex="0" width="1908"/><span class="scan" hidden="">自动识别，公式以原图为准
-Sufficient
-Find aid
-Wander
-Player
-attacks
-Attack</span></p>
-<ul>
-<li><p>动作的结束和下一个动作的开始尽量接近，否则会导致动作不连续</p>
-</li>
-<li><p>motion graphs整体流程：</p>
-</li>
-</ul>
-<p><img alt="角色动画与运动仿真 05 Data-driven Character Animation · 16" decoding="async" height="646" loading="lazy" src="/media/c4712dfbfef4a5be670c.webp" tabindex="0" width="1895"/><span class="scan" hidden="">自动识别，公式以原图为准
-punch
-dance
-duck</span></p>
-<ul>
-<li><p>问题：动作结束之后才能考虑下一个动作，维护状态机非常复杂</p>
-</li>
-<li><p>改进：在每一帧都考虑做切换</p>
-</li>
-</ul>
-<h3 id="Motion-Fields">Motion Fields</h3><p><img alt="角色动画与运动仿真 05 Data-driven Character Animation · 17" decoding="async" height="467" loading="lazy" src="/media/3c4cfb9f54ca77afd0d7.png" tabindex="0" width="1897"/><span class="scan" hidden="">自动识别，公式以原图为准
-update the character</span></p>
-<ul>
-<li>动作构成了空间上的一个场(motion field)，在场中有很多和该动作相似的状态(让角色看起来比较自然)，这些动作构成集合</li>
-</ul>
-<p><img alt="角色动画与运动仿真 05 Data-driven Character Animation · 18" decoding="async" height="715" loading="lazy" src="/media/a500e41c939ce5d4fb9c.webp" tabindex="0" width="1902"/></p>
-<ul>
-<li>在动作的集合中做一个k近邻搜索，假设动作平滑，因而可对动作做加权平均，根据状态调整权重</li>
-</ul>
-<p><img alt="角色动画与运动仿真 05 Data-driven Character Animation · 19" decoding="async" height="801" loading="lazy" src="/media/4232ba7ce98224ce2e99.webp" tabindex="0" width="1900"/><span class="scan" hidden="">自动识别，公式以原图为准
-Motion Fields for Interactive Character Locomotion
-2Bungie
-at every frame：
-according to user input</span></p>
-<ul>
-<li><p>问题：该用什么权重混合最近邻</p>
-</li>
-<li><p>改进：Motion Matching</p>
-</li>
-</ul>
-<h3 id="Motion-Matching">Motion Matching</h3><ul>
-<li>只找一个最近邻，做切换使其平滑的切换到下一个动作</li>
-</ul>
-<p><img alt="角色动画与运动仿真 05 Data-driven Character Animation · 20" decoding="async" height="649" loading="lazy" src="/media/23085d9a583d265e2c6d.png" tabindex="0" width="1908"/><span class="scan" hidden="">自动识别，公式以原图为准
-• update the character
-of the current state</span></p>
-<ul>
-<li>问题：需要一个距离函数/度量来定义最近邻</li>
-</ul>
-<p><img alt="角色动画与运动仿真 05 Data-driven Character Animation · 21" decoding="async" height="653" loading="lazy" src="/media/ade26b7f9cff98d4ee1e.webp" tabindex="0" width="1908"/><span class="scan" hidden="">自动识别，公式以原图为准
-ieDataset
-feature vectors：
-root linear/angular velocity
-• foot contacts</span></p>
-<ul>
-<li>问题：需要一个方式来进行动作切换混合过度从而得到平滑的动作：仅每隔几帧执行一次搜索</li>
-</ul>
-<p><img alt="角色动画与运动仿真 05 Data-driven Character Animation · 22" decoding="async" height="433" loading="lazy" src="/media/aa91845b4c6a6b0f0e4a.webp" tabindex="0" width="1901"/></p>
-<hr/>
-</article><nav class="neighbours" aria-label="前后篇"><a href="/post/fdd3721e.html">← 关键帧动画</a><a href="/notes/#animation">角色动画与运动仿真目录</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
- <a class="up" href="#top" hidden aria-label="回到开头">↑</a>
- <dialog id="zoom" aria-label="查看插图"><div class="zoom-body"><img alt=""></div><div class="zoom-tools"><button data-move="-1" aria-label="上一张">←</button><span></span><button data-move="1" aria-label="下一张">→</button><button id="actual" aria-label="切换原尺寸">放大</button><button id="exit" aria-label="关闭插图">×</button></div></dialog></body></html>
+<meta content="#fbf7ef" name="theme-color"/><link href="/favicon.svg" rel="icon"/>
+<link href="/design.css?v=18fa3490e7" rel="stylesheet"/><script defer="" src="/site.js?v=57789d0f14"></script><link href="/read.css?v=48001b0671" rel="stylesheet"/><link href="/math/katex.min.css" rel="stylesheet"/><script defer="" src="/math/katex.min.js"></script><link href="/sketches.css?v=e00c1d3fc5" rel="stylesheet"/><script defer="" src="/draw-animation.js?v=18f50d881c"></script><script defer="" src="/notebook.js?v=78896fb0fb"></script><script defer="" src="/read.js?v=ca457b8b08"></script><link href="/lecture.css?v=2f2e0a0f9c" rel="stylesheet"/><link href="/volumes.css?v=e4a6028856" rel="stylesheet"/></head>
+<body class="article-page learn lectures"><nav aria-label="站点" id="top"><div><a class="brand" href="/"><svg aria-hidden="true" fill="none" height="35" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85" viewbox="0 0 48 42" width="40"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"></path><path d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0" fill="#bc744a" stroke="none"></path></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a aria-current="page" href="/notes/">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a aria-label="搜索笔记" class="find" href="/notes/?search"><svg aria-hidden="true" fill="none" height="21" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" viewbox="0 0 24 24" width="21"><circle cx="10.5" cy="10.5" r="6.9"></circle><path d="m16 16 5.2 5.2"></path></svg></a></div></div></nav><main id="reader"><article data-course="animation" data-slug="a99d5b60"><header class="mast"><div><div class="crumb"><a href="/notes/#animation">← 角色动画与运动仿真 · 05</a></div><h1>数据驱动的角色动画 <em>Data-driven Character Animation</em></h1></div><i aria-hidden="true" class="stamp" style="--x:25%;--y:100%"></i></header><nav aria-label="本篇目录" class="tabs"><div><div class="tablinks"><a href="#capture">Motion Capture</a><a href="#synthesis">Motion Synthesis</a><a href="#transition">Motion Transition</a><a href="#composition">动作图与运动场</a><a href="#matching">Motion Matching</a></div><button aria-pressed="false" class="spread" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section aria-label="Motion Capture" class="chapter" id="capture"><h2 class="part-label">Motion Capture</h2><h2 data-outline="" id="Motion-Capture"><span class="group-anchor" id="The-History-of-Mocap"></span>The History of Mocap</h2>
+<p>早期的快速摄影（High-Speed Photography）把连续动作分解成一系列瞬时影像。转描（Rotoscoping）进一步沿影像逐帧描出运动，供动画制作使用。现代运动捕捉（Motion Capture，Mocap）系统希望从实测信号中恢复能驱动骨架的姿态序列。</p>
+<p>三类常见系统的区别首先在于观测量。机械式设备记录关节之间的相对运动，惯性式设备记录肢段的运动信号，光学式设备以相机观测空间中的点。</p>
+<div class="pair">
+<div class="text">
+<h2 data-outline="" id="Mechanical-Mocap">Mechanical Mocap</h2>
+<p>外骨骼（Exoskeleton）通过机械连接与传感器跟踪人体关节的相对运动。知道各段长度，再使用 Forward Kinematics 就能从相对角度求出各段的位置和方向。</p>
+<p>机械结构必须与实际关节对齐。设备的重量、活动范围和关节约束都可能影响演员本来的运动。手套可以用相同思路记录手指的弯曲。</p>
+</div>
+<figure class="plate" id="fig-1"><img alt="图 1 · 全身外骨骼、下肢装置与手部捕捉设备。" data-index="1" decoding="async" height="648" loading="lazy" src="/media/defc920c3974da6376fe.webp" tabindex="0" width="1897"/><figcaption id="figures"><em>01</em> 全身外骨骼、下肢装置与手部捕捉设备。</figcaption></figure>
+</div>
+<h2 data-outline="" id="Inertial-Mocap">Inertial Mocap</h2>
+<p>惯性测量单元（Inertial Measurement Unit，IMU）常由三轴加速度计（Accelerometer）与三轴陀螺仪（Gyroscope）组成。六个测量通道给出三轴比力和三轴角速度。它们并不直接测量六个全局位姿分量。</p>
+<figure class="plate" id="fig-2"><img alt="图 2 · 身体各段上的传感器布置。估计每个设备相对肢段的方向后，才能把测量结果用于骨架。" data-index="2" decoding="async" height="520" loading="lazy" src="/media/243327533d58ca493c0d.webp" tabindex="0" width="1901"/><figcaption><em>02</em> 身体各段上的传感器布置。估计每个设备相对肢段的方向后，才能把测量结果用于骨架。</figcaption></figure>
+<p>设 <span class="math inline unit">R_t</span> 将传感器坐标变换到世界坐标，<span class="math inline unit">f_t</span> 是校正后的比力，<span class="math inline unit">g</span> 为世界重力加速度向量。由陀螺仪积分更新方向，得到 <span class="math inline unit">a_t=R_tf_t+g</span>。假定一个采样间隔内加速度近似不变，可按时间步 <span class="math inline unit">\Delta t</span> 更新</p>
+<div class="math equation">\begin{aligned}
+v_{t+1}&amp;=v_t+a_t\Delta t,\\
+x_{t+1}&amp;=x_t+v_t\Delta t
++\tfrac12 a_t\Delta t^2.
+\end{aligned}</div>
+<div class="pair">
+<div class="text">
+<h3 id="section-4">积分漂移 · Drift</h3>
+<p>若加速度有恒定偏差 <span class="math inline unit">b</span>，且初始状态准确，经过时间 <span class="math inline unit">T</span> 的速度和位置误差分别为</p>
+<div class="math equation" data-narrow="\begin{gathered}\delta v=bT,\\\delta x=\tfrac12 bT^2.\end{gathered}">\delta v=bT,\qquad \delta x=\tfrac12 bT^2.</div><p>方向估计的一点倾斜还会把重力投影到水平分量，使位置误差继续积累。高精度传感器成本较高，实际常结合静止时的重力方向、磁力计等电磁传感器，或足部接触约束进行校正。</p>
+</div>
+<div class="sketch" data-args="" data-panel="anInertial"></div>
+</div>
+<h2 data-outline="" id="Optical-MocapOptical-Mocap">Optical Mocap</h2>
+<p>光学动捕依靠相机记录标志点（Marker）。常见系统使用红外相机和反光标记，在良好标定、同步及可见性条件下，标记点定位精度可达毫米量级。面部、手指和身体可用不同密度的标记布局。</p>
+<figure class="plate" id="fig-3"><img alt="图 3 · 面部标志点、手部标志点与多相机捕捉场地。" data-index="3" decoding="async" height="405" loading="lazy" src="/media/fdbd9c86b61003d4f88b.webp" tabindex="0" width="1901"/><figcaption><em>03</em> 面部标志点、手部标志点与多相机捕捉场地。</figcaption></figure>
+<h3 id="section-6">三角测量 · Triangulation</h3>
+<p>每个相机上的标志点给出一条从相机光心出发的空间射线。将多个视角中的同一点对应起来，利用射线交会恢复三维位置。有噪声时，多条射线通常不会精确交于一点，可通过最小化重投影误差来估计。</p>
+<div class="pair">
+<figure class="plate" id="fig-4"><img alt="图 4 · 两个视角中的同一标记点产生两条观测射线。角色的肢体互相遮挡时需要更多视角。" data-index="4" decoding="async" height="657" loading="lazy" src="/media/bb8d77d33cd9a1285b69.webp" tabindex="0" width="1902"/><figcaption><em>04</em> 两个视角中的同一标记点产生两条观测射线。角色的肢体互相遮挡时需要更多视角。</figcaption></figure>
+<div class="text">
+<p>对校正后的平行双目相机，基线为 <span class="math inline unit">B</span>，像素焦距为 <span class="math inline unit">f</span>，以左光心为原点并减去主点坐标，有</p>
+<div class="math equation" data-narrow="\begin{gathered}u_L=\frac{fX}{Z},\\u_R=\frac{f(X-B)}{Z}.\end{gathered}">u_L=\frac{fX}{Z},\qquad
+u_R=\frac{f(X-B)}{Z}.</div><p>相减得到视差 <span class="math inline unit">d=u_L-u_R=fB/Z</span>，于是 <span class="math inline unit">Z=fB/d</span>。参见 <a href="https://docs.opencv.org/5.0/py_tutorials/py_calib3d/py_depthmap/py_depthmap.html">OpenCV 双目深度推导</a>。</p>
+</div>
+</div>
+<div class="pair">
+<div class="text">
+<p>相同的一个像素误差在远处影响更大。对深度求导</p>
+<div class="math equation">\left|\frac{\partial Z}{\partial d}\right|
+=\frac{fB}{d^2}=\frac{Z^2}{fB}.</div><p>图中可以改变距离和基线，同时比较视差被多估一个像素时的深度偏差。遮挡造成的观测缺失则需要增加相机或在后处理中补点。</p>
+</div>
+<div class="sketch" data-args="" data-panel="anStereo"></div>
+</div>
+<p>光学设备首先得到的是一组标记点。Labeling 要识别各点的身份，并在相邻帧中建立稳定对应。短暂遮挡后需恢复标签，缺失轨迹可利用前后帧及骨长约束补全。</p>
+<h3 id="section-7">Markerless Mocap 与稀疏观测</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>方案</th>
+<th>观测信息与主要约束</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Markerless Mocap with Multiple Cameras</td>
+<td data-col="">跨视角匹配人体特征或关键点，再恢复三维骨架</td>
+</tr>
+<tr>
+<td>Markerless Mocap with Depth Cameras</td>
+<td data-col="">利用深度信息约束关节离相机的距离</td>
+</tr>
+<tr>
+<td>Motion Estimation with Monocular Videos</td>
+<td data-col="">利用单目视频、人体先验和时间信息处理深度与尺度歧义</td>
+</tr>
+<tr>
+<td>Motion Estimation with Sparse Sensors</td>
+<td data-col="">由少量设备观测结合骨架约束，推断未观测的肢段</td>
+</tr>
+</tbody>
+</table></div>
+<p>无标记方案省去了贴点与逐个标记身份的工作，仍须处理可见性与观测不足。一次典型的捕捉流程（A Typical Motion Capture Session）从场地和设备标定开始，记录参考姿态，再完成动作采集与骨架求解。</p>
+<ol class="route"><li>标定与同步</li><li>参考姿态</li><li>采集与检查</li><li>标记跟踪或姿态估计</li><li>清理与导出</li></ol><a class="continue" href="#synthesis">Motion Synthesis →</a></section><section aria-label="Motion Synthesis" class="chapter" id="synthesis"><h2 class="part-label">Motion Synthesis</h2><h2 data-outline="" id="Motion-Synthesis"><span class="group-anchor" id="Motion-Data"></span>Motion Data</h2>
+<p>一段运动由按时间排序的一系列姿态构成。第 <span class="math inline unit">t</span> 帧记为 <span class="math inline unit">p_t</span>，根关节有全局平移与旋转，其余关节记录相对父关节的局部旋转</p>
+<div class="math equation">\begin{aligned}
+\mathcal M&amp;=\{p_t\}_{t=1}^N,\\
+p_t&amp;=(\mathbf t_0,R_0,R_1,R_2,\ldots).
+\end{aligned}</div><p>这里下标 <span class="math inline unit">0</span> 表示根关节，在每一帧都可有不同取值。给定骨架层级与偏移，就能从每帧的参数计算所有关节的位置。</p>
+<div class="pair">
+<figure class="plate" id="fig-5"><img alt="图 5 · 一列姿态样本。骨骼长度固定，连续帧通过关节旋转产生动作。" data-index="5" decoding="async" height="401" loading="lazy" src="/media/fd33646207fc803ab1a2.png" tabindex="0" width="1000"/><figcaption><em>05</em> 一列姿态样本。骨骼长度固定，连续帧通过关节旋转产生动作。</figcaption></figure>
+<figure class="plate" id="fig-6"><img alt="图 6 · Motion Data、Retargeting、Editing、Transition &amp; Blending、Composition 到 Play 的数据流程。" data-index="6" decoding="async" height="632" loading="lazy" src="/media/c7b182c06dae9902fe2a.webp" tabindex="0" width="1903"/><figcaption><em>06</em> Motion Data、Retargeting、Editing、Transition &amp; Blending、Composition 到 Play 的数据流程。</figcaption></figure>
+</div>
+<h2 data-outline="" id="Motion-Retargeting">Motion Retargeting</h2>
+<p>把一段已捕捉的运动用于另一个角色时，两个骨架可能有不同的骨骼数量、命名、参考姿势与连接结构。即使名称一一对应，肢体比例改变也可能导致身体穿插，原动作的幅度或速度对新角色未必可行。</p>
+<h3 id="section-10">一种重定向流程</h3>
+<ol class="route"><li>骨骼名称与层级匹配</li><li>缩放根运动</li><li>参考姿势校正</li><li>复制旋转</li><li>IK 后处理</li></ol>
+<p>首先把源骨架的功能关节对应到目标骨架，例如把两侧足踝分别对应到各自的足踝。再按身高或腿长比例缩放根轨迹。记录固定参考姿势下的方向偏差，用 <a href="/post/9510ac3d.html#retargeting">Character Kinematics 的重定向公式</a>恢复目标局部旋转。</p>
+<p>在后处理中，根据接触区间确定足部在世界坐标中的目标位置，通过 IK 调整膝与髋，缓解支撑足相对地面滑动（Foot-skating）。还要检查手臂与躯干等部位是否发生自穿插（Self-Penetration），并检查关节角限制。</p>
+<h2 data-outline="" id="Motion-Editing">Motion Editing</h2>
+<h3 id="section-12">Motion Displacement Mapping</h3>
+<p>指定几帧的位置修改量，对修改量随时间进行插值，形成平滑的位移曲线 <span class="math inline unit">d(t)</span>，再与原始运动合成</p>
+<div class="math equation">x_{\rm target}(t)=x_{\rm original}(t)+d(t).</div>
+<div class="pair">
+<figure class="plate" id="fig-7"><img alt="图 7 · 原运动、位移映射与目标运动。右侧是 Lee 与 Shin 在 SIGGRAPH 1999 发表的层次化动作编辑工作。" data-index="7" decoding="async" height="805" loading="lazy" src="/media/a601686b6ad4c61ecb20.webp" tabindex="0" width="1906"/><figcaption><em>07</em> 原运动、位移映射与目标运动。右侧是 Lee 与 Shin 在 SIGGRAPH 1999 发表的层次化动作编辑工作。</figcaption></figure>
+<div class="text">
+<p>若修改时刻为 <span class="math inline unit">t_c</span>，调整量为 <span class="math inline unit">\Delta</span>，取半宽 <span class="math inline unit">h</span>，令</p>
+<div class="math equation">u=\min(1,|t-t_c|/h).</div><p>以 <span class="math inline unit">d(t)=\Delta(1-3u^2+2u^3)</span> 构造一个局部修正。它在中心达到指定值，在窗口两端回到零，且一阶导数也为零。因此调整不会给窗口边界增加速度跳变。</p>
+</div>
+</div>
+<div class="sketch" data-args="" data-panel="anEdit"></div>
+<p>除逐通道修改外，还可以直接给定几何约束，例如某一帧手部需要到达的空间位置，再求解关节角，使局部修改在时间上平滑传播。对旋转通道应组合旋转偏移，不能逐项相加后直接当作旋转矩阵。</p>
+<a class="continue" href="#transition">Motion Transition →</a></section><section aria-label="Motion Transition" class="chapter" id="transition"><h2 class="part-label">Motion Transition</h2><h2 data-outline="" id="Motion-Transition">从走路过渡到跑步</h2>
+<p>第一段动作在某帧结束时，如果直接播放第二段中选定的一帧，姿态差会产生跳变。可以选择两段动作步态相位相近的区间，同时向前采样，在一个时间窗口内逐步移交权重。</p>
+<div class="pair">
+<figure class="plate" id="fig-8"><img alt="图 8 · 走与跑各选一个 Transition Frame。虚线表示直接切换引起的姿态差。" data-index="8" decoding="async" height="781" loading="lazy" src="/media/301c5db45f2a03553262.webp" tabindex="0" width="1886"/><figcaption><em>08</em> 走与跑各选一个 Transition Frame。虚线表示直接切换引起的姿态差。</figcaption></figure>
+<figure class="plate" id="fig-9"><img alt="图 9 · 在重叠窗口内将第一段的权重从 1 减到 0，第二段的权重从 0 增到 1。" data-index="9" decoding="async" height="837" loading="lazy" src="/media/fd84a674bf2399ade11c.webp" tabindex="0" width="1899"/><figcaption><em>09</em> 在重叠窗口内将第一段的权重从 1 减到 0，第二段的权重从 0 增到 1。</figcaption></figure>
+</div>
+<p>对齐后的第 <span class="math inline unit">i</span> 对帧记为 <span class="math inline unit">p_0(i),p_1(i)</span>。讲义用简写</p>
+<div class="math equation" data-narrow="\begin{gathered}p(t)=(1-t)p_0(i)+tp_1(i),\\0\le t\le1.\end{gathered}">p(t)=(1-t)p_0(i)+tp_1(i),\qquad 0\le t\le1.</div><p>对根平移可以直接做线性组合，每个关节的旋转可以使用 <a href="/post/fdd3721e.html#rotations">SLERP</a>。若再将权重 <span class="math inline unit">t</span> 换成 <span class="math inline unit">3t^2-2t^3</span>，权重本身在两端的变化率为零，能减轻切换处的速度突变。</p>
+<div class="pair">
+<div class="text">
+<h2 data-outline="" id="“Facing-Frame”">Facing Frame</h2>
+<p>若走路与跑步朝向不同，先要做一个坐标变换。Facing Frame 是随角色移动的局部坐标系，保留地面平移 <span class="math inline unit">\mathbf t=(t_x,0,t_z)</span> 和绕竖直 <span class="math inline unit">y</span> 轴的旋转 <span class="math inline unit">R_y(\theta)</span>。其中一个轴表示角色的水平朝向，角色俯身或侧倾时该坐标系仍直立。</p>
+</div>
+<figure class="plate" id="fig-10"><img alt="图 10 · 水平位置与朝向。图中的 theta e y 为轴角向量，施加到点上时要先转换成旋转矩阵。" data-index="10" decoding="async" height="547" loading="lazy" src="/media/f74724ee02a267e06a74.webp" tabindex="0" width="1888"/><figcaption><em>10</em> 水平位置与朝向。图中的 <span class="math inline unit">\theta e_y</span> 为轴角向量，施加到点上时要先转换成旋转矩阵。</figcaption></figure>
+</div>
+<p>确定朝向旋转 <span class="math inline unit">R</span> 有几种常用约定。可以把全局 <span class="math inline unit">z</span> 轴对齐到角色在地面的航向，也可以取左右肩连线与左右髋连线的平均方向并投影到水平面，使全局 <span class="math inline unit">x</span> 轴与之一致。第三种方法是将根关节旋转分解为 <span class="math inline unit">R_0=R_yR_{xz}</span>，只取 <span class="math inline unit">R_y</span>。角色静止时，速度方向无法稳定给出航向，可沿用上一帧或转用身体方向。</p>
+<h2 data-outline="" id="Rotation-Decomposition">Rotation Decomposition</h2>
+<p>令根旋转为 <span class="math inline unit">R</span>，世界竖直轴为 <span class="math inline unit">e_y=(0,1,0)^{\mathsf T}</span>。先计算 <span class="math inline unit">v=Re_y</span>，再寻找将 <span class="math inline unit">v</span> 转回 <span class="math inline unit">e_y</span> 的最小旋转 <span class="math inline unit">R'</span>。</p>
+<div class="pair">
+<figure class="plate" id="fig-11"><img alt="图 11 · R=R yR xz。倾斜项的转轴 u xz=(u x,0,u z) 在水平面内，航向项只绕 y 轴旋转。" data-index="11" decoding="async" height="812" loading="lazy" src="/media/2202b8eb97c6867dece7.webp" tabindex="0" width="1921"/><figcaption><em>11</em> <span class="math inline unit">R=R_yR_{xz}</span>。倾斜项的转轴 <span class="math inline unit">u_{xz}=(u_x,0,u_z)</span> 在水平面内，航向项只绕 <span class="math inline unit">y</span> 轴旋转。</figcaption></figure>
+<figure class="plate" id="fig-12"><img alt="图 12 · 先把旋转后的局部 y 轴重新竖直对齐，剩余旋转即绕世界 y 轴的方向分量。" data-index="12" decoding="async" height="759" loading="lazy" src="/media/dd8cac3d1c7d89e3e0be.webp" tabindex="0" width="1892"/><figcaption><em>12</em> 先把旋转后的局部 <span class="math inline unit">y</span> 轴重新竖直对齐，剩余旋转即绕世界 <span class="math inline unit">y</span> 轴的方向分量。</figcaption></figure>
+</div>
+<p>以 <span class="math inline unit">u=v\times e_y</span> 作为转轴方向，角度由点积和叉积给出</p>
+<div class="math equation">\alpha=\operatorname{atan2}(\lVert u\rVert,v^{\mathsf T}e_y).</div><p>当 <span class="math inline unit">\lVert u\rVert&gt;0</span> 时，绕 <span class="math inline unit">u/\lVert u\rVert</span> 旋转 <span class="math inline unit">\alpha</span> 即得 <span class="math inline unit">R'</span>。此时</p>
+<div class="math equation" data-narrow="\begin{gathered}R_y=R'R,\\R_{xz}=R_y^{\mathsf T}R.\end{gathered}">R_y=R'R,\qquad R_{xz}=R_y^{\mathsf T}R.</div><p>验证 <span class="math inline unit">R_ye_y=R'v=e_y</span>，说明竖直方向保持不变。若 <span class="math inline unit">v=e_y</span>，取 <span class="math inline unit">R'=I</span>。若恰好反向，最短旋转的轴不唯一，需要借助前一帧或指定水平参考轴。</p>
+<h2 data-outline="" id="section-16">在切换帧对齐两个坐标系</h2>
+<p>设当前动作在切换帧的 Facing Frame 为 <span class="math inline unit">(R_0,\mathbf t_0)</span>，新动作为 <span class="math inline unit">(R_1,\mathbf t_1)</span>。将新动作第 <span class="math inline unit">i</span> 帧先变到自己的切换帧坐标，再放入当前动作的坐标系。</p>
+<figure class="plate" id="fig-13"><img alt="图 13 · 以两段的切换帧为基准，将绿色轨迹对齐到蓝色轨迹结束时的位置和朝向。" data-index="13" decoding="async" height="1003" loading="lazy" src="/media/01325af73b59f87cf537.webp" tabindex="0" width="1902"/><figcaption><em>13</em> 以两段的切换帧为基准，将绿色轨迹对齐到蓝色轨迹结束时的位置和朝向。</figcaption></figure>
+<div class="pair">
+<div class="text">
+<p>令 <span class="math inline unit">A=R_0R_1^{\mathsf T}</span>。对新动作的整段根轨迹施加同一刚体变换</p>
+<div class="math equation">\begin{aligned}
+R(i)&amp;=A R_1(i),\\
+\mathbf t(i)&amp;=A(\mathbf t_1(i)-\mathbf t_1)+\mathbf t_0.
+\end{aligned}</div><p>将切换帧代回，旋转变为 <span class="math inline unit">R_0</span>，位置变为 <span class="math inline unit">\mathbf t_0</span>。其余帧与切换帧的相对位移按同一角度旋转，距离保持不变。</p>
+</div>
+<div class="sketch" data-args="" data-panel="anFacing"></div>
+</div>
+<p>这一步消除了全局位置与朝向的突变。腿部相位、摆臂与速度的差异仍需在对齐后的重叠帧中混合。</p>
+<h3 id="Path-Fitting">Path Fitting</h3>
+<p>给定一条目标路径，可在路径上选取新的根位置，并用水平切线构造各时刻的 Facing Frame。重定向局部姿态时还应检查步长、转向速度和支撑足接触，避免只修改根轨迹产生滑步。</p>
+<figure class="plate" id="fig-14"><img alt="图 14 · 路径上连续的局部坐标系。位置随路径移动，朝向随切向变化。" data-index="14" decoding="async" height="739" loading="lazy" src="/media/35263adbcc02885df865.webp" tabindex="0" width="1906"/><figcaption><em>14</em> 路径上连续的局部坐标系。位置随路径移动，朝向随切向变化。</figcaption></figure><a class="continue" href="#composition">动作图与运动场 →</a></section><section aria-label="动作图与运动场" class="chapter" id="composition"><h2 class="part-label">动作图与运动场</h2><h2 data-outline="" id="Motion-Composition">Motion Composition</h2>
+<p>组合运动（Motion Composition）根据实时信息生成接下来的运动。玩家输入会改变期望速度和方向，同一环境里的物体会限制可走的路径，其他角色的动作也会改变当前角色需要作出的反应。</p>
+<h2 data-outline="" id="Motion-Graphs">Motion Graphs</h2>
+<p>可以把讲义中的剪辑级动作图理解为一台状态机。每个结点保存一个动作剪辑（Clip），边表示可能的过渡。用户输入（User Input）或播放到剪辑末尾（Clip End）时触发选择，检查相邻剪辑能否从当前动作接续。</p>
+<figure class="plate" id="fig-15"><img alt="图 15 · Wander、Attack、Evade、Find Aid 四种状态。玩家是否可见、是否发起攻击以及角色当前状态共同决定转移。" data-index="15" decoding="async" height="776" loading="lazy" src="/media/ae25e5e622582a64ac0c.webp" tabindex="0" width="1908"/><figcaption><em>15</em> Wander、Attack、Evade、Find Aid 四种状态。玩家是否可见、是否发起攻击以及角色当前状态共同决定转移。</figcaption></figure>
+<p>例如，漫游时看见玩家进入攻击状态，玩家攻击时转入闪避，玩家停止攻击后可返回。需要恢复时转去寻求帮助，恢复后再回到漫游。即使状态转换满足逻辑条件，当前动作的结尾与下一段的开头仍要尽可能接近，特别要检查姿态、速度和脚是否着地。</p>
+<div class="pair">
+<div class="text">
+<h3 id="section-20">剪辑级的选择流程</h3>
+<p>在当前片段末尾读取用户输入，从允许的候选中找到衔接代价较小、符合下一目标的动画剪辑，然后播放，再进入下一次选择。</p>
+<p>若只在结尾考虑切换，片段很长时响应会延迟。随着动作种类增加，逐条维护状态和转换边也越来越复杂。将选择时刻细化到帧级能更快响应输入。</p>
+</div>
+<figure class="plate" id="fig-16"><img alt="图 16 · Punch、Dance、Duck 三类剪辑及它们的可行转移。每个动作也可以接回自身。" data-index="16" decoding="async" height="646" loading="lazy" src="/media/c4712dfbfef4a5be670c.webp" tabindex="0" width="1895"/><figcaption><em>16</em> Punch、Dance、Duck 三类剪辑及它们的可行转移。每个动作也可以接回自身。</figcaption></figure>
+</div>
+<p>这一流程是图方法的一种实现。一般的 <a href="https://graphics.cs.wisc.edu/Papers/2002/KGP02/">Motion Graphs</a> 可以在原始运动内部寻找合适的过渡点。<a href="https://graphics.cs.wisc.edu/Papers/2007/HG07/">Heck 与 Gleicher 的 Parametric Motion Graphs</a> 进一步把可控制的参数化动作纳入过渡设计。</p>
+<h2 data-outline="" id="Motion-Fields">Motion Fields</h2>
+<p>从剪辑末端的单次选择改为每一帧读取输入、寻找下一姿态、更新角色。已采集的许多相似运动状态构成一个局部邻域，每个样本提供从当前状态继续向前运动的信息，合在一起构成运动场（Motion Field）。</p>
+<div class="pair">
+<figure class="plate" id="fig-17"><img alt="图 17 · 从剪辑级选择转向帧级更新。需要检索的对象从整段动作细化为邻近姿态及其后续。" data-index="17" decoding="async" height="467" loading="lazy" src="/media/3c4cfb9f54ca77afd0d7.png" tabindex="0" width="1897"/><figcaption><em>17</em> 从剪辑级选择转向帧级更新。需要检索的对象从整段动作细化为邻近姿态及其后续。</figcaption></figure>
+<figure class="plate" id="fig-18"><img alt="图 18 · 红色邻域内的样本与当前状态接近，局部坐标轴还记录了运动方向。" data-index="18" decoding="async" height="715" loading="lazy" src="/media/a500e41c939ce5d4fb9c.webp" tabindex="0" width="1902"/><figcaption><em>18</em> 红色邻域内的样本与当前状态接近，局部坐标轴还记录了运动方向。</figcaption></figure>
+</div>
+<h3 id="section-22">k 近邻与局部加权</h3>
+<p>假设临近状态的运动变化平滑。先按状态距离搜索 <span class="math inline unit">k</span> 个最近邻，再根据用户的控制目标调整权重。若第 <span class="math inline unit">i</span> 个样本给出在对齐坐标系中的变化量 <span class="math inline unit">\Delta x_i</span>，一个简化的局部更新可写成</p>
+<div class="math equation" data-narrow="\begin{gathered}\Delta x=\sum_{i\in\mathcal N_k}w_i\Delta x_i,\\w_i\ge0,\\\sum_i w_i=1.\end{gathered}">\Delta x=\sum_{i\in\mathcal N_k}w_i\Delta x_i,
+\qquad w_i\ge0,\quad \sum_i w_i=1.</div><p>这解释了为何同一个邻域可以产生不同的下一步。改变权重会改变组合运动的走向。旋转增量应先放到一致的局部表示中。</p>
+<figure class="plate" id="fig-19"><img alt="图 19 · Lee 等人，Motion Fields for Interactive Character Locomotion，SIGGRAPH 2010。不同的邻域权重对应不同的更新。" data-index="19" decoding="async" height="801" loading="lazy" src="/media/4232ba7ce98224ce2e99.webp" tabindex="0" width="1900"/><figcaption><em>19</em> Lee 等人，Motion Fields for Interactive Character Locomotion，SIGGRAPH 2010。不同的邻域权重对应不同的更新。</figcaption></figure>
+<p>难点在于如何给邻居分配权重，既响应控制，又保留自然的运动细节。<a href="https://homes.cs.washington.edu/~jovan/papers/lee-2010-mf.pdf">原论文</a>讨论了状态与控制的结合。另一条路线是直接选取一个符合条件的样本，再平滑切换到它的后续动作。</p>
+<a class="continue" href="#matching">Motion Matching →</a></section><section aria-label="Motion Matching" class="chapter" id="matching"><h2 class="part-label">Motion Matching</h2><h2 data-outline="" id="Motion-Matching">从邻域混合到单帧检索</h2>
+<p>Motion Matching 将当前姿态和玩家希望实现的运动编码为查询向量，从动作数据库中找出最符合查询的帧，平滑过渡到该帧所处的运动片段，并沿着原始数据继续播放。</p>
+<figure class="plate" id="fig-20"><img alt="图 20 · 左侧对多个近邻进行混合，右侧依据用户输入选择匹配样本，再把当前姿态平滑接到样本的运动上。" data-index="20" decoding="async" height="649" loading="lazy" src="/media/23085d9a583d265e2c6d.png" tabindex="0" width="1908"/><figcaption><em>20</em> 左侧对多个近邻进行混合，右侧依据用户输入选择匹配样本，再把当前姿态平滑接到样本的运动上。</figcaption></figure>
+<h3 id="section-24">距离函数与特征向量</h3>
+<p>设数据库中第 <span class="math inline unit">i</span> 帧的特征为 <span class="math inline unit">x_i</span>，查询为 <span class="math inline unit">x_{\rm curr}</span>。寻找下一姿态时应保存使距离最小的下标</p>
+<div class="math equation">i^*=\arg\min_{i\in\mathcal D}
+\lVert x_{\rm curr}-x_i\rVert.</div><p>再从第 <span class="math inline unit">i^*</span> 帧读取姿态和后续帧。原图中的 <span class="math inline unit">\min</span> 对应最小距离的数值，执行检索还需要对应的 <span class="math inline unit">\arg\min</span>。</p>
+<div class="pair">
+<figure class="plate" id="fig-21"><img alt="图 21 · 查询向量可包含根速度、末端的相对位置和速度、未来轨迹与足部接触信息。" data-index="21" decoding="async" height="653" loading="lazy" src="/media/ade26b7f9cff98d4ee1e.webp" tabindex="0" width="1908"/><figcaption><em>21</em> 查询向量可包含根速度、末端的相对位置和速度、未来轨迹与足部接触信息。</figcaption></figure>
+<div class="text">
+<div class="table"><table>
+<thead>
+<tr>
+<th>特征</th>
+<th>保留的信息</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>根关节线速度与角速度</td>
+<td data-col="">当前平移和转向速度</td>
+</tr>
+<tr>
+<td>手、足等末端相对根的位置</td>
+<td data-col="">当前肢体布局</td>
+</tr>
+<tr>
+<td>末端相对根的线速度与角速度</td>
+<td data-col="">摆动方向与相位</td>
+</tr>
+<tr>
+<td>未来位置与朝向</td>
+<td data-col="">例如 <span class="math inline unit">0.5,1.0,1.5</span> 秒后的期望轨迹</td>
+</tr>
+<tr>
+<td>Foot Contacts</td>
+<td data-col="">当前哪只脚着地</td>
+</tr>
+</tbody>
+</table></div>
+</div>
+</div>
+<p>不同特征的单位和取值范围不同。先按各维尺度 <span class="math inline unit">\sigma_j</span> 归一化，再赋予权重 <span class="math inline unit">\lambda_j</span>。忽略常量维度，一种可用的平方距离是</p>
+<div class="math equation">d_i^2=\sum_j\lambda_j
+\left(\frac{x_{{\rm curr},j}-x_{i,j}}{\sigma_j}\right)^2.</div>
+<div class="pair">
+<div class="text">
+<h3 id="section-25">同一组候选的两种更新</h3>
+<p>图中横轴为归一化的步态特征，纵轴为下一步的目标转向。箭头表示各个样本下一帧的位移。下方比较两个结果。</p>
+<p>局部混合取距离最近的三个样本，用 <span class="math inline unit">w_i\propto1/(d_i+0.05)</span> 归一化后混合位移。单样本检索只取代价最小的一个，直接使用它的下一步。这组低维样本用于演示检索与混合的区别。</p>
+</div>
+<div class="sketch" data-args="" data-panel="anMatch"></div>
+</div>
+<h2 data-outline="" id="section-26">搜索开销与过渡</h2>
+<p>高效检索可使用 KD-tree 一类数据结构。数据集本身也需要覆盖转向、启动、制动和不同步态的组合。图中的 Dance Card 是提前安排的动作采集路线，通过一段有计划的连续运动获得丰富的轨迹与过渡。</p>
+<figure class="plate" id="fig-22"><img alt="图 22 · 一侧是检索结构，另一侧是动作数据的采集设计。路线包含不同方向与路径组合。" data-index="22" decoding="async" height="433" loading="lazy" src="/media/aa91845b4c6a6b0f0e4a.webp" tabindex="0" width="1901"/><figcaption><em>22</em> 一侧是检索结构，另一侧是动作数据的采集设计。路线包含不同方向与路径组合。</figcaption></figure>
+<p>如果连续帧都重新搜索，两个代价接近的候选可能反复交替。可以每隔几帧才检索一次，中间沿已选片段播放，同时对切换时的位置、角度和速度差做平滑衰减。降低搜索频率只能减少切换次数，仍须显式处理接缝。</p>
+<div class="pair">
+<div class="text">
+<h3 id="section-27">位移与速度残差</h3>
+<p>设切换瞬间新旧通道的位置差为 <span class="math inline unit">d_0</span>、速度差为 <span class="math inline unit">v_0</span>。希望在时长 <span class="math inline unit">T</span> 内把这两个残差平滑衰减为零。沿用 Hermite 基函数，令 <span class="math inline unit">u=t/T</span>，在新通道上叠加</p>
+<div class="math equation">d(t)=H_0(u)d_0+H_2(u)Tv_0.</div><p>于是 <span class="math inline unit">d(0)=d_0</span>、<span class="math inline unit">d'(0)=v_0</span>，末端 <span class="math inline unit">d(T)=d'(T)=0</span>。这给出了切换窗口内可逐项检验的标量例子。</p>
+</div>
+<div class="sketch" data-args="" data-panel="anTransition"></div>
+</div>
+<p>实际系统还可把衔接代价纳入检索。有关姿态、速度与过渡代价的关系，见 <a href="https://www.theorangeduck.com/page/inertialization-transition-cost">Inertialization Transition Cost</a>。</p>
+<div class="related"><a href="/post/9510ac3d.html">角色动画与运动仿真 · 角色运动学 ↗</a><a href="/post/fdd3721e.html">角色动画与运动仿真 · 关键帧动画 ↗</a></div></section></div></article><nav aria-label="前后篇" class="neighbours"><a href="/post/fdd3721e.html">← 关键帧动画</a><a href="/notes/#animation">角色动画与运动仿真目录</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
+<a aria-label="回到开头" class="up" hidden="" href="#top">↑</a>
+<dialog aria-label="查看插图" id="zoom"><div class="zoom-body"><img alt=""/></div><div class="zoom-tools"><button aria-label="上一张" data-move="-1">←</button><span></span><button aria-label="下一张" data-move="1">→</button><button aria-label="切换原尺寸" id="actual">放大</button><button aria-label="关闭插图" id="exit">×</button></div></dialog></body></html>

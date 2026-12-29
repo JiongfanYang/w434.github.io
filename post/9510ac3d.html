@@ -1,121 +1,193 @@
-<!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!DOCTYPE html>
+
+<html lang="zh-CN"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
 <title>角色动画与运动仿真 03 Character Kinematics · w434</title>
-<meta name="theme-color" content="#fbf7ef"><link rel="icon" href="/favicon.svg">
-<link rel="stylesheet" href="/design.css?v=18fa3490e7"><script defer src="/site.js?v=57789d0f14"></script><link rel="stylesheet" href="/read.css?v=48001b0671"><script defer src="/read.js?v=ca457b8b08"></script></head>
-<body class="article-page bound"><nav id="top" aria-label="站点"><div><a class="brand" href="/"><svg viewBox="0 0 48 42" width="40" height="35" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"/><path fill="#bc744a" stroke="none" d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0"/></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a href="/notes/" aria-current="page">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a href="/notes/?search" aria-label="搜索笔记" class="find"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.9"/><path d="m16 16 5.2 5.2"/></svg></a></div></div></nav><main id="reader"><article class="study"><h1>角色动画与运动仿真 03 Character Kinematics</h1><details class="toc"><summary>目录</summary><a class="main" href="#Character-Kinematics">Character Kinematics</a><a class="sub" href="#How-to-create-a-pose">How to create a pose</a><a class="sub" href="#Kinematics-of-a-Chain">Kinematics of a Chain</a><a class="sub" href="#Types-of-Joints">Types of Joints</a><a class="sub" href="#T-Pose-A-Pose">T-Pose? A-Pose?</a><a class="main" href="#Inverse-Kinematics">Inverse Kinematics</a></details><h2 id="Character-Kinematics">Character Kinematics</h2><ul>
-<li>基本假设：人体是刚体，通过关节连接形成骨骼</li>
-</ul>
-<p><img alt="角色动画与运动仿真 03 Character Kinematics · 1" decoding="async" height="729" loading="lazy" src="/media/9d406b0baccaf35aa842.webp" tabindex="0" width="1902"/><span class="scan" hidden="">自动识别，公式以原图为准
-body
-bone</span></p>
-<h3 id="How-to-create-a-pose">How to create a pose</h3><ul>
-<li><p>Joint 不会自动生效…</p>
-</li>
-<li><p>我们需要仔细计算每个骨骼的位置和方向</p>
-</li>
-</ul>
-<h3 id="Kinematics-of-a-Chain">Kinematics of a Chain</h3><ul>
-<li><p>Qi：关节i方向(全局坐标系下)</p>
-</li>
-<li><p>Ri：关节i旋转(局部坐标系下)</p>
-</li>
-<li><p>问题：在诶出旋转后如何关节连接处的位置？</p>
-</li>
-</ul>
-<p><img alt="角色动画与运动仿真 03 Character Kinematics · 2" decoding="async" height="741" loading="lazy" src="/media/1df7263240b1efa26cb7.webp" tabindex="0" width="1899"/></p>
-<p><img alt="角色动画与运动仿真 03 Character Kinematics · 3" decoding="async" height="773" loading="lazy" src="/media/3687ba590493e2914a1b.png" tabindex="0" width="1913"/></p>
-<ul>
-<li><p>首先初始化Q1-Q4为I</p>
-</li>
-<li><p>从后往前考虑：先找到Q4相对其父结点Q3的局部旋转R4:</p>
-</li>
-</ul>
-<p><img alt="角色动画与运动仿真 03 Character Kinematics · 4" decoding="async" height="761" loading="lazy" src="/media/79291df620cd0faccacd.webp" tabindex="0" width="1916"/></p>
-<ul>
-<li>再考虑Q3相对于Q2的局部旋转R3，这里R3也要叠加到Q4，每次叠加都是旋转关节本身+作用于其所有的自关节：</li>
-</ul>
-<p><img alt="角色动画与运动仿真 03 Character Kinematics · 5" decoding="async" height="788" loading="lazy" src="/media/53cd9e2d21566a0318d7.webp" tabindex="0" width="1907"/></p>
-<ul>
-<li>继续上述过程直到算到启示的关节：</li>
-</ul>
-<p><img alt="角色动画与运动仿真 03 Character Kinematics · 6" decoding="async" height="791" loading="lazy" src="/media/9ab218fb8fb2a215544a.webp" tabindex="0" width="1907"/></p>
-<p><img alt="角色动画与运动仿真 03 Character Kinematics · 7" decoding="async" height="785" loading="lazy" src="/media/82059e079925812f194b.webp" tabindex="0" width="1896"/></p>
-<p><img alt="角色动画与运动仿真 03 Character Kinematics · 8" decoding="async" height="775" loading="lazy" src="/media/6806b7842b9e841591de.webp" tabindex="0" width="1894"/><span class="scan" hidden="">自动识别，公式以原图为准
-From rotation to orientation
-local
-From orientation to rotation</span></p>
-<ul>
-<li>同时，已知两个朝向也可以计算中间的旋转：</li>
-</ul>
-<p><img alt="角色动画与运动仿真 03 Character Kinematics · 9" decoding="async" height="755" loading="lazy" src="/media/d08af335fb20025edb6e.webp" tabindex="0" width="1908"/><span class="scan" hidden="">自动识别，公式以原图为准
-Relative rotation</span></p>
-<ul>
-<li>计算关节位置要从前往后算：Pi+1 = Pi + QiLi。可以从上一步的世界坐标系位置计算下一步的位置</li>
-</ul>
-<p><img alt="角色动画与运动仿真 03 Character Kinematics · 10" decoding="async" height="810" loading="lazy" src="/media/b6e0196c2b5a6487acc0.webp" tabindex="0" width="1903"/></p>
-<ul>
-<li>考察终点x，可以对其进行展开得到x相对于祖先结点的相对运动</li>
-</ul>
-<p><img alt="角色动画与运动仿真 03 Character Kinematics · 11" decoding="async" height="791" loading="lazy" src="/media/255cc97679c8f1b9083c.webp" tabindex="0" width="1890"/></p>
-<ul>
-<li><p>若没有给出旋转矩阵而是给出旋转角θ：可以利用罗德里格公式计算旋转矩阵R</p>
-</li>
-<li><p>旋轴带动：</p>
-<ol>
-<li>局部坐标系</li>
-<li>旋转轴</li>
-<li>位置</li>
-</ol>
-</li>
-<li><p>可以将人体关节抽象为树结构：</p>
-</li>
-</ul>
-<p><img alt="角色动画与运动仿真 03 Character Kinematics · 12" decoding="async" height="775" loading="lazy" src="/media/e60a62a6f263f3580bcf.webp" tabindex="0" width="1914"/><span class="scan" hidden="">自动识别，公式以原图为准
-Root</span></p>
-<h3 id="Types-of-Joints">Types of Joints</h3><ul>
-<li>不同的骨骼转动轴不同，旋转的自由度也不同</li>
-</ul>
-<p><img alt="角色动画与运动仿真 03 Character Kinematics · 13" decoding="async" height="744" loading="lazy" src="/media/133e9320effb985c89f7.webp" tabindex="0" width="1900"/></p>
-<h4 id="Degrees-of-Freedom-DoF">Degrees of Freedom (DoF)</h4><ul>
-<li><p>自由度描述了表示状态所需要的参数</p>
-</li>
-<li><p>3D场景中，刚体的自由度为6：</p>
-<ol>
-<li>表示位置DoF=3</li>
-<li>表示旋转DoF=4</li>
-</ol>
-</li>
-</ul>
-<p><img alt="角色动画与运动仿真 03 Character Kinematics · 14" decoding="async" height="593" loading="lazy" src="/media/5556dac239a828c31378.webp" tabindex="0" width="1896"/></p>
-<ul>
-<li>在2D平面上移动，刚体的自由度为3：<ol>
-<li>平移DoF=2</li>
-<li>旋转DoF=1</li>
-</ol>
-</li>
-</ul>
-<h3 id="T-Pose-A-Pose">T-Pose? A-Pose?</h3><p><img alt="角色动画与运动仿真 03 Character Kinematics · 15" decoding="async" height="682" loading="lazy" src="/media/70544b78f962521ec93e.webp" tabindex="0" width="1890"/></p>
-<h4 id="Retargeting-between-reference-poses">Retargeting between reference poses</h4><p><img alt="角色动画与运动仿真 03 Character Kinematics · 16" decoding="async" height="810" loading="lazy" src="/media/9492ca90cc8f3ed9e17b.webp" tabindex="0" width="1908"/></p>
-<ul>
-<li>先考虑单个物体的重定向：计算RB的时候可以通过旋转的叠加求解，求解路径：B -&gt; A -&gt; C</li>
-</ul>
-<p><img alt="角色动画与运动仿真 03 Character Kinematics · 17" decoding="async" height="826" loading="lazy" src="/media/4a13821e79187c8f3470.png" tabindex="0" width="1914"/></p>
-<ul>
-<li>考虑整个关节链的重定向，首先根据单个物体的重定向公式可得：</li>
-</ul>
-<p><img alt="角色动画与运动仿真 03 Character Kinematics · 18" decoding="async" height="848" loading="lazy" src="/media/d1ad3d2dfa6fef15daa2.png" tabindex="0" width="1907"/><span class="scan" hidden="">自动识别，公式以原图为准
-Global Orientation Offset</span></p>
-<ul>
-<li>然后再根据父结点子结点关系旋转可得：</li>
-</ul>
-<p><img alt="角色动画与运动仿真 03 Character Kinematics · 19" decoding="async" height="840" loading="lazy" src="/media/cad2ae699b74038ef207.webp" tabindex="0" width="1901"/></p>
-<ul>
-<li>最终求解可得：</li>
-</ul>
-<p><img alt="角色动画与运动仿真 03 Character Kinematics · 20" decoding="async" height="856" loading="lazy" src="/media/22d6110ac907ca2c56d7.png" tabindex="0" width="1918"/><span class="scan" hidden="">自动识别，公式以原图为准
-Joint Rotations</span></p>
-<hr/>
-<h2 id="Inverse-Kinematics">Inverse Kinematics</h2></article><nav class="neighbours" aria-label="前后篇"><a href="/notes/#animation">角色动画与运动仿真目录</a><a href="/post/fdd3721e.html">关键帧动画 →</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
- <a class="up" href="#top" hidden aria-label="回到开头">↑</a>
- <dialog id="zoom" aria-label="查看插图"><div class="zoom-body"><img alt=""></div><div class="zoom-tools"><button data-move="-1" aria-label="上一张">←</button><span></span><button data-move="1" aria-label="下一张">→</button><button id="actual" aria-label="切换原尺寸">放大</button><button id="exit" aria-label="关闭插图">×</button></div></dialog></body></html>
+<meta content="#fbf7ef" name="theme-color"/><link href="/favicon.svg" rel="icon"/>
+<link href="/design.css?v=18fa3490e7" rel="stylesheet"/><script defer="" src="/site.js?v=57789d0f14"></script><link href="/read.css?v=48001b0671" rel="stylesheet"/><link href="/math/katex.min.css" rel="stylesheet"/><script defer="" src="/math/katex.min.js"></script><link href="/sketches.css?v=e00c1d3fc5" rel="stylesheet"/><script defer="" src="/draw-animation.js?v=18f50d881c"></script><script defer="" src="/notebook.js?v=78896fb0fb"></script><script defer="" src="/read.js?v=ca457b8b08"></script><link href="/lecture.css?v=2f2e0a0f9c" rel="stylesheet"/><link href="/volumes.css?v=e4a6028856" rel="stylesheet"/></head>
+<body class="article-page learn lectures"><nav aria-label="站点" id="top"><div><a class="brand" href="/"><svg aria-hidden="true" fill="none" height="35" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85" viewbox="0 0 48 42" width="40"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"></path><path d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0" fill="#bc744a" stroke="none"></path></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a aria-current="page" href="/notes/">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a aria-label="搜索笔记" class="find" href="/notes/?search"><svg aria-hidden="true" fill="none" height="21" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" viewbox="0 0 24 24" width="21"><circle cx="10.5" cy="10.5" r="6.9"></circle><path d="m16 16 5.2 5.2"></path></svg></a></div></div></nav><main id="reader"><article data-course="animation" data-slug="9510ac3d"><header class="mast"><div><div class="crumb"><a href="/notes/#animation">← 角色动画与运动仿真 · 03</a></div><h1>角色运动学 <em>Character Kinematics</em></h1></div><i aria-hidden="true" class="stamp" style="--x:25%;--y:100%"></i></header><nav aria-label="本篇目录" class="tabs"><div><div class="tablinks"><a href="#pose">Character Kinematics</a><a href="#chain">朝向与相对旋转</a><a href="#position">位置与关节树</a><a href="#joints">关节类型与自由度</a><a href="#retargeting">参考姿势与重定向</a><a href="#inverse">Inverse Kinematics</a></div><button aria-pressed="false" class="spread" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section aria-label="Character Kinematics" class="chapter" id="pose"><h2 class="part-label">Character Kinematics</h2><div class="exhibit">
+<div class="text">
+<h2 data-outline="" id="Character-Kinematics"><span class="group-anchor" id="How-to-create-a-pose"></span>How to create a pose</h2>
+<p>角色运动学（Character Kinematics）的基本假设是把人体的各个肢段近似为刚体（Rigid Body），再用关节（Joint）连接成骨架。相邻关节之间的刚性连接称为 Bone 或 Link。</p>
+<p>骨架文件给出了连接关系。要得到一个具体姿态（Pose），还需算出每根骨骼在世界坐标系下的位置和方向，使父骨骼的末端恰好落在子骨骼的起点上。</p>
+</div>
+<figure class="plate" id="fig-1"><img alt="图 1 · 从人体标志点到关节与连杆。关节决定相对运动，连杆保存固定的几何关系。" data-index="1" decoding="async" height="729" loading="lazy" src="/media/9d406b0baccaf35aa842.webp" tabindex="0" width="1902"/><figcaption id="figures"><em>01</em> 从人体标志点到关节与连杆。关节决定相对运动，连杆保存固定的几何关系。</figcaption></figure>
+</div>
+<h2 data-outline="" id="Kinematics-of-a-Chain">Kinematics of a Chain</h2>
+<p>以图中从 <span class="math inline unit">0</span> 到 <span class="math inline unit">4</span> 的关节链为例。已知每个关节的局部旋转，首先计算全局朝向，进而求出各关节连接处的位置。这个过程称为正向运动学（Forward Kinematics，FK）。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>记号</th>
+<th>坐标含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><span class="math inline unit">Q_i</span></td>
+<td data-col="">关节 <span class="math inline unit">i</span> 的全局朝向，把该关节局部坐标变换到世界坐标</td>
+</tr>
+<tr>
+<td><span class="math inline unit">R_i</span></td>
+<td data-col="">关节 <span class="math inline unit">i</span> 相对父关节的局部旋转，把子坐标变换到父坐标</td>
+</tr>
+<tr>
+<td><span class="math inline unit">p_i</span></td>
+<td data-col="">关节 <span class="math inline unit">i</span> 的世界坐标位置</td>
+</tr>
+<tr>
+<td><span class="math inline unit">\ell_i</span></td>
+<td data-col="">从关节 <span class="math inline unit">i</span> 指向 <span class="math inline unit">i+1</span> 的固定偏移，用第 <span class="math inline unit">i</span> 个坐标系表示</td>
+</tr>
+</tbody>
+</table></div>
+<div class="pair">
+<figure class="plate" id="fig-2"><img alt="图 2 · 红色 R i 为局部输入，蓝色 Q i 为所求全局方向。灰色表示参考状态。" data-index="2" decoding="async" height="741" loading="lazy" src="/media/1df7263240b1efa26cb7.webp" tabindex="0" width="1899"/><figcaption><em>02</em> 红色 <span class="math inline unit">R_i</span> 为局部输入，蓝色 <span class="math inline unit">Q_i</span> 为所求全局方向。灰色表示参考状态。</figcaption></figure>
+<figure class="plate" id="fig-3"><img alt="图 3 · 采用列向量。先作用 R 1，再作用 R 2，复合变换为 R 2R 1。" data-index="3" decoding="async" height="773" loading="lazy" src="/media/3687ba590493e2914a1b.png" tabindex="0" width="1913"/><figcaption><em>03</em> 采用列向量。先作用 <span class="math inline unit">R_1</span>，再作用 <span class="math inline unit">R_2</span>，复合变换为 <span class="math inline unit">R_2R_1</span>。</figcaption></figure>
+</div><a class="continue" href="#chain">朝向与相对旋转 →</a></section><section aria-label="朝向与相对旋转" class="chapter" id="chain"><h2 class="part-label">朝向与相对旋转</h2><h2 data-outline="" id="section-3">从链尾回到根关节</h2>
+<p>先把所有朝向初始化为单位矩阵 <span class="math inline unit">I</span>。从后往前考察，暂时只施加最末端的局部旋转 <span class="math inline unit">R_4</span>，则 <span class="math inline unit">Q_0,\ldots,Q_3</span> 仍是 <span class="math inline unit">I</span>，只有 <span class="math inline unit">Q_4=R_4</span>。</p>
+<p>接着施加 <span class="math inline unit">R_3</span>。由于第 <span class="math inline unit">4</span> 个坐标系附着在第 <span class="math inline unit">3</span> 个坐标系上，<span class="math inline unit">R_3</span> 同时改变关节 <span class="math inline unit">3</span> 和它的所有后代。此时 <span class="math inline unit">Q_3=R_3</span>，<span class="math inline unit">Q_4=R_3R_4</span>。对末端的局部向量 <span class="math inline unit">v</span>，这表示先算 <span class="math inline unit">R_4v</span>，再算 <span class="math inline unit">R_3(R_4v)</span>。</p>
+<div class="pair">
+<figure class="plate" id="fig-4"><img alt="图 4 · 只施加末端旋转 R 4，前面四个关节的坐标轴保持不动。" data-index="4" decoding="async" height="761" loading="lazy" src="/media/79291df620cd0faccacd.webp" tabindex="0" width="1916"/><figcaption><em>04</em> 只施加末端旋转 <span class="math inline unit">R_4</span>，前面四个关节的坐标轴保持不动。</figcaption></figure>
+<figure class="plate" id="fig-5"><img alt="图 5 · 加入 R 3 后，关节 4 的位置和朝向都随上游连杆改变。" data-index="5" decoding="async" height="788" loading="lazy" src="/media/53cd9e2d21566a0318d7.webp" tabindex="0" width="1907"/><figcaption><em>05</em> 加入 <span class="math inline unit">R_3</span> 后，关节 <span class="math inline unit">4</span> 的位置和朝向都随上游连杆改变。</figcaption></figure>
+</div>
+<h3 data-outline="" id="section-4">将乘积写成递推</h3>
+<p>继续计算到起始关节，每经过一个祖先，就在已有的乘积左侧乘上它的旋转。</p>
+<div class="math equation">\begin{aligned}
+Q_0&amp;=R_0,\\
+Q_1&amp;=R_0R_1,\\
+Q_2&amp;=R_0R_1R_2,\\
+Q_3&amp;=R_0R_1R_2R_3,\\
+Q_4&amp;=R_0R_1R_2R_3R_4.
+\end{aligned}</div>
+<div class="pair">
+<figure class="plate" id="fig-6"><img alt="图 6 · 每个全局旋转都包含从根到该关节的整条路径。" data-index="6" decoding="async" height="791" loading="lazy" src="/media/9ab218fb8fb2a215544a.webp" tabindex="0" width="1907"/><figcaption><em>06</em> 每个全局旋转都包含从根到该关节的整条路径。</figcaption></figure>
+<figure class="plate" id="fig-7"><img alt="图 7 · 复用已算出的前缀 Q i-1，每个关节只需再乘一次 R i。" data-index="7" decoding="async" height="785" loading="lazy" src="/media/82059e079925812f194b.webp" tabindex="0" width="1896"/><figcaption><em>07</em> 复用已算出的前缀 <span class="math inline unit">Q_{i-1}</span>，每个关节只需再乘一次 <span class="math inline unit">R_i</span>。</figcaption></figure>
+</div>
+<p>实际计算可从根向后遍历，使用 <span class="math inline unit">Q_i=Q_{i-1}R_i</span>。正交矩阵满足 <span class="math inline unit">Q_{i-1}^{-1}=Q_{i-1}^{\mathsf T}</span>，因此给定全局朝向也可以解出局部旋转。</p>
+<div class="math equation">R_i=Q_{i-1}^{\mathsf T}Q_i.</div>
+<figure class="plate" id="fig-8"><img alt="图 8 · 局部旋转到全局朝向，以及由相邻全局朝向恢复局部旋转。" data-index="8" decoding="async" height="775" loading="lazy" src="/media/6806b7842b9e841591de.webp" tabindex="0" width="1894"/><figcaption><em>08</em> 局部旋转到全局朝向，以及由相邻全局朝向恢复局部旋转。</figcaption></figure>
+<div class="pair">
+<div class="text">
+<h2 data-outline="" id="section-5">非相邻关节间的旋转</h2>
+<p>关节 <span class="math inline unit">4</span> 相对关节 <span class="math inline unit">1</span> 的旋转为</p>
+<div class="math equation">\begin{aligned}
+R_4^1&amp;=Q_1^{\mathsf T}Q_4\\
+&amp;=(R_0R_1)^{\mathsf T}
+(R_0R_1)R_2R_3R_4\\
+&amp;=R_2R_3R_4.
+\end{aligned}</div><p>从关节 <span class="math inline unit">4</span> 变到世界坐标，再从世界变到关节 <span class="math inline unit">1</span>，共同祖先的旋转恰好抵消。</p>
+</div>
+<figure class="plate" id="fig-9"><img alt="图 9 · 绿色箭头标出两个坐标系。二者相对朝向只保留路径上的旋转。" data-index="9" decoding="async" height="755" loading="lazy" src="/media/d08af335fb20025edb6e.webp" tabindex="0" width="1908"/><figcaption><em>09</em> 绿色箭头标出两个坐标系。二者相对朝向只保留路径上的旋转。</figcaption></figure>
+</div><a class="continue" href="#position">位置与关节树 →</a></section><section aria-label="位置与关节树" class="chapter" id="position"><h2 class="part-label">位置与关节树</h2><div class="pair">
+<div class="text">
+<h2 data-outline="" id="section-6">由父关节位置递推</h2>
+<p>偏移 <span class="math inline unit">\ell_i</span> 起初在父关节的局部坐标中。先乘全局朝向 <span class="math inline unit">Q_i</span> 将它转换为世界坐标系里的方向向量，再加上父关节在世界坐标系的位置。</p>
+<div class="math equation">p_{i+1}=p_i+Q_i\ell_i.</div><p>给定根位置 <span class="math inline unit">p_0</span> 和 <span class="math inline unit">Q_0=R_0</span> 后，按顺序计算</p>
+<div class="math equation">\begin{aligned}
+p_1&amp;=p_0+Q_0\ell_0,&amp;Q_1&amp;=Q_0R_1,\\
+p_2&amp;=p_1+Q_1\ell_1,&amp;Q_2&amp;=Q_1R_2,\\
+p_3&amp;=p_2+Q_2\ell_2,&amp;Q_3&amp;=Q_2R_3,\\
+p_4&amp;=p_3+Q_3\ell_3,&amp;Q_4&amp;=Q_3R_4.
+\end{aligned}</div>
+</div>
+<figure class="plate" id="fig-10"><img alt="图 10 · 从根依次更新位置和朝向。决定 p 4 的是 Q 3，关节 4 绕自身转动不移动自身原点。" data-index="10" decoding="async" height="810" loading="lazy" src="/media/b6e0196c2b5a6487acc0.webp" tabindex="0" width="1903"/><figcaption><em>10</em> 从根依次更新位置和朝向。决定 <span class="math inline unit">p_4</span> 的是 <span class="math inline unit">Q_3</span>，关节 <span class="math inline unit">4</span> 绕自身转动不移动自身原点。</figcaption></figure>
+</div>
+<div class="pair">
+<div class="text">
+<h3 data-outline="" id="section-7">展开末端点</h3>
+<p>令 <span class="math inline unit">x_0</span> 表示附着在末端工具上的点在关节 <span class="math inline unit">4</span> 中的坐标，其世界位置可展开为</p>
+<div class="math equation">\begin{aligned}
+x&amp;=p_4+Q_4x_0\\
+&amp;=p_3+Q_3\ell_3+Q_3R_4x_0\\
+&amp;=p_3+Q_3(\ell_3+R_4x_0).
+\end{aligned}</div><p>将它表示在关节 <span class="math inline unit">3</span> 中，有</p>
+<div class="math equation">\begin{aligned}
+x^{Q_3}&amp;=Q_3^{\mathsf T}(x-p_3)\\
+&amp;=\ell_3+R_4x_0.
+\end{aligned}</div>
+</div>
+<figure class="plate" id="fig-11"><img alt="图 11 · 黑点表示末端工具上的目标点。先减去坐标原点，再逆转坐标轴的朝向。" data-index="11" decoding="async" height="791" loading="lazy" src="/media/255cc97679c8f1b9083c.webp" tabindex="0" width="1890"/><figcaption><em>11</em> 黑点表示末端工具上的目标点。先减去坐标原点，再逆转坐标轴的朝向。</figcaption></figure>
+</div>
+<p>图中参考连杆都沿自身的 <span class="math inline unit">x</span> 轴，依次长 <span class="math inline unit">1,1,1,1</span>，工具偏移长 <span class="math inline unit">0.4</span>。保持 <span class="math inline unit">R_4</span> 不变、改变上游的旋转，<span class="math inline unit">x</span> 随整条链移动，但 <span class="math inline unit">x^{Q_3}</span> 保持不变。</p>
+<div class="sketch" data-args="" data-panel="anFK"></div>
+<h2 data-outline="" id="section-8">由转轴和角度生成旋转矩阵</h2>
+<p>若给出的数据是单位轴 <span class="math inline unit">u</span> 和旋转角 <span class="math inline unit">\theta</span>，用 Rodrigues' Rotation Formula 构造旋转。令 <span class="math inline unit">[u]_\times v=u\times v</span>，则</p>
+<div class="math equation">R=I+\sin\theta\,[u]_\times
++(1-\cos\theta)[u]_\times^2.</div><p>因为 <span class="math inline unit">[u]_\times^2v=u(u^{\mathsf T}v)-v</span>，沿 <span class="math inline unit">u</span> 的分量不变，垂直于 <span class="math inline unit">u</span> 的分量在对应平面内按正弦、余弦组合旋转。可对照 <a href="https://modernrobotics.northwestern.edu/nu-gm-book-resource/3-2-3-exponential-coordinates-of-rotation-part-2-of-2/">Modern Robotics 中轴角表示的推导</a>。</p>
+<div class="pair">
+<div class="text">
+<p>父关节转动会带动子关节的局部坐标系、在其中定义的转轴和关节位置。若局部轴 <span class="math inline unit">u</span> 用父坐标系表示，其世界方向是 <span class="math inline unit">Q_{\rm parent}u</span>。变换方向只需乘旋转矩阵，变换位置还要加平移。</p>
+<p>下游点 <span class="math inline unit">x</span> 绕经过 <span class="math inline unit">p_i</span>、方向为世界单位轴 <span class="math inline unit">a_i</span> 的直线转动时，对关节角的变化率是</p>
+<div class="math equation">\frac{\partial x}{\partial\theta_i}
+=a_i\times(x-p_i).</div>
+</div>
+<div class="sketch" data-args="" data-panel="anRodrigues"></div>
+</div>
+<h2 data-outline="" id="section-9">从链推广到树</h2>
+<p>人体可以抽象为一棵以骨盆为根的关节树。令 <span class="math inline unit">j=\operatorname{parent}(i)</span>，<span class="math inline unit">d_i</span> 为父关节到关节 <span class="math inline unit">i</span> 的固定局部偏移。对每条父子边重复同一对更新</p>
+<div class="math equation" data-narrow="\begin{gathered}Q_i=Q_jR_i,\\p_i=p_j+Q_jd_i.\end{gathered}">Q_i=Q_jR_i,\qquad p_i=p_j+Q_jd_i.</div><p>父结点的更新只传播到其子树。例如肩部旋转会影响手臂和手部，对另一侧手臂没有直接作用。</p>
+<figure class="plate" id="fig-12"><img alt="图 12 · 人体骨架与关节树。每条根到叶的路径都是一条运动链。" data-index="12" decoding="async" height="775" loading="lazy" src="/media/e60a62a6f263f3580bcf.webp" tabindex="0" width="1914"/><figcaption><em>12</em> 人体骨架与关节树。每条根到叶的路径都是一条运动链。</figcaption></figure><a class="continue" href="#joints">关节类型与自由度 →</a></section><section aria-label="关节类型与自由度" class="chapter" id="joints"><h2 class="part-label">关节类型与自由度</h2><h2 data-outline="" id="Types-of-Joints">Types of Joints</h2>
+<p>不同关节允许的旋转轴与角度范围不同。运动学模型中，肘和膝常近似为铰链关节（Hinge Joint / Revolute Joint），只有绕一条固定轴旋转的自由度，角度受 <span class="math inline">\theta_{\min}\le\theta\le\theta_{\max}</span> 限制。髋和肩常近似为球窝关节（Ball-and-Socket Joint），允许三维转动，各方向的活动范围仍受限制。</p>
+<figure class="plate" id="fig-13"><img alt="图 13 · 上方为 1 DoF 的铰链，下方为 3 DoF 的球窝。图示采用简化的几何模型。" data-index="13" decoding="async" height="744" loading="lazy" src="/media/133e9320effb985c89f7.webp" tabindex="0" width="1900"/><figcaption><em>13</em> 上方为 1 DoF 的铰链，下方为 3 DoF 的球窝。图示采用简化的几何模型。</figcaption></figure>
+<div class="pair">
+<div class="text">
+<h3 data-outline="" id="Degrees-of-Freedom-DoF">Degrees of Freedom · DoF</h3>
+<p>自由度是描述状态所需要的独立参数个数。空间中一个刚体的位姿为</p>
+<div class="math equation">(p,R)\in\mathbb R^3\times SO(3).</div><p>平移有 <span class="math inline unit">3</span> 个自由度，旋转也有 <span class="math inline unit">3</span> 个自由度，合计 <span class="math inline unit">6</span> 个。原笔记旋转一项列出的 <span class="math inline unit">4</span> 对应单位四元数的分量数。四个分量受到单位长度约束，故只有 <span class="math inline unit">4-1=3</span> 个连续自由度。</p>
+<p>在二维平面上，平移有 <span class="math inline unit">2</span> 个自由度，旋转只有 <span class="math inline unit">1</span> 个，合计 <span class="math inline unit">3</span> 个。</p>
+</div>
+<figure class="plate" id="fig-14"><img alt="图 14 · 空间中的刚体可沿三轴平移并绕三轴转动。平面运动只保留两个平移方向和法向旋转。" data-index="14" decoding="async" height="593" loading="lazy" src="/media/5556dac239a828c31378.webp" tabindex="0" width="1896"/><figcaption><em>14</em> 空间中的刚体可沿三轴平移并绕三轴转动。平面运动只保留两个平移方向和法向旋转。</figcaption></figure>
+</div><a class="continue" href="#retargeting">参考姿势与重定向 →</a></section><section aria-label="参考姿势与重定向" class="chapter" id="retargeting"><h2 class="part-label">参考姿势与重定向</h2><h2 data-outline="" id="T-Pose-A-Pose">T-Pose 与 A-Pose</h2>
+<p>参考姿势（Reference Pose）规定了局部旋转为单位矩阵时的骨架形状。T-Pose 中双臂水平伸展，A-Pose 中双臂斜向下。把同一组局部旋转直接复制给两个骨架，通常会得到不同的肢体方向。</p>
+<div class="pair">
+<figure class="plate" id="fig-15"><img alt="图 15 · 两种常见参考姿势。肩到手的静止偏移方向不同。" data-index="15" decoding="async" height="682" loading="lazy" src="/media/70544b78f962521ec93e.webp" tabindex="0" width="1890"/><figcaption><em>15</em> 两种常见参考姿势。肩到手的静止偏移方向不同。</figcaption></figure>
+<figure class="plate" id="fig-16"><img alt="图 16 · 已知从 A 到目标姿态的旋转 R A，希望求出从 B 达到同一目标需要的 R B。" data-index="16" decoding="async" height="810" loading="lazy" src="/media/9492ca90cc8f3ed9e17b.webp" tabindex="0" width="1908"/><figcaption><em>16</em> 已知从 A 到目标姿态的旋转 <span class="math inline unit">R_A</span>，希望求出从 B 达到同一目标需要的 <span class="math inline unit">R_B</span>。</figcaption></figure>
+</div>
+<h2 data-outline="" id="Retargeting-between-reference-poses">Retargeting between Reference Poses</h2>
+<h3 data-outline="" id="section-14">单个刚体</h3>
+<p>设 <span class="math inline unit">R_{A\to B}</span> 表示由参考姿势 A 转到 B 的旋转。对同一目标 C，按 B 到 A 再到 C 的路径计算。令 <span class="math inline unit">R_A^0=R_B^0=I</span>，由于旋转矩阵的逆等于其转置</p>
+<div class="math equation">\begin{aligned}
+R_{B\to A}&amp;=R_{A\to B}^{\mathsf T},\\
+R_B&amp;=R_A R_{A\to B}^{\mathsf T}.
+\end{aligned}</div>
+<figure class="plate" id="fig-17"><img alt="图 17 · 先消去 A、B 的参考方向偏差，再沿已知变换到达目标。乘积的右端先作用。" data-index="17" decoding="async" height="826" loading="lazy" src="/media/4a13821e79187c8f3470.png" tabindex="0" width="1914"/><figcaption><em>17</em> 先消去 A、B 的参考方向偏差，再沿已知变换到达目标。乘积的右端先作用。</figcaption></figure>
+<h3 data-outline="" id="section-15">关节链的参考方向偏移</h3>
+<p>用 <span class="math inline unit">p_i</span> 表示关节 <span class="math inline unit">i</span> 的父结点下标，以下记为 <span class="math inline unit">j</span>，以区别于前文表示位置的 <span class="math inline unit">p_i</span>。记各连杆在参考姿势间的全局方向偏移为 <span class="math inline unit">C_i=Q_i^{A\to B}</span>，对每根连杆应用单个刚体的重定向关系</p>
+<div class="math equation" data-narrow="\begin{gathered}Q_i^B=Q_i^A C_i^{\mathsf T},\\Q_j^B=Q_j^A C_j^{\mathsf T}.\end{gathered}">Q_i^B=Q_i^A C_i^{\mathsf T},\qquad
+Q_j^B=Q_j^A C_j^{\mathsf T}.</div>
+<figure class="plate" id="fig-18"><img alt="图 18 · 蓝色虚线保存父、子两根连杆各自的全局参考方向偏移。父结点是根时有 Q j=R j。" data-index="18" decoding="async" height="848" loading="lazy" src="/media/d1ad3d2dfa6fef15daa2.png" tabindex="0" width="1907"/><figcaption><em>18</em> 蓝色虚线保存父、子两根连杆各自的全局参考方向偏移。父结点是根时有 <span class="math inline unit">Q_j=R_j</span>。</figcaption></figure>
+<p>其次，在目标骨架中，父子旋转应满足 <span class="math inline unit">Q_i^B=Q_j^BR_i^B</span>。左乘父结点全局朝向的逆，再代入上式</p>
+<div class="math equation">\begin{aligned}
+R_i^B&amp;=(Q_j^B)^{\mathsf T}Q_i^B\\
+&amp;=C_j(Q_j^A)^{\mathsf T}Q_i^A C_i^{\mathsf T}.
+\end{aligned}</div>
+<figure class="plate" id="fig-19"><img alt="图 19 · 先分别转换两个全局朝向，再恢复子结点的局部旋转。" data-index="19" decoding="async" height="840" loading="lazy" src="/media/cad2ae699b74038ef207.webp" tabindex="0" width="1901"/><figcaption><em>19</em> 先分别转换两个全局朝向，再恢复子结点的局部旋转。</figcaption></figure>
+<p>最后利用 <span class="math inline unit">(Q_j^A)^{\mathsf T}Q_i^A=R_i^A</span> 得到</p>
+<div class="math equation">\boxed{R_i^B=C_jR_i^A C_i^{\mathsf T}}.</div><p>若父结点 <span class="math inline unit">j</span> 本身就是根，其上没有需要校正的父坐标系，于是 <span class="math inline unit">R_j^B=R_j^A C_j^{\mathsf T}</span>。</p>
+<figure class="plate" id="fig-20"><img alt="图 20 · 一般子结点公式与根结点特例。子结点旋转两侧分别出现父方向偏移和自身方向偏移的逆。" data-index="20" decoding="async" height="856" loading="lazy" src="/media/22d6110ac907ca2c56d7.png" tabindex="0" width="1918"/><figcaption><em>20</em> 一般子结点公式与根结点特例。子结点旋转两侧分别出现父方向偏移和自身方向偏移的逆。</figcaption></figure>
+<div class="pair">
+<div class="text">
+<h3 data-outline="" id="section-16">用平面转角核对</h3>
+<p>若父、子均绕同一轴转动，矩阵乘法可以写成角度相加。设源骨架的局部转角为 <span class="math inline unit">\alpha_i</span>，两个参考偏移为 <span class="math inline unit">c_j,c_i</span>，目标骨架需要的角度为</p>
+<div class="math equation">\beta_i=c_j+\alpha_i-c_i.</div><p>再把校正后的父、子角相加，父方向的偏移项正好抵消。三维转轴不同时仍须使用原矩阵顺序。</p>
+</div>
+<div class="sketch" data-args="" data-panel="anRetarget"></div>
+</div><a class="continue" href="#inverse">Inverse Kinematics →</a></section><section aria-label="Inverse Kinematics" class="chapter" id="inverse"><h2 class="part-label">Inverse Kinematics</h2><h2 data-outline="" id="Inverse-Kinematics">从末端目标反求关节角</h2>
+<p>正向运动学由给定关节角算出末端。逆向运动学（Inverse Kinematics，IK）给出目标 <span class="math inline unit">x^*</span>，求使 <span class="math inline unit">x(\theta)</span> 接近它的关节角。以两个平面连杆为例，长度为 <span class="math inline unit">a,b</span>，第二个角是相对第一个连杆的局部转角。</p>
+<div class="math equation">\begin{aligned}
+x&amp;=a\cos\theta_1+b\cos(\theta_1+\theta_2),\\
+y&amp;=a\sin\theta_1+b\sin(\theta_1+\theta_2).
+\end{aligned}</div>
+<div class="pair">
+<div class="text">
+<p>平方后相加，交叉项由余弦差角公式化简为 <span class="math inline unit">2ab\cos\theta_2</span>。由目标到根的距离 <span class="math inline unit">r</span> 得</p>
+<div class="math equation">\cos\theta_2=\frac{r^2-a^2-b^2}{2ab}.</div><p>当 <span class="math inline unit">|a-b|\le r\le a+b</span> 时，右侧落在 <span class="math inline unit">[-1,1]</span>。内部点通常有两个解，分别对应关节向两侧弯曲。边界上这两支重合。</p>
+</div>
+<div class="sketch" data-args="" data-panel="anIK"></div>
+</div>
+<p>确定 <span class="math inline unit">\theta_2</span> 的正负分支后，令 <span class="math inline unit">u=a+b\cos\theta_2</span>、<span class="math inline unit">v=b\sin\theta_2</span>。目标向量等于将 <span class="math inline unit">(u,v)</span> 旋转 <span class="math inline unit">\theta_1</span>，故</p>
+<div class="math equation">\theta_1=\operatorname{atan2}(y,x)
+-\operatorname{atan2}(v,u).</div><p>图中取 <span class="math inline unit">a=2,b=1.5</span>。超出可达环带时把目标投到最近的半径，并保留目标与末端之间的残差。实际骨架还需检查关节限位和碰撞。</p>
+<div class="related"><a href="/post/fdd3721e.html">角色动画与运动仿真 · 关键帧动画 ↗</a><a href="/post/a99d5b60.html">角色动画与运动仿真 · 数据驱动的角色动画 ↗</a></div></section></div></article><nav aria-label="前后篇" class="neighbours"><a href="/notes/#animation">角色动画与运动仿真目录</a><a href="/post/fdd3721e.html">关键帧动画 →</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
+<a aria-label="回到开头" class="up" hidden="" href="#top">↑</a>
+<dialog aria-label="查看插图" id="zoom"><div class="zoom-body"><img alt=""/></div><div class="zoom-tools"><button aria-label="上一张" data-move="-1">←</button><span></span><button aria-label="下一张" data-move="1">→</button><button aria-label="切换原尺寸" id="actual">放大</button><button aria-label="关闭插图" id="exit">×</button></div></dialog></body></html>

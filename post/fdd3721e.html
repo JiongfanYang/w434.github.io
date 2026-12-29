@@ -1,149 +1,302 @@
-<!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!DOCTYPE html>
+
+<html lang="zh-CN"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
 <title>角色动画与运动仿真 04 Keyframe Animation · w434</title>
-<meta name="theme-color" content="#fbf7ef"><link rel="icon" href="/favicon.svg">
-<link rel="stylesheet" href="/design.css?v=18fa3490e7"><script defer src="/site.js?v=57789d0f14"></script><link rel="stylesheet" href="/read.css?v=48001b0671"><script defer src="/read.js?v=ca457b8b08"></script></head>
-<body class="article-page bound"><nav id="top" aria-label="站点"><div><a class="brand" href="/"><svg viewBox="0 0 48 42" width="40" height="35" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"/><path fill="#bc744a" stroke="none" d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0"/></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a href="/notes/" aria-current="page">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a href="/notes/?search" aria-label="搜索笔记" class="find"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.9"/><path d="m16 16 5.2 5.2"/></svg></a></div></div></nav><main id="reader"><article class="study"><h1>角色动画与运动仿真 04 Keyframe Animation</h1><details class="toc"><summary>目录</summary><a class="main" href="#Keyframe-Animation-关键帧动画">Keyframe Animation(关键帧动画)</a><a class="sub" href="#Interpolation">Interpolation</a><a class="sub" href="#Interpolation-in-a-2D-space">Interpolation in a 2D space</a></details><h2 id="Keyframe-Animation-关键帧动画">Keyframe Animation(关键帧动画)</h2><ul>
-<li>动画流程：给出关键帧并通过算法补充中间的动画</li>
-</ul>
-<p><img alt="角色动画与运动仿真 04 Keyframe Animation · 1" decoding="async" height="808" loading="lazy" src="/media/a0fcfeeda64611b2aeb8.webp" tabindex="0" width="1887"/><span class="scan" hidden="">自动识别，公式以原图为准
-Keyframe</span></p>
-<h3 id="Interpolation">Interpolation</h3><ul>
-<li>给定一系列关键点，计算关键点之间的点的值是多少——找f(x)映射：<ol>
-<li>关键点间的值：内插</li>
-<li>关键点外的值：外插</li>
-</ol>
-</li>
-</ul>
-<p><img alt="角色动画与运动仿真 04 Keyframe Animation · 2" decoding="async" height="780" loading="lazy" src="/media/f5d69556660996ff3c27.webp" tabindex="0" width="1906"/></p>
-<h4 id="Stepped-Interpolation">Stepped Interpolation</h4><p><img alt="角色动画与运动仿真 04 Keyframe Animation · 3" decoding="async" height="672" loading="lazy" src="/media/5c160e3be54e62c4fd02.webp" tabindex="0" width="1907"/></p>
-<ul>
-<li>阶梯差值缺点：不够平滑，函数不连续</li>
-</ul>
-<h4 id="Linear-Interpolation">Linear Interpolation</h4><p><img alt="角色动画与运动仿真 04 Keyframe Animation · 4" decoding="async" height="666" loading="lazy" src="/media/349c3dbca80f6bcf2df4.png" tabindex="0" width="1904"/></p>
-<ul>
-<li><p>线性插值缺点：运动的时候可能突然改变速度(C1不连续)，函数光滑性不够，C0连续</p>
-</li>
-<li><p>解决方法：需要非线性的插值</p>
-</li>
-</ul>
-<h4 id="Polynomial-Interpolation-多项式插值">Polynomial Interpolation(多项式插值)</h4><ul>
-<li>如果用单一的多项式进行插值，则有多少点就需要多少方程</li>
-</ul>
-<p><img alt="角色动画与运动仿真 04 Keyframe Animation · 5" decoding="async" height="580" loading="lazy" src="/media/10311f08f1769dc5a291.png" tabindex="0" width="1906"/></p>
-<ul>
-<li>可以写成矩阵形式用待定系数法求解：</li>
-</ul>
-<p><img alt="角色动画与运动仿真 04 Keyframe Animation · 6" decoding="async" height="583" loading="lazy" src="/media/3a80e8d154e04aef68dd.png" tabindex="0" width="1912"/></p>
-<ul>
-<li>问题：高次项有龙格现象：高次项插值虽然插值过所有点，曲线光滑，但是抖动幅度很大</li>
-</ul>
-<p><img alt="角色动画与运动仿真 04 Keyframe Animation · 7" decoding="async" height="786" loading="lazy" src="/media/8c21650c560a24563171.png" tabindex="0" width="1913"/><span class="scan" hidden="">自动识别，公式以原图为准
-Nodes
-Interpolant</span></p>
-<h4 id="Spline-Interpolation">Spline Interpolation</h4><ul>
-<li>使用一阶的样条进行插值：类似于线性插值</li>
-</ul>
-<p><img alt="角色动画与运动仿真 04 Keyframe Animation · 8" decoding="async" height="589" loading="lazy" src="/media/d5455182bd7df4f1a1d7.png" tabindex="0" width="1908"/></p>
-<ul>
-<li>常使用三次样条进行插值(Cubic Splines)：</li>
-</ul>
-<p><img alt="角色动画与运动仿真 04 Keyframe Animation · 9" decoding="async" height="593" loading="lazy" src="/media/182173c0dae0d20e28b4.png" tabindex="0" width="1903"/></p>
-<ul>
-<li>使用待定系数法求解：上例有 N 个段，4N 个未知参数，加入一些约束求解：</li>
-</ul>
-<p><img alt="角色动画与运动仿真 04 Keyframe Animation · 10" decoding="async" height="414" loading="lazy" src="/media/1bff90c6e1dbc6f7d27b.png" tabindex="0" width="1911"/><span class="scan" hidden="">自动识别，公式以原图为准
-Linear Equation</span></p>
-<ul>
-<li>可以写成矩阵求解，但是这个矩阵很大，而且由于矩阵没有分块“牵一发而动全身”，每个参数都会产生全局影响</li>
-</ul>
-<h4 id="Cubic-Hermite-Splines">Cubic Hermite Splines</h4><ul>
-<li>只保留第一项约束，去掉其他约束</li>
-</ul>
-<p><img alt="角色动画与运动仿真 04 Keyframe Animation · 11" decoding="async" height="353" loading="lazy" src="/media/15c183e9d7273024868b.png" tabindex="0" width="1911"/><span class="scan" hidden="">自动识别，公式以原图为准
-Interpolation condition：</span></p>
-<ul>
-<li>由于约束不够因而有多解，可以在端点位置加以约束从而用待定系数法求解：<ol>
-<li>端点的值必须等于给定值</li>
-<li>端点的导数必须等于给定值</li>
-</ol>
-</li>
-</ul>
-<p><img alt="角色动画与运动仿真 04 Keyframe Animation · 12" decoding="async" height="153" loading="lazy" src="/media/1c6d3963cb839c302fb0.png" tabindex="0" width="1906"/><span class="scan" hidden="">自动识别，公式以原图为准
-Interpolation condition：</span></p>
-<p><img alt="角色动画与运动仿真 04 Keyframe Animation · 13" decoding="async" height="726" loading="lazy" src="/media/cb31eb2985275ca1e29b.webp" tabindex="0" width="1906"/></p>
-<p><img alt="角色动画与运动仿真 04 Keyframe Animation · 14" decoding="async" height="484" loading="lazy" src="/media/b30333ca6610ee3bb8eb.webp" tabindex="0" width="1901"/></p>
-<ul>
-<li>可以将其分解为两个矩阵，左矩阵是常数矩阵，右矩阵是需要给出的参数</li>
-</ul>
-<p><img alt="角色动画与运动仿真 04 Keyframe Animation · 15" decoding="async" height="670" loading="lazy" src="/media/8d375d069e5e78a2f7a0.webp" tabindex="0" width="1908"/></p>
-<ul>
-<li>将这几个多项式命名为Hermite多项式，可得左矩阵是Hermite矩阵，右矩阵是需要给出的参数：</li>
-</ul>
-<p><img alt="角色动画与运动仿真 04 Keyframe Animation · 16" decoding="async" height="812" loading="lazy" src="/media/a7d94ee4f17a426d379e.webp" tabindex="0" width="1908"/></p>
-<h4 id="Catmull-RomSpline">Catmull-RomSpline</h4><ul>
-<li>Cubic Hermite Splines需要给出端点的值和端点的导数的值，导数的值可以加以约束，如导数的值是端点间连线的导数值</li>
-</ul>
-<p><img alt="角色动画与运动仿真 04 Keyframe Animation · 17" decoding="async" height="782" loading="lazy" src="/media/a0af17f43767b3cd6ee5.webp" tabindex="0" width="1903"/></p>
-<h4 id="Interpolation-of-Rotations">Interpolation of Rotations</h4><ul>
-<li>旋转表示的几种形式：</li>
-</ul>
-<p><img alt="角色动画与运动仿真 04 Keyframe Animation · 18" decoding="async" height="701" loading="lazy" src="/media/99229c19e508b94b4218.webp" tabindex="0" width="1901"/><span class="scan" hidden="">自动识别，公式以原图为准
-Rotation Matrix
-Axis Angles
-Unit Quaternions</span></p>
-<ul>
-<li>其中旋转矩阵无法插值，欧拉角、轴角表示和四元数可以进行插值，但是旋转速度不恒定</li>
-</ul>
-<h4 id="SLERP-for-Quaternions">SLERP for Quaternions</h4><p><img alt="角色动画与运动仿真 04 Keyframe Animation · 19" decoding="async" height="701" loading="lazy" src="/media/d9760e3b89a56ccb5054.webp" tabindex="0" width="1902"/><span class="scan" hidden="">自动识别，公式以原图为准
-Unit Quaternions</span></p>
-<h3 id="Interpolation-in-a-2D-space">Interpolation in a 2D space</h3><ul>
-<li>在2D空间上插值得到曲面而非曲线</li>
-</ul>
-<p><img alt="角色动画与运动仿真 04 Keyframe Animation · 20" decoding="async" height="713" loading="lazy" src="/media/4393e5f0b960b27fd776.webp" tabindex="0" width="1909"/></p>
-<ul>
-<li>在2D平面上给出一系列点，用不同颜色表示，问题：给出一个新的点，求点的颜色</li>
-</ul>
-<h4 id="Bilinear-Interpolation">Bilinear Interpolation</h4><p><img alt="角色动画与运动仿真 04 Keyframe Animation · 21" decoding="async" height="537" loading="lazy" src="/media/cc06e4f254dd5de659a7.webp" tabindex="0" width="1896"/></p>
-<p><img alt="角色动画与运动仿真 04 Keyframe Animation · 22" decoding="async" height="775" loading="lazy" src="/media/04b2287dd7a797cc08fd.webp" tabindex="0" width="1876"/><span class="scan" hidden="">自动识别，公式以原图为准
-1D nearest-
-neighbour
-2D nearest-
-Linear
-Bilinear
-Cubic
-Bicubic</span></p>
-<h4 id="Barycentric-Interpolation">Barycentric Interpolation</h4><ul>
-<li>通过重心坐标来求不同插值的权重</li>
-</ul>
-<p><img alt="角色动画与运动仿真 04 Keyframe Animation · 23" decoding="async" height="608" loading="lazy" src="/media/ad01890858e89b1f5a73.webp" tabindex="0" width="1900"/><span class="scan" hidden="">自动识别，公式以原图为准
-APBC
-AABC
-APCA
-AABC</span></p>
-<h4 id="Blend-Space">Blend Space</h4><ul>
-<li>2D空间上插值的一个线性形式：可以先将平面中划分为三角形，再从三角形内部使用Barycentric Interpolation</li>
-</ul>
-<p><img alt="角色动画与运动仿真 04 Keyframe Animation · 24" decoding="async" height="792" loading="lazy" src="/media/07b732cf7899980f08e8.webp" tabindex="0" width="1892"/></p>
-<h4 id="Scattered-Data-Interpolation">Scattered Data Interpolation</h4><ul>
-<li>不希望线性插值，希望有非线性性质。若给出的点是随机散步在平面上，则可以使用散点插值，插值出形状</li>
-</ul>
-<p><img alt="角色动画与运动仿真 04 Keyframe Animation · 25" decoding="async" height="736" loading="lazy" src="/media/6eb728f43b04bbf57ddf.webp" tabindex="0" width="1915"/></p>
-<h4 id="Radial-Basis-Function-RBF-Interpolation">Radial Basis Function (RBF) Interpolation</h4><ul>
-<li>镜像基函数法：每个点影响的大小与距离该点的距离相关，影响程度由镜像基函数决定</li>
-</ul>
-<p><img alt="角色动画与运动仿真 04 Keyframe Animation · 26" decoding="async" height="830" loading="lazy" src="/media/a88e2592f6306b405a13.webp" tabindex="0" width="1905"/></p>
-<ul>
-<li>对每一个点可以算出一个距离矩阵，给出一个新的点后，则可算出该点到每个点的距离，再根据距离矩阵得到影响</li>
-</ul>
-<p><img alt="角色动画与运动仿真 04 Keyframe Animation · 27" decoding="async" height="625" loading="lazy" src="/media/97f547f9478819c42f6d.webp" tabindex="0" width="1908"/></p>
-<ul>
-<li><p>离点越近影响越大还是越小由镜像基函数影响</p>
-</li>
-<li><p>Precedure Animation：通过交互产生动画的过程</p>
-</li>
-</ul>
-<hr/>
-</article><nav class="neighbours" aria-label="前后篇"><a href="/post/9510ac3d.html">← 角色运动学</a><a href="/post/a99d5b60.html">数据驱动的角色动画 →</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
- <a class="up" href="#top" hidden aria-label="回到开头">↑</a>
- <dialog id="zoom" aria-label="查看插图"><div class="zoom-body"><img alt=""></div><div class="zoom-tools"><button data-move="-1" aria-label="上一张">←</button><span></span><button data-move="1" aria-label="下一张">→</button><button id="actual" aria-label="切换原尺寸">放大</button><button id="exit" aria-label="关闭插图">×</button></div></dialog></body></html>
+<meta content="#fbf7ef" name="theme-color"/><link href="/favicon.svg" rel="icon"/>
+<link href="/design.css?v=18fa3490e7" rel="stylesheet"/><script defer="" src="/site.js?v=57789d0f14"></script><link href="/read.css?v=48001b0671" rel="stylesheet"/><link href="/math/katex.min.css" rel="stylesheet"/><script defer="" src="/math/katex.min.js"></script><link href="/sketches.css?v=e00c1d3fc5" rel="stylesheet"/><script defer="" src="/draw-animation.js?v=18f50d881c"></script><script defer="" src="/notebook.js?v=78896fb0fb"></script><script defer="" src="/read.js?v=ca457b8b08"></script><link href="/lecture.css?v=2f2e0a0f9c" rel="stylesheet"/><link href="/volumes.css?v=e4a6028856" rel="stylesheet"/></head>
+<body class="article-page learn lectures"><nav aria-label="站点" id="top"><div><a class="brand" href="/"><svg aria-hidden="true" fill="none" height="35" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85" viewbox="0 0 48 42" width="40"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"></path><path d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0" fill="#bc744a" stroke="none"></path></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a aria-current="page" href="/notes/">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a aria-label="搜索笔记" class="find" href="/notes/?search"><svg aria-hidden="true" fill="none" height="21" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" viewbox="0 0 24 24" width="21"><circle cx="10.5" cy="10.5" r="6.9"></circle><path d="m16 16 5.2 5.2"></path></svg></a></div></div></nav><main id="reader"><article data-course="animation" data-slug="fdd3721e"><header class="mast"><div><div class="crumb"><a href="/notes/#animation">← 角色动画与运动仿真 · 04</a></div><h1>关键帧动画 <em>Keyframe Animation</em></h1></div><i aria-hidden="true" class="stamp" style="--x:25%;--y:100%"></i></header><nav aria-label="本篇目录" class="tabs"><div><div class="tablinks"><a href="#keys">Keyframe Animation</a><a href="#spline">多项式与样条</a><a href="#hermite">Cubic Hermite Splines</a><a href="#rotations">旋转插值与 SLERP</a><a href="#blend-space">二维插值与动作混合</a><a href="#radial">散点与径向基函数</a></div><button aria-pressed="false" class="spread" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section aria-label="Keyframe Animation" class="chapter" id="keys"><h2 class="part-label">Keyframe Animation</h2><div class="exhibit">
+<div class="text">
+<h2 data-outline="" id="Keyframe-Animation-关键帧动画">关键帧与中间帧</h2>
+<p>关键帧动画（Keyframe Animation）先给出决定运动的若干姿态和出现时间，再用算法填充关键帧之间的中间帧（In-betweens）。</p>
+<p>一段动作可能同时包含根关节的位置、各关节的旋转以及其他控制量。先从一个随时间变化的标量通道开始，得到曲线的构造方法，再考虑旋转与多维输入。</p>
+</div>
+<figure class="plate" id="fig-1"><img alt="图 1 · 黑色轮廓是给定关键帧，中间的红色姿态连接了动作各阶段。" data-index="1" decoding="async" height="808" loading="lazy" src="/media/a0fcfeeda64611b2aeb8.webp" tabindex="0" width="1887"/><figcaption id="figures"><em>01</em> 黑色轮廓是给定关键帧，中间的红色姿态连接了动作各阶段。</figcaption></figure>
+</div>
+<div class="pair">
+<div class="text">
+<h2 data-outline="" id="Interpolation">Interpolation</h2>
+<p>给定一系列关键点 <span class="math inline unit">D=\{(x_i,y_i)\}_{i=0}^N</span>，寻找映射 <span class="math inline unit">f</span>，使每个给定值都得到满足</p>
+<div class="math equation" data-narrow="\begin{gathered}f(x_i)=y_i,\\i=0,\ldots,N.\end{gathered}">f(x_i)=y_i,\quad i=0,\ldots,N.</div><p>对 <span class="math inline unit">x_0</span> 与 <span class="math inline unit">x_N</span> 之间的新位置求值称为内插（Interpolation），在区间以外求值称为外插（Extrapolation）。在动画里 <span class="math inline unit">x</span> 常取时间，<span class="math inline unit">y</span> 可以是某个关节角或位置分量。</p>
+</div>
+<figure class="plate" id="fig-2"><img alt="图 2 · 两个红点分别位于采样范围外和采样范围内，表示两种求值任务。" data-index="2" decoding="async" height="780" loading="lazy" src="/media/f5d69556660996ff3c27.webp" tabindex="0" width="1906"/><figcaption><em>02</em> 两个红点分别位于采样范围外和采样范围内，表示两种求值任务。</figcaption></figure>
+</div>
+<div class="pair">
+<div class="text">
+<h3 id="Stepped-Interpolation">Stepped Interpolation</h3>
+<p>在区间 <span class="math inline unit">x_i\le x&lt;x_{i+1}</span> 中令 <span class="math inline unit">f(x)=y_i</span>，到下一帧再切换到 <span class="math inline unit">y_{i+1}</span>。例如在第 1、2 个关键点之间，始终保持 <span class="math inline unit">y_1</span>。</p>
+<p>阶梯插值能够逐帧保留姿势，但相邻值不同时，函数在关键点处不连续。</p>
+</div>
+<figure class="plate" id="fig-3"><img alt="图 3 · 红线表示保持前一帧的值，到达下个关键点后跳变。" data-index="3" decoding="async" height="672" loading="lazy" src="/media/5c160e3be54e62c4fd02.webp" tabindex="0" width="1907"/><figcaption><em>03</em> 红线表示保持前一帧的值，到达下个关键点后跳变。</figcaption></figure>
+</div>
+<div class="pair">
+<div class="text">
+<h3 id="Linear-Interpolation">Linear Interpolation</h3>
+<p>令 <span class="math inline unit">t=(x-x_i)/(x_{i+1}-x_i)</span>，其中 <span class="math inline unit">0\le t\le1</span>。把第 <span class="math inline unit">i</span>、<span class="math inline unit">i+1</span> 帧以 <span class="math inline unit">1-t</span> 与 <span class="math inline unit">t</span> 为权重进行线性组合</p>
+<div class="math equation">f(x)=(1-t)y_i+ty_{i+1}.</div><p>图示区间的表达式为 <span class="math inline unit">(1-t)y_1+ty_2</span>。线性插值保证 <span class="math inline unit">C^0</span> 连续，即关键点左右位置相同。</p>
+</div>
+<figure class="plate" id="fig-4"><img alt="图 4 · 线段在每个关键点连接，位置不再跳跃，但斜率通常发生突变。" data-index="4" decoding="async" height="666" loading="lazy" src="/media/349c3dbca80f6bcf2df4.png" tabindex="0" width="1904"/><figcaption><em>04</em> 线段在每个关键点连接，位置不再跳跃，但斜率通常发生突变。</figcaption></figure>
+</div>
+<p>每一段的速度为 <span class="math inline unit">(y_{i+1}-y_i)/(x_{i+1}-x_i)</span>。若相邻两段斜率不同，连接处就没有 <span class="math inline unit">C^1</span> 连续性，运动会突然改变速度。要使运动更平滑，需要能控制端点导数的非线性插值。</p>
+<div class="sketch" data-args="" data-panel="anKeyframes"></div><a class="continue" href="#spline">多项式与样条 →</a></section><section aria-label="多项式与样条" class="chapter" id="spline"><h2 class="part-label">多项式与样条</h2><h2 data-outline="" id="Polynomial-Interpolation-多项式插值">Polynomial Interpolation</h2>
+<p>用一个多项式穿过所有关键点。若有 <span class="math inline unit">N+1</span> 个互异的横坐标，可以令多项式次数至多为 <span class="math inline unit">N</span>，用待定系数法求出 <span class="math inline unit">N+1</span> 个参数</p>
+<div class="math equation">f(x)=\sum_{j=0}^N a_jx^j.</div><p>把第 <span class="math inline unit">i</span> 个关键点代入就得到一个线性方程</p>
+<div class="math equation">a_0+a_1x_i+\cdots+a_Nx_i^N=y_i.</div>
+<div class="pair">
+<figure class="plate source-eq" id="fig-5"><img alt="图 5 · 逐点代入，每个给定点对系数加一个约束。" data-index="5" decoding="async" height="580" loading="lazy" src="/media/10311f08f1769dc5a291.png" tabindex="0" width="1906"/><figcaption><em>05</em> 逐点代入，每个给定点对系数加一个约束。</figcaption></figure>
+<figure class="plate source-eq" id="fig-6"><img alt="图 6 · 把所有约束写成 Vandermonde 矩阵，行由关键点的横坐标决定。" data-index="6" decoding="async" height="583" loading="lazy" src="/media/3a80e8d154e04aef68dd.png" tabindex="0" width="1912"/><figcaption><em>06</em> 把所有约束写成 Vandermonde 矩阵，行由关键点的横坐标决定。</figcaption></figure>
+</div>
+<p>记 <span class="math inline unit">V_{ij}=x_i^j</span>，<span class="math inline unit">i,j=0,\ldots,N</span>，即可写成</p>
+<div class="math equation">\begin{bmatrix}
+1&amp;x_0&amp;\cdots&amp;x_0^N\\
+1&amp;x_1&amp;\cdots&amp;x_1^N\\
+\vdots&amp;\vdots&amp;\ddots&amp;\vdots\\
+1&amp;x_N&amp;\cdots&amp;x_N^N
+\end{bmatrix}
+\begin{bmatrix}a_0\\a_1\\\vdots\\a_N\end{bmatrix}
+=\begin{bmatrix}y_0\\y_1\\\vdots\\y_N\end{bmatrix}.</div><h3 id="section-6">Runge's Phenomenon</h3>
+<p>单个高次多项式虽然光滑、经过全部采样点，却可能在点与点之间产生很大的振荡。讲义用</p>
+<div class="math equation" data-narrow="\begin{gathered}g(x)=\frac{1}{1+25x^2},\\-1\le x\le1\end{gathered}">g(x)=\frac{1}{1+25x^2},\quad -1\le x\le1</div><p>展示等距节点插值在区间两端的龙格现象。若用 <span class="math inline unit">16</span> 个节点，最高次数为 <span class="math inline unit">15</span>。增加等距节点并不保证整个区间的最大误差下降。</p>
+<div class="pair">
+<figure class="plate" id="fig-7"><img alt="图 7 · 原函数、等距采样点和高次多项式。靠近边界时橙色曲线偏离原函数。" data-index="7" decoding="async" height="786" loading="lazy" src="/media/8c21650c560a24563171.png" tabindex="0" width="1913"/><figcaption><em>07</em> 原函数、等距采样点和高次多项式。靠近边界时橙色曲线偏离原函数。</figcaption></figure>
+<div class="sketch" data-args="" data-panel="anRunge"></div>
+</div>
+<h2 data-outline="" id="Spline-Interpolation">Spline Interpolation</h2>
+<p>把整个区间拆成 <span class="math inline unit">N</span> 段，每一段使用低次多项式 <span class="math inline unit">S_i</span>，再规定相邻段如何连接。一阶样条就是分段线性插值</p>
+<div class="math equation">S_i(x)=y_i+\frac{y_{i+1}-y_i}{x_{i+1}-x_i}(x-x_i).</div><p>三次样条（Cubic Splines）每一段有四个未知系数</p>
+<div class="math equation">S_i(x)=a_ix^3+b_ix^2+c_ix+d_i.</div>
+<div class="pair">
+<figure class="plate" id="fig-8"><img alt="图 8 · 一阶样条。只需两个端点即能确定区间上的直线。" data-index="8" decoding="async" height="589" loading="lazy" src="/media/d5455182bd7df4f1a1d7.png" tabindex="0" width="1908"/><figcaption><em>08</em> 一阶样条。只需两个端点即能确定区间上的直线。</figcaption></figure>
+<figure class="plate" id="fig-9"><img alt="图 9 · 三次样条。连接处可以继续约束一阶和二阶导数。" data-index="9" decoding="async" height="593" loading="lazy" src="/media/182173c0dae0d20e28b4.png" tabindex="0" width="1903"/><figcaption><em>09</em> 三次样条。连接处可以继续约束一阶和二阶导数。</figcaption></figure>
+</div>
+<h3 id="section-8">约束数与矩阵结构</h3>
+<p><span class="math inline unit">N</span> 段三次多项式共有 <span class="math inline unit">4N</span> 个未知数。每个内部结点连接了两段，约束条件按下表计数。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>约束</th>
+<th>条件</th>
+<th>个数</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>通过端点</td>
+<td data-col="条件"><span class="math inline unit">S_i(x_i)=y_i</span>，<span class="math inline unit">S_i(x_{i+1})=y_{i+1}</span></td>
+<td data-col="个数"><span class="math inline unit">2N</span></td>
+</tr>
+<tr>
+<td>速度连续</td>
+<td data-col="条件"><span class="math inline unit">S'_{i-1}(x_i)=S'_i(x_i)</span></td>
+<td data-col="个数"><span class="math inline unit">N-1</span></td>
+</tr>
+<tr>
+<td>加速度连续</td>
+<td data-col="条件"><span class="math inline unit">S''_{i-1}(x_i)=S''_i(x_i)</span></td>
+<td data-col="个数"><span class="math inline unit">N-1</span></td>
+</tr>
+<tr>
+<td>两端边界条件</td>
+<td data-col="条件">例如 <span class="math inline unit">S''_0(x_0)=S''_{N-1}(x_N)=0</span></td>
+<td data-col="个数"><span class="math inline unit">2</span></td>
+</tr>
+</tbody>
+</table></div>
+<figure class="plate source-eq" id="fig-10"><img alt="图 10 · 插值条件、导数连续性和边界条件构成线性方程组。图中端点的一阶和二阶导数是可选边界条件。" data-index="10" decoding="async" height="414" loading="lazy" src="/media/1bff90c6e1dbc6f7d27b.png" tabindex="0" width="1911"/><figcaption><em>10</em> 插值条件、导数连续性和边界条件构成线性方程组。图中端点的一阶和二阶导数是可选边界条件。</figcaption></figure>
+<p>前三组共 <span class="math inline unit">4N-2</span> 个约束，还需两个独立边界条件。表中使用自然样条（Natural Spline），也可以给定两端的一阶导数。方程有相邻段耦合，不能把各段完全拆开独立求解。选用结点二阶导数作未知量时，可利用三对角结构高效求解，但移动一个关键点仍可能影响远处曲段。</p>
+<a class="continue" href="#hermite">Cubic Hermite Splines →</a></section><section aria-label="Cubic Hermite Splines" class="chapter" id="hermite"><h2 class="part-label">Cubic Hermite Splines</h2><h2 data-outline="" id="Cubic-Hermite-Splines">给定端值与端点导数</h2>
+<p>从三次样条的约束中，先只保留两端经过已知点的要求。对每段独立的三次多项式，两个方程不足以确定四个未知量，因而有多解。再直接给定两端的一阶导数，就能单独解出这一段。</p>
+<div class="pair">
+<figure class="plate source-eq" id="fig-11"><img alt="图 11 · 暂时去掉原来跨段的导数连续性与全局边界约束。" data-index="11" decoding="async" height="353" loading="lazy" src="/media/15c183e9d7273024868b.png" tabindex="0" width="1911"/><figcaption><em>11</em> 暂时去掉原来跨段的导数连续性与全局边界约束。</figcaption></figure>
+<figure class="plate source-eq" id="fig-12"><img alt="图 12 · 以 m i,m i+1 指定端点处的导数，使每一段有四个独立约束。" data-index="12" decoding="async" height="153" loading="lazy" src="/media/1c6d3963cb839c302fb0.png" tabindex="0" width="1906"/><figcaption><em>12</em> 以 <span class="math inline unit">m_i,m_{i+1}</span> 指定端点处的导数，使每一段有四个独立约束。</figcaption></figure>
+</div>
+<h3 id="section-10">归一化区间</h3>
+<p>考察 <span class="math inline unit">x_1</span> 到 <span class="math inline unit">x_2</span> 这一段，给定 <span class="math inline unit">y_1,y_2</span> 及导数 <span class="math inline unit">m_1,m_2</span>。令 <span class="math inline unit">h=x_2-x_1</span>、<span class="math inline unit">t=(x-x_1)/h</span>。写成</p>
+<div class="math equation">S(t)=at^3+bt^2+ct+d.</div><p>如果导数原本针对 <span class="math inline unit">x</span> 给出，根据链式法则，<span class="math inline unit">dS/dt=h\,dS/dx</span>。于是以 <span class="math inline unit">t</span> 为变量的切线量为 <span class="math inline unit">u_1=hm_1,u_2=hm_2</span>。在单位区间内 <span class="math inline unit">u_i=m_i</span>，这正是图中的记法。</p>
+<div class="pair">
+<figure class="plate" id="fig-13"><img alt="图 13 · 左端值和切线、右端值和切线共同决定中间一段的形状。" data-index="13" decoding="async" height="726" loading="lazy" src="/media/cb31eb2985275ca1e29b.webp" tabindex="0" width="1906"/><figcaption><em>13</em> 左端值和切线、右端值和切线共同决定中间一段的形状。</figcaption></figure>
+<figure class="plate source-eq" id="fig-14"><img alt="图 14 · 令 t=0,1，分别代入函数和一阶导数，得到四行线性方程。" data-index="14" decoding="async" height="484" loading="lazy" src="/media/b30333ca6610ee3bb8eb.webp" tabindex="0" width="1901"/><figcaption><em>14</em> 令 <span class="math inline unit">t=0,1</span>，分别代入函数和一阶导数，得到四行线性方程。</figcaption></figure>
+</div>
+<p>由 <span class="math inline unit">S'(t)=3at^2+2bt+c</span>，四个条件为</p>
+<div class="math equation">\begin{aligned}
+S(0)&amp;=d=y_1,\\
+S(1)&amp;=a+b+c+d=y_2,\\
+S'(0)&amp;=c=u_1,\\
+S'(1)&amp;=3a+2b+c=u_2.
+\end{aligned}</div><p>把 <span class="math inline unit">c=u_1</span>、<span class="math inline unit">d=y_1</span> 代入另两式，得到 <span class="math inline unit">a+b=y_2-y_1-u_1</span> 与 <span class="math inline unit">3a+2b=u_2-u_1</span>。消元可得</p>
+<div class="math equation">\begin{aligned}
+a&amp;=2y_1-2y_2+u_1+u_2,\\
+b&amp;=-3y_1+3y_2-2u_1-u_2.
+\end{aligned}</div><h2 data-outline="" id="section-11">Hermite 矩阵与基函数</h2>
+<p>将系数向量分解为常数矩阵与输入参数的乘积</p>
+<div class="math equation">\begin{bmatrix}a\\b\\c\\d\end{bmatrix}=
+\begin{bmatrix}
+2&amp;-2&amp;1&amp;1\\
+-3&amp;3&amp;-2&amp;-1\\
+0&amp;0&amp;1&amp;0\\
+1&amp;0&amp;0&amp;0
+\end{bmatrix}
+\begin{bmatrix}y_1\\y_2\\u_1\\u_2\end{bmatrix}.</div><p>左乘 <span class="math inline unit">[t^3,t^2,t,1]</span>，每一列给出一个 Hermite 基函数。</p>
+<div class="math equation">\begin{aligned}
+H_0(t)&amp;=2t^3-3t^2+1,\\
+H_1(t)&amp;=-2t^3+3t^2,\\
+H_2(t)&amp;=t^3-2t^2+t,\\
+H_3(t)&amp;=t^3-t^2.
+\end{aligned}</div>
+<div class="pair">
+<figure class="plate source-eq" id="fig-15"><img alt="图 15 · 常数矩阵的四列分别乘以幂向量，得到四个三次多项式。" data-index="15" decoding="async" height="670" loading="lazy" src="/media/8d375d069e5e78a2f7a0.webp" tabindex="0" width="1908"/><figcaption><em>15</em> 常数矩阵的四列分别乘以幂向量，得到四个三次多项式。</figcaption></figure>
+<figure class="plate" id="fig-16"><img alt="图 16 · H 0,H 1 控制端值，H 2,H 3 控制切线。后两条曲线在两端都为零。" data-index="16" decoding="async" height="812" loading="lazy" src="/media/a7d94ee4f17a426d379e.webp" tabindex="0" width="1908"/><figcaption><em>16</em> <span class="math inline unit">H_0,H_1</span> 控制端值，<span class="math inline unit">H_2,H_3</span> 控制切线。后两条曲线在两端都为零。</figcaption></figure>
+</div>
+<div class="pair">
+<div class="text">
+<p>任意 <span class="math inline unit">t</span> 的插值均可写为</p>
+<div class="math equation">\begin{aligned}
+S(t)={}&amp;H_0(t)y_1+H_1(t)y_2\\
+&amp;+H_2(t)u_1+H_3(t)u_2.
+\end{aligned}</div><p>图中固定 <span class="math inline unit">y_1=0,y_2=1</span>，只调整端点导数。令 <span class="math inline unit">u_1=u_2=1</span> 得到直线。令二者均为零得到 <span class="math inline unit">3t^2-2t^3</span>，两端速度都为零。</p>
+<p>相邻两段共享同一结点的值和对实际时间的导数时，曲线满足 <span class="math inline unit">C^1</span> 连续，但二阶导数仍可能跳变。</p>
+</div>
+<div class="sketch" data-args="" data-panel="anHermite"></div>
+</div>
+<h2 data-outline="" id="Catmull-RomSpline">Catmull–Rom Spline</h2>
+<p>Cubic Hermite Splines 需要给出端点的值和导数。若动画师只指定关键点，可以用前后相邻点估计切线。例如用 <span class="math inline unit">p_0,p_1,p_2,p_3</span> 估计从 <span class="math inline unit">p_1</span> 到 <span class="math inline unit">p_2</span> 的曲段，取 <span class="math inline unit">y_1=p_1,y_2=p_2</span>，切线方向分别由 <span class="math inline unit">p_0</span> 到 <span class="math inline unit">p_2</span>、<span class="math inline unit">p_1</span> 到 <span class="math inline unit">p_3</span> 的连线确定。</p>
+<figure class="plate" id="fig-17"><img alt="图 17 · 中间实线段由四个关键点决定，两端的邻点用于估计导数。" data-index="17" decoding="async" height="782" loading="lazy" src="/media/a0af17f43767b3cd6ee5.webp" tabindex="0" width="1903"/><figcaption><em>17</em> 中间实线段由四个关键点决定，两端的邻点用于估计导数。</figcaption></figure>
+<div class="pair">
+<div class="text">
+<h3 id="section-13">切线的尺度</h3>
+<p>将原图中的系数单独记成 <span class="math inline unit">\lambda</span>，可写成</p>
+<div class="math equation">\begin{aligned}
+m_1&amp;=\lambda\frac{p_2-p_0}{x_2-x_0},\\
+m_2&amp;=\lambda\frac{p_3-p_1}{x_3-x_1}.
+\end{aligned}</div><p>原图取 <span class="math inline unit">\lambda=1/2</span>。若等间距为 <span class="math inline unit">1</span>，分母已经是 <span class="math inline unit">2</span>，此时图中切线是点差的四分之一。常用的<a href="https://splines.readthedocs.io/en/latest/euclidean/catmull-rom-properties.html">均匀 Catmull–Rom</a>取点差的一半，在上式中对应 <span class="math inline unit">\lambda=1</span>。</p>
+</div>
+<div class="sketch" data-args="" data-panel="anCatmull"></div>
+</div>
+<p>保留相同的端点，只改变临近点或切线尺度，曲段仍准确经过 <span class="math inline unit">p_1,p_2</span>。非均匀参数间隔下要另行选择切线估计方法，同时按 <span class="math inline unit">h</span> 把导数变到当前区间的归一化参数中。</p>
+<a class="continue" href="#rotations">旋转插值与 SLERP →</a></section><section aria-label="旋转插值与 SLERP" class="chapter" id="rotations"><h2 class="part-label">旋转插值与 SLERP</h2><h2 data-outline="" id="Interpolation-of-Rotations">Interpolation of Rotations</h2>
+<div class="pair">
+<div class="text">
+<p>旋转可以由旋转矩阵、欧拉角（Euler Angles）、轴角（Axis–Angle）或单位四元数（Unit Quaternions）表示。不同表示决定了插值后是否仍是合法旋转，还决定了沿路径运动的速度。</p>
+<p>对两个旋转矩阵逐元素线性插值通常不能保持正交性。例如二维的 <span class="math inline unit">I</span> 与 <span class="math inline unit">-I</span> 都表示旋转，算术中点却是零矩阵。矩阵之间可以通过相对旋转的轴角或指数映射进行插值。</p>
+</div>
+<figure class="plate" id="fig-18"><img alt="图 18 · 四种表示。直接插值若干参数并不能普遍保证物体的旋转角速度恒定。" data-index="18" decoding="async" height="701" loading="lazy" src="/media/99229c19e508b94b4218.webp" tabindex="0" width="1901"/><figcaption><em>18</em> 四种表示。直接插值若干参数并不能普遍保证物体的旋转角速度恒定。</figcaption></figure>
+</div>
+<p>按分量插值欧拉角可能遇到角度跨越 <span class="math inline unit">2\pi</span> 以及旋转次序问题。固定同一转轴、线性改变角度时速度可以恒定，若轴也变化则需重新考察。对四元数直接线性组合会偏离单位球面。将组合归一化得到 NLERP，通常仍有角速度变化。</p>
+<h2 data-outline="" id="SLERP-for-Quaternions">SLERP for Quaternions</h2>
+<p>设单位四元数 <span class="math inline unit">q=[w,v]^{\mathsf T}</span>，其中 <span class="math inline unit">w</span> 是标量部分，<span class="math inline unit">v</span> 是三维向量。<span class="math inline unit">q</span> 与 <span class="math inline unit">-q</span> 表示同一空间旋转。若 <span class="math inline unit">q_0\cdot q_1&lt;0</span>，先以 <span class="math inline unit">-q_1</span> 替换终点，以选取较短的旋转路径。</p>
+<div class="pair">
+<div class="text">
+<p>令 <span class="math inline unit">\cos\theta=q_0\cdot q_1</span>，在两个端点张成的平面内，取与 <span class="math inline unit">q_0</span> 正交的单位向量</p>
+<div class="math equation">u=\frac{q_1-\cos\theta\,q_0}{\sin\theta}.</div><p>沿单位圆弧走过 <span class="math inline unit">t\theta</span>，中间点为</p>
+<div class="math equation">q(t)=q_0\cos(t\theta)+u\sin(t\theta).</div>
+</div>
+<figure class="plate" id="fig-19"><img alt="图 19 · 单位四元数的球面线性插值。图中球面表示单位四元数空间的一部分。" data-index="19" decoding="async" height="701" loading="lazy" src="/media/d9760e3b89a56ccb5054.webp" tabindex="0" width="1902"/><figcaption><em>19</em> 单位四元数的球面线性插值。图中球面表示单位四元数空间的一部分。</figcaption></figure>
+</div>
+<div class="pair">
+<div class="text">
+<p>代入 <span class="math inline unit">u</span>，利用差角公式得到 Spherical Linear Interpolation</p>
+<div class="math equation">\begin{aligned}
+q(t)={}&amp;\frac{\sin((1-t)\theta)}{\sin\theta}q_0\\
+&amp;+\frac{\sin(t\theta)}{\sin\theta}q_1.
+\end{aligned}</div><p>球面上相同的时间步对应相同的角增量。四元数夹角为 <span class="math inline unit">\theta</span> 时，实际刚体的转角为 <span class="math inline unit">2\theta</span>。图中以同一角度的 NLERP 作对照。</p>
+</div>
+<div class="sketch" data-args="" data-panel="anSlerp"></div>
+</div>
+<p>实际计算时先把点积截断到 <span class="math inline unit">[-1,1]</span>。若 <span class="math inline unit">\theta</span> 接近零，改用归一化线性插值避免除以很小的 <span class="math inline unit">\sin\theta</span>。单段 <a href="https://docs.scipy.org/doc/scipy/reference/generated/scipy.spatial.transform.Slerp.html">SLERP</a> 具备恒定角速度，拼接多段时相邻两段的转轴和速度仍可能不同。</p>
+<a class="continue" href="#blend-space">二维插值与动作混合 →</a></section><section aria-label="二维插值与动作混合" class="chapter" id="blend-space"><h2 class="part-label">二维插值与动作混合</h2><div class="pair">
+<div class="text">
+<h2 data-outline="" id="Interpolation-in-a-2D-space">Interpolation in a 2D Space</h2>
+<p>将输入从一个时间参数扩展到平面坐标 <span class="math inline unit">x=(s,t)</span>。给定若干点 <span class="math inline unit">x_i</span> 及属性 <span class="math inline unit">y_i</span>，要求新位置 <span class="math inline unit">x</span> 的属性 <span class="math inline unit">f(x)</span>。</p>
+<p>若输出为一个标量，图像从曲线变成曲面。若各点附有颜色，可以对颜色分量分别求值。若各点对应动作，求出的权重可以用来混合参数化的姿态。</p>
+</div>
+<figure class="plate" id="fig-20"><img alt="图 20 · 彩色点表示已知输入和属性，蓝色星号表示待求值的新位置。" data-index="20" decoding="async" height="713" loading="lazy" src="/media/4393e5f0b960b27fd776.webp" tabindex="0" width="1909"/><figcaption><em>20</em> 彩色点表示已知输入和属性，蓝色星号表示待求值的新位置。</figcaption></figure>
+</div>
+<h2 data-outline="" id="Bilinear-Interpolation">Bilinear Interpolation</h2>
+<p>沿用讲义图的坐标方向，<span class="math inline unit">s</span> 从上向下，<span class="math inline unit">t</span> 从左向右。先沿两条竖边做线性插值</p>
+<div class="math equation">\begin{aligned}
+m_2&amp;=(1-s)p_{11}+sp_{21},\\
+m_4&amp;=(1-s)p_{12}+sp_{22}.
+\end{aligned}</div><p>再沿水平方向对 <span class="math inline unit">m_2,m_4</span> 插值</p>
+<div class="math equation">\begin{aligned}
+x(s,t)={}&amp;(1-t)m_2+tm_4\\
+={}&amp;(1-t)(1-s)p_{11}\\
+&amp;+(1-t)sp_{21}\\
+&amp;+t(1-s)p_{12}+ts p_{22}.
+\end{aligned}</div><p>四个权重非负且和为 <span class="math inline unit">1</span>。固定任一坐标时结果对另一坐标是线性的，展开后一般含有乘积项 <span class="math inline unit">st</span>。</p>
+<div class="pair">
+<figure class="plate" id="fig-21"><img alt="图 21 · 也可先在上下两条边上得到 m 1,m 3，再作纵向插值。两种顺序得到同一结果。" data-index="21" decoding="async" height="537" loading="lazy" src="/media/cc06e4f254dd5de659a7.webp" tabindex="0" width="1896"/><figcaption><em>21</em> 也可先在上下两条边上得到 <span class="math inline unit">m_1,m_3</span>，再作纵向插值。两种顺序得到同一结果。</figcaption></figure>
+<figure class="plate" id="fig-22"><img alt="图 22 · 从一维最近邻、线性、三次插值到二维最近邻、双线性、双三次插值。" data-index="22" decoding="async" height="775" loading="lazy" src="/media/04b2287dd7a797cc08fd.webp" tabindex="0" width="1876"/><figcaption><em>22</em> 从一维最近邻、线性、三次插值到二维最近邻、双线性、双三次插值。</figcaption></figure>
+</div>
+<div class="sketch" data-args="" data-panel="anBilinear"></div>
+<h2 data-outline="" id="Barycentric-Interpolation">Barycentric Interpolation</h2>
+<p>三角形三个顶点为 <span class="math inline unit">A,B,C</span>，把一个内部点 <span class="math inline unit">P</span> 写成</p>
+<div class="math equation" data-narrow="\begin{gathered}P=w_aA+w_bB+w_cC,\\w_a+w_b+w_c=1.\end{gathered}">P=w_aA+w_bB+w_cC,\qquad
+w_a+w_b+w_c=1.</div><p>其中每个顶点的权重是由 <span class="math inline unit">P</span> 与该顶点对边构成的子三角形面积占原面积的比例。记 <span class="math inline unit">[ABC]</span> 为三角形面积，则</p>
+<div class="math equation">\begin{aligned}
+w_a&amp;=[PBC]/[ABC],\\
+w_b&amp;=[PCA]/[ABC],\\
+w_c&amp;=[PAB]/[ABC].
+\end{aligned}</div><p>检验第三项时取 <span class="math inline unit">P=C</span>，只有 <span class="math inline unit">[PAB]</span> 等于整个三角形的面积，所以 <span class="math inline unit">w_c=1</span>。原图最后一项的顶点标记应按这个对边关系读取。</p>
+<figure class="plate" id="fig-23"><img alt="图 23 · 重心坐标由三块面积决定。靠近某一顶点时，对应权重接近 1。" data-index="23" decoding="async" height="608" loading="lazy" src="/media/ad01890858e89b1f5a73.webp" tabindex="0" width="1900"/><figcaption><em>23</em> 重心坐标由三块面积决定。靠近某一顶点时，对应权重接近 1。</figcaption></figure>
+<h2 data-outline="" id="Blend-Space">Blend Space</h2>
+<p>在二维动作参数空间中，把离散控制点连接成三角网格。给定新位置，先确定它落在哪一个三角形内，再使用该三角形的重心坐标作为三个样本的混合权重</p>
+<div class="math equation">x=w_a p_1+w_b p_2+w_c p_3.</div>
+<div class="pair">
+<figure class="plate" id="fig-24"><img alt="图 24 · 每个顶点对应一个动作样本。蓝色查询点只需要其所在三角形的三个顶点。" data-index="24" decoding="async" height="792" loading="lazy" src="/media/07b732cf7899980f08e8.webp" tabindex="0" width="1892"/><figcaption><em>24</em> 每个顶点对应一个动作样本。蓝色查询点只需要其所在三角形的三个顶点。</figcaption></figure>
+<div class="sketch" data-args="" data-panel="anBlend"></div>
+</div>
+<p>在公共边上，第三个顶点的权重为零，因此相邻三角形只使用公共的两个样本。两侧给出的值连续，导数却未必连续。真正混合动作前还需要对齐步态相位，旋转则要保持单位四元数或旋转矩阵的约束。</p>
+<a class="continue" href="#radial">散点与径向基函数 →</a></section><section aria-label="散点与径向基函数" class="chapter" id="radial"><h2 class="part-label">散点与径向基函数</h2><div class="pair">
+<div class="text">
+<h2 data-outline="" id="Scattered-Data-Interpolation">Scattered Data Interpolation</h2>
+<p>采样点散布在平面上，没有规则矩形网格。如果希望结果具有非线性变化，可以采用样条、反距离加权（Inverse Distance Weighting）、Gaussian Process 或径向基函数。线性最小二乘也是常见的拟合方法，通常不要求逐点穿过数据。</p>
+</div>
+<figure class="plate" id="fig-25"><img alt="图 25 · 不规则采样点与拟合出的曲面。是否要求曲面经过每个样本会影响方法的选择。" data-index="25" decoding="async" height="736" loading="lazy" src="/media/6eb728f43b04bbf57ddf.webp" tabindex="0" width="1915"/><figcaption><em>25</em> 不规则采样点与拟合出的曲面。是否要求曲面经过每个样本会影响方法的选择。</figcaption></figure>
+</div>
+<h2 data-outline="" id="Radial-Basis-Function-RBF-Interpolation">Radial Basis Function Interpolation</h2>
+<p>径向基函数（RBF）以到中心的距离为自变量。以 <span class="math inline unit">K</span> 个已知数据点为中心，写成</p>
+<div class="math equation">f(x)=\sum_{i=1}^{K}w_i\varphi(\lVert x-x_i\rVert).</div><p>要求 <span class="math inline unit">f(x_j)=y_j</span>。先算出每一对样本间的距离，再对距离应用基函数，得到矩阵</p>
+<div class="math equation">R_{ji}=\varphi(\lVert x_j-x_i\rVert).</div><p>求解一次 <span class="math inline unit">Rw=y</span> 确定系数。每次查询只需计算新点到各中心的距离，再将对应基函数值与这些系数相乘后求和。</p>
+<figure class="plate" id="fig-26"><img alt="图 26 · 围绕样本的同心圆表示相等距离。右侧方程组将节点值与待求系数联系起来。" data-index="26" decoding="async" height="830" loading="lazy" src="/media/a88e2592f6306b405a13.webp" tabindex="0" width="1905"/><figcaption><em>26</em> 围绕样本的同心圆表示相等距离。右侧方程组将节点值与待求系数联系起来。</figcaption></figure>
+<h3 id="section-22">基函数的选择</h3>
+<p>令 <span class="math inline unit">r=\lVert x-x_i\rVert</span>，尺度参数 <span class="math inline unit">c&gt;0</span>。距离与基函数值之间的关系取决于 <span class="math inline unit">\varphi</span>。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>基函数</th>
+<th><span class="math inline unit">\varphi(r)</span></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Gaussian</td>
+<td data-col=""><span class="math inline unit">\exp[-(r/c)^2]</span></td>
+</tr>
+<tr>
+<td>Inverse Multiquadric</td>
+<td data-col=""><span class="math inline unit">1/\sqrt{r^2+c^2}</span></td>
+</tr>
+<tr>
+<td>Thin Plate Spline</td>
+<td data-col=""><span class="math inline unit">r^2\log r</span>，在零处取极限 <span class="math inline unit">0</span></td>
+</tr>
+<tr>
+<td>Polyharmonic Spline</td>
+<td data-col=""><span class="math inline unit">k=2n+1</span> 时取 <span class="math inline unit">r^k</span>，<span class="math inline unit">k=2n</span> 时取 <span class="math inline unit">r^k\log r</span></td>
+</tr>
+</tbody>
+</table></div>
+<figure class="plate" id="fig-27"><img alt="图 27 · 四类径向基函数。高斯核随距离衰减，薄板样条的径向项不具备同样的单调性。" data-index="27" decoding="async" height="625" loading="lazy" src="/media/97f547f9478819c42f6d.webp" tabindex="0" width="1908"/><figcaption><em>27</em> 四类径向基函数。高斯核随距离衰减，薄板样条的径向项不具备同样的单调性。</figcaption></figure>
+<div class="pair">
+<div class="text">
+<h3 id="section-23">高斯核的尺度</h3>
+<p>固定五个不规则采样点和它们的高度，改变尺度 <span class="math inline unit">c</span>。每次调整后重新求解 <span class="math inline unit">Rw=y</span>，所以样本位置仍满足插值条件，但样本之间的形状会改变。</p>
+<p>高斯核本身随距离递减，最终的各项贡献还要乘以系数 <span class="math inline unit">w_i</span>。这些系数可能为负，也不必加和为 <span class="math inline unit">1</span>。</p>
+</div>
+<div class="sketch" data-args="" data-panel="anRBF"></div>
+</div>
+<p>薄板样条等方法通常还需要多项式项与附加约束，以确保问题有唯一解。有关核与多项式次数的要求见 <a href="https://docs.scipy.org/doc/scipy/reference/generated/scipy.interpolate.RBFInterpolator.html">SciPy 的 RBFInterpolator 说明</a>。</p>
+<h2 data-outline="" id="section-24">Procedural Animation</h2>
+<p>程序化动画根据规则和交互产生动作。例如实时控制给出新的速度与方向，系统把它们作为 Blend Space 的查询坐标求出权重，再生成当前帧。此前的插值方法由此可以用于实时动作生成。</p>
+<div class="related"><a href="/post/9510ac3d.html">角色动画与运动仿真 · 角色运动学 ↗</a><a href="/post/a99d5b60.html">角色动画与运动仿真 · 数据驱动的角色动画 ↗</a></div></section></div></article><nav aria-label="前后篇" class="neighbours"><a href="/post/9510ac3d.html">← 角色运动学</a><a href="/post/a99d5b60.html">数据驱动的角色动画 →</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
+<a aria-label="回到开头" class="up" hidden="" href="#top">↑</a>
+<dialog aria-label="查看插图" id="zoom"><div class="zoom-body"><img alt=""/></div><div class="zoom-tools"><button aria-label="上一张" data-move="-1">←</button><span></span><button aria-label="下一张" data-move="1">→</button><button aria-label="切换原尺寸" id="actual">放大</button><button aria-label="关闭插图" id="exit">×</button></div></dialog></body></html>
