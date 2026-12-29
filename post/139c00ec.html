@@ -1,181 +1,193 @@
-<!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!DOCTYPE html>
+
+<html lang="zh-CN"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
 <title>大模型基础与对齐 02 Transformer &amp; GPT-3 · w434</title>
-<meta name="theme-color" content="#fbf7ef"><link rel="icon" href="/favicon.svg">
-<link rel="stylesheet" href="/design.css?v=18fa3490e7"><script defer src="/site.js?v=57789d0f14"></script><link rel="stylesheet" href="/read.css?v=48001b0671"><script defer src="/read.js?v=ca457b8b08"></script></head>
-<body class="article-page bound"><nav id="top" aria-label="站点"><div><a class="brand" href="/"><svg viewBox="0 0 48 42" width="40" height="35" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"/><path fill="#bc744a" stroke="none" d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0"/></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a href="/notes/" aria-current="page">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a href="/notes/?search" aria-label="搜索笔记" class="find"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.9"/><path d="m16 16 5.2 5.2"/></svg></a></div></div></nav><main id="reader"><article class="study"><h1>大模型基础与对齐 02 Transformer &amp; GPT-3</h1><details class="toc"><summary>目录</summary><a class="main" href="#GPT-3-Next-Token-Generation">GPT-3: Next Token Generation</a><a class="main" href="#Word-Embedding-update-in-leanring">Word Embedding: update in leanring</a><a class="main" href="#The-output-layer-the-logits">The output layer: the logits</a><a class="main" href="#The-Attention-on-the-high-level">The Attention on the high level</a><a class="main" href="#The-Value-Block">The Value Block</a><a class="main" href="#parameters-of-attention">parameters of attention</a><a class="main" href="#The-MLP-layer-stores-facts-it-tells-how-each-input-aligns-with-specific-direction">The MLP layer stores facts: it tells how each input aligns with specific direction</a><a class="main" href="#Each-column-stores-facts-what-will-be-added-to-the-result-if-the-neuron-is-active">Each column stores facts: what will be added to the result if the neuron is active</a><a class="main" href="#The-super-position-effect">The super-position effect</a><a class="main" href="#total-size">total size</a></details><h2 id="GPT-3-Next-Token-Generation">GPT-3: Next Token Generation</h2><ul>
-<li>任务：每次预测下一个单词，选择概率最高的作为输出</li>
-</ul>
-<p><img alt="大模型基础与对齐 02 Transformer &amp; GPT-3 · 1" decoding="async" height="840" loading="lazy" src="/media/c44941438aeb80345c4f.webp" tabindex="0" width="1670"/><span class="scan" hidden="">自动识别，公式以原图为准
-mathematical formulas and
-mathematicians and tech
-Transformer
-actually
-known
-friendly
-generally
-quite
-gentle
-harmless
-ultimately
-peaceful</span></p>
-<ul>
-<li><p>问题：一词多义，WSD问题。因此需要进行上下文的语义理解</p>
-</li>
-<li><p>解决方法：通过attention机制来进行上下文的理解</p>
-</li>
-<li><p>可以通过GPT-3的参数量的计算了解其运行的原理：175B</p>
-</li>
-</ul>
-<p><img alt="大模型基础与对齐 02 Transformer &amp; GPT-3 · 2" decoding="async" height="778" loading="lazy" src="/media/ee57cfb30575a09d45b3.webp" tabindex="0" width="1515"/><span class="scan" hidden="">自动识别，公式以原图为准
-Embedding
-Query
-Value
-Up-projection
-Down-projection
-Unembedding
-vocab</span></p>
-<h2 id="Word-Embedding-update-in-leanring">Word Embedding: update in leanring</h2><ul>
-<li>最终会形成一个embedding矩阵，并在learning过程中不断更新</li>
-</ul>
-<p><img alt="大模型基础与对齐 02 Transformer &amp; GPT-3 · 3" decoding="async" height="706" loading="lazy" src="/media/bc1e07b7360966203eb8.webp" tabindex="0" width="1670"/><span class="scan" hidden="">自动识别，公式以原图为准
-aardvark
-aardwolf
-aback
-abacterial
-abacus
-abalone
-abandon
-Embedding matrix
-zymogen</span></p>
-<ul>
-<li><p>在词义空间embedding space中，每个词向量都有方向，且方向表征一定的含义和词义间的关系</p>
-</li>
-<li><p>例如复数可由cats - cat得到，复数和带复数形式单词的点乘结果会更大(说明其更相关)：</p>
-</li>
-</ul>
-<p><img alt="大模型基础与对齐 02 Transformer &amp; GPT-3 · 4" decoding="async" height="861" loading="lazy" src="/media/25823bf85ae5b90bc61f.webp" tabindex="0" width="1671"/></p>
-<ul>
-<li>每个symbol都会有一个embedding向量：</li>
-</ul>
-<p><img alt="大模型基础与对齐 02 Transformer &amp; GPT-3 · 5" decoding="async" height="861" loading="lazy" src="/media/25823bf85ae5b90bc61f.webp" tabindex="0" width="1671"/></p>
-<h2 id="The-output-layer-the-logits">The output layer: the logits</h2><ul>
-<li><p>输出需要是单词，即logits，所以需要unembedding矩阵把embedding转化为logits</p>
-</li>
-<li><p>转化后的乘积仍为向量，还需要通过softmax层转化为概率形式，选择概率最大的单词输出：</p>
-</li>
-</ul>
-<p><img alt="大模型基础与对齐 02 Transformer &amp; GPT-3 · 6" decoding="async" height="991" loading="lazy" src="/media/dc0586109b6a2631579d.webp" tabindex="0" width="1759"/><span class="scan" hidden="">自动识别，公式以原图为准
-Unembedding
-matrix
-aardvark
-aardwolf
-aback
-abacterial
-abacus
-softmax
-Snape
-Snare
-Trellis
-Quirky
-Quirrell</span></p>
-<h2 id="The-Attention-on-the-high-level">The Attention on the high level</h2><ul>
-<li>词与词之间通过相互修饰的关系，利用attention形成新的embedding</li>
-</ul>
-<p><img alt="大模型基础与对齐 02 Transformer &amp; GPT-3 · 7" decoding="async" height="843" loading="lazy" src="/media/1face385b5352183c1e2.webp" tabindex="0" width="1653"/></p>
-<ul>
-<li>attention公式：</li>
-</ul>
-<p><img alt="大模型基础与对齐 02 Transformer &amp; GPT-3 · 8" decoding="async" height="864" loading="lazy" src="/media/c96371961ce65daa7c02.webp" tabindex="0" width="1650"/></p>
-<ul>
-<li><p>每个词查询其他所有单词，考察其相关性。可以理解为Q一直在问问题：是adj?是动物?只是这样的问询方式在黑盒中。通过这样的问询即可得到词与词间的修饰关系</p>
-</li>
-<li><p>K的作用是回答上述问题，回答单词在句子中的作用。QK匹配通过内积，内积越大说明相关性修饰性越强</p>
-</li>
-</ul>
-<p><img alt="大模型基础与对齐 02 Transformer &amp; GPT-3 · 9" decoding="async" height="911" loading="lazy" src="/media/c5e7f1d61e72f0f56f02.webp" tabindex="0" width="1646"/><span class="scan" hidden="">自动识别，公式以原图为准
-blue
-Embedding space
-12,288-dimensional
-Query/Key space
-128-dimensional
-Adjective at</span></p>
-<ul>
-<li><p>然后用softmax进行归一化</p>
-</li>
-<li><p>attention pattern:对于每一列，每一行的单词有多相关？</p>
-</li>
-<li><p>需要mask未来的单词，以保证前面的单词无法预知未来的单词</p>
-</li>
-</ul>
-<p><img alt="大模型基础与对齐 02 Transformer &amp; GPT-3 · 10" decoding="async" height="998" loading="lazy" src="/media/65ae48afb02abe164bf2.webp" tabindex="0" width="1525"/><span class="scan" hidden="">自动识别，公式以原图为准
-creature
-roamed
-verdant
-forest
-Attention
-Pattern
-blue
-creature
-roamed
-verdant</span></p>
-<h2 id="The-Value-Block">The Value Block</h2><ul>
-<li>Q,K解决的是单词方向的问题，而V解决的是模长(单词幅度)的问题</li>
-</ul>
-<p><img alt="大模型基础与对齐 02 Transformer &amp; GPT-3 · 11" decoding="async" height="913" loading="lazy" src="/media/9101a19fbbe1bb4c0d24.webp" tabindex="0" width="1654"/><span class="scan" hidden="">自动识别，公式以原图为准
-blue</span></p>
-<ul>
-<li>value矩阵可以通过低秩变换分解为12288x128的上投影矩阵和128x12288的下投影矩阵</li>
-</ul>
-<p><img alt="大模型基础与对齐 02 Transformer &amp; GPT-3 · 12" decoding="async" height="996" loading="lazy" src="/media/59f949e36fe07a08bee0.webp" tabindex="0" width="1688"/><span class="scan" hidden="">自动识别，公式以原图为准
-_input</span></p>
-<h2 id="parameters-of-attention">parameters of attention</h2><p><img alt="大模型基础与对齐 02 Transformer &amp; GPT-3 · 13" decoding="async" height="859" loading="lazy" src="/media/4204b8aa2f2d8d206c89.webp" tabindex="0" width="1595"/><span class="scan" hidden="">自动识别，公式以原图为准
-Embedding
-Query
-Value
-Output
-Up-projection
-细节：头数*头维度=隐层维度/词向量维度，</span></p>
-<ul>
-<li><p>其中value为下投影矩阵的参数量，output是上投影矩阵的参数量</p>
-</li>
-<li><p>attention层大约只占了总175B的1/3，剩下的2/3由非MLP层占用</p>
-</li>
-</ul>
-<h2 id="The-MLP-layer-stores-facts-it-tells-how-each-input-aligns-with-specific-direction">The MLP layer stores facts: it tells how each input aligns with specific direction</h2><ul>
-<li>MLP作用：存储一些先验知识，一些名词自带的属性。例如：爱因斯坦自带物理学家的属性</li>
-</ul>
-<p><img alt="大模型基础与对齐 02 Transformer &amp; GPT-3 · 14" decoding="async" height="828" loading="lazy" src="/media/3fe2077d864a3cfdf7f1.webp" tabindex="0" width="1644"/></p>
-<ul>
-<li><p>每个层中的每一行都相当于在问某个词的问题，从而修饰每个词。例如：是迈克尔乔丹还是约旦？</p>
-</li>
-<li><p>得到结果后向该词的方向偏移</p>
-</li>
-</ul>
-<p><img alt="大模型基础与对齐 02 Transformer &amp; GPT-3 · 15" decoding="async" height="870" loading="lazy" src="/media/ff11b6aa74dde7d157e7.webp" tabindex="0" width="1648"/><span class="scan" hidden="">自动识别，公式以原图为准
-Linear</span></p>
-<h2 id="Each-column-stores-facts-what-will-be-added-to-the-result-if-the-neuron-is-active">Each column stores facts: what will be added to the result if the neuron is active</h2><ul>
-<li>每一列存储了某个概念的属性，例如：MJ是23号，1963年出生，拿过6次总冠军…</li>
-</ul>
-<p><img alt="大模型基础与对齐 02 Transformer &amp; GPT-3 · 16" decoding="async" height="904" loading="lazy" src="/media/e12ca9762230bd233dff.webp" tabindex="0" width="1643"/><span class="scan" hidden="">自动识别，公式以原图为准
-Basketball
-Linear</span></p>
-<h2 id="The-super-position-effect">The super-position effect</h2><ul>
-<li>参数量越大，表真方向越多，可以表示更多样的概念</li>
-</ul>
-<p><img alt="大模型基础与对齐 02 Transformer &amp; GPT-3 · 17" decoding="async" height="874" loading="lazy" src="/media/19d072583e70ad93220b.webp" tabindex="0" width="1640"/><span class="scan" hidden="">自动识别，公式以原图为准
-Johnson-Lindenstrauss
-Lemma
-N-dimensional
-Space
-Choose multiple vectors，</span></p>
-<h2 id="total-size">total size</h2><p><img alt="大模型基础与对齐 02 Transformer &amp; GPT-3 · 18" decoding="async" height="840" loading="lazy" src="/media/959bf32abacccf8c497a.webp" tabindex="0" width="1518"/><span class="scan" hidden="">自动识别，公式以原图为准
-Embedding
-Value
-Up-projection
-Down-projection
-Unembedding
-layers</span></p>
-</article><nav class="neighbours" aria-label="前后篇"><a href="/post/6ccd62c9.html">← 大语言模型概述</a><a href="/post/6ecc9b34.html">DeepSeek 与 LLaMA →</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
- <a class="up" href="#top" hidden aria-label="回到开头">↑</a>
- <dialog id="zoom" aria-label="查看插图"><div class="zoom-body"><img alt=""></div><div class="zoom-tools"><button data-move="-1" aria-label="上一张">←</button><span></span><button data-move="1" aria-label="下一张">→</button><button id="actual" aria-label="切换原尺寸">放大</button><button id="exit" aria-label="关闭插图">×</button></div></dialog></body></html>
+<meta content="#fbf7ef" name="theme-color"/><link href="/favicon.svg" rel="icon"/>
+<link href="/design.css?v=18fa3490e7" rel="stylesheet"/><script defer="" src="/site.js?v=57789d0f14"></script><link href="/read.css?v=48001b0671" rel="stylesheet"/><link href="/math/katex.min.css" rel="stylesheet"/><script defer="" src="/math/katex.min.js"></script><link href="/sketches.css?v=e00c1d3fc5" rel="stylesheet"/><script defer="" src="/draw-llm.js?v=38708f98f4"></script><script defer="" src="/notebook.js?v=78896fb0fb"></script><script defer="" src="/read.js?v=ca457b8b08"></script><link href="/lecture.css?v=2f2e0a0f9c" rel="stylesheet"/><link href="/volumes.css?v=e4a6028856" rel="stylesheet"/></head>
+<body class="article-page learn lectures"><nav aria-label="站点" id="top"><div><a class="brand" href="/"><svg aria-hidden="true" fill="none" height="35" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85" viewbox="0 0 48 42" width="40"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"></path><path d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0" fill="#bc744a" stroke="none"></path></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a aria-current="page" href="/notes/">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a aria-label="搜索笔记" class="find" href="/notes/?search"><svg aria-hidden="true" fill="none" height="21" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" viewbox="0 0 24 24" width="21"><circle cx="10.5" cy="10.5" r="6.9"></circle><path d="m16 16 5.2 5.2"></path></svg></a></div></div></nav><main id="reader"><article data-course="llm" data-slug="139c00ec"><header class="mast"><div><div class="crumb"><a href="/notes/#llm">← 大模型基础与对齐 · 02</a></div><h1>Transformer 与 GPT-3</h1></div><i aria-hidden="true" class="stamp" style="--x:0%;--y:75%"></i></header><nav aria-label="本篇目录" class="tabs"><div><div class="tablinks"><a href="#next-token">GPT-3 · Next Token Generation</a><a href="#embedding">Word Embedding 与 Logits</a><a href="#attention-pattern">Attention Pattern</a><a href="#value">The Value Block</a><a href="#mlp">MLP 与知识表示</a><a href="#total">Total Size</a></div><button aria-pressed="false" class="spread" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section aria-label="GPT-3 · Next Token Generation" class="chapter" id="next-token"><h2 class="part-label">GPT-3 · Next Token Generation</h2><h2 data-outline="" id="GPT-3-Next-Token-Generation">下一个 token 的预测</h2>
+<p>给定已有文本，GPT-3 每次预测下一个 token 的概率分布。讲义采用 Greedy Decoding，每一步选择当前概率最大的候选，把它接到原有文本之后，再进行下一轮预测。</p>
+<div class="math equation">\hat w_{t+1}=\arg\max_{w\in\mathcal V}P(w\mid w_1,\ldots,w_t).</div>
+<figure class="plate" id="fig-1"><img alt="图 1 · 示例中 a 的概率约为 68%，also 约为 20%。贪心解码会选择 a，按分布采样则有机会得到 also。" data-index="1" decoding="async" height="840" loading="lazy" src="/media/c44941438aeb80345c4f.webp" tabindex="0" width="1670"/><figcaption id="figures"><em>01</em> 示例中 a 的概率约为 68%，also 约为 20%。贪心解码会选择 a，按分布采样则有机会得到 also。</figcaption></figure>
+<p>Token 可以是一个词、词的一部分，也可以包含标点或空格。逐步取最大概率只能保证当前步最优。选出的 token 会改变后续分布，所以贪心生成未必找到联合概率最大的完整句子。</p>
+<h2 data-outline="" id="section-2">Word Sense Disambiguation</h2>
+<p>一词多义带来 WSD 问题。Jordan 既可能指一个人，也可能表示国家或地名。相同的初始词向量需要根据上下文产生不同的表示。Attention 在词元之间传递信息，MLP 则对已经包含上下文的表示作非线性变换。</p>
+<p>从 <a href="https://arxiv.org/abs/2005.14165">GPT-3 论文</a> 中 175B 配置的参数量出发，可以把每一步与矩阵的形状对应起来。记词表大小 <span class="math inline unit">V=50\,257</span>，隐藏维度 <span class="math inline unit">d=12\,288</span>，层数 <span class="math inline unit">L=96</span>，每层 <span class="math inline unit">H=96</span> 个注意力头，单头维度 <span class="math inline unit">d_h=128</span>。</p>
+<figure class="plate source-eq" id="fig-2"><img alt="图 2 · 讲义将主要权重分为输入 Embedding、Attention 的四种投影、MLP 的升降维投影和输出 Unembedding。最后一节逐项复算。" data-index="2" decoding="async" height="778" loading="lazy" src="/media/ee57cfb30575a09d45b3.webp" tabindex="0" width="1515"/><figcaption><em>02</em> 讲义将主要权重分为输入 Embedding、Attention 的四种投影、MLP 的升降维投影和输出 Unembedding。最后一节逐项复算。</figcaption></figure><a class="continue" href="#embedding">Word Embedding 与 Logits →</a></section><section aria-label="Word Embedding 与 Logits" class="chapter" id="embedding"><h2 class="part-label">Word Embedding 与 Logits</h2><h2 data-outline="" id="Word-Embedding-update-in-leanring">Word Embedding · Update in Learning</h2>
+<p>采用图中的列向量约定。词表里的每个 symbol 对应一个索引 <span class="math inline unit">i</span> 和一个 One-hot 向量 <span class="math inline unit">e_i</span>。整张 Embedding Matrix 为</p>
+<div class="math equation" data-narrow="\begin{gathered}W_E\in\mathbb R^{d\times V},\\E(i)=W_E e_i=W_E[:,i].\end{gathered}">W_E\in\mathbb R^{d\times V},\qquad E(i)=W_E e_i=W_E[:,i].</div><p>实际实现可直接查表。反向传播时，同一 token 在不同位置出现产生的梯度会累加到其对应的向量上，矩阵随训练不断更新。</p>
+<figure class="plate" id="fig-3"><img alt="图 3 · 横向约五万个词表项，每一列有 12,288 个分量。每列代表一个 token 的初始向量。" data-index="3" decoding="async" height="706" loading="lazy" src="/media/bc1e07b7360966203eb8.webp" tabindex="0" width="1670"/><figcaption><em>03</em> 横向约五万个词表项，每一列有 12,288 个分量。每列代表一个 token 的初始向量。</figcaption></figure>
+<h3 data-outline="" id="section-4">Embedding Space 中的方向</h3>
+<p>词向量之间的差可以近似表示某种词义或词形关系。讲义以单复数为例，用 cats 和 cat 的差构造方向</p>
+<div class="math equation">v_{\rm plur}=E(\mathrm{cats})-E(\mathrm{cat}).</div><p>再用点积考察其他词向量与这一方向的相关性。原图中的读数为</p>
+<div class="math equation">\begin{aligned}
+v_{\rm plur}^{\top}E(\mathrm{puppies})&amp;=1.85,\\
+v_{\rm plur}^{\top}E(\mathrm{puppy})&amp;=-2.95.
+\end{aligned}</div>
+<div class="pair">
+<figure class="plate" id="fig-4"><img alt="图 4 · 由 cats 和 cat 定义复数方向，复数形式 puppies 在该方向上有更高的响应。" data-index="4" decoding="async" height="861" loading="lazy" src="/media/25823bf85ae5b90bc61f.webp" tabindex="0" width="1671"/><figcaption><em>04</em> 由 cats 和 cat 定义复数方向，复数形式 puppies 在该方向上有更高的响应。</figcaption></figure>
+<figure class="plate" id="fig-5"><img alt="图 5 · 同一坐标中比较 puppy 与 puppies。各 symbol 有各自的向量，点积差为 4.80。" data-index="5" decoding="async" height="861" loading="lazy" src="/media/25823bf85ae5b90bc61f.webp" tabindex="0" width="1671"/><figcaption><em>05</em> 同一坐标中比较 puppy 与 puppies。各 symbol 有各自的向量，点积差为 4.80。</figcaption></figure>
+</div>
+<p>内积同时受方向和向量长度影响。若只比较方向，可以把两个向量分别归一化，再求 Cosine Similarity。这里把整个单词视为一个表示单位，实际的分词结果可能包含多个 token。</p>
+<h2 data-outline="" id="The-output-layer-the-logits">The Output Layer · Logits</h2>
+<p>多层 Transformer 处理后，最后一个位置的隐藏状态 <span class="math inline unit">h_t\in\mathbb R^d</span> 还要变成词表上每个候选的分数。Unembedding Matrix 的第 <span class="math inline unit">j</span> 行决定如何读取第 <span class="math inline unit">j</span> 个候选。</p>
+<div class="math equation">\begin{aligned}
+W_U&amp;\in\mathbb R^{V\times d},\quad z=W_Uh_t,\\
+p_j&amp;=\frac{\exp(z_j/\tau)}{\sum_{i=1}^{V}\exp(z_i/\tau)}.
+\end{aligned}</div><p><span class="math inline unit">z</span> 的分量称为 <strong>Logits</strong>。Softmax 将分数变为和为 1 的概率，标准形式取温度 <span class="math inline unit">\tau=1</span>。选择概率最大的 token 与直接取最大 logit 等价。</p>
+<figure class="plate" id="fig-6"><img alt="图 6 · 输出矩阵把 12,288 维的隐藏状态映为 50,257 个分数。Softmax 给出词表上的条件分布。" data-index="6" decoding="async" height="991" loading="lazy" src="/media/dc0586109b6a2631579d.webp" tabindex="0" width="1759"/><figcaption><em>06</em> 输出矩阵把 12,288 维的隐藏状态映为 50,257 个分数。Softmax 给出词表上的条件分布。</figcaption></figure>
+<div class="pair">
+<div class="text">
+<h3 data-outline="" id="section-6">温度与相对概率</h3>
+<p>对任意两个候选，</p>
+<div class="math equation">\log\frac{p_i}{p_j}=\frac{z_i-z_j}{\tau}.</div><p>把所有 logit 加上同一常数，概率不变。实现时常先减去最大值避免溢出。正温度越低，分布越集中。只用 Greedy Decoding 时，改变正温度不会改变候选排序。</p>
+<p>图中截取四个候选，用第一幅图中的相对概率构造示例分数，重新归一化。调整 also 的分数可以看到排序和概率的变化。</p>
+</div>
+<div class="sketch" data-args="" data-panel="gptLogits"></div>
+</div><a class="continue" href="#attention-pattern">Attention Pattern →</a></section><section aria-label="Attention Pattern" class="chapter" id="attention-pattern"><h2 class="part-label">Attention Pattern</h2><h2 data-outline="" id="The-Attention-on-the-high-level">The Attention on the High Level</h2>
+<p>看讲义中的短句 “a fluffy blue creature roamed the verdant forest”。fluffy 与 blue 修饰 creature，verdant 修饰 forest。Attention 让当前位置从其他位置读取信息，产生带有修饰关系的上下文表示。同一个 token 在不同句子中会得到不同的更新。</p>
+<figure class="plate" id="fig-7"><img alt="图 7 · 初始表示 E i 与引入上下文后的 E' i。图中连线概括可能的信息传递，因果模型还要限制可读的位置。" data-index="7" decoding="async" height="843" loading="lazy" src="/media/1face385b5352183c1e2.webp" tabindex="0" width="1653"/><figcaption><em>07</em> 初始表示 <span class="math inline unit">E_i</span> 与引入上下文后的 <span class="math inline unit">E'_i</span>。图中连线概括可能的信息传递，因果模型还要限制可读的位置。</figcaption></figure>
+<h2 data-outline="" id="section-8">Scaled Dot-Product Attention</h2>
+<p>对列向量 <span class="math inline unit">x_i</span> 作投影，<span class="math inline">q_i=W_Qx_i,\ k_i=W_Kx_i,\ v_i=W_Vx_i</span>。再把各位置的投影结果分别按行堆叠为 <span class="math inline unit">Q,K,V</span>，矩阵形式是</p>
+<div class="math equation">\begin{aligned}
+S&amp;=\frac{QK^\top}{\sqrt{d_k}}+M,\\
+A&amp;=\operatorname{softmax}_{\rm row}(S),\\
+\operatorname{Attention}(Q,K,V)&amp;=AV.
+\end{aligned}</div>
+<figure class="plate" id="fig-8"><img alt="图 8 · 图中把 Query 排成列、Key 排成行，展示的是分数矩阵的转置。固定一列即固定一个查询位置。" data-index="8" decoding="async" height="864" loading="lazy" src="/media/c96371961ce65daa7c02.webp" tabindex="0" width="1650"/><figcaption><em>08</em> 图中把 Query 排成列、Key 排成行，展示的是分数矩阵的转置。固定一列即固定一个查询位置。</figcaption></figure>
+<h3 data-outline="" id="section-9">Query 与 Key</h3>
+<p><strong>Query</strong> 表示当前 token 所需的上下文特征。<strong>Key</strong> 表示各候选位置可用于匹配的特征。一个注意力头可能对形容词、动物等特征有较强的响应。这些方向通过训练得到，未被显式标注为语法或语义类别。</p>
+<figure class="plate" id="fig-9"><img alt="图 9 · creature 的查询向量与 fluffy 等位置的键向量投影到同一 128 维空间。匹配分数来自内积。" data-index="9" decoding="async" height="911" loading="lazy" src="/media/c5e7f1d61e72f0f56f02.webp" tabindex="0" width="1646"/><figcaption><em>09</em> creature 的查询向量与 fluffy 等位置的键向量投影到同一 128 维空间。匹配分数来自内积。</figcaption></figure>
+<p>若 <span class="math inline unit">q_i,k_j</span> 各维独立，均值为 0，方差为 1，则 <span class="math inline unit">q_i^\top k_j</span> 是 <span class="math inline unit">d_k</span> 个乘积之和，方差约为 <span class="math inline unit">d_k</span>。除以 <span class="math inline unit">\sqrt{d_k}</span> 后方差约为 1，减轻大维度下 Softmax 过早饱和的问题。</p>
+<h3 data-outline="" id="section-10">Softmax 与 Causal Mask</h3>
+<p>设 <span class="math inline unit">M_{ij}</span> 在 <span class="math inline unit">j\le i</span> 时为 0，在 <span class="math inline unit">j&gt;i</span> 时为 <span class="math inline unit">-\infty</span>。对每个固定的 <span class="math inline unit">i</span>，只在已知前缀中归一化。</p>
+<div class="math equation">a_{ij}=\begin{cases}
+\displaystyle\frac{e^{s_{ij}}}{\sum_{r=1}^i e^{s_{ir}}},&amp;j\le i,\\
+0,&amp;j&gt;i.
+\end{cases}</div><p>这里 <span class="math inline unit">s_{ij}=q_i^\top k_j/\sqrt{d_k}</span>。未来词的概率权重严格为零，训练时即使并行处理整句也不会通过该层读到未来词。</p>
+<figure class="plate" id="fig-10"><img alt="图 10 · 按讲义的列查询约定阅读。每列圆点的权重和为 1，红框标出未来位置。GPT-3 还交替使用稠密与局部带状稀疏 Attention。" data-index="10" decoding="async" height="998" loading="lazy" src="/media/65ae48afb02abe164bf2.webp" tabindex="0" width="1525"/><figcaption><em>10</em> 按讲义的列查询约定阅读。每列圆点的权重和为 1，红框标出未来位置。GPT-3 还交替使用稠密与局部带状稀疏 Attention。</figcaption></figure>
+<div class="pair">
+<div class="text">
+<h3 data-outline="" id="section-11">固定列，比较词间的修饰权重</h3>
+<p>图与原讲义保持同一朝向，横向是 Query，纵向是 Key。用前五个词演示因果遮罩。选中 creature，分别移动 fluffy 和 blue 的缩放点积。其他候选分数固定，归一化仍会改变它们的权重。</p>
+<p>若换到更早的位置，相同的高分也无法让未来词参与汇总。图中分数是教学设定，未读取 GPT-3 的内部权重。</p>
+</div>
+<div class="sketch" data-args="" data-panel="gptMasked"></div>
+</div><a class="continue" href="#value">The Value Block →</a></section><section aria-label="The Value Block" class="chapter" id="value"><h2 class="part-label">The Value Block</h2><h2 data-outline="" id="The-Value-Block">从匹配分数到残差更新</h2>
+<p><span class="math inline unit">Q,K</span> 决定从哪些位置读取信息以及各位置的相对权重。Value 决定传递的内容。在第 <span class="math inline unit">i</span> 个位置，单头的输出和写回残差流的增量是</p>
+<div class="math equation" data-narrow="\begin{gathered}o_i=\sum_{j\le i}a_{ij}v_j,\\\Delta x_i=W_Oo_i.\end{gathered}">o_i=\sum_{j\le i}a_{ij}v_j,\qquad
+\Delta x_i=W_Oo_i.</div><p>讲义用“方向与幅度”来区分匹配和更新。严格地说，<span class="math inline unit">a_{ij}</span> 是一个标量，<span class="math inline unit">W_Ov_j</span> 是向量。向量同时带有方向与长度，相加时还可能相互抵消。高 Attention 权重不保证该位置对最终预测的贡献最大。</p>
+<figure class="plate" id="fig-11"><img alt="图 11 · blue 和 fluffy 各产生一条 Value 更新，权重控制更新的比例，向量和改变 creature 的表示。" data-index="11" decoding="async" height="913" loading="lazy" src="/media/9101a19fbbe1bb4c0d24.webp" tabindex="0" width="1654"/><figcaption><em>11</em> blue 和 fluffy 各产生一条 Value 更新，权重控制更新的比例，向量和改变 creature 的表示。</figcaption></figure>
+<h2 data-outline="" id="section-13">单个头的 Low-rank Transformation</h2>
+<p>用列向量时，先由 <span class="math inline unit">W_V</span> 从 <span class="math inline unit">12\,288</span> 维降至 <span class="math inline unit">128</span> 维，再由输出投影中属于该头的块 <span class="math inline unit">W_O</span> 升回原维度。</p>
+<div class="math equation">\begin{aligned}
+W_V&amp;\in\mathbb R^{128\times12\,288},\\
+W_O&amp;\in\mathbb R^{12\,288\times128},\\
+\operatorname{rank}(W_OW_V)&amp;\le128.
+\end{aligned}</div>
+<figure class="plate" id="fig-12"><img alt="图 12 · 两个窄矩阵相乘，对应从原空间到原空间的低秩映射。合并各头后，输出矩阵把拼接的 Value 结果映回残差流。" data-index="12" decoding="async" height="996" loading="lazy" src="/media/59f949e36fe07a08bee0.webp" tabindex="0" width="1688"/><figcaption><em>12</em> 两个窄矩阵相乘，对应从原空间到原空间的低秩映射。合并各头后，输出矩阵把拼接的 Value 结果映回残差流。</figcaption></figure>
+<p>将 <span class="math inline unit">\Delta x_i</span> 展开得 <span class="math inline unit">\sum_{j\le i}a_{ij}W_OW_Vx_j</span>。若直接为一个头使用完整 <span class="math inline unit">d\times d</span> 矩阵，需要 <span class="math inline unit">d^2</span> 个权重。低秩分解只需 <span class="math inline unit">2dd_h</span>，此处为完整矩阵的 <span class="math inline unit">1/48</span>。</p>
+<h2 data-outline="" id="parameters-of-attention">Parameters of Attention</h2>
+<p>每个头有 Query、Key、Value 和 Output 四组权重。Value 对应下投影，Output 对应上投影。由于 <span class="math inline unit">H d_h=96\times128=12\,288=d</span>，跨全部层时每一种投影的权重数为</p>
+<div class="math equation">L H d_h d=Ld^2=14\,495\,514\,624.</div>
+<figure class="plate source-eq" id="fig-13"><img alt="图 13 · 每一行按单头矩阵的尺寸、头数和层数相乘。四类相加约 58B，占主要 Transformer 权重的三分之一。" data-index="13" decoding="async" height="859" loading="lazy" src="/media/4204b8aa2f2d8d206c89.webp" tabindex="0" width="1595"/><figcaption><em>13</em> 每一行按单头矩阵的尺寸、头数和层数相乘。四类相加约 58B，占主要 Transformer 权重的三分之一。</figcaption></figure>
+<p>原笔记此处将剩余部分写成了“非 MLP”。按图中的矩阵逐项相加，另外约三分之二由 <strong>MLP</strong> 的两次线性变换占用。</p>
+<a class="continue" href="#mlp">MLP 与知识表示 →</a></section><section aria-label="MLP 与知识表示" class="chapter" id="mlp"><h2 class="part-label">MLP 与知识表示</h2><h2 data-outline="" id="The-MLP-layer-stores-facts-it-tells-how-each-input-aligns-with-specific-direction">The MLP Layer Stores Facts</h2>
+<p>Attention 已把上下文写回当前位置。逐位置的 Feed-forward Network 随后在特征方向上计算响应，把激活的组合再写回这一位置。</p>
+<div class="math equation">\begin{aligned}
+n&amp;=\phi(W_\uparrow x+b_\uparrow),\\
+y&amp;=x+W_\downarrow n+b_\downarrow .
+\end{aligned}</div><p>讲义图略去归一化，用 Linear、ReLU、Linear 演示这一过程。中间宽度为 <span class="math inline unit">4d=49\,152</span>，<span class="math inline unit">\phi</span> 是逐元素的非线性激活。若去掉非线性，两次仿射变换就能合并成一次，无法根据输入选择不同的激活组合。</p>
+<figure class="plate" id="fig-14"><img alt="图 14 · 同一组 MLP 参数独立作用在各个位置上。残差连接保留原有表示，并加入当前子层的输出。" data-index="14" decoding="async" height="828" loading="lazy" src="/media/3fe2077d864a3cfdf7f1.webp" tabindex="0" width="1644"/><figcaption><em>14</em> 同一组 MLP 参数独立作用在各个位置上。残差连接保留原有表示，并加入当前子层的输出。</figcaption></figure>
+<p><a href="https://arxiv.org/abs/2012.14913">将 FFN 理解为 Key–Value Memory</a> 时，第一层的行向量可以对某些输入模式有较高响应，第二层对应的列向量决定响应后增加哪些特征。例如，当表示中已经包含 Einstein 的身份信息，后续更新可能强化与物理学家有关的特征。</p>
+<h3 data-outline="" id="section-16">Each Row · 与特征方向的匹配</h3>
+<p>以 Michael Jordan 为例。令 <span class="math inline unit">M</span> 表示名字 Michael 的方向，<span class="math inline unit">J</span> 表示姓氏 Jordan 的方向。若第一层某行 <span class="math inline unit">R=M+J</span>，则</p>
+<div class="math equation">R^\top x=M^\top x+J^\top x.</div><p>在简化模型中，两个证据同时存在时响应接近 2，只存在一个时至多为 1。加上偏置 <span class="math inline unit">-1.5</span> 再做 ReLU，就得到检测联合特征的单元。这样可以区分篮球运动员 Michael Jordan 与国家 Jordan。</p>
+<figure class="plate" id="fig-15"><img alt="图 15 · 第一层每一行与输入作内积。右边用两个方向的叠加解释复合语义特征。" data-index="15" decoding="async" height="870" loading="lazy" src="/media/ff11b6aa74dde7d157e7.webp" tabindex="0" width="1648"/><figcaption><em>15</em> 第一层每一行与输入作内积。右边用两个方向的叠加解释复合语义特征。</figcaption></figure>
+<h2 data-outline="" id="Each-column-stores-facts-what-will-be-added-to-the-result-if-the-neuron-is-active">Each Column · 激活后的写入</h2>
+<p>记 <span class="math inline unit">W_\downarrow</span> 的第 <span class="math inline unit">i</span> 列为 <span class="math inline unit">C_i</span>，则</p>
+<div class="math equation">W_\downarrow n+b_\downarrow
+ =\sum_i n_i C_i+b_\downarrow.</div><p>只有激活值非零的单元才对这次更新有直接贡献。讲义用篮球、23 号球衣、1963 年出生、六次总冠军说明可能被关联的属性。真实知识可能分散在多列、多层及多个位置上，很难给每个神经元指定一条唯一的事实。</p>
+<figure class="plate" id="fig-16"><img alt="图 16 · 第二层按激活值组合各列。以 Basketball 方向为例，该列的系数越大，写回的相应分量越大。" data-index="16" decoding="async" height="904" loading="lazy" src="/media/e12ca9762230bd233dff.webp" tabindex="0" width="1643"/><figcaption><em>16</em> 第二层按激活值组合各列。以 Basketball 方向为例，该列的系数越大，写回的相应分量越大。</figcaption></figure>
+<div class="pair">
+<div class="text">
+<h3 data-outline="" id="section-18">联合特征的门槛</h3>
+<p>设 <span class="math inline unit">u=M^\top x,\ v=J^\top x</span>。按原图使用 ReLU，单个神经元给出的系数为</p>
+<div class="math equation">n=\max(0,u+v-b).</div><p>横轴与纵轴分别表示两个特征的证据强度。分界线 <span class="math inline unit">u+v=b</span> 上的单元输出为 0。移动阈值可以比较单个证据触发与联合证据触发两种状态。</p>
+</div>
+<div class="sketch" data-args="" data-panel="gptFeature"></div>
+</div>
+<h2 data-outline="" id="The-super-position-effect">The Superposition Effect</h2>
+<p>一个 <span class="math inline unit">d</span> 维实向量空间中至多有 <span class="math inline unit">d</span> 个互相严格正交的非零向量。若只要求接近正交，例如两两夹角在 <span class="math inline unit">89^\circ</span> 到 <span class="math inline unit">91^\circ</span> 之间，则可容纳的方向会大幅增加。</p>
+<figure class="plate" id="fig-17"><img alt="图 17 · 高维空间中近似正交的方向。图中的指数记法强调固定容差时，方向数量可以随维度呈指数增长。" data-index="17" decoding="async" height="874" loading="lazy" src="/media/19d072583e70ad93220b.webp" tabindex="0" width="1640"/><figcaption><em>17</em> 高维空间中近似正交的方向。图中的指数记法强调固定容差时，方向数量可以随维度呈指数增长。</figcaption></figure>
+<p>Johnson–Lindenstrauss Lemma 的一个常用数量级是，用 <span class="math inline unit">d=O(\varepsilon^{-2}\log m)</span> 维近似保持 <span class="math inline unit">m</span> 个点的两两距离。反过来看，在适当常数和条件下可容纳 <span class="math inline unit">m=\exp(\Omega(\varepsilon^2 d))</span> 量级的近似正交方向。这里的 <span class="math inline unit">\varepsilon</span> 表示失真容差，原图的 <span class="math inline unit">\exp(\epsilon N)</span> 将容差对指数系数的影响合并记为 <span class="math inline unit">\epsilon</span>。</p>
+<p>当特征很少同时激活时，共用表示维度带来的干扰较小。<a href="https://arxiv.org/abs/2209.10652">Superposition</a> 为理解神经网络如何用有限维度表示更多特征提供了一种模型。更高维度增加了可用空间，实际可以可靠读取的概念数量还取决于稀疏度、相关性和干扰。</p>
+<a class="continue" href="#total">Total Size →</a></section><section aria-label="Total Size" class="chapter" id="total"><h2 class="part-label">Total Size</h2><h2 data-outline="" id="total-size">GPT-3 的 175B 个权重</h2>
+<p>沿用原图的计数约定，输入和输出嵌入分别计数，先忽略位置向量、各层 Bias 和归一化参数。<span class="math inline unit">f=4d</span> 是 MLP 的中间维度。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>权重</th>
+<th>计算式</th>
+<th>数量</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Embedding</td>
+<td data-col="计算式"><span class="math inline unit">Vd</span></td>
+<td data-col="数量">617,558,016</td>
+</tr>
+<tr>
+<td>Key</td>
+<td data-col="计算式"><span class="math inline unit">Ld^2</span></td>
+<td data-col="数量">14,495,514,624</td>
+</tr>
+<tr>
+<td>Query</td>
+<td data-col="计算式"><span class="math inline unit">Ld^2</span></td>
+<td data-col="数量">14,495,514,624</td>
+</tr>
+<tr>
+<td>Value</td>
+<td data-col="计算式"><span class="math inline unit">Ld^2</span></td>
+<td data-col="数量">14,495,514,624</td>
+</tr>
+<tr>
+<td>Output</td>
+<td data-col="计算式"><span class="math inline unit">Ld^2</span></td>
+<td data-col="数量">14,495,514,624</td>
+</tr>
+<tr>
+<td>Up-projection</td>
+<td data-col="计算式"><span class="math inline unit">Ldf</span></td>
+<td data-col="数量">57,982,058,496</td>
+</tr>
+<tr>
+<td>Down-projection</td>
+<td data-col="计算式"><span class="math inline unit">Lfd</span></td>
+<td data-col="数量">57,982,058,496</td>
+</tr>
+<tr>
+<td>Unembedding</td>
+<td data-col="计算式"><span class="math inline unit">Vd</span></td>
+<td data-col="数量">617,558,016</td>
+</tr>
+<tr>
+<td><strong>合计</strong></td>
+<td data-col="计算式"><span class="math inline unit">2Vd+12Ld^2</span></td>
+<td data-col="数量"><strong>175,181,291,520</strong></td>
+</tr>
+</tbody>
+</table></div>
+<figure class="plate source-eq" id="fig-18"><img alt="图 18 · 输入输出、各头的投影以及 MLP 的权重明细。图中的约 175B 是按指定矩阵形状估算的主权重数。" data-index="18" decoding="async" height="840" loading="lazy" src="/media/959bf32abacccf8c497a.webp" tabindex="0" width="1518"/><figcaption><em>18</em> 输入输出、各头的投影以及 MLP 的权重明细。图中的约 175B 是按指定矩阵形状估算的主权重数。</figcaption></figure>
+<div class="pair">
+<div class="text">
+<h3 data-outline="" id="section-21">深度、宽度与参数量</h3>
+<p>固定隐藏维度时，层数翻倍，Transformer 主体参数量翻倍。固定层数并令 <span class="math inline unit">f=4d</span> 时，隐藏维度翻倍，主体权重则增至 4 倍。只改变头数且保持 <span class="math inline unit">Hd_h=d</span>，标准多头注意力的这部分总权重数不变。</p>
+<p>若输入与输出使用 Weight Tying，令 <span class="math inline unit">W_U=W_E^\top</span>，应少算 <span class="math inline unit">Vd</span> 个独立权重。图中 <span class="math inline unit">V</span> 固定为 50,257，切换共享与独立可直接比较。</p>
+</div>
+<div class="sketch" data-args="" data-panel="gptCount"></div>
+</div>
+<div class="related"><a href="/post/6ccd62c9.html">大模型基础与对齐 · 大语言模型概述 ↗</a><a href="/post/6ecc9b34.html">大模型基础与对齐 · DeepSeek 与 LLaMA ↗</a><a href="/post/232f050.html">生成模型基础 · Transformer Model ↗</a></div></section></div></article><nav aria-label="前后篇" class="neighbours"><a href="/post/6ccd62c9.html">← 大语言模型概述</a><a href="/post/6ecc9b34.html">DeepSeek 与 LLaMA →</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
+<a aria-label="回到开头" class="up" hidden="" href="#top">↑</a>
+<dialog aria-label="查看插图" id="zoom"><div class="zoom-body"><img alt=""/></div><div class="zoom-tools"><button aria-label="上一张" data-move="-1">←</button><span></span><button aria-label="下一张" data-move="1">→</button><button aria-label="切换原尺寸" id="actual">放大</button><button aria-label="关闭插图" id="exit">×</button></div></dialog></body></html>

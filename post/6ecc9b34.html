@@ -1,385 +1,395 @@
-<!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!DOCTYPE html>
+
+<html lang="zh-CN"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
 <title>大模型基础与对齐 03 DeepSeek &amp; LLaMA · w434</title>
-<meta name="theme-color" content="#fbf7ef"><link rel="icon" href="/favicon.svg">
-<link rel="stylesheet" href="/design.css?v=18fa3490e7"><script defer src="/site.js?v=57789d0f14"></script><link rel="stylesheet" href="/read.css?v=48001b0671"><script defer src="/read.js?v=ca457b8b08"></script></head>
-<body class="article-page bound"><nav id="top" aria-label="站点"><div><a class="brand" href="/"><svg viewBox="0 0 48 42" width="40" height="35" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"/><path fill="#bc744a" stroke="none" d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0"/></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a href="/notes/" aria-current="page">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a href="/notes/?search" aria-label="搜索笔记" class="find"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.9"/><path d="m16 16 5.2 5.2"/></svg></a></div></div></nav><main id="reader"><article class="study"><h1>大模型基础与对齐 03 DeepSeek &amp; LLaMA</h1><details class="toc"><summary>目录</summary><a class="main" href="#DeepSeek-Details">DeepSeek Details</a><a class="sub" href="#The-DeepSeek-V3-Architecture">The DeepSeek-V3 Architecture</a><a class="main" href="#The-Llama-Architecture">The Llama Architecture</a><a class="sub" href="#The-Llama-Architecture-1">The Llama Architecture</a><a class="sub" href="#The-Layer-Normalization">The Layer Normalization</a><a class="sub" href="#The-Position-Embedding">The Position Embedding</a><a class="sub" href="#KV-Cache">KV Cache</a><a class="sub" href="#Multi-head-Attention">Multi-head Attention</a><a class="sub" href="#The-Group-query-Attention">The Group-query Attention</a><a class="sub" href="#SwiGLU-Activation-Function">SwiGLU Activation Function</a><a class="sub" href="#Emergent-Capability">Emergent Capability</a><a class="sub" href="#The-grokking-effect">The grokking effect</a></details><h2 id="DeepSeek-Details">DeepSeek Details</h2><h3 id="The-DeepSeek-V3-Architecture">The DeepSeek-V3 Architecture</h3><p><img alt="大模型基础与对齐 03 DeepSeek &amp; LLaMA · 1" decoding="async" height="1134" loading="lazy" src="/media/7b2237d4c9c3a4016132.webp" tabindex="0" width="1767"/><span class="scan" hidden="">自动识别，公式以原图为准
-DeepSeekMoE
-Routed Expert
-Shared Expert
-Feed-Forward Network
-RMSNorm
-Router
-Attention
-RMSNorm
-concatenate
-Multi-Head Attention
-concatenate
-apply
-人工智能</span></p>
-<h4 id="The-Mixture-of-Expert-MoE">The Mixture of Expert(MoE)</h4><ul>
-<li><p>将transformer中的FNN编程多个小的FNN</p>
-</li>
-<li><p>决定走哪个小的FNN取决于专家选择，将专家合在一起</p>
-</li>
-<li><p>总的计算量不变</p>
-</li>
-</ul>
-<p><img alt="大模型基础与对齐 03 DeepSeek &amp; LLaMA · 2" decoding="async" height="987" loading="lazy" src="/media/0095a9141631506b04c3.webp" tabindex="0" width="1754"/><span class="scan" hidden="">自动识别，公式以原图为准
-Transfomer
-Encoder
-output
-Feed Forward
-Multi-Head
-Attention
-Encoder
-output
-Gating
-FFNE
-Multi-Head
-Attention
-Positional embeddings</span></p>
-<ul>
-<li>专家数量增加，颗粒度越精细，同时设置shared专家</li>
-</ul>
-<p><img alt="大模型基础与对齐 03 DeepSeek &amp; LLaMA · 3" decoding="async" height="1074" loading="lazy" src="/media/5f733a1a34303d13fb72.webp" tabindex="0" width="1761"/><span class="scan" hidden="">自动识别，公式以原图为准
-Routed Expert
-Shared Expert
-Output Hidden
-Router
-Input Hidden
-（DeepSeekMoE）</span></p>
-<ul>
-<li><p>负载均衡的路由策略：为解决MoE中专家负载失衡可能导致的“路由塌陷”问题（即部分专家过载而模型性能下降），DeepSeek-V3提出了无辅助损失的负载均衡策略。传统MoE（如 GShard、Switch Transformer）需要在损失函数中加入均衡项来惩罚不均衡，但过强的辅助损失会损害模型性能</p>
-</li>
-<li><p>DeepSeek-V3引入动态偏置：为每个专家的得分增加一个可调偏置，仅用于路由决策，不影响实际输出权重。训练中每步监控各专家的使用量，若某专家过载则降低其偏置，反之增加偏置，以动态平衡专家流量</p>
-</li>
-<li><p>Expert choice: 让expert选token而不是token选expert，传统的token选择expert方法在路由过程中无法控制每个专家接收的token数量，容易导致负载不均衡</p>
-</li>
-<li><p>偏执项不直接参与作用到梯度计算中,避免了权衡load balance在loss中的权重</p>
-</li>
-</ul>
-<h4 id="The-Multi-head-Latent-Attention">The Multi-head Latent Attention</h4><ul>
-<li>低秩key-value压缩：MLA的核心思想是压缩key-value成一个更紧凑的表示——latent vactor，存储的时候只用存latent vector</li>
-</ul>
-<p><img alt="大模型基础与对齐 03 DeepSeek &amp; LLaMA · 4" decoding="async" height="601" loading="lazy" src="/media/594ec6a8c37b42fc4164.webp" tabindex="0" width="1760"/></p>
-<ul>
-<li>为了更进一步的节约显存，也可以对query进行压缩：</li>
-</ul>
-<p><img alt="大模型基础与对齐 03 DeepSeek &amp; LLaMA · 5" decoding="async" height="343" loading="lazy" src="/media/cf0b9fdb139bc16394f6.webp" tabindex="0" width="1747"/><span class="scan" hidden="">自动识别，公式以原图为准
-projection matrices for queries, respectively.</span></p>
-<ul>
-<li><p>降低显存可以进一步增加窗口长度，提高了对长窗口上下文的支撑能力</p>
-</li>
-<li><p>DeepSeek-V3能够支持超长上下文（其上下文长度经两阶段扩展到32K乃至128K）而不会因为缓存开销爆炸</p>
-</li>
-</ul>
-<h2 id="The-Llama-Architecture">The Llama Architecture</h2><ul>
-<li>New Architecture: <ol>
-<li>Architectural differences between the vanilla Transformer and LLaMA</li>
-<li>RMS Normalization (with review of Layer Normalization)</li>
-<li>Rotary Positional Embeddings</li>
-<li>KV-Cache</li>
-<li>Multi-Query Attention</li>
-<li>Grouped Multi-Query Attention</li>
-<li>SwiGLUActivation Function</li>
-</ol>
-</li>
-</ul>
-<h3 id="The-Llama-Architecture-1">The Llama Architecture</h3><p><img alt="归一化的位置" decoding="async" height="1120" id="page-6" loading="lazy" src="/media/7146c1ac2c096b7fd728.webp" tabindex="0" width="1753"/><span class="proof"><strong>归一化的位置</strong><span class="equation">Pre-Norm　y = x + F(Norm(x))<br/>Post-Norm　y = Norm(x + F(x))</span>对照图中的残差线，观察归一化是在进入子层前，还是在残差相加之后。这个位置会影响梯度传播路径。</span></p>
-<h3 id="The-Layer-Normalization">The Layer Normalization</h3><ul>
-<li><p>Batch norm在NLP不适用，因为句子会变长，没有办法每个batch中句子的长度</p>
-</li>
-<li><p>LayerNorm的问题：计算均值非常消耗时间，从而引入RMSNorm，但是计算准确度会降低一些</p>
-</li>
-</ul>
-<p><img alt="大模型基础与对齐 03 DeepSeek &amp; LLaMA · 7" decoding="async" height="393" loading="lazy" src="/media/69bb493298a93794e3e8.webp" tabindex="0" width="1758"/></p>
-<ul>
-<li>前置layer norm的原因：</li>
-</ul>
-<p><img alt="大模型基础与对齐 03 DeepSeek &amp; LLaMA · 8" decoding="async" height="881" loading="lazy" src="/media/5f69ae8d39c099714779.webp" tabindex="0" width="1752"/><span class="scan" hidden="">自动识别，公式以原图为准
-LLaMA Block
-累。到了深层以后，单层对主干的影响可以视为小量，而不同层的f统计上是相似
-的，于是有
-更加Deep了
-RMS-Norm</span></p>
-<h3 id="The-Position-Embedding">The Position Embedding</h3><ul>
-<li><p>在 NLP 任务中，输入通常是序列化的数据（如句子），单词的顺序是非常重要的</p>
-</li>
-<li><p>虽然 Transformer 能够通过自注意力机制捕捉输入序列中各个元素之间的关系，但它本身对输入的顺序信息并不敏感</p>
-</li>
-<li><p>因此需要一种方式将顺序信息传递给模型，这就是Positional Embedding的作用</p>
-</li>
-<li><p>为什么不能用01编码：</p>
-<ol>
-<li>不高效</li>
-<li>不能表达距离越远越不重要，距离越近的上下文影响越大</li>
-</ol>
-</li>
-</ul>
-<h4 id="固定位置编码">固定位置编码</h4><p><img alt="大模型基础与对齐 03 DeepSeek &amp; LLaMA · 9" decoding="async" height="855" loading="lazy" src="/media/b45433276a9c0053c140.webp" tabindex="0" width="1748"/><span class="scan" hidden="">自动识别，公式以原图为准
-个维度i，位置编码定义如下：
-其中，pos 是位置，i是嵌入维度的索引，d 是嵌入向量的总维度。正弦和余弦的不同频率使得每个位置具有
-唯一的表示，并且不同位置之间的距离关系能够通过这些编码表示出来。
-Float化
-Depth
-工智能</span></p>
-<ul>
-<li><p>sin/cos编码的优点：</p>
-<ol>
-<li>位置编码具有平滑性</li>
-<li>具有相对位置信息</li>
-<li>具有周期性可以无限延伸，具有可扩展性</li>
-</ol>
-</li>
-<li><p>position embedding和embedding的size一定相同，直接相加形成embedding input</p>
-</li>
-</ul>
-<h4 id="相对位置编码">相对位置编码</h4><ul>
-<li><p>绝对位置编码：固定的向量，添加到词元的嵌入中，用于表示该词元在句子中的绝对位置。因此，它一次只处理一个词元。e.g.猫在桌子上，猫是第一个单词</p>
-</li>
-<li><p>相对位置编码：一次处理两个词元，并在我们计算注意力时起作用，由于注意力机制捕捉的是两个词之间的“关联强度”，相对位置编码告诉注意力机制这两个词之间的距离。因此，给定两个词元，我们会创建一个表示它们距离的向量。e.g.不关注猫出现在第几个单词，而是猫出现在前面还是后面，距离强度</p>
-</li>
-</ul>
-<p><img alt="大模型基础与对齐 03 DeepSeek &amp; LLaMA · 10" decoding="async" height="641" loading="lazy" src="/media/165db12a5cb30f90efdf.webp" tabindex="0" width="1644"/></p>
-<h4 id="The-ROPE-Position-Embedding">The ROPE Position Embedding</h4><ul>
-<li><p>注意力机制中使用的点积是一种内积，可以看作是点积的一种广义形式</p>
-</li>
-<li><p>能否找到一种内积，作用于注意力机制中使用的两个向量 q（查询）和 k（键），使其只依赖于这两个向量和它们所代表的词元之间的相对距离</p>
-</li>
-</ul>
-<p><img alt="大模型基础与对齐 03 DeepSeek &amp; LLaMA · 11" decoding="async" height="1091" loading="lazy" src="/media/cf10647a43c6aa72dd3c.webp" tabindex="0" width="1750"/><span class="scan" hidden="">自动识别，公式以原图为准
-Scaled-dot-Product
-RoPE</span></p>
-<ul>
-<li><p>写成矩阵形式，在二维相当于乘了一个旋转矩阵</p>
-</li>
-<li><p>ROPE只作用在Q和K上，将相对位置的编码加入到QK点乘计算中</p>
-</li>
-<li><p>n维通项公式：</p>
-</li>
-</ul>
-<p><img alt="大模型基础与对齐 03 DeepSeek &amp; LLaMA · 12" decoding="async" height="615" loading="lazy" src="/media/37197b7f75c35a70cd13.webp" tabindex="0" width="1749"/></p>
-<p><img alt="大模型基础与对齐 03 DeepSeek &amp; LLaMA · 13" decoding="async" height="999" loading="lazy" src="/media/7f037535e2b5b7404b58.webp" tabindex="0" width="1755"/><span class="scan" hidden="">自动识别，公式以原图为准
-n_elem=16
-单头16维度
-两个为1组
-共有8组theta
-Enhanced
-Transformer
-Position
-用旋转向量来理解RoPE
-向量旋转角度由m和theta决定</span></p>
-<ul>
-<li><p>ROPE实现思路：</p>
-<ol>
-<li>计算旋转因子theta:<br/> <img alt="大模型基础与对齐 03 DeepSeek &amp; LLaMA · 14" decoding="async" height="549" loading="lazy" src="/media/3337a6f7aa7af98baafb.webp" tabindex="0" width="1604"/><span class="scan" hidden="">自动识别，公式以原图为准
-torch.arange（0,n_elem,2）</span></li>
-<li>计算序列索引：<br/> <img alt="大模型基础与对齐 03 DeepSeek &amp; LLaMA · 15" decoding="async" height="381" loading="lazy" src="/media/88715349bf21639cf8e4.webp" tabindex="0" width="1566"/></li>
-<li>计算旋转角度索引：<br/> <img alt="大模型基础与对齐 03 DeepSeek &amp; LLaMA · 16" decoding="async" height="385" loading="lazy" src="/media/0712e8b07d623dfe1da7.webp" tabindex="0" width="1598"/></li>
-<li>缓存sin和cos位置编码：<br/> <img alt="大模型基础与对齐 03 DeepSeek &amp; LLaMA · 17" decoding="async" height="358" loading="lazy" src="/media/316c54245f30e8b5288b.webp" tabindex="0" width="1579"/></li>
-<li>应用ROPE:<br/> <img alt="大模型基础与对齐 03 DeepSeek &amp; LLaMA · 18" decoding="async" height="531" loading="lazy" src="/media/8d1c2eadab74bff2a945.webp" tabindex="0" width="1573"/></li>
-</ol>
-</li>
-<li><p>应用ROPE后由于sin/cos的特性，距离越近的单词强度越大，影响越大，而距离远的单词的影响小</p>
-</li>
-</ul>
-<p><img alt="大模型基础与对齐 03 DeepSeek &amp; LLaMA · 19" decoding="async" height="415" loading="lazy" src="/media/58239369d41bfe105661.webp" tabindex="0" width="1759"/><span class="scan" hidden="">自动识别，公式以原图为准
-Scaled-dot-Product</span></p>
-<ul>
-<li><p>通过预训练或者SFT阶段进行长文本的拓展</p>
-</li>
-<li><p>长文本中的新位置是原位置的position/scale</p>
-</li>
-<li><p>只需要少量的成文本微调即可</p>
-</li>
-</ul>
-<h4 id="拉长窗口">拉长窗口</h4><p><img alt="大模型基础与对齐 03 DeepSeek &amp; LLaMA · 20" decoding="async" height="1157" loading="lazy" src="/media/cfbd7682da3598c98a2b.webp" tabindex="0" width="1762"/><span class="scan" hidden="">自动识别，公式以原图为准
-• 后期可以适应更长的上下文，同时利用已有参数高效调整。
-• 训练时不需要从头训练长窗口，提高计算效率。
-• 不会破坏模型已有的能力，能较好外推到更长窗口。</span></p>
-<p><img alt="滑动窗口注意力" decoding="async" height="1152" id="page-21" loading="lazy" src="/media/eb43761604c46ffa386a.webp" tabindex="0" width="1757"/><span class="proof"><strong>滑动窗口注意力</strong><span class="equation">每个位置最多读取最近 w 个位置</span>长度为 n 的序列若使用固定局部窗口，注意力分数的数量由平方级降为 O(nw)。较远的信息可以通过多层逐步传递。</span></p>
-<ul>
-<li>窗口过短：agent应用的时候无法处理强推理的任务</li>
-</ul>
-<h3 id="KV-Cache">KV Cache</h3><ul>
-<li><p>思路：每次新来一个Q，此前的K和V已经算过了，因此可以将其存储下来，此前的K和V本身不会改变</p>
-</li>
-<li><p>每次计算完以后，k,v矩阵只会加一行或一列</p>
-</li>
-</ul>
-<p><img alt="大模型基础与对齐 03 DeepSeek &amp; LLaMA · 22" decoding="async" height="780" loading="lazy" src="/media/f2d8808a84589d4d3ba8.webp" tabindex="0" width="1763"/><span class="scan" hidden="">自动识别，公式以原图为准
-Kprev
-（cached）
-Knew
-Vprev
-（cached）
-Vnew</span></p>
-<ul>
-<li><p>可以提高计算速度，是“空间换时间”，损失更多显存，空间占用率非常高</p>
-</li>
-<li><p>也正因如此，问完问题后，第一个单词生成时间很慢，而后续单词的计算时间大幅提高</p>
-</li>
-</ul>
-<p><img alt="大模型基础与对齐 03 DeepSeek &amp; LLaMA · 23" decoding="async" height="1053" loading="lazy" src="/media/e52995bfd18c04288836.webp" tabindex="0" width="1760"/><span class="scan" hidden="">自动识别，公式以原图为准
-在自回归生成模型（如GPT）中，模型每生成一个新的输出标记时，都需要计算当前标记的注意力值。然
-计算的代价也会增大，尤其是在推理阶段，每次生成一个新标记时，模型必须重新计算所有先前时间步的K
-理速度。</span></p>
-<ul>
-<li>KV Cache处理不当会导致三个层面现存浪费：<ol>
-<li>Reservation 涉及为页面或块预留空间以加速存储管理，某片空间不能使用</li>
-<li>Internal fragmentation 是由于固定大小的页面未被完全利用造成的内存浪费，固定大小的内存块还没用完就去用其他块</li>
-<li>External fragmentation 是由于分散的空闲内存块无法形成连续空间，导致无法为较大请求分配足够的内存</li>
-</ol>
-</li>
-</ul>
-<h4 id="Paged-Attention-with-KV-Cache">Paged Attention with KV Cache</h4><ul>
-<li><p>PagedAttention 将数据的逻辑组织与其物理存储分离。属于同一序列的逻辑块通过一个块表映射到可能不连续的物理块上</p>
-</li>
-<li><p>划分 KV 缓存：KV 缓存被划分为固定大小的块或“页面”。每个块包含来自原始缓存的部分键值对</p>
-</li>
-<li><p>构建查找表：构建并维护一个查找表（block table），将查询键映射到存储相应值的特定页面。该表将每个可能的查询键映射到存储对应值的特定页面，从而实现快速分配和检索</p>
-</li>
-<li><p>选择性加载：在推理过程中，模型只加载处理当前输入序列所需的页面。与加载整个 KV 缓存相比，这减少了总体内存占用</p>
-</li>
-</ul>
-<p><img alt="大模型基础与对齐 03 DeepSeek &amp; LLaMA · 24" decoding="async" height="516" loading="lazy" src="/media/41892a5b754677709dd5.webp" tabindex="0" width="1758"/><span class="scan" hidden="">自动识别，公式以原图为准
-Request
-years
-Logical KV blocks
-Four
-years
-seven
-number
-seven
-Block 8
-Request
-score
-seven
-fathers
-Block 4
-Four
-score
-fathers
-best
-seven
-Request
-best</span></p>
-<p><img alt="大模型基础与对齐 03 DeepSeek &amp; LLaMA · 25" decoding="async" height="767" loading="lazy" src="/media/eb7e1f2542669058ad77.webp" tabindex="0" width="1747"/></p>
-<h4 id="summary">summary</h4><ul>
-<li><p>KV cache和Page attention都是用于提高模型推理效率的技术，尤其在自注意力机制</p>
-</li>
-<li><p>KV cache是指在处理序列时，将计算出的键（Key）和值（Value）存储在缓存中，以避免在后续的步骤中重复计算</p>
-</li>
-<li><p>在自回归生成模型中，如语言模型，使用KV cache可以加速推理过程。当模型处理新的输入时，可以直接使用缓存中的键和值，从而节省计算资源和时间</p>
-</li>
-<li><p>Page attention是一种特定类型的注意力机制，旨在处理更长序列或更复杂的上下文</p>
-</li>
-<li><p>它通过将输入序列划分为多个“页面”或段落来管理内存使用，并且通常在处理长序列时，能够有效地利用KV cache来减少计算复杂性</p>
-</li>
-<li><p>相辅相成：KV cache可以在Page attention中被利用，以提高对长序列的处理效率。Page attention可以将长序列分段处理，同时使用KV cache来避免重复计算，从而加速整体推理过程</p>
-</li>
-</ul>
-<h3 id="Multi-head-Attention">Multi-head Attention</h3><p><img alt="大模型基础与对齐 03 DeepSeek &amp; LLaMA · 26" decoding="async" height="879" loading="lazy" src="/media/a67228f93b7e34722166.webp" tabindex="0" width="1756"/><span class="scan" hidden="">自动识别，公式以原图为准
-Thinking
-Machines
-Q/K/V matrices</span></p>
-<ul>
-<li>问题：<ol>
-<li>计算复杂度高</li>
-<li>数据传输多，通讯效率低</li>
-<li>存储墙问题<br/> <img alt="大模型基础与对齐 03 DeepSeek &amp; LLaMA · 27" decoding="async" height="858" loading="lazy" src="/media/d31d39ef281b13c4ae21.webp" tabindex="0" width="1762"/><span class="scan" hidden="">自动识别，公式以原图为准
-储带宽的限制，而不是计算能力本身的限制。
-1.存储墙问题</span><br/> <img alt="大模型基础与对齐 03 DeepSeek &amp; LLaMA · 28" decoding="async" height="336" loading="lazy" src="/media/320c7fd93f493b52796a.webp" tabindex="0" width="1486"/><span class="scan" hidden="">自动识别，公式以原图为准
-FLOPs</span></li>
-</ol>
-</li>
-</ul>
-<h4 id="Multi-head-Attention-with-KV-Cache">Multi-head Attention with KV Cache</h4><p><img alt="KV 缓存" decoding="async" height="1123" id="page-29" loading="lazy" src="/media/5a2ea95b302669f86bde.webp" tabindex="0" width="1755"/><span class="proof"><strong>KV 缓存</strong><span class="equation">缓存元素数 ≈ 2 × 层数 × 批量 × 序列长度 × 键值头数 × 头维度</span>自回归解码时，旧词元的键和值可以复用。缓存节省计算，但每一步仍要读取历史数据，长上下文会增加访存负担。</span></p>
-<ul>
-<li><p>因此大部分的时间都浪费在搬运算力而非计算本身</p>
-</li>
-<li><p>需要将Multi-head Attention和KV Cache有机统一：去掉h维度，但是不降低性能</p>
-</li>
-</ul>
-<h4 id="The-Multi-query-Attention">The Multi-query Attention</h4><p><img alt="大模型基础与对齐 03 DeepSeek &amp; LLaMA · 30" decoding="async" height="447" loading="lazy" src="/media/a2814109588a98ce3e8a.webp" tabindex="0" width="1757"/></p>
-<ul>
-<li>将k和v复制多份，并没有降低性能，因为仍是多头注意力机制</li>
-</ul>
-<h3 id="The-Group-query-Attention">The Group-query Attention</h3><p><img alt="大模型基础与对齐 03 DeepSeek &amp; LLaMA · 31" decoding="async" height="638" loading="lazy" src="/media/2b81003a381c2408649f.webp" tabindex="0" width="1759"/><span class="scan" hidden="">自动识别，公式以原图为准
-Grouped-query
-Multi-query</span></p>
-<h3 id="SwiGLU-Activation-Function">SwiGLU Activation Function</h3><ul>
-<li>SwiGLU非单调，在0处连续，精度比ReLU要高</li>
-</ul>
-<p><img alt="大模型基础与对齐 03 DeepSeek &amp; LLaMA · 32" decoding="async" height="747" loading="lazy" src="/media/075cae4e688e4b4c2b48.webp" tabindex="0" width="1756"/><span class="scan" hidden="">自动识别，公式以原图为准
-LLaMA
-RMS-Norm
-SwiGLU 非单调，0处连续，精度较ReLU高
-INIVERSITY</span></p>
-<h3 id="Emergent-Capability">Emergent Capability</h3><ul>
-<li><p>涌现是指系统中的量变导致行为的质变</p>
-</li>
-<li><p>性能几乎是随机的，直到达到某个临界阈值，然后大幅提高。可能的解释：emergent abilities</p>
-</li>
-<li><p>涌现能力只存在于大模型中，在小模型中不存在</p>
-</li>
-</ul>
-<p><img alt="怎样读能力曲线" decoding="async" height="683" id="page-33" loading="lazy" src="/media/4764582c248e89777053.webp" tabindex="0" width="1756"/><span class="proof"><strong>怎样读能力曲线</strong><span class="equation">先对齐任务、指标和横轴刻度，再比较不同规模的分数</span>部分任务的分数在某个区间增长很快。单看折线的陡峭程度，不能判断模型内部能力是否发生了突变。</span></p>
-<ul>
-<li><p>锐度：涌现能力瞬间从不存在过渡到涌现</p>
-</li>
-<li><p>不可预见：转变出现涌现能力的规模是不可预见的</p>
-</li>
-<li><p>其他的解释：</p>
-<ol>
-<li>尽管模型族的 per-token 错误率会随着模型规模的增加进行平滑、持续且可预测地变化，但看似尖锐和不可预测的变化可能是由研究者选择的测量方法引起的</li>
-<li>涌现能力的成因并非是随规模增长而导致的模型行为的本质变化，而是对非连续度量的使用</li>
-<li>大模型的“涌现能力（Emergent Abilities）”并不是由模型规模本身导致的，而是由研究人员选择的评估指标（metrics）决定的。如果换用更平滑的指标（如Token Edit Distance），能力变化会显得更加平稳。Token Edit Distance 计算的是输出与正确答案的编辑距离，数值是连续变化的</li>
-</ol>
-</li>
-</ul>
-<p><img alt="大模型基础与对齐 03 DeepSeek &amp; LLaMA · 34" decoding="async" height="1055" loading="lazy" src="/media/6195fc14a5f393fc88b7.webp" tabindex="0" width="1747"/><span class="scan" hidden="">自动识别，公式以原图为准
-Model Parameters
-Distan
-GPT-3 Model Parameters
-Temp
-Target Str Len
-Temp
-Accuracy
-Temp
-GPT-3 Model Parameters
-Temp
-GPT-3 Model Parameters</span></p>
-<h3 id="The-grokking-effect">The grokking effect</h3><ul>
-<li><p>泛化似乎在拟合训练数据后很长一段时间内突然发生，称为 grokking</p>
-</li>
-<li><p>权重衰减在提高我们研究的任务的泛化方面特别有效</p>
-</li>
-<li><p>随着数据集大小的减小，泛化所需的优化量会迅速增加</p>
-</li>
-</ul>
-<p><img alt="大模型基础与对齐 03 DeepSeek &amp; LLaMA · 35" decoding="async" height="514" loading="lazy" src="/media/47d9f786d618ffd29e19.webp" tabindex="0" width="1746"/></p>
-<h4 id="The-double-descent">The double descent</h4><ul>
-<li><p>Double Descent 的现象表明，在模型容量继续增加时，误差曲线会再次下降，形成第⼆次下降</p>
-</li>
-<li><p>这⼀现象打破了传统的偏差-⽅差权衡理论，在模型容量⼤到⼀定程度后，增加模型的复杂性不仅不会导致过拟合，反⽽可以改善泛化性能</p>
-</li>
-</ul>
-<p><img alt="大模型基础与对齐 03 DeepSeek &amp; LLaMA · 36" decoding="async" height="475" loading="lazy" src="/media/7cfe6a76fa65d86b917c.webp" tabindex="0" width="1739"/><span class="scan" hidden="">自动识别，公式以原图为准
-Risk
-under-parameterized
-regime
-over-parameterized
-interpolating regime
-interpolation threshold</span></p>
-<ul>
-<li><p>模型泛化的提升：Grokking 和 Double Descent 都涉及模型在训练过程中的泛化能力如何随时间或模型容量变化。在 Grokking 中，模型通过长时间的训练获得了突然的泛化提升，而在 Double Descent 中，模型通过增加复杂性或容量来达到更好的泛化。这两个现象都表明了模型在某些条件下能够打破传统的泛化理解</p>
-</li>
-<li><p>异常的训练动态：Grokking 和 Double Descent 都展现了深度学习训练中的非线性、非单调的动态表现。在 Grokking 中，验证集上的误差可能在长时间内没有改善，直到突然变好。而在 Double Descent 中，误差会先上升，然后再次下降</p>
-</li>
-</ul>
-<hr/>
-</article><nav class="neighbours" aria-label="前后篇"><a href="/post/139c00ec.html">← Transformer 与 GPT-3</a><a href="/notes/#llm">大模型基础与对齐目录</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
- <a class="up" href="#top" hidden aria-label="回到开头">↑</a>
- <dialog id="zoom" aria-label="查看插图"><div class="zoom-body"><img alt=""></div><div class="zoom-tools"><button data-move="-1" aria-label="上一张">←</button><span></span><button data-move="1" aria-label="下一张">→</button><button id="actual" aria-label="切换原尺寸">放大</button><button id="exit" aria-label="关闭插图">×</button></div></dialog></body></html>
+<meta content="#fbf7ef" name="theme-color"/><link href="/favicon.svg" rel="icon"/>
+<link href="/design.css?v=18fa3490e7" rel="stylesheet"/><script defer="" src="/site.js?v=57789d0f14"></script><link href="/read.css?v=48001b0671" rel="stylesheet"/><link href="/math/katex.min.css" rel="stylesheet"/><script defer="" src="/math/katex.min.js"></script><link href="/sketches.css?v=e00c1d3fc5" rel="stylesheet"/><script defer="" src="/draw-llm.js?v=38708f98f4"></script><script defer="" src="/notebook.js?v=78896fb0fb"></script><script defer="" src="/read.js?v=ca457b8b08"></script><link href="/lecture.css?v=2f2e0a0f9c" rel="stylesheet"/><link href="/volumes.css?v=e4a6028856" rel="stylesheet"/></head>
+<body class="article-page learn lectures"><nav aria-label="站点" id="top"><div><a class="brand" href="/"><svg aria-hidden="true" fill="none" height="35" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85" viewbox="0 0 48 42" width="40"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"></path><path d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0" fill="#bc744a" stroke="none"></path></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a aria-current="page" href="/notes/">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a aria-label="搜索笔记" class="find" href="/notes/?search"><svg aria-hidden="true" fill="none" height="21" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" viewbox="0 0 24 24" width="21"><circle cx="10.5" cy="10.5" r="6.9"></circle><path d="m16 16 5.2 5.2"></path></svg></a></div></div></nav><main id="reader"><article data-course="llm" data-slug="6ecc9b34"><header class="mast"><div><div class="crumb"><a href="/notes/#llm">← 大模型基础与对齐 · 03</a></div><h1>DeepSeek 与 LLaMA</h1></div><i aria-hidden="true" class="stamp" style="--x:0%;--y:75%"></i></header><nav aria-label="本篇目录" class="tabs"><div><div class="tablinks"><a href="#deepseek">DeepSeek Details</a><a href="#mla">Multi-head Latent Attention</a><a href="#llama">The Llama Architecture</a><a href="#position">The Position Embedding</a><a href="#rotary">Rotary Position Embedding</a><a href="#long-context">延长上下文窗口</a><a href="#cache">KV Cache 与 PagedAttention</a><a href="#kv-heads">MHA、MQA 与 GQA</a><a href="#swiglu">SwiGLU Activation Function</a><a href="#generalization">Emergence 与泛化</a></div><button aria-pressed="false" class="spread" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section aria-label="DeepSeek Details" class="chapter" id="deepseek"><h2 class="part-label">DeepSeek Details</h2><h2 data-outline="" id="DeepSeek-Details"><span class="group-anchor" id="The-DeepSeek-V3-Architecture"></span>The DeepSeek-V3 Architecture</h2>
+<p><a href="https://arxiv.org/abs/2412.19437">DeepSeek-V3</a> 沿用 <a href="https://arxiv.org/abs/2405.04434">DeepSeek-V2</a> 的两项设计。DeepSeekMoE 调整每个 token 参与计算的前馈网络，Multi-head Latent Attention（MLA）压缩生成过程中必须保留的历史状态。</p>
+<figure class="plate" id="fig-1"><img alt="图 1 · Transformer Block 的两条主要计算路径。上方将前馈层展开为共享和路由专家，下方展示多头潜在注意力。" data-index="1" decoding="async" height="1134" loading="lazy" src="/media/7b2237d4c9c3a4016132.webp" tabindex="0" width="1767"/><figcaption id="figures"><em>01</em> Transformer Block 的两条主要计算路径。上方将前馈层展开为共享和路由专家，下方展示多头潜在注意力。</figcaption></figure>
+<h2 data-outline="" id="The-Mixture-of-Expert-MoE">Mixture of Experts（MoE）</h2>
+<p>将 Transformer 的一个大 FFN 拆成多个小型 FFN，每个小网络称为一个专家（Expert）。Router 为输入 <span class="math inline unit">u_t</span> 计算各专家的分数，激活其中一部分，再按门控权重合并各专家输出。加上共享专家和残差，可写成</p>
+<div class="math equation">\begin{aligned}
+y_t={}&amp;u_t+\sum_{i=1}^{N_s}F_i^{(s)}(u_t)\\
+ &amp;+\sum_{i\in S_t}g_{it}F_i^{(r)}(u_t).
+\end{aligned}</div><p>上标 <span class="math inline unit">s</span> 表示 Shared Expert，<span class="math inline unit">r</span> 表示 Routed Expert，<span class="math inline unit">S_t</span> 表示当前位置选出的路由专家集合。</p>
+<figure class="plate" id="fig-2"><img alt="图 2 · 从普通 FFN 到 Gating 加多个 FFN。这里只比较前馈层的替换，图中的 Encoder 用于示意。" data-index="2" decoding="async" height="987" loading="lazy" src="/media/0095a9141631506b04c3.webp" tabindex="0" width="1754"/><figcaption><em>02</em> 从普通 FFN 到 Gating 加多个 FFN。这里只比较前馈层的替换，图中的 Encoder 用于示意。</figcaption></figure>
+<h3 id="section-3">Fine-grained Expert Segmentation</h3>
+<p>有 <span class="math inline unit">N</span> 个专家，每个中间宽度为 <span class="math inline unit">f</span>，每次激活 <span class="math inline unit">K</span> 个。若将专家数增加到 <span class="math inline unit">mN</span>，每个专家的宽度改为 <span class="math inline unit">f/m</span>，再同时激活 <span class="math inline unit">mK</span> 个，参与计算的中间宽度仍为 <span class="math inline unit">mK(f/m)=Kf</span>。这解释了为何更细粒度的专家组合能大致维持前馈计算量。路由、跨设备通信与负载不平衡仍有额外开销。</p>
+<figure class="plate" id="fig-3"><img alt="图 3 · 原图由 4 选 2 变为 8 选 4，再将一个专家设为共享，剩余专家参与 7 选 3 的路由。" data-index="3" decoding="async" height="1074" loading="lazy" src="/media/5f733a1a34303d13fb72.webp" tabindex="0" width="1761"/><figcaption><em>03</em> 原图由 4 选 2 变为 8 选 4，再将一个专家设为共享，剩余专家参与 7 选 3 的路由。</figcaption></figure>
+<p>共享专家学习各 token 共同需要的知识，减少不同路由专家之间的重复。V3 的 MoE 层含一个共享专家与 256 个路由专家，单个 token 选中 8 个路由专家，每个专家的中间宽度为 2,048。</p>
+<h3 id="section-4">Load Balancing 与 Expert Choice</h3>
+<p>传统 Token Choice 让各 token 独立选择专家，容易使流量集中到少数专家。过载迫使其他设备等待，未充分训练的专家又更难被选中，严重时出现 Routing Collapse。GShard、Switch Transformer 等引入辅助损失鼓励均匀分配，权重过大会使优化偏离语言建模目标。</p>
+<p>V3 的 <strong>Auxiliary-loss-free Load Balancing</strong> 给第 <span class="math inline unit">i</span> 个专家引入动态偏置 <span class="math inline unit">b_i</span>。简化到不含节点约束和公共缩放的形式，令亲和分数 <span class="math inline unit">s_{it}=\sigma(e_i^\top u_t)</span>，则</p>
+<div class="math equation">\begin{aligned}
+S_t&amp;=\operatorname{TopK}_i(s_{it}+b_i),\\
+g_{it}&amp;=\frac{\mathbf 1[i\in S_t]s_{it}}{\sum_{j\in S_t}s_{jt}}.
+\end{aligned}</div>
+<div class="pair">
+<div class="text">
+<p>偏置只参与选择。每步统计负载，过载时调低该专家的偏置，欠载时调高。偏置的这一步更新由负载统计控制，不依赖主损失的反向传播。报告还保留了很小的序列级均衡损失，抑制单条序列中的极端集中。</p>
+<p>图中用四个专家选择两个。先在入选集合保持不变的范围内移动 A 的偏置，再继续降低使 C 入选。输出权重在换组时重新归一化。</p>
+</div>
+<div class="sketch" data-args="" data-panel="dsRoute"></div>
+</div>
+<p><strong>Expert Choice</strong> 是另一种分配方式。每个专家在一批 token 中主动选择固定容量的输入，使该专家接收的 token 数可控，代价是每个 token 被选中的次数可能不同。V3 的动态偏置仍然保留按 token 选专家的基本结构。</p>
+<a class="continue" href="#mla">Multi-head Latent Attention →</a></section><section aria-label="Multi-head Latent Attention" class="chapter" id="mla"><h2 class="part-label">Multi-head Latent Attention</h2><h2 data-outline="" id="The-Multi-head-Latent-Attention">Key 与 Value 的低秩联合压缩</h2>
+<p>在生成阶段，历史 Key 和 Value 必须留给后续 Query 使用。常规多头注意力为每个位置、每一层保存 <span class="math inline unit">2n_hd_h</span> 个元素。MLA 先把隐状态 <span class="math inline unit">h_t\in\mathbb R^d</span> 下投影成一个更小的 <strong>Latent Vector</strong>，再从同一向量恢复内容 Key 和 Value。</p>
+<div class="math equation">\begin{aligned}
+c_t^{KV}&amp;=W^{DKV}h_t,\\
+k_t^C&amp;=W^{UK}c_t^{KV},\\
+v_t^C&amp;=W^{UV}c_t^{KV}.
+\end{aligned}</div><p><span class="math inline unit">W^{DKV}</span> 的大小为 <span class="math inline unit">d_c\times d</span>，而 <span class="math inline unit">W^{UK},W^{UV}</span> 的大小为 <span class="math inline unit">(n_hd_h)\times d_c</span>，其中 <span class="math inline unit">d_c\ll n_hd_h</span>。只考虑内容分量时，每 token 跨 <span class="math inline unit">\ell</span> 层只需缓存 <span class="math inline unit">\ell d_c</span> 个数。</p>
+<figure class="plate source-eq" id="fig-4"><img alt="图 4 · Key 与 Value 共用压缩向量，两个上投影分别恢复各自需要的内容特征。" data-index="4" decoding="async" height="601" loading="lazy" src="/media/594ec6a8c37b42fc4164.webp" tabindex="0" width="1760"/><figcaption><em>04</em> Key 与 Value 共用压缩向量，两个上投影分别恢复各自需要的内容特征。</figcaption></figure>
+<h2 data-outline="" id="section-6">Query 的低秩投影</h2>
+<p>Query 同样可以先降维再升维。</p>
+<div class="math equation" data-narrow="\begin{gathered}c_t^Q=W^{DQ}h_t,\\q_t^C=W^{UQ}c_t^Q.\end{gathered}">c_t^Q=W^{DQ}h_t,\qquad q_t^C=W^{UQ}c_t^Q.</div><p>压缩维度为 <span class="math inline unit">d_c'</span>，两个矩阵形状依次为 <span class="math inline unit">d_c'\times d</span> 和 <span class="math inline unit">(n_hd_h)\times d_c'</span>。这条路径可以减少训练时需要保留的中间激活。过去的 Query 无需在后续解码中反复读取，因此它与历史 KV 缓存的节省不同。</p>
+<figure class="plate source-eq" id="fig-5"><img alt="图 5 · Query 走独立的压缩路径，d c' 与 KV 压缩维度可以不同。" data-index="5" decoding="async" height="343" loading="lazy" src="/media/cf0b9fdb139bc16394f6.webp" tabindex="0" width="1747"/><figcaption><em>05</em> Query 走独立的压缩路径，<span class="math inline unit">d_c'</span> 与 KV 压缩维度可以不同。</figcaption></figure>
+<h2 data-outline="" id="section-7">将上投影吸收到其他运算中</h2>
+<p>对一个头的内容分数，把括号移到查询一侧，</p>
+<div class="math equation">q_t^\top W^{UK}c_j^{KV}
+ =\big((W^{UK})^\top q_t\big)^\top c_j^{KV}.</div><p>在 Value 一侧，线性变换与加权和可以交换顺序，</p>
+<div class="math equation">\sum_j a_{tj} W^{UV}c_j^{KV}
+ =W^{UV}\sum_j a_{tj}c_j^{KV}.</div><p>这样可以对缓存中的低维向量直接做计算，避免每一步都展开全部历史。标准 RoPE 若直接作用于完整 Key，会使不同历史位置出现不同的旋转矩阵，阻碍上述合并。因此 MLA 将位置相关的一小部分 Key 解耦并单独缓存。</p>
+<aside class="case"><h3>DeepSeek-V3 的缓存量</h3>
+<p>报告给出 <span class="math inline unit">d_c=512</span>，解耦位置 Key 的维度为 <span class="math inline unit">64</span>。每个位置、每层需保留 <span class="math inline unit">512+64=576</span> 个元素。序列长 <span class="math inline unit">T</span>、批量 <span class="math inline unit">B</span>、层数 <span class="math inline unit">\ell</span>、每个元素占 <span class="math inline unit">s</span> 字节时，理想缓存量为</p>
+<div class="math equation">M=B T\ell(512+64)s.</div><p>长窗口仍会使缓存线性增长。减少每 token 的空间有助于在同一显存下容纳更长的上下文。V3 还采用 YaRN 分两阶段将训练窗口由 4K 扩到 32K，再到 128K。</p>
+</aside><a class="continue" href="#llama">The Llama Architecture →</a></section><section aria-label="The Llama Architecture" class="chapter" id="llama"><h2 class="part-label">The Llama Architecture</h2><h2 data-outline="" id="The-Llama-Architecture"><span class="group-anchor" id="The-Llama-Architecture-1"></span>从 Vanilla Transformer 到 LLaMA</h2>
+<p>原始 Transformer 的 Encoder 和 Decoder 分工处理输入与输出序列。LLaMA 以 Decoder-only 的因果自注意力为主体。图中每一层先作归一化，再分别执行 Attention 和带门控的前馈网络。</p>
+<figure class="plate" id="fig-6"><img alt="图 6 · 左侧为 Transformer，右侧为采用 Pre-Norm、RoPE、KV Cache 与 SwiGLU 的 LLaMA 示意图。不同代际和不同规模采用的 KV 头配置有区别。" data-index="6" decoding="async" height="1120" loading="lazy" src="/media/7146c1ac2c096b7fd728.webp" tabindex="0" width="1753"/><figcaption><em>06</em> 左侧为 Transformer，右侧为采用 Pre-Norm、RoPE、KV Cache 与 SwiGLU 的 LLaMA 示意图。不同代际和不同规模采用的 KV 头配置有区别。</figcaption></figure>
+<div class="table"><table>
+<thead>
+<tr>
+<th>组件</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>LayerNorm 与 RMSNorm</td>
+<td data-col="">调节各位置隐状态的尺度，比较前置与后置归一化</td>
+</tr>
+<tr>
+<td>Rotary Positional Embeddings</td>
+<td data-col="">将相对位置关系引入 <span class="math inline unit">QK^\top</span></td>
+</tr>
+<tr>
+<td>KV Cache</td>
+<td data-col="">复用已计算的历史键值</td>
+</tr>
+<tr>
+<td>Multi-Query、Grouped-Query Attention</td>
+<td data-col="">在多个 Query 头之间共享键值，降低缓存和读写开销</td>
+</tr>
+<tr>
+<td>SwiGLU Activation Function</td>
+<td data-col="">用可学习的两条投影分支控制前馈更新</td>
+</tr>
+</tbody>
+</table></div>
+<h2 data-outline="" id="The-Layer-Normalization">The Layer Normalization</h2>
+<p>Batch Normalization 需要选定跨样本统计的轴。自然语言的序列长度不同，填充位置、未来位置和训练推理的统计差异都会增加处理难度。LayerNorm 直接对同一个 token 的 <span class="math inline unit">d</span> 个特征归一化，不需要在批次之间共享统计量。</p>
+<p>记 <span class="math inline unit">\mu=d^{-1}\sum_i x_i</span>，<span class="math inline unit">\sigma^2=d^{-1}\sum_i(x_i-\mu)^2</span>，<span class="math inline unit">r^2=d^{-1}\sum_i x_i^2</span>，用 <span class="math inline unit">\odot</span> 表示逐元素乘法。</p>
+<div class="math equation">\begin{aligned}
+\mathrm{LN}(x)&amp;=\gamma\odot\frac{x-\mu}{\sqrt{\sigma^2+\epsilon}}+\beta,\\
+\mathrm{RMSNorm}(x)&amp;=\gamma\odot\frac{x}{\sqrt{r^2+\epsilon}}.
+\end{aligned}</div><p><a href="https://arxiv.org/abs/1910.07467">RMSNorm</a> 省去均值中心化，通常也省去平移项。利用 <span class="math inline unit">r^2=\sigma^2+\mu^2</span> 可见，两者在均值接近零、偏移和缩放一致时输出接近。减少归一化开销会怎样影响精度，要结合模型实验判断。</p>
+<figure class="plate source-eq" id="fig-7"><img alt="图 7 · 原图把稳定项放在根号外。正文按常见实现将 epsilon 加在根号内，两者在接近零时会有差异。" data-index="7" decoding="async" height="393" loading="lazy" src="/media/69bb493298a93794e3e8.webp" tabindex="0" width="1758"/><figcaption><em>07</em> 原图把稳定项放在根号外。正文按常见实现将 <span class="math inline unit">\epsilon</span> 加在根号内，两者在接近零时会有差异。</figcaption></figure>
+<h2 data-outline="" id="section-10">Pre-Normalization</h2>
+<p>令 <span class="math inline unit">F_n</span> 表示 Attention 或 FFN 子层，<span class="math inline unit">\mathcal N</span> 表示归一化。两种连接方式为</p>
+<div class="math equation">\begin{aligned}
+\text{Pre:}\quad x_{n+1}&amp;=x_n+F_n(\mathcal N(x_n)),\\
+\text{Post:}\quad x_{n+1}&amp;=\mathcal N(x_n+F_n(x_n)).
+\end{aligned}</div><p>前置归一化的雅可比为 <span class="math inline unit">I+J_{F_n}J_{\mathcal N}</span>，残差主干保留一条恒等梯度路径。后置归一化为 <span class="math inline unit">J_{\mathcal N}(I+J_{F_n})</span>，梯度每层都经过归一化操作。<a href="https://arxiv.org/abs/2002.04745">关于初始化的分析</a> 解释了两种结构训练稳定性的差别。</p>
+<figure class="plate source-eq" id="fig-8"><img alt="图 8 · Pre-Norm 的残差累积与有效深度。在主干尺度增大时，各层新增量占主干的比例可能逐渐减小。" data-index="8" decoding="async" height="881" loading="lazy" src="/media/5f69ae8d39c099714779.webp" tabindex="0" width="1752"/><figcaption><em>08</em> Pre-Norm 的残差累积与有效深度。在主干尺度增大时，各层新增量占主干的比例可能逐渐减小。</figcaption></figure>
+<details class="fold"><summary>残差方差与讲义中的两层近似</summary><div>
+<p>写 <span class="math inline unit">u_n=F_n(\mathcal N(x_n))</span>。对一个分量，</p>
+<div class="math equation">\begin{aligned}
+\operatorname{Var}(x_{n+1})={}&amp;\operatorname{Var}(x_n)+\operatorname{Var}(u_n)\\
+ &amp;+2\operatorname{Cov}(x_n,u_n).
+\end{aligned}</div><p>若每层更新方差大小接近、协方差可以忽略，主干方差会随层数累积。深层中归一化输入变化较小，进一步假设相邻层产生相似更新，就有</p>
+<div class="math equation">x_{n+2}=x_n+u_n+u_{n+1}\approx x_n+2u_n.</div><p>这给出讲义所说的“增加宽度”的直观来源。两次更新近似在相同输入上叠加，有效的串行变换深度可能增长较慢。统计分布相似本身不足以推出两个向量相同。Post-Norm 每层重新调节主干尺度，可能保留较强的逐层变化，优化更困难，最终效果仍依赖训练设置。</p>
+</div></details><a class="continue" href="#position">The Position Embedding →</a></section><section aria-label="The Position Embedding" class="chapter" id="position"><h2 class="part-label">The Position Embedding</h2><h2 data-outline="" id="The-Position-Embedding">序列顺序与位置</h2>
+<p>语言中词的顺序会改变含义。没有位置特征和顺序相关掩码时，若同时重排输入，Self-Attention 会以同样方式重排输出，即 <span class="math inline">\operatorname{Attn}(PX)=P\operatorname{Attn}(X)</span>。因果掩码能限制可见范围，显式的位置表示还能告诉模型各个位置相隔多远。</p>
+<p>用 0、1 组成的二进制编码可以标记位置，但进位会导致邻近位置的多位同时翻转。例如 <span class="math inline unit">7=(0111)_2</span> 到 <span class="math inline unit">8=(1000)_2</span> 四位全部变化。数值距离与向量相似度不协调，学习平滑的距离影响较困难。</p>
+<h2 data-outline="" id="固定位置编码">固定位置编码</h2>
+<p>原始 Transformer 为每对通道分配一个角频率 <span class="math inline unit">\theta_i=10000^{-2i/d}</span>，从 <span class="math inline unit">i=0</span> 开始编号。</p>
+<div class="math equation">\begin{aligned}
+PE(m,2i)&amp;=\sin(m\theta_i),\\
+PE(m,2i+1)&amp;=\cos(m\theta_i).
+\end{aligned}</div>
+<figure class="plate" id="fig-9"><img alt="图 9 · 从离散的二进制位到一组频率不同的连续函数。热图展示不同位置在各个通道上的数值。" data-index="9" decoding="async" height="855" loading="lazy" src="/media/b45433276a9c0053c140.webp" tabindex="0" width="1748"/><figcaption><em>09</em> 从离散的二进制位到一组频率不同的连续函数。热图展示不同位置在各个通道上的数值。</figcaption></figure>
+<p>单个频率的正弦、余弦都是平滑的周期函数。相对位移 <span class="math inline unit">\Delta</span> 对应固定的二维线性变换，由和角公式可得</p>
+<div class="math equation">\begin{aligned}
+\sin(a+b)&amp;=\sin a\cos b+\cos a\sin b,\\
+\cos(a+b)&amp;=\cos a\cos b-\sin a\sin b.
+\end{aligned}</div><p>在此令 <span class="math inline unit">a=m\theta_i,\ b=\Delta\theta_i</span>。任意长度都能按公式生成编码，模型能否外推到未训练的位置仍要检验。采用加法注入时，位置编码和 token embedding 同维，输入为 <span class="math inline unit">x_m=E(w_m)+PE(m)</span>。</p>
+<h2 data-outline="" id="相对位置编码">相对位置编码</h2>
+<p>在“猫在桌子上”中，绝对位置编码标识“猫”位于第一个位置。相对位置编码在计算两个 token 的关联时使用它们的先后关系与间隔，平移整句话不会改变同一对词的相对位置。</p>
+<p>采用原图的行向量约定，记 <span class="math inline unit">q_i=x_iW^Q,\ k_j=x_jW^K</span>，把与 <span class="math inline unit">j-i</span> 相关的向量 <span class="math inline unit">a_{ij}^K</span> 加到键上，</p>
+<div class="math equation">e_{ij}=\frac{q_i(k_j+a_{ij}^K)^\top}{\sqrt{d_z}}.</div><p>展开后，第一项是内容匹配，第二项是查询与相对位置向量的匹配。<span class="math inline unit">d_z</span> 表示单个 Key 的维度，分母才是其平方根。</p>
+<figure class="plate source-eq" id="fig-10"><img alt="图 10 · 一种加性相对位置表示。每个位置对在打分时使用相应的相对偏移。" data-index="10" decoding="async" height="641" loading="lazy" src="/media/165db12a5cb30f90efdf.webp" tabindex="0" width="1644"/><figcaption><em>10</em> 一种加性相对位置表示。每个位置对在打分时使用相应的相对偏移。</figcaption></figure><a class="continue" href="#rotary">Rotary Position Embedding →</a></section><section aria-label="Rotary Position Embedding" class="chapter" id="rotary"><h2 class="part-label">Rotary Position Embedding</h2><h2 data-outline="" id="The-ROPE-Position-Embedding">从点积到相对位置</h2>
+<p><a href="https://arxiv.org/abs/2104.09864">RoPE</a> 希望既能逐个位置编码 Query 与 Key，又使它们的点积只依赖内容和相对位移。采用列向量，令 <span class="math inline unit">q=W_Qx_m,\ k=W_Kx_n</span>。目标为</p>
+<div class="math equation">\langle f_q(x_m,m),f_k(x_n,n)\rangle
+ =g(x_m,x_n,n-m).</div><p>在二维中，把 <span class="math inline unit">(a,b)</span> 写成复数 <span class="math inline unit">a+ib</span>，用乘以 <span class="math inline unit">e^{im\theta}</span> 表示旋转。取 <span class="math inline unit">q_m=q e^{im\theta}</span> 与 <span class="math inline unit">k_n=k e^{in\theta}</span>，点积对应一个复数与另一个复共轭乘积的实部。</p>
+<div class="math equation">\langle q_m,k_n\rangle
+=\operatorname{Re}\!\left(q\overline{k}\,e^{i(m-n)\theta}\right).</div>
+<figure class="plate" id="fig-11"><img alt="图 11 · 复数形式和矩阵形式等价。共轭取在哪个向量上会改变指数中差值的写法，整体取实部时得到相同内积。" data-index="11" decoding="async" height="1091" loading="lazy" src="/media/cf10647a43c6aa72dd3c.webp" tabindex="0" width="1750"/><figcaption><em>11</em> 复数形式和矩阵形式等价。共轭取在哪个向量上会改变指数中差值的写法，整体取实部时得到相同内积。</figcaption></figure>
+<p>由 Euler 公式可写成旋转矩阵 <span class="math inline unit">R(\phi)</span>，于是</p>
+<div class="math equation">R(\phi)=\begin{bmatrix}\cos\phi&amp;-\sin\phi\\ \sin\phi&amp;\cos\phi\end{bmatrix}.</div>
+<div class="pair">
+<div class="text">
+<h3 id="section-15">两个位置同时平移</h3>
+<div class="math equation">\begin{aligned}
+q_m^\top k_n&amp;=q^\top R(m\theta)^\top R(n\theta)k\\
+&amp;=q^\top R((n-m)\theta)k.
+\end{aligned}</div><p><span class="math inline unit">R^\top R=I</span> 保证向量长度不变。位置同时平移时，旋转后的向量朝向一起改变，夹角与内积保持不变。</p>
+<p>图中初始 <span class="math inline unit">q=(1,0)^\top</span>，<span class="math inline unit">k=(0.6,0.8)^\top</span>。保持间隔固定，移动起点，再单独改变相对距离，就能区分两种影响。</p>
+</div>
+<div class="sketch" data-args="" data-panel="dsRotation"></div>
+</div>
+<h2 data-outline="" id="section-16">高维形式</h2>
+<p>把每个头的偶数维向量切成 <span class="math inline unit">d/2</span> 对。第 <span class="math inline unit">i</span> 对使用角频率 <span class="math inline unit">\theta_i=10000^{-2(i-1)/d}</span>，这里按原图用 <span class="math inline unit">i=1,\ldots,d/2</span>。整块变换为分块对角矩阵，</p>
+<div class="math equation">R_m=\operatorname{diag}\!\left(R(m\theta_1),\ldots,R(m\theta_{d/2})\right).</div><p>实际不必构造稠密矩阵。定义 <span class="math inline">x^\perp=(-x_2,x_1,-x_4,x_3,\ldots,-x_d,x_{d-1})</span>，把每个角度的余弦、正弦各重复两次组成 <span class="math inline unit">c_m,s_m</span>，则</p>
+<div class="math equation">R_mx=x\odot c_m+x^\perp\odot s_m.</div>
+<figure class="plate source-eq" id="fig-12"><img alt="图 12 · 稀疏矩阵乘法可改写为两组逐元素乘法与一次加法。末对通道仍然遵循 (-x d,x d-1) 的顺序。" data-index="12" decoding="async" height="615" loading="lazy" src="/media/37197b7f75c35a70cd13.webp" tabindex="0" width="1749"/><figcaption><em>12</em> 稀疏矩阵乘法可改写为两组逐元素乘法与一次加法。末对通道仍然遵循 <span class="math inline unit">(-x_d,x_{d-1})</span> 的顺序。</figcaption></figure>
+<figure class="plate" id="fig-13"><img alt="图 13 · 示例句长为 1,024，单头维度为 16。相邻两维一组，共有 8 个频率，角度矩阵大小为 1024times8。" data-index="13" decoding="async" height="999" loading="lazy" src="/media/7f037535e2b5b7404b58.webp" tabindex="0" width="1755"/><figcaption><em>13</em> 示例句长为 1,024，单头维度为 16。相邻两维一组，共有 8 个频率，角度矩阵大小为 <span class="math inline unit">1024\times8</span>。</figcaption></figure>
+<h2 data-outline="" id="section-17">RoPE 实现</h2>
+<h3 id="section-18">旋转因子</h3>
+<p>令 <code>n_elem</code> 为参与旋转的通道总数，步长取 2，得到一半数量的频率。16 维示例的偶数下标为 <span class="math inline unit">0,2,\ldots,14</span>，角频率从 <span class="math inline unit">1</span> 下降到约 <span class="math inline unit">3.1623\times10^{-4}</span>。</p>
+<div class="math equation" data-narrow="\begin{gathered}\theta_i=\mathrm{base}^{-2i/d},\\i=0,\ldots,d/2-1.\end{gathered}">\theta_i=\mathrm{base}^{-2i/d},\quad i=0,\ldots,d/2-1.</div>
+<figure class="plate source-eq" id="fig-14"><img alt="图 14 · 常用示例取 base 为 10,000。维数较低的一对转得更快，维数较高的一对转得更慢。" data-index="14" decoding="async" height="549" loading="lazy" src="/media/3337a6f7aa7af98baafb.webp" tabindex="0" width="1604"/><figcaption><em>14</em> 常用示例取 base 为 10,000。维数较低的一对转得更快，维数较高的一对转得更慢。</figcaption></figure>
+<h3 id="section-19">序列索引</h3>
+<p><code>torch.arange(seq_len)</code> 产生零起点的位置 <span class="math inline unit">0,\dots,T-1</span>。增量生成时若已有 <span class="math inline unit">P</span> 个 token，当前序列从 <span class="math inline unit">P</span> 开始编号。</p>
+<figure class="plate source-eq" id="fig-15"><img alt="图 15 · 序列位置索引。长度为 1,024 时最后一个下标为 1,023。" data-index="15" decoding="async" height="381" loading="lazy" src="/media/88715349bf21639cf8e4.webp" tabindex="0" width="1566"/><figcaption><em>15</em> 序列位置索引。长度为 1,024 时最后一个下标为 1,023。</figcaption></figure>
+<h3 id="section-20">旋转角度</h3>
+<p><code>torch.outer(seq_idx, theta)</code> 给出 <span class="math inline unit">T\times(d/2)</span> 的角度矩阵，其中第 <span class="math inline unit">m</span> 行第 <span class="math inline unit">i</span> 列为 <span class="math inline unit">m\theta_i</span>。</p>
+<figure class="plate source-eq" id="fig-16"><img alt="图 16 · 用外积同时构造所有位置、所有通道对的角度。" data-index="16" decoding="async" height="385" loading="lazy" src="/media/0712e8b07d623dfe1da7.webp" tabindex="0" width="1598"/><figcaption><em>16</em> 用外积同时构造所有位置、所有通道对的角度。</figcaption></figure>
+<h3 id="section-21">缓存正弦和余弦</h3>
+<p>不同位置的多频率分量类似 Fourier 基。把 cos 与 sin 预计算一次，按位置切片供所有层复用。两张表沿最后一维堆叠后，示例缓存的形状为 <span class="math inline unit">1024\times8\times2</span>。</p>
+<figure class="plate source-eq" id="fig-17"><img alt="图 17 · 缓存三角函数值，避免每层重复计算。" data-index="17" decoding="async" height="358" loading="lazy" src="/media/316c54245f30e8b5288b.webp" tabindex="0" width="1579"/><figcaption><em>17</em> 缓存三角函数值，避免每层重复计算。</figcaption></figure>
+<h3 id="section-22">对 Query 和 Key 应用 RoPE</h3>
+<p>双侧都要使用各自的位置。注意力分数为</p>
+<div class="math equation">e_{mn}=\frac{(R_mq)^\top(R_n k)}{\sqrt{d}}.</div><p>这里的 <span class="math inline unit">d</span> 表示一个头的维度。Value 保持原有表示，标准 RoPE 没有引入额外的可训练权重。</p>
+<figure class="plate source-eq" id="fig-18"><img alt="图 18 · 先对 Q、K 逐对旋转，再计算缩放点积。若先把查询位置移到零点，也可以只给 Key 乘相对旋转。" data-index="18" decoding="async" height="531" loading="lazy" src="/media/8d1c2eadab74bff2a945.webp" tabindex="0" width="1573"/><figcaption><em>18</em> 先对 Q、K 逐对旋转，再计算缩放点积。若先把查询位置移到零点，也可以只给 Key 乘相对旋转。</figcaption></figure>
+<pre><code class="language-python"><span class="line" style="--hanging:3ch"><span class="keyword">import</span> <span class="built_in">torch</span></span>
+
+<span class="line" style="--hanging:3ch"><span class="keyword">def</span> <span class="type">rope_cache</span>(<wbr/>seq_len,<wbr/> n_elem,<wbr/> base=<span class="number">10000.0</span>,<wbr/> device=<span class="keyword">None</span>):</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">assert</span> n_elem &gt; <span class="number">0</span> <span class="keyword">and</span> n_elem % <span class="number">2</span> == <span class="number">0</span></span>
+<span class="line" style="--hanging:7ch">    dims = <span class="built_in">torch</span>.<wbr/>arange(<wbr/><span class="number">0</span>,<wbr/> n_elem,<wbr/> <span class="number">2</span>,<wbr/> device=device).<wbr/><span class="built_in">float</span>(<wbr/>)</span>
+<span class="line" style="--hanging:7ch">    theta = <span class="number">1.0</span> / (<wbr/>base ** (<wbr/>dims / n_elem))</span>
+<span class="line" style="--hanging:7ch">    seq_idx = <span class="built_in">torch</span>.<wbr/>arange(<wbr/>seq_len,<wbr/> device=device).<wbr/><span class="built_in">float</span>(<wbr/>)</span>
+<span class="line" style="--hanging:7ch">    idx_theta = <span class="built_in">torch</span>.<wbr/>outer(<wbr/>seq_idx,<wbr/> theta)</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">return</span> <span class="built_in">torch</span>.<wbr/>stack(<wbr/>(<wbr/>idx_theta.<wbr/>cos(<wbr/>),<wbr/> idx_theta.<wbr/>sin(<wbr/>)),<wbr/> dim=-<span class="number">1</span>)</span>
+
+<span class="line" style="--hanging:3ch"><span class="keyword">def</span> <span class="type">apply_rope</span>(<wbr/>x,<wbr/> cache,<wbr/> start=<span class="number">0</span>):</span>
+<span class="line" style="--hanging:7ch">    <span class="comment"># x 的形状为 [batch, seq_len, heads, head_dim]</span></span>
+<span class="line" style="--hanging:7ch">    b,<wbr/> t,<wbr/> h,<wbr/> d = x.<wbr/>shape</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">assert</span> <span class="number">0</span> &lt;= start <span class="keyword">and</span> start + t &lt;= cache.<wbr/>size(<wbr/><span class="number">0</span>)</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">assert</span> d == <span class="number">2</span> * cache.<wbr/>size(<wbr/><span class="number">1</span>)</span>
+<span class="line" style="--hanging:7ch">    cos,<wbr/> sin = cache[start:start+t,<wbr/> <span class="keyword">None</span>].<wbr/>unbind(<wbr/>-<span class="number">1</span>)</span>
+<span class="line" style="--hanging:7ch">    a,<wbr/> z = x.<wbr/><span class="built_in">float</span>(<wbr/>).<wbr/>reshape(<wbr/>b,<wbr/> t,<wbr/> h,<wbr/> d // <span class="number">2</span>,<wbr/> <span class="number">2</span>).<wbr/>unbind(<wbr/>-<span class="number">1</span>)</span>
+<span class="line" style="--hanging:7ch">    out = <span class="built_in">torch</span>.<wbr/>stack(<wbr/>(<wbr/>a*cos - z*sin,<wbr/> a*sin + z*cos),<wbr/> dim=-<span class="number">1</span>)</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">return</span> out.<wbr/>reshape_as(<wbr/>x).<wbr/>to(<wbr/>x.<wbr/>dtype)</span>
+
+<span class="line" style="--hanging:3ch">cache = rope_cache(<wbr/><span class="number">1024</span>,<wbr/> <span class="number">16</span>)</span>
+<span class="line" style="--hanging:3ch">q,<wbr/> k,<wbr/> v = <span class="built_in">torch</span>.<wbr/>randn(<wbr/><span class="number">3</span>,<wbr/> <span class="number">1</span>,<wbr/> <span class="number">12</span>,<wbr/> <span class="number">4</span>,<wbr/> <span class="number">16</span>)</span>
+<span class="line" style="--hanging:3ch">q_rot = apply_rope(<wbr/>q,<wbr/> cache)</span>
+<span class="line" style="--hanging:3ch">k_rot = apply_rope(<wbr/>k,<wbr/> cache)</span>
+<span class="line" style="--hanging:3ch"><span class="keyword">assert</span> q_rot.<wbr/>shape == q.<wbr/>shape</span>
+<span class="line" style="--hanging:3ch"><span class="keyword">assert</span> <span class="built_in">torch</span>.<wbr/>allclose(<wbr/>q_rot[:,<wbr/> <span class="number">7</span>:],<wbr/> apply_rope(<wbr/>q[:,<wbr/> <span class="number">7</span>:],<wbr/> cache,<wbr/> <span class="number">7</span>))</span>
+<span class="line" style="--hanging:3ch">q,<wbr/> k,<wbr/> v = (<wbr/>a.<wbr/>transpose(<wbr/><span class="number">1</span>,<wbr/> <span class="number">2</span>) <span class="keyword">for</span> a <span class="keyword">in</span> (<wbr/>q_rot,<wbr/> k_rot,<wbr/> v))</span>
+<span class="line" style="--hanging:3ch">scores = (<wbr/>q @ k.<wbr/>transpose(<wbr/>-<span class="number">1</span>,<wbr/> -<span class="number">2</span>)) / q.<wbr/>size(<wbr/>-<span class="number">1</span>)**<span class="number">0.5</span></span>
+<span class="line" style="--hanging:3ch"><span class="keyword">assert</span> scores.<wbr/>shape == (<wbr/><span class="number">1</span>,<wbr/> <span class="number">4</span>,<wbr/> <span class="number">12</span>,<wbr/> <span class="number">12</span>)</span>
+</code></pre>
+<figure class="plate" id="fig-19"><img alt="图 19 · 左图给出多频率旋转的远距离衰减趋势，右图是层内的计算位置。上例得到的是施加 Causal Mask 之前的分数。" data-index="19" decoding="async" height="415" loading="lazy" src="/media/58239369d41bfe105661.webp" tabindex="0" width="1759"/><figcaption><em>19</em> 左图给出多频率旋转的远距离衰减趋势，右图是层内的计算位置。上例得到的是施加 Causal Mask 之前的分数。</figcaption></figure>
+<p>当距离增加，多种频率的贡献可能因相位差而相互抵消。单个频率会周期性返回，点积也取决于两端的内容。因此“近处影响强”是某些条件下的统计趋势，距离更近的 token 未必总获得更大的 Attention。</p>
+<a class="continue" href="#long-context">延长上下文窗口 →</a></section><section aria-label="延长上下文窗口" class="chapter" id="long-context"><h2 class="part-label">延长上下文窗口</h2><h2 data-outline="" id="section-23">长文本适配与 Position Interpolation</h2>
+<p>Agent 任务中可能要保留早期指令、工具结果和多步推理所依据的条件。窗口太短会丢失信息。延长窗口既需要处理位置分布的变化，也需要控制长序列的计算和显存成本。</p>
+<p><strong>Progressive Training</strong> 先使用较短序列，如 1K 或 2K，然后逐步过渡到 4K、8K、16K。初期节约计算，后期通过继续预训练或监督微调（SFT）适应长文本。前文 DeepSeek-V3 的两阶段扩展是一个具体实例。</p>
+<p><strong><a href="https://arxiv.org/abs/2306.15595">Position Interpolation</a></strong> 把新的位置映回原始范围。原窗口长度为 <span class="math inline unit">L</span>，目标为 <span class="math inline unit">L'=sL</span>，将 <span class="math inline unit">m</span> 换成 <span class="math inline unit">m/s</span>。</p>
+<div class="math equation">f'(x,m)=f(x,m/s).</div><p>从 2K 到 4K 取 <span class="math inline unit">s=2</span>，到 8K 则取 <span class="math inline unit">s=4</span>。这样用较少的长文本微调就有机会复用原有参数。位置分辨率也被压缩，需要重新评估短程任务与远程检索。</p>
+<figure class="plate" id="fig-20"><img alt="图 20 · 逐步延长训练长度与位置插值。原图对 GPT-4、Claude 2.1 等模型实现的举例是推测，不能仅根据窗口长度推断具体实现。" data-index="20" decoding="async" height="1157" loading="lazy" src="/media/cfbd7682da3598c98a2b.webp" tabindex="0" width="1762"/><figcaption><em>20</em> 逐步延长训练长度与位置插值。原图对 GPT-4、Claude 2.1 等模型实现的举例是推测，不能仅根据窗口长度推断具体实现。</figcaption></figure>
+<h2 data-outline="" id="拉长窗口">拉长窗口的其他方法</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>方法</th>
+<th>跨窗口保留的内容</th>
+<th>代价</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Memory Replay</td>
+<td data-col="跨窗口保留的内容">将早期 token 的摘要或关键状态带入下一段</td>
+<td data-col="代价">摘要可能遗漏细节</td>
+</tr>
+<tr>
+<td>跨段 Attention</td>
+<td data-col="跨窗口保留的内容">Transformer-XL 复用前一段的隐藏状态</td>
+<td data-col="代价">要管理跨段缓存和位置</td>
+</tr>
+<tr>
+<td>Sliding Window Attention</td>
+<td data-col="跨窗口保留的内容">每个位置只关注邻近的 <span class="math inline unit">K</span> 个 token，Mistral 是一例</td>
+<td data-col="代价">每层直接可见的历史受限，远程依赖需通过更多层传递</td>
+</tr>
+</tbody>
+</table></div>
+<figure class="plate" id="fig-21"><img alt="图 21 · 跨段记忆与局部注意力。滑动窗口把每层注意力打分的数量从 O(T^2) 降到 O(TK)，适合超长序列。" data-index="21" decoding="async" height="1152" loading="lazy" src="/media/eb43761604c46ffa386a.webp" tabindex="0" width="1757"/><figcaption><em>21</em> 跨段记忆与局部注意力。滑动窗口把每层注意力打分的数量从 <span class="math inline unit">O(T^2)</span> 降到 <span class="math inline unit">O(TK)</span>，适合超长序列。</figcaption></figure>
+<p>原笔记还列出 LLaMA 2 的长上下文扩展、GPT-4 Turbo 的 128K 窗口与百万 token 量级的应用。应区分原版训练长度、后续适配得到的长度，以及对外提供的最大输入长度。能放进窗口并不保证能在每个位置可靠地取回信息。</p>
+<a class="continue" href="#cache">KV Cache 与 PagedAttention →</a></section><section aria-label="KV Cache 与 PagedAttention" class="chapter" id="cache"><h2 class="part-label">KV Cache 与 PagedAttention</h2><h2 data-outline="" id="KV-Cache">KV Cache</h2>
+<p>自回归生成中，每一步只追加一个 token。在推理模式、因果掩码和位置编号不变的条件下，旧位置无法读取未来信息，已有的 Key 与 Value 因此保持不变。每层只需计算新位置的 <span class="math inline unit">q_t,k_t,v_t</span>，把新的键值追加到序列维。</p>
+<div class="math equation">\begin{aligned}
+K_{1:t}&amp;=[K_{1:t-1};k_t],\\
+V_{1:t}&amp;=[V_{1:t-1};v_t],\\
+o_t&amp;=\operatorname{softmax}\!\left(\frac{q_t K_{1:t}^\top}{\sqrt{d_h}}\right)V_{1:t}.
+\end{aligned}</div>
+<figure class="plate" id="fig-22"><img alt="图 22 · 新 Query 读取整段历史。绿色和粉色区域分别由已缓存的部分与一行新数据组成。" data-index="22" decoding="async" height="780" loading="lazy" src="/media/f2d8808a84589d4d3ba8.webp" tabindex="0" width="1763"/><figcaption><em>22</em> 新 Query 读取整段历史。绿色和粉色区域分别由已缓存的部分与一行新数据组成。</figcaption></figure>
+<h3 id="section-26">Prefill 与 Decode</h3>
+<p>首个输出 token 之前，模型需要处理整个 Prompt，建立各层 KV Cache，这一阶段称为 Prefill。后续的 Decode 只推进新位置，因此单步常常更快。长序列中，读取旧缓存的成本仍会增长。</p>
+<p>只缓存 K、V 的原因在于计算依赖。下一步使用 <span class="math inline unit">q_{t+1}K_{1:t+1}^\top</span>，不会再使用旧查询 <span class="math inline unit">q_t</span>。这里仍需为新位置计算三种投影。缓存节省的是旧位置的重复计算，代价是额外显存。</p>
+<figure class="plate source-eq" id="fig-23"><img alt="图 23 · 历史键值的复用与查询的生命周期。生成一个新 token 时，过去的查询已完成各自的输出。" data-index="23" decoding="async" height="1053" loading="lazy" src="/media/e52995bfd18c04288836.webp" tabindex="0" width="1760"/><figcaption><em>23</em> 历史键值的复用与查询的生命周期。生成一个新 token 时，过去的查询已完成各自的输出。</figcaption></figure>
+<h2 data-outline="" id="section-27">缓存中的三种空间浪费</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>类型</th>
+<th>原因</th>
+<th>示例</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Reservation</td>
+<td data-col="原因">提前为尚未生成的 token 保留容量</td>
+<td data-col="示例">为最大输出长度分配连续区间，当前请求还很短</td>
+</tr>
+<tr>
+<td>Internal Fragmentation</td>
+<td data-col="原因">已分配的块没有填满</td>
+<td data-col="示例">分配 4 个槽位，最后一块只写了 1 个 token</td>
+</tr>
+<tr>
+<td>External Fragmentation</td>
+<td data-col="原因">空闲区域分散，无法满足连续分配请求</td>
+<td data-col="示例">还剩 2 块与 3 块两段空间，无法分配连续 4 块</td>
+</tr>
+</tbody>
+</table></div>
+<h2 data-outline="" id="Paged-Attention-with-KV-Cache">Paged Attention with KV Cache</h2>
+<p><a href="https://arxiv.org/abs/2309.06180">PagedAttention</a> 把同一请求的连续逻辑位置映射到可以不连续的物理块。每块容纳固定数量的 token，块内为各位置的 KV 数据维护固定偏移，块表（Block Table）记录逻辑块号与物理块号的对应关系。</p>
+<p>设每块容纳 <span class="math inline unit">B</span> 个 token，逻辑下标从 0 起，查找位置 <span class="math inline unit">t</span> 时，</p>
+<div class="math equation">\begin{aligned}
+j&amp;=\lfloor t/B\rfloor,\quad r=t\bmod B,\\
+\text{slot}&amp;=B\cdot \mathrm{table}[j]+r.
+\end{aligned}</div><p>块表按请求和逻辑位置查找。计算注意力时，内核只遍历该请求需要的物理块。若使用完整因果注意力，仍需读取该请求的全部可见历史。分页减少预留和碎片，不会自动将全局 Attention 变成稀疏 Attention。</p>
+<figure class="plate" id="fig-24"><img alt="图 24 · vLLM 的两次请求。A 的三个逻辑块分别落在物理块 7、1、3。B 可以使用其间的物理块 5 和 2。" data-index="24" decoding="async" height="516" loading="lazy" src="/media/41892a5b754677709dd5.webp" tabindex="0" width="1758"/><figcaption><em>24</em> vLLM 的两次请求。A 的三个逻辑块分别落在物理块 7、1、3。B 可以使用其间的物理块 5 和 2。</figcaption></figure>
+<div class="pair">
+<div class="text">
+<h3 id="section-29">跟踪一个请求的增长</h3>
+<p>沿用原图，A 的 Prompt 是 “Four score and seven years ago our”。在每块 4 个槽位的设定下，前 7 个 token 占用两块。第 8 个 token fathers 填满物理块 1，第 9 个 brought 才需要新的块 3。</p>
+<p>滑动 A 的长度，比较逻辑顺序与物理位置。B 始终保留 6 个 token，两次请求互不覆盖。结果栏中的空槽只统计 A 已占用的块。</p>
+</div>
+<div class="sketch" data-args="" data-panel="dsPages"></div>
+</div>
+<h3 id="summary">Summary</h3>
+<p>讲义引用的实验里，vLLM 有约 96.3% 的 KV 空间实际用于存放 token。Orca（Oracle）在 Orca 系列中利用率较好，内部碎片为 0，但仍有约 36.6% 的外部碎片。Orca（Max）仅约 20.4% 用于实际 token。具体比例会随输出长度、请求分布和分配策略变化。</p>
+<figure class="plate source-eq" id="fig-25"><img alt="图 25 · 三种缓存管理策略的空间利用率。预留容量、未填满的块和块间碎片要分开统计。" data-index="25" decoding="async" height="767" loading="lazy" src="/media/eb7e1f2542669058ad77.webp" tabindex="0" width="1747"/><figcaption><em>25</em> 三种缓存管理策略的空间利用率。预留容量、未填满的块和块间碎片要分开统计。</figcaption></figure>
+<p><strong>KV Cache</strong> 复用计算结果，<strong>PagedAttention</strong> 组织这些结果的分配、寻址和读取。两者配合可减少重复计算，在同样显存中支持更多并发请求与更长的上下文。</p>
+<a class="continue" href="#kv-heads">MHA、MQA 与 GQA →</a></section><section aria-label="MHA、MQA 与 GQA" class="chapter" id="kv-heads"><h2 class="part-label">MHA、MQA 与 GQA</h2><h2 data-outline="" id="Multi-head-Attention">Multi-head Attention</h2>
+<p>每个头分别计算 <span class="math inline">Q_i=XW_i^Q,\ K_i=XW_i^K,\ V_i=XW_i^V</span>。记第 <span class="math inline unit">i</span> 个头的输出为 <span class="math inline unit">Z_i</span>，将它们沿通道拼接，经过输出矩阵完成多头合并。</p>
+<div class="math equation">\mathrm{MHA}(X)=\mathrm{Concat}(Z_1,\dots,Z_h)W^O.</div>
+<figure class="plate" id="fig-26"><img alt="图 26 · 八个头各自形成查询、键和值。第一层从 Embedding 开始，后续层使用上一层的表示。" data-index="26" decoding="async" height="879" loading="lazy" src="/media/a67228f93b7e34722166.webp" tabindex="0" width="1756"/><figcaption><em>26</em> 八个头各自形成查询、键和值。第一层从 Embedding 开始，后续层使用上一层的表示。</figcaption></figure>
+<h2 data-outline="" id="section-32">Memory Wall</h2>
+<p>标准多头注意力的开销既有矩阵计算，也有数据传输。特别在小批量 Decode 中，每一步只产生少量新查询，却需要把大量权重和历史键值从显存读入计算单元。计算单元可能因等待数据而空闲。峰值 FLOPs/s 提高时，若显存带宽没有相应增长，性能就会受到 <strong>Memory Wall</strong> 的限制。</p>
+<figure class="plate source-eq" id="fig-27"><img alt="图 27 · 权重与缓存的读写带宽可能限制单 token 生成速度。" data-index="27" decoding="async" height="858" loading="lazy" src="/media/d31d39ef281b13c4ae21.webp" tabindex="0" width="1762"/><figcaption><em>27</em> 权重与缓存的读写带宽可能限制单 token 生成速度。</figcaption></figure>
+<h3 id="section-33">Arithmetic Intensity</h3>
+<p>用单位 I/O 字节产生的浮点运算数衡量计算密度。若一次运算共有 <span class="math inline unit">F</span> FLOPs、读写 <span class="math inline unit">M</span> 字节，峰值算力为 <span class="math inline unit">P</span>，带宽为 <span class="math inline unit">B</span>，则</p>
+<div class="math equation" data-narrow="\begin{gathered}I=\frac{F}{M},\\\mathrm{throughput}\le\min(P,BI).\end{gathered}">I=\frac{F}{M},\qquad
+\mathrm{throughput}\le\min(P,BI).</div><p>原图在其简化计数下写作 <span class="math inline unit">I=2/(1+2/d+1/s)</span>。当 <span class="math inline unit">d,s</span> 增大时，该式趋向 2，说明即使规模很大，某些读写密集的步骤仍可能具有很低的计算密度。具体数值取决于哪些张量被搬运、每个元素的字节数与缓存复用率。</p>
+<figure class="plate source-eq" id="fig-28"><img alt="图 28 · 图中的 I&lt;10 与 I&gt;100 用于区分低、高计算密度的示例。实际分界是对应硬件的 P/B，单位为 FLOP/byte。" data-index="28" decoding="async" height="336" loading="lazy" src="/media/320c7fd93f493b52796a.webp" tabindex="0" width="1486"/><figcaption><em>28</em> 图中的 <span class="math inline unit">I&lt;10</span> 与 <span class="math inline unit">I&gt;100</span> 用于区分低、高计算密度的示例。实际分界是对应硬件的 <span class="math inline unit">P/B</span>，单位为 FLOP/byte。</figcaption></figure>
+<h2 data-outline="" id="Multi-head-Attention-with-KV-Cache">Multi-head Attention with KV Cache</h2>
+<p>设批量为 <span class="math inline unit">b</span>，序列长度为 <span class="math inline unit">n</span>，隐藏宽度为 <span class="math inline unit">d</span>，头数为 <span class="math inline unit">h</span>，头宽 <span class="math inline unit">k=d/h</span>。沿用 <a href="https://arxiv.org/abs/1911.02150">Multi-Query Attention 论文</a> 的数量级分析，假定 <span class="math inline unit">n=O(d)</span>，先忽略每个元素字节数等常数。</p>
+<p><strong>并行处理整个序列</strong> 时，查询长度和键值长度都为 <span class="math inline unit">n</span>。投影的计算量为 <span class="math inline unit">O(bnd^2)</span>，注意力为 <span class="math inline unit">O(bn^2d)</span>。若显式形成各头的分数矩阵，参与计算的张量量级为</p>
+<div class="math equation">O(bnd+bhn^2+d^2).</div><p>相对于 <span class="math inline unit">bnd^2</span> 的比值为 <span class="math inline unit">O(1/d+hn/d^2+1/(bn))</span>，在上述假设下可写为 <span class="math inline unit">O(1/k+1/(bn))</span>。同一批矩阵可以服务多个查询。</p>
+<p><strong>带缓存的逐步解码</strong> 时，第 <span class="math inline unit">t</span> 步的查询长度为 1，键值长度为 <span class="math inline unit">t</span>。对连续 <span class="math inline unit">n</span> 步求和，每层读取缓存的总量含有 <span class="math inline unit">\sum_{t=1}^n btd=O(bn^2d)</span>。若每步都读取权重，另有 <span class="math inline unit">O(nd^2)</span>，故累计读写量与计算量之比约为</p>
+<div class="math equation">\frac{bn^2d+nd^2}{bnd^2}=\frac nd+\frac1b.</div><p>当 <span class="math inline unit">n</span> 接近 <span class="math inline unit">d</span> 或 <span class="math inline unit">b</span> 接近 1，单位计算对应的读写量会很高。式中是累计数据搬运量。真正驻留显存的 KV 数据量仍与 <span class="math inline unit">n</span> 成正比。</p>
+<figure class="plate source-eq" id="fig-29"><img alt="图 29 · 讲义中两种计算方式的比较。增量解码一行要按生成完整序列来累计，单步只计算新查询。" data-index="29" decoding="async" height="1123" loading="lazy" src="/media/5a2ea95b302669f86bde.webp" tabindex="0" width="1755"/><figcaption><em>29</em> 讲义中两种计算方式的比较。增量解码一行要按生成完整序列来累计，单步只计算新查询。</figcaption></figure>
+<h2 data-outline="" id="The-Multi-query-Attention">Multi-Query Attention</h2>
+<p>保留 <span class="math inline unit">h</span> 个 Query 头，把所有头的 Key 和 Value 共享为一组。各头查询不同，因此仍能产生不同的 Attention Pattern。实现时可广播读取，共享的数据无需在缓存中复制 <span class="math inline unit">h</span> 份。</p>
+<p>以同样的简化条件计算，算术量仍是 <span class="math inline unit">O(bnd^2)</span>，累计数据访问量约为 <span class="math inline unit">O(bnd+bn^2k+nd^2)</span>，比值变为</p>
+<div class="math equation">O\!\left(\frac1d+\frac{n}{dh}+\frac1b\right).</div><p>昂贵的历史读取项缩小至原来的 <span class="math inline unit">1/h</span>。共享会降低键值表示的自由度，某些任务中质量略有下降。</p>
+<figure class="plate source-eq" id="fig-30"><img alt="图 30 · MQA 移去 K、V 中单独的头维度，保留 Q 的头维度。" data-index="30" decoding="async" height="447" loading="lazy" src="/media/a2814109588a98ce3e8a.webp" tabindex="0" width="1757"/><figcaption><em>30</em> MQA 移去 K、V 中单独的头维度，保留 Q 的头维度。</figcaption></figure>
+<h2 data-outline="" id="The-Group-query-Attention">Grouped-Query Attention</h2>
+<p><a href="https://arxiv.org/abs/2305.13245">GQA</a> 将 <span class="math inline unit">h</span> 个查询头分为 <span class="math inline unit">g</span> 组，组内共享一对 K/V 头。<span class="math inline unit">g=h</span> 退化为 MHA，<span class="math inline unit">g=1</span> 对应 MQA。中间取值能在推理速度、缓存量与模型质量之间折中。</p>
+<figure class="plate" id="fig-31"><img alt="图 31 · 左图比较耗时和任务表现，右图表示多个 Query 如何共享同一组键值。" data-index="31" decoding="async" height="638" loading="lazy" src="/media/2b81003a381c2408649f.webp" tabindex="0" width="1759"/><figcaption><em>31</em> 左图比较耗时和任务表现，右图表示多个 Query 如何共享同一组键值。</figcaption></figure>
+<div class="pair">
+<div class="text">
+<h3 id="section-37">缓存量随 KV 头数变化</h3>
+<p>批量 <span class="math inline unit">b</span>、长度 <span class="math inline unit">n</span>、层数 <span class="math inline unit">L</span>、每个元素占 <span class="math inline unit">s</span> 字节时，标准键值缓存大小为</p>
+<div class="math equation">M_{\rm KV}=2bnLgks.</div><p>系数 2 对应 Key 和 Value。图中固定 <span class="math inline unit">h=32,\ k=128,\ L=32</span>，按每个数 2 字节计。切换三种配置，比较同样上下文需要驻留的 KV 数据。此处不包含权重和临时激活。</p>
+</div>
+<div class="sketch" data-args="" data-panel="dsKV"></div>
+</div><a class="continue" href="#swiglu">SwiGLU Activation Function →</a></section><section aria-label="SwiGLU Activation Function" class="chapter" id="swiglu"><h2 class="part-label">SwiGLU Activation Function</h2><h2 data-outline="" id="SwiGLU-Activation-Function">从 ReLU 到门控前馈层</h2>
+<p>采用行向量，原始 Transformer 的前馈层写作</p>
+<div class="math equation">\mathrm{FFN}(x)=\max(0,xW_1+b_1)W_2+b_2.</div><p>LLaMA 使用 <a href="https://arxiv.org/abs/2002.05202">SwiGLU</a>。一条分支生成门值，另一条分支生成内容，二者按元素相乘后再投影回原空间。</p>
+<div class="math equation">\begin{aligned}
+\mathrm{Swish}_\beta(z)&amp;=z\sigma(\beta z)=\frac{z}{1+e^{-\beta z}},\\
+\mathrm{FFN}_{\rm SwiGLU}(x)
+ &amp;=(\mathrm{Swish}_1(xW)\odot xV)W_2.
+\end{aligned}</div>
+<figure class="plate" id="fig-32"><img alt="图 32 · ReLU 在负半轴为零。Swish 在负半轴保留一段非单调响应，并通过乘法控制另一分支的写入。" data-index="32" decoding="async" height="747" loading="lazy" src="/media/075cae4e688e4b4c2b48.webp" tabindex="0" width="1756"/><figcaption><em>32</em> ReLU 在负半轴为零。Swish 在负半轴保留一段非单调响应，并通过乘法控制另一分支的写入。</figcaption></figure>
+<div class="pair">
+<div class="text">
+<h3 id="section-39">零点处的梯度</h3>
+<p>记 <span class="math inline unit">s=\sigma(\beta z)</span>。利用 <span class="math inline unit">\sigma'(t)=\sigma(t)(1-\sigma(t))</span> 可得</p>
+<div class="math equation">\mathrm{Swish}'_\beta(z)=s+\beta z s(1-s).</div><p>ReLU 与 Swish 都在 0 处连续。Swish 在该处可导，导数为 <span class="math inline unit">1/2</span>，ReLU 的左右导数不同。原文提到的精度提升是相应实验中的结果。</p>
+<p>固定输入和输出宽度，普通两矩阵 FFN 的主参数量为 <span class="math inline unit">2df</span>，三矩阵的 SwiGLU 为 <span class="math inline unit">3df'</span>。若希望参数量接近，可取 <span class="math inline unit">f'\approx 2f/3</span>。</p>
+</div>
+<div class="sketch" data-args="" data-panel="dsSwish"></div>
+</div><a class="continue" href="#generalization">Emergence 与泛化 →</a></section><section aria-label="Emergence 与泛化" class="chapter" id="generalization"><h2 class="part-label">Emergence 与泛化</h2><h2 data-outline="" id="Emergent-Capability">Emergent Capability</h2>
+<p>涌现描述量变累积后出现的显著行为变化。在一些任务中，小模型的成绩接近随机，扩大训练计算量后才明显改善。早期定义把它视为在已测试的小模型中未观察到、在大模型中出现的能力。</p>
+<figure class="plate" id="fig-33"><img alt="图 33 · 从模运算、音标转写、单词重排到波斯语问答、TruthfulQA、Grounded Mappings、多任务理解和词义辨析。虚线给出随机基线。" data-index="33" decoding="async" height="683" loading="lazy" src="/media/4764582c248e89777053.webp" tabindex="0" width="1756"/><figcaption><em>33</em> 从模运算、音标转写、单词重排到波斯语问答、TruthfulQA、Grounded Mappings、多任务理解和词义辨析。虚线给出随机基线。</figcaption></figure>
+<p><strong>Sharpness</strong> 描述从接近随机到明显高于随机的过渡有多陡。<strong>Unpredictability</strong> 描述只看较小规模的样本，能否提前推断显著改善将发生在何处。两者需要分别评估。</p>
+<h3 id="section-41">评估指标带来的解释</h3>
+<p>即使每 token 的错误率平滑下降，Exact Match 在任一位置出错时仍一律记为 0。换用 Token Edit Distance，用最少几次插入、删除和替换来衡量误差，局部进步就能逐渐反映到分数上。单个样本的编辑距离为整数，在数据集上取平均后通常能得到更平滑的曲线。</p>
+<figure class="plate" id="fig-34"><img alt="图 34 · 在两数乘法与两数加法中，整题通过率和平均编辑距离可能呈现不同的曲线形状。" data-index="34" decoding="async" height="1055" loading="lazy" src="/media/6195fc14a5f393fc88b7.webp" tabindex="0" width="1747"/><figcaption><em>34</em> 在两数乘法与两数加法中，整题通过率和平均编辑距离可能呈现不同的曲线形状。</figcaption></figure>
+<p><a href="https://arxiv.org/abs/2304.15004">评估指标研究</a> 说明部分看似不可预测的突变可以由非线性或离散的评价方式造成。若正确答案为 1256，把输出由 1234 改成 1254，编辑距离由 2 降为 1，而 Exact Match 仍是 0。模型是否发生了更深层的变化，还需结合多种指标和更多中间检查点判断。</p>
+<h2 data-outline="" id="The-grokking-effect">The Grokking Effect</h2>
+<p><a href="https://arxiv.org/abs/2201.02177">Grokking</a> 指训练集已经近乎完全拟合，测试表现却长时间停留在低水平，继续训练很久后泛化能力才显著改善。在原研究的小型算法任务中，Weight Decay 对泛化尤其有效。减小训练集后，达到高测试准确率所需的优化步数会迅速增加。</p>
+<figure class="plate" id="fig-35"><img alt="图 35 · 横轴为训练步数。训练准确率先达到 100%，测试准确率在长时间后才明显上升。" data-index="35" decoding="async" height="514" loading="lazy" src="/media/47d9f786d618ffd29e19.webp" tabindex="0" width="1746"/><figcaption><em>35</em> 横轴为训练步数。训练准确率先达到 100%，测试准确率在长时间后才明显上升。</figcaption></figure>
+<h2 data-outline="" id="The-double-descent">Double Descent</h2>
+<p>经典的偏差与方差分析常对应一条 U 形测试风险曲线。随着模型容量增加，训练误差继续下降，接近能够拟合全部训练样本的 <strong>Interpolation Threshold</strong> 时，测试误差可能出现峰值。进入更强的过参数化区间后，测试误差有时再次下降，形成 <a href="https://arxiv.org/abs/1912.02292">Double Descent</a>。</p>
+<figure class="plate" id="fig-36"><img alt="图 36 · 横轴为假设类容量。虚线是训练风险，实线是测试风险。插值阈值附近二者的趋势可能不同。" data-index="36" decoding="async" height="475" loading="lazy" src="/media/7cfe6a76fa65d86b917c.webp" tabindex="0" width="1739"/><figcaption><em>36</em> 横轴为假设类容量。虚线是训练风险，实线是测试风险。插值阈值附近二者的趋势可能不同。</figcaption></figure>
+<div class="table"><table>
+<thead>
+<tr>
+<th>现象</th>
+<th>原图横轴</th>
+<th>需要同时跟踪的量</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Emergence</td>
+<td data-col="原图横轴">模型或训练规模</td>
+<td data-col="需要同时跟踪的量">逐 token 表现和任务评分</td>
+</tr>
+<tr>
+<td>Grokking</td>
+<td data-col="原图横轴">固定模型的训练步数</td>
+<td data-col="需要同时跟踪的量">训练拟合与测试泛化的时间差</td>
+</tr>
+<tr>
+<td>Model-wise Double Descent</td>
+<td data-col="原图横轴">模型容量</td>
+<td data-col="需要同时跟踪的量">插值阈值左右的训练风险与测试风险</td>
+</tr>
+</tbody>
+</table></div>
+<p>Grokking 与 Double Descent 都说明泛化变化可能超出短期、局部趋势的预测范围。前者主要体现时间上的延迟，后者在这里体现跨模型容量的非单调变化。判断是哪种现象，首先要固定实验条件，辨认横轴。</p>
+<div class="related"><a href="/post/139c00ec.html">大模型基础与对齐 · Transformer 与 GPT-3 ↗</a><a href="/post/9307eccf.html">论文 · Llama 2 ↗</a><a href="/post/e080db9.html">论文 · Llama 3 ↗</a></div></section></div></article><nav aria-label="前后篇" class="neighbours"><a href="/post/139c00ec.html">← Transformer 与 GPT-3</a><a href="/notes/#llm">大模型基础与对齐目录</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
+<a aria-label="回到开头" class="up" hidden="" href="#top">↑</a>
+<dialog aria-label="查看插图" id="zoom"><div class="zoom-body"><img alt=""/></div><div class="zoom-tools"><button aria-label="上一张" data-move="-1">←</button><span></span><button aria-label="下一张" data-move="1">→</button><button aria-label="切换原尺寸" id="actual">放大</button><button aria-label="关闭插图" id="exit">×</button></div></dialog></body></html>

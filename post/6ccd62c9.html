@@ -1,368 +1,393 @@
-<!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!DOCTYPE html>
+
+<html lang="zh-CN"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
 <title>大模型基础与对齐 01 LLM概述 · w434</title>
-<meta name="theme-color" content="#fbf7ef"><link rel="icon" href="/favicon.svg">
-<link rel="stylesheet" href="/design.css?v=18fa3490e7"><script defer src="/site.js?v=57789d0f14"></script><link rel="stylesheet" href="/read.css?v=48001b0671"><script defer src="/read.js?v=ca457b8b08"></script></head>
-<body class="article-page bound"><nav id="top" aria-label="站点"><div><a class="brand" href="/"><svg viewBox="0 0 48 42" width="40" height="35" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"/><path fill="#bc744a" stroke="none" d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0"/></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a href="/notes/" aria-current="page">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a href="/notes/?search" aria-label="搜索笔记" class="find"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.9"/><path d="m16 16 5.2 5.2"/></svg></a></div></div></nav><main id="reader"><article class="study"><h1>大模型基础与对齐 01 LLM概述</h1><details class="toc"><summary>目录</summary><a class="main" href="#LLM-Introduction">LLM Introduction</a><a class="sub" href="#什么是大模型">什么是大模型</a><a class="sub" href="#Large-Language-Models">Large Language Models</a><a class="sub" href="#Challenges-and-Weaknesses-of-NLP">Challenges and Weaknesses of NLP</a><a class="sub" href="#The-GPT-Stories">The GPT Stories</a><a class="sub" href="#The-Bitter-Lesson">The Bitter Lesson</a><a class="main" href="#The-Scaling-Law">The Scaling Law</a><a class="sub" href="#scaling-law的核心变量：">scaling law的核心变量：</a><a class="sub" href="#scaling-law的背景">scaling law的背景</a><a class="sub" href="#Compute-6-Parameters-Data">Compute = 6 * Parameters * Data</a><a class="sub" href="#Kaplan-Scaling-Law-OpenAI-2020">Kaplan Scaling Law (OpenAI 2020)</a><a class="sub" href="#Chinchilla-Law-DeepMind-2022">Chinchilla Law (DeepMind 2022)</a><a class="sub" href="#Using-the-Scaling-Law">Using the Scaling Law</a><a class="sub" href="#The-Scaling-Law-in-Llama-3-1">The Scaling Law in Llama 3.1</a><a class="sub" href="#Scaling-Law-in-Summary">Scaling Law in Summary</a><a class="sub" href="#The-Scaling-Law-in-RL">The Scaling Law in RL</a><a class="sub" href="#Post-Training-Scaling-Laws">Post-Training Scaling Laws</a><a class="sub" href="#CoT">CoT</a><a class="sub" href="#Post-Training-Scaling-Laws-1">Post-Training Scaling Laws</a><a class="sub" href="#OpenAI-o1-技术路径推演">OpenAI o1 技术路径推演</a></details><h2 id="LLM-Introduction">LLM Introduction</h2><h3 id="什么是大模型">什么是大模型</h3><ul>
-<li>定义：“任何在广泛数据上训练的模型（通常使用大规模的自我监督），可以适应（例如，微调）广泛的下游任务”</li>
-</ul>
-<p><img alt="大模型基础与对齐 01 LLM概述 · 1" decoding="async" height="463" loading="lazy" src="/media/37959da8ee5d45c2fb1e.webp" tabindex="0" width="1429"/><span class="scan" hidden="">自动识别，公式以原图为准
-BERT
-LSTM
-BART
-Larger PLMs
-Follow instructions
-More abilities</span></p>
-<h3 id="Large-Language-Models">Large Language Models</h3><ul>
-<li><p>是Transformer架构的扩展，有数百万/数十亿个参数</p>
-</li>
-<li><p>通常使用大量 “通用” 文本数据（例如 Web 语料库）进行训练</p>
-</li>
-<li><p>训练目标通常是“下一个标记预测”：P（Wt+1|WT ，WT-1,…,W1）</p>
-</li>
-<li><p>随着规模的扩大，会涌现出其他能力（例如，思维链推理）</p>
-</li>
-<li><p>繁重的计算成本（时间、金钱、GPU）</p>
-</li>
-<li><p>更大的通用类型：“即插即用”，很少或零次学习：训练一次，然后适应其他任务，无需重新训练。例如，上下文学习和提示</p>
-</li>
-</ul>
-<h3 id="Challenges-and-Weaknesses-of-NLP">Challenges and Weaknesses of NLP</h3><ul>
-<li><p>Challenges of NLP:</p>
-<ol>
-<li>文本的离散性</li>
-<li>更困难的数据增强</li>
-<li>文本是“精确”的 - 一个错误的单词会改变句子的全部含义</li>
-<li>可能具有较长的上下文长度和记忆（例如对话）</li>
-</ol>
-</li>
-<li><p>Weaknesses of earlier models/approaches:</p>
-<ol>
-<li>文本长度短</li>
-<li>“线性”推理 - 没有attention机制，专注于其他部分</li>
-<li>早期的方法（例如 word2vec）不会根据上下文进行调整</li>
-</ol>
-</li>
-</ul>
-<h3 id="The-GPT-Stories">The GPT Stories</h3><p><img alt="大模型基础与对齐 01 LLM概述 · 2" decoding="async" height="497" loading="lazy" src="/media/7ed32ba4e5f5843878ac.webp" tabindex="0" width="1428"/><span class="scan" hidden="">自动识别，公式以原图为准
-decoder-only architecture
-code-davinci-002
-capable code model
-scaling the model size
-in-context learning
-+code
-Codex
-strong reasoning ability
-+instruction
-text-davinci-002
-+RLHF
-text-davinci-003
-+chat
-gpt-3.5-turbo
-GPT-4 Turbo
-longer context window</span></p>
-<p><img alt="大模型基础与对齐 01 LLM概述 · 3" decoding="async" height="585" loading="lazy" src="/media/0a8058c05267bf0fb00f.webp" tabindex="0" width="1418"/><span class="scan" hidden="">自动识别，公式以原图为准
-Task
-capacity
-Specific task
-helper
-n-gram models
-Statistical methods
-Probability estimation
-Task-agnostic
-feature learner
-Static word representations
-Transferable
-ELMO、BERT、GPT-1/2
-Context-aware representations
-Pre-training + fine-tuning
-General-purpose
-task solver
-GPT-3/4、ChatGPT、Claude
-Prompt based completion</span></p>
-<h3 id="The-Bitter-Lesson">The Bitter Lesson</h3><ul>
-<li><p>Sutton 2019: the only thing that matters in the long run is the leveraging of computation</p>
-</li>
-<li><p>Roughly, 10x more compute every 5 years</p>
-</li>
-</ul>
-<p><img alt="大模型基础与对齐 01 LLM概述 · 4" decoding="async" height="938" loading="lazy" src="/media/1a19497ca775fa61199f.webp" tabindex="0" width="2239"/><span class="scan" hidden="">自动识别，公式以原图为准
-Brain-scale
-compute power
-Computer
-Second
-Electromechanical
-Year
-Time</span></p>
-<ul>
-<li>Sutton 2019: 从 70 年的 AI 研究中可以读到的最大教训是，利用计算的通用方法最终是最有效的，而且在很大程度上是最有效的</li>
-</ul>
-<hr/>
-<h2 id="The-Scaling-Law">The Scaling Law</h2><ul>
-<li>N：参数大小;T：训练数据</li>
-</ul>
-<p><img alt="大模型基础与对齐 01 LLM概述 · 5" decoding="async" height="1099" loading="lazy" src="/media/fc6fd3e675e76e6a90b1.webp" tabindex="0" width="2229"/><span class="scan" hidden="">自动识别，公式以原图为准
-plateau
-power law</span></p>
-<p><img alt="大模型基础与对齐 01 LLM概述 · 6" decoding="async" height="972" loading="lazy" src="/media/89c43f6a870e3267428d.webp" tabindex="0" width="1680"/><span class="scan" hidden="">自动识别，公式以原图为准
-FLOPS</span></p>
-<ul>
-<li>图中的训练总是收敛到一条斜线(scaling law)</li>
-</ul>
-<h3 id="scaling-law的核心变量：">scaling law的核心变量：</h3><ul>
-<li><p>大模型scaling law主要关注以下三个因素：</p>
-<ol>
-<li>参数规模N:模型的参数数量</li>
-<li>数据规模D:训练的token数量</li>
-<li>计算预算C:计算总量(通常用FLOPs计算)</li>
-</ol>
-</li>
-<li><p>scaling law试图回答的问题：</p>
-<ol>
-<li>增加参数量、数据量或计算量，哪个对模型能力的提升最有效？</li>
-<li>是否存在最优的数据量与参数量比例？</li>
-<li>模型的能力提升是否会出现“边际效益递减”(Diminishing Returns)</li>
-</ol>
-</li>
-</ul>
-<h3 id="scaling-law的背景">scaling law的背景</h3><ul>
-<li><p>scaling laws:在生成模型训练当中呗广泛观察到的现象</p>
-</li>
-<li><p>对于计算量C、模型参数量N、和数据大小D，当不受到其他两个因素的制约时，模型的性能与每个因素都呈现幂律关系：</p>
-</li>
-</ul>
-<p><img alt="大模型基础与对齐 01 LLM概述 · 7" decoding="async" height="565" loading="lazy" src="/media/cdaf9b7fa7503195963f.webp" tabindex="0" width="1676"/><span class="scan" hidden="">自动识别，公式以原图为准
-Compute
-PF-days, non-embedding
-tokens
-Parameters</span></p>
-<h3 id="Compute-6-Parameters-Data">Compute = 6 * Parameters * Data</h3><p><img alt="大模型基础与对齐 01 LLM概述 · 8" decoding="async" height="717" loading="lazy" src="/media/4a1dce72b8cd50604ee3.webp" tabindex="0" width="1674"/><span class="scan" hidden="">自动识别，公式以原图为准
-passenger）</span></p>
-<ul>
-<li><p>e.g.:假设一个模型有N = 10^9(10亿个参数)，并且训练数据集的规模是D = 10^{12}(1万亿个tokens)。使用公式:C=6ND，总的计算量就是C = 6 x 10^9 x 10^12 = 6 x 10^21次FLOPs运算</p>
-</li>
-<li><p>为什么系数是6：</p>
-<ol>
-<li>前向传播：前向传播一次大约需要2FLOPs(一次乘法和一次加法)</li>
-<li>反向传播：反向传播的计算开销是前向传播的两倍，因为需要计算梯度，涉及到额外的计算。反向传播大约需要4FLOPs</li>
-<li>总FLOPs为前向传播+反向传播，为6FLOPs</li>
-</ol>
-</li>
-<li><p>系数6是对Transformer模型的整体复杂度的一个近似，表明在进行一次训练时，模型的每个参数和每个token大约需要6次浮点数运算</p>
-</li>
-</ul>
-<h3 id="Kaplan-Scaling-Law-OpenAI-2020">Kaplan Scaling Law (OpenAI 2020)</h3><p><img alt="大模型基础与对齐 01 LLM概述 · 9" decoding="async" height="1124" loading="lazy" src="/media/ab88426bcbfb7f2e3906.webp" tabindex="0" width="1679"/><span class="scan" hidden="">自动识别，公式以原图为准
-• 他们发现，在计算预算固定时，增大参数规模比增大数据量更能提高模型性能。
-• 模型变大后，损失的下降速率会越来越慢，意味着不断扩大模型规模的收益在减少。</span></p>
-<h3 id="Chinchilla-Law-DeepMind-2022">Chinchilla Law (DeepMind 2022)</h3><p><img alt="大模型基础与对齐 01 LLM概述 · 10" decoding="async" height="1119" loading="lazy" src="/media/c4d4559fe92577b65690.webp" tabindex="0" width="1678"/><span class="scan" hidden="">自动识别，公式以原图为准
-响了训练效率。
-显不足，导致计算资源浪费。</span></p>
-<ul>
-<li>如何通过将 C 分配给 N 和 D 来最大化模型性能：</li>
-</ul>
-<p><img alt="计算预算与损失拟合" decoding="async" height="960" id="page-11" loading="lazy" src="/media/807805867503b12ea1d2.webp" tabindex="0" width="1681"/><span class="proof"><strong>计算预算与损失拟合</strong><span class="equation">L̂(N,D) = E + A/Nᵅ + B/Dᵝ</span>固定计算预算后，参数量 N 和训练词元数 D 需要折中。拟合式中的两项分别刻画模型规模和数据量带来的损失。</span></p>
-<ul>
-<li>对于用于训练 Gopher 的计算预算，最佳模型应该小 4 倍，同时使用 4 倍以上的标记进行训练。作者还表明，更大和高质量的数据集在进一步扩展语言模型方面发挥着关键作用，而不仅仅是增加参数的数量</li>
-</ul>
-<h3 id="Using-the-Scaling-Law">Using the Scaling Law</h3><ul>
-<li><p>问题：如何通过将 C 分配给 N 和 D 来最大化模型性能？给定固定的 FLOPs 预算，应该如何权衡模型大小和训练tokens的数量？</p>
-</li>
-<li><p>Approach 1: Fix model sizes and vary number of training tokens 固定模型大小，改变训练数据</p>
-</li>
-</ul>
-<p><img alt="计算最优的规模分配" decoding="async" height="779" id="page-12" loading="lazy" src="/media/84352ae160d9ab045e78.webp" tabindex="0" width="1676"/><span class="proof"><strong>计算最优的规模分配</strong><span class="equation">N_opt ∝ Cᵃ，D_opt ∝ Cᵇ</span>图中几种拟合方法给出的指数接近 0.5。在这组实验范围内，计算量提高四倍，大致对应参数和数据量各提高一倍。</span></p>
-<ul>
-<li>Approach 2: IsoFLOP profiles, the model size is varied for a fixed set of different training FLOP counts 固定计算量，改变模型大小</li>
-</ul>
-<p><img alt="等计算量曲线" decoding="async" height="781" id="page-13" loading="lazy" src="/media/1b70bc13e9a4ac835bee.webp" tabindex="0" width="1680"/><span class="proof"><strong>等计算量曲线</strong><span class="equation">固定 C，比较不同参数量下的最终损失</span>沿每条曲线找最低点，记录对应的模型规模。把这些点放到对数坐标上，就能估计最优规模随预算变化的趋势。</span></p>
-<ul>
-<li>Approach 3: Fitting a parametric loss function 拟合幂律曲线</li>
-</ul>
-<p><img alt="大模型基础与对齐 01 LLM概述 · 14" decoding="async" height="968" loading="lazy" src="/media/8428868cbc43a7b48f6e.webp" tabindex="0" width="1682"/><span class="scan" hidden="">自动识别，公式以原图为准
-函数拟合
-根据 classical risk decopmosition，将损失建模为函数：
-超参数估计通过最小化Huber loss完成：
-IsoLoss contours
-1023 Gopher
-budget
-Training FLOPs</span></p>
-<ul>
-<li>scaling law在实践中的应用：</li>
-</ul>
-<p><img alt="大模型基础与对齐 01 LLM概述 · 15" decoding="async" height="897" loading="lazy" src="/media/be10ebe23a31efd91601.webp" tabindex="0" width="1679"/><span class="scan" hidden="">自动识别，公式以原图为准
-参数量
-DeepSeek-V3
-Token-per-Parameter 比例
-Kaplan Scaling
-可能需要更多数据</span></p>
-<h3 id="The-Scaling-Law-in-Llama-3-1">The Scaling Law in Llama 3.1</h3><p><img alt="大模型基础与对齐 01 LLM概述 · 16" decoding="async" height="972" loading="lazy" src="/media/a208afc3698374bb61f7.webp" tabindex="0" width="1678"/><span class="scan" hidden="">自动识别，公式以原图为准
-小数据，大模型
-Compute
-大数据，小模型
-Training Tokens
-最优模型所需的token数量与计算量的关系
-405B：基于训练预算预测的最优参数量。
-型参数带来的收益将越来越不明显。</span></p>
-<ul>
-<li><p>当训练前损失小于 2.25 时，能力开始出现：CE 损失&lt; 2.25 是能力涌现阶段的开始。这有助于预测性能：如果发现损失已经小于 2.25，则可以自信地使用幂律</p>
-</li>
-<li><p>能力提高与损失相关</p>
-</li>
-<li><p>具有相同预训练损失的不同模型在下游任务上产生相同的性能</p>
-</li>
-</ul>
-<h3 id="Scaling-Law-in-Summary">Scaling Law in Summary</h3><ul>
-<li><p>总结：</p>
-<ol>
-<li>Kaplan Scaling Law（OpenAI，2020）：强调优先增加参数规模，但忽视了数据的影响，导致 GPT-3 训练数据不足</li>
-<li>Chinchilla Scaling Law（DeepMind，2022）：提出最优 token-per-parameter比例 ≈ 20:1，实现计算效率最大化</li>
-<li>实践应用：GPT-4 及 LLaMA 3 可能采用了 Chinchilla Scaling Law，但 MoE 可能会影响 Scaling Law 的适用性</li>
-<li>未来趋势：LLM可能依赖合成数据、MoE、优化计算方法 来突破数据和计算瓶颈</li>
-</ol>
-</li>
-<li><p>Scaling Law 未来研究方向：</p>
-<ol>
-<li>数据极限问题：高质量公开数据已接近枯竭，未来可能依赖合成数据或人机协作数据生成</li>
-<li>计算效率优化：未来的大模型可能会采用 MoE（专家混合）架构，只激活部分参数，以降低计算成本</li>
-<li>新的 Scaling Law 公式：可能需要针对混合精度训练（FP8）、自监督学习、对比学习等新方法 重新拟合 Scaling Law</li>
-</ol>
-</li>
-<li><p>scaling law如何对大模型的性能进行预测和监控：</p>
-<ol>
-<li>可预测性：缩放定律显示，模型在增大参数、数据和计算量时，损失（如交叉熵）会呈现幂律下降的趋势。这使得我们能够通过小模型的表现来预估更大模型的性能，并用于调试和监控训练过程</li>
-<li>边际收益递减：尽管扩大模型规模会不断带来性能提升，但提升的速度会逐渐减缓，即存在“收益递减”现象</li>
-<li>任务级别预测难题：尽管语言建模损失可以平滑下降，但这种改善不一定能直接转化为下游任务的性能提升，有时甚至可能出现“反向缩放”现象，即损失下降反而伴随特定任务性能的下降</li>
-</ol>
-</li>
-<li><p>大模型中出现的“涌现能力”——即小模型中不存在而在大模型中突然出现的能<br/>力</p>
-</li>
-<li><p>定义：涌现能力是指只有当模型规模超过某一临界值后才会显现出来的特定能力，如在上下文学习（in-context learning）、指令遵循和链式思考（chain-of-thought）等能力</p>
-</li>
-<li><p>现象描述：这些能力往往表现为在模型达到一定规模后，性能会突然大幅超出随机水平或传统方法的表现，类似于物理中的相变现象</p>
-</li>
-<li><p>任务依赖性：涌现能力通常与任务复杂性密切相关，不同任务可能需要不同的临界规模才能激发出这些能力</p>
-</li>
-<li><p>scaling law与涌现能力之间的关系：</p>
-<ol>
-<li>两种视角的互补性：缩放定律反映了模型性能（通常以语言建模损失为度量）的平滑、可预测的改进趋势；而涌现能力则展示了模型在达到某个规模后，在特定任务上会出现突飞猛进的性能跃升</li>
-<li>临界现象：虽然整体性能随着规模的增加逐步提升，但某些复杂任务的能力只在模型达到临界规模后才突然“开窍”，这表明涌现能力与单纯的平滑缩放并不完全对齐</li>
-<li>评估和研究挑战：如何将语言模型的整体损失改善与具体任务表现之间的关系精确对应起来，还存在争议和挑战。部分研究者认为，涌现现象可能与评估指标设置有关，而另一些则认为它是大模型内在机理的真实反映</li>
-</ol>
-</li>
-</ul>
-<h3 id="The-Scaling-Law-in-RL">The Scaling Law in RL</h3><ul>
-<li><p>重新定义Reward，引入Intrinsic Performance:</p>
-<ol>
-<li>在不同规模的同家族模型上实现当前策略回报所需最小计算量</li>
-<li>哭花了在模型size和环境interactions两个维度上的幂律关系</li>
-</ol>
-</li>
-<li><p>关键发现：</p>
-<ol>
-<li>任务性能、模型大小和环境交互数量之间的关系</li>
-<li>在给定计算量下的最佳模型大小遵循幂律关系<br/> <img alt="大模型基础与对齐 01 LLM概述 · 17" decoding="async" height="112" loading="lazy" src="/media/9d65e81a9e9017355faa.webp" tabindex="0" width="651"/></li>
-</ol>
-</li>
-</ul>
-<p><img alt="大模型基础与对齐 01 LLM概述 · 18" decoding="async" height="433" loading="lazy" src="/media/15ca549a45fafbd553d3.webp" tabindex="0" width="1678"/></p>
-<ul>
-<li>核心洞见：<ol>
-<li>RL的Scaling laws在不同环境上得到了验证，与语言模型展现了相同的轨迹</li>
-<li>环境的交互时间变长，任务horizon变大，不会改变缩放关系</li>
-</ol>
-</li>
-</ul>
-<p><img alt="大模型基础与对齐 01 LLM概述 · 19" decoding="async" height="585" loading="lazy" src="/media/50819e9cf662b1702e76.webp" tabindex="0" width="1672"/><span class="scan" hidden="">自动识别，公式以原图为准
-CoinRun
-StarPilot
-Easy
-Hard
-Optimal model size vs compute
-Parameters
-Generative modeling
-Language
-Compute （PF-days）
-Interactions
-Parameters
-Value</span></p>
-<h3 id="Post-Training-Scaling-Laws">Post-Training Scaling Laws</h3><ul>
-<li><p>随着模型尺寸逐渐增大，预训练阶段参数 Scaling Up 带来的边际收益开始递减；如果想要深度提升模型推理能力和长程问题能力，基于RL的 Post-Training 将会成为下一个突破点</p>
-</li>
-<li><p>自回归模型在数学推理问题上很难进步的一点在于没有办法进行回答的自主修正，如果仅是依靠生成式方法和扩大参数规模，那么在数学推理任务上带来的收益不会太大。所以需要寻找额外的 Scaling Laws</p>
-</li>
-</ul>
-<h3 id="CoT">CoT</h3><h4 id="system1-2">system1&amp;2</h4><ul>
-<li><p>system1是快速，直觉的思维：</p>
-<ol>
-<li>特点：自动化、无意识、直觉式的思维模式，依赖于习惯和本能</li>
-<li>速度：非常快，瞬间反应</li>
-<li>准确性：通常有效，但是可能产生偏差和错误，特别是复杂情况下</li>
-<li>典型应用：处理简单任务，如人脸识别、驾驶熟悉的路线</li>
-<li>优点：节省认知资源，可以在大多数情况下做出快速有效的决策</li>
-<li>缺点：容易受到认知偏差和情绪的影响，面对复杂问题可能出错</li>
-</ol>
-</li>
-<li><p>system2是慢速，分析的思维：</p>
-<ol>
-<li>特点：有意识，深思熟虑的思维模式。依赖于逻辑推理和分析，需要更多的认知资源和时间</li>
-<li>速度：较慢，涉及到深入的思考和计算</li>
-<li>准确性：更加精确，尤其是需要处理复杂抽象的问题</li>
-<li>典型应用：解决数学问题，规划未来，做出权衡和推理</li>
-<li>优点：可以在复杂的情景下做出更为理性和精确的决策</li>
-<li>缺点：消耗大量的认知资源，可能会导致疲劳和效率较低</li>
-</ol>
-</li>
-</ul>
-<h4 id="Chain-of-Thought">Chain-of-Thought</h4><ul>
-<li>需要在 Instruction Following Agent 中进行推理，因为system1和2明显是两种完全不同的思维模式 -&gt; CoT</li>
-</ul>
-<p><img alt="大模型基础与对齐 01 LLM概述 · 20" decoding="async" height="612" loading="lazy" src="/media/c540694ee071f6a0be2c.webp" tabindex="0" width="1675"/><span class="scan" hidden="">自动识别，公式以原图为准
-empirical observation and
-direct output
-chain-of-thought</span></p>
-<h4 id="o1的技术范式改变">o1的技术范式改变</h4><ul>
-<li><p>OpenAI o1 的训练：Q* \ Tree Search</p>
-</li>
-<li><p>启发行业在模型规模达到一定量级后，更多的将算力投入到Post-Training 阶段的 RL 训练和推理阶段模型的思考过程当中</p>
-</li>
-</ul>
-<p><img alt="大模型基础与对齐 01 LLM概述 · 21" decoding="async" height="530" loading="lazy" src="/media/d49b65c828fb7728c693.webp" tabindex="0" width="1669"/><span class="scan" hidden="">自动识别，公式以原图为准
-Pre-training
-Post-training
-Inference
-Pre-training</span></p>
-<ul>
-<li><p>OpenAI o1 运用的技术关键还是在于RL的搜索与学习机制：</p>
-<ol>
-<li>基于 LLM 已有的推理能力，迭代式的 Bootstrap 模型产生合理推理过程(Rationales) 的能力</li>
-<li>并将 Rationales 融入到训练过程内，让模型学会进行推理</li>
-<li>而后再运用足够强大的计算量实现 Post-Training 阶段的Scaling。类似于 STaR [1] 的扩展版本</li>
-</ol>
-</li>
-<li><p>后训练扩展律 Post-Training Scaling Laws 已经出现</p>
-</li>
-<li><p>模型学习的是产生合理推理的过程，MCTS 在其中的作用是诱导合理推理过程的产生或构建相应的偏序对形成细粒度奖励信号</p>
-</li>
-<li><p>模型的 Bootstrap 有助于构建新的高质量数据，并且新的Rationales 数据促进了模型进一步提升能力</p>
-</li>
-</ul>
-<h3 id="Post-Training-Scaling-Laws-1">Post-Training Scaling Laws</h3><ul>
-<li>Post-Training 阶段，随着训练时计算量（来自RL的Training阶段）和 Test-Time 计算量（例如Test-Time Search）的增长，模型性能（例如数学推理能力）也会随之提升</li>
-</ul>
-<p><img alt="训练与推理计算量" decoding="async" height="603" id="page-22" loading="lazy" src="/media/a84c101d8605b01d693b.webp" tabindex="0" width="1673"/><span class="proof"><strong>训练与推理计算量</strong><span class="equation">横轴分别是训练时和测试时的计算量</span>纵轴是同一任务上的准确率。两幅图的横轴都是对数尺度，横向等距离表示相同比例的计算量变化。</span></p>
-<h3 id="OpenAI-o1-技术路径推演">OpenAI o1 技术路径推演</h3><ul>
-<li><p>生成过程中的 Reasoning Token 是动态引入的，这也尽可能的减少了不必要的思考带来的额外算力损耗</p>
-</li>
-<li><p>RL + “隐式思维链”：o1 模型使用 RL 进行训练，通过引入动态的 Reasoning Token启发 “隐式思维链” 来 “思考” 问题，思考时间越长，推理能力越强</p>
-</li>
-<li><p>快思考 -&gt; 慢思考：可以说，OpenAI o1 已不再是即时给出答案的模型，而是能够先进行深入思考。这可以类比为 o1 正在从依赖系统 1 思维（即快速、自动、直觉、易出错的思维模式），逐步进化为采用系统 2 思维（即缓慢、刻意、有意识且更可靠的推理过程）</p>
-</li>
-<li><p>推理时间 = 新的扩展维度：o1 模型的发布，意味着 AI 能力的提升不再局限于预训练阶段，还可以通过在 Post-Training 阶段中提升 RL 训练的探索时间和增加模型推理思考时间来实现性能提升，即 Post-Training Scaling Laws</p>
-</li>
-<li><p>数据飞轮 + Bootstrap -&gt; SuperIntelligence : 基于自我反思的模型将能够实现自举 Bootstrap，并提升大大提升模型对于未见过的复杂问题的解决能力，模型的推理过程形成大量高质量数据的飞轮，并最终有可能向 SuperIntelligence 更进一步</p>
-</li>
-</ul>
-<hr/>
-</article><nav class="neighbours" aria-label="前后篇"><a href="/notes/#llm">大模型基础与对齐目录</a><a href="/post/139c00ec.html">Transformer 与 GPT-3 →</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
- <a class="up" href="#top" hidden aria-label="回到开头">↑</a>
- <dialog id="zoom" aria-label="查看插图"><div class="zoom-body"><img alt=""></div><div class="zoom-tools"><button data-move="-1" aria-label="上一张">←</button><span></span><button data-move="1" aria-label="下一张">→</button><button id="actual" aria-label="切换原尺寸">放大</button><button id="exit" aria-label="关闭插图">×</button></div></dialog></body></html>
+<meta content="#fbf7ef" name="theme-color"/><link href="/favicon.svg" rel="icon"/>
+<link href="/design.css?v=18fa3490e7" rel="stylesheet"/><script defer="" src="/site.js?v=57789d0f14"></script><link href="/read.css?v=48001b0671" rel="stylesheet"/><link href="/math/katex.min.css" rel="stylesheet"/><script defer="" src="/math/katex.min.js"></script><link href="/sketches.css?v=e00c1d3fc5" rel="stylesheet"/><script defer="" src="/draw-llm.js?v=38708f98f4"></script><script defer="" src="/notebook.js?v=78896fb0fb"></script><script defer="" src="/read.js?v=ca457b8b08"></script><link href="/lecture.css?v=2f2e0a0f9c" rel="stylesheet"/><link href="/volumes.css?v=e4a6028856" rel="stylesheet"/></head>
+<body class="article-page learn lectures"><nav aria-label="站点" id="top"><div><a class="brand" href="/"><svg aria-hidden="true" fill="none" height="35" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85" viewbox="0 0 48 42" width="40"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"></path><path d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0" fill="#bc744a" stroke="none"></path></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a aria-current="page" href="/notes/">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a aria-label="搜索笔记" class="find" href="/notes/?search"><svg aria-hidden="true" fill="none" height="21" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" viewbox="0 0 24 24" width="21"><circle cx="10.5" cy="10.5" r="6.9"></circle><path d="m16 16 5.2 5.2"></path></svg></a></div></div></nav><main id="reader"><article data-course="llm" data-slug="6ccd62c9"><header class="mast"><div><div class="crumb"><a href="/notes/#llm">← 大模型基础与对齐 · 01</a></div><h1>大语言模型概述</h1></div><i aria-hidden="true" class="stamp" style="--x:0%;--y:75%"></i></header><nav aria-label="本篇目录" class="tabs"><div><div class="tablinks"><a href="#introduction">LLM Introduction</a><a href="#scaling">The Scaling Law</a><a href="#compute">Kaplan 与 Chinchilla</a><a href="#isoflop">Using the Scaling Law</a><a href="#capability">规模与任务能力</a><a href="#rl-scaling">The Scaling Law in RL</a><a href="#reasoning">Post-Training Scaling Laws</a></div><button aria-pressed="false" class="spread" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section aria-label="LLM Introduction" class="chapter" id="introduction"><h2 class="part-label">LLM Introduction</h2><h2 data-outline="" id="LLM-Introduction"><span class="group-anchor" id="什么是大模型"></span>什么是大模型</h2>
+<p><strong>Foundation Model</strong> 在覆盖面广的数据上训练，通常采用大规模的 Self-supervised Learning，随后可以通过微调（Fine-tuning）等方式适配多种下游任务。以文本为例，经过一次预训练，任务所需的信息既可以写进新参数，也可以直接放在输入的上下文中。</p>
+<figure class="plate" id="fig-1"><img alt="图 1 · 从单任务的 RNN、LSTM、Seq2Seq，到可微调的 ELMo、BERT、RoBERTa、BART、T5，再到通过 Prompt 或指令使用的模型。" data-index="1" decoding="async" height="463" loading="lazy" src="/media/37959da8ee5d45c2fb1e.webp" tabindex="0" width="1429"/><figcaption id="figures"><em>01</em> 从单任务的 RNN、LSTM、Seq2Seq，到可微调的 ELMo、BERT、RoBERTa、BART、T5，再到通过 Prompt 或指令使用的模型。</figcaption></figure>
+<h2 data-outline="" id="Large-Language-Models">Large Language Models</h2>
+<p>大语言模型常由 Transformer 扩展而来，参数规模可从数百万、数十亿继续向上增长。训练需要大量通用文本，如 Web 语料，也消耗可观的 GPU 时间和资金。</p>
+<p><strong>Next-token Prediction</strong> 给定 <span class="math inline unit">w_1,\dots,w_t</span> 预测下一个 token <span class="math inline unit">w_{t+1}</span>。令 <span class="math inline unit">w_{&lt;i}</span> 表示位置 <span class="math inline unit">i</span> 前的所有 token，根据概率的链式法则，</p>
+<div class="math equation">\begin{aligned}
+P_\theta(w_{1:T})
+ &amp;=\prod_{i=1}^T P_\theta(w_i\mid w_{&lt;i}),\\
+\mathcal L(\theta)
+ &amp;=-\frac1T\sum_{i=1}^T \log P_\theta(w_i\mid w_{&lt;i}).
+\end{aligned}</div><p>最大化序列的似然，相当于最小化逐 token 的平均负对数似然。训练时目标 token 直接来自文本。推理时将生成的 token 接回前缀，反复使用同一条件分布。</p>
+<p>模型规模扩大后，在一些任务上会观察到 Chain-of-Thought Reasoning 等能力。模型的通用性还表现为 <strong>In-context Learning</strong>。在 Prompt 中说明任务（Zero-shot），或再给出少量示例（Few-shot），即可改变模型在当前输入上的行为，参数无需重新训练。指令微调与对齐进一步改善了指令遵循、工具使用和反馈修正。</p>
+<h2 data-outline="" id="Challenges-and-Weaknesses-of-NLP">Challenges and Weaknesses of NLP</h2>
+<div class="twin">
+<div class="text">
+<h3 id="section-4">文本建模的困难</h3>
+<p>文本是离散的，局部替换可能改变整句话的含义，尤其是对否定词、数量和指代的改动。这也使保持语义和标签的数据增强更困难。对话等任务还需要长上下文和跨轮记忆。</p>
+</div>
+<div class="text">
+<h3 id="section-5">早期方法的限制</h3>
+<p>短窗口只能利用有限历史。没有 Attention 的递归模型通常沿序列逐步传递信息，远处的信息需要经过很长的计算路径。Word2Vec 一类静态词向量给同一词型分配固定表示，无法随具体上下文消歧。</p>
+</div>
+</div>
+<h2 data-outline="" id="The-GPT-Stories">The GPT Stories</h2>
+<p>GPT-1 将 Decoder-only 架构用于生成式预训练。GPT-2 扩展模型并考察无监督的多任务能力。GPT-3 系统研究规模与上下文学习。Codex 引入代码预训练，后续的指令微调、RLHF 和聊天格式分别对任务响应、偏好和多轮交互施加约束。</p>
+<figure class="plate" id="fig-2"><img alt="图 2 · GPT 系列的技术演变。下方依次列出 code-davinci-002、text-davinci-002、text-davinci-003 与 gpt-3.5-turbo。虚线只表示较弱的技术关联。" data-index="2" decoding="async" height="497" loading="lazy" src="/media/7ed32ba4e5f5843878ac.webp" tabindex="0" width="1428"/><figcaption><em>02</em> GPT 系列的技术演变。下方依次列出 code-davinci-002、text-davinci-002、text-davinci-003 与 gpt-3.5-turbo。虚线只表示较弱的技术关联。</figcaption></figure>
+<div class="table"><table>
+<thead>
+<tr>
+<th>阶段</th>
+<th>代表方法</th>
+<th>模型在任务中的作用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Statistical LM</td>
+<td data-col="代表方法"><span class="math inline unit">n</span>-gram</td>
+<td data-col="模型在任务中的作用">用统计概率辅助特定任务</td>
+</tr>
+<tr>
+<td>Neural LM</td>
+<td data-col="代表方法">Word2Vec、神经概率语言模型</td>
+<td data-col="模型在任务中的作用">提取可复用的静态表示，学习上下文关系</td>
+</tr>
+<tr>
+<td>Pre-trained LM</td>
+<td data-col="代表方法">ELMo、BERT、GPT-1/2</td>
+<td data-col="模型在任务中的作用">通过上下文化表示和微调迁移到不同 NLP 任务</td>
+</tr>
+<tr>
+<td>LLM</td>
+<td data-col="代表方法">GPT-3/4、ChatGPT、Claude</td>
+<td data-col="模型在任务中的作用">用 Prompt 描述更一般的任务，扩展到长上下文与多模态输入</td>
+</tr>
+</tbody>
+</table></div>
+<figure class="plate" id="fig-3"><img alt="图 3 · 从特定任务的概率估计到通用任务求解。横轴按代表工作定位，各阶段存在重叠。" data-index="3" decoding="async" height="585" loading="lazy" src="/media/0a8058c05267bf0fb00f.webp" tabindex="0" width="1418"/><figcaption><em>03</em> 从特定任务的概率估计到通用任务求解。横轴按代表工作定位，各阶段存在重叠。</figcaption></figure>
+<h2 data-outline="" id="The-Bitter-Lesson">The Bitter Lesson</h2>
+<p>Sutton 在 <a href="http://www.incompleteideas.net/IncIdeas/BitterLesson.html">The Bitter Lesson</a>（2019）中回顾了约七十年的 AI 研究。手工编码领域经验常能迅速改进当前系统。从更长的时间看，能够持续利用新增计算的通用方法，尤其是搜索与学习，往往获得更大的收益。</p>
+<figure class="plate" id="fig-4"><img alt="图 4 · 历史计算能力的变化。讲义用约每五年十倍描述一个时期的增速，具体数值取决于器件、成本和测量口径。" data-index="4" decoding="async" height="938" loading="lazy" src="/media/1a19497ca775fa61199f.webp" tabindex="0" width="2239"/><figcaption><em>04</em> 历史计算能力的变化。讲义用约每五年十倍描述一个时期的增速，具体数值取决于器件、成本和测量口径。</figcaption></figure><a class="continue" href="#scaling">The Scaling Law →</a></section><section aria-label="The Scaling Law" class="chapter" id="scaling"><h2 class="part-label">The Scaling Law</h2><h2 data-outline="" id="The-Scaling-Law">训练曲线与幂律</h2>
+<p>第一幅图用 <span class="math inline unit">N</span> 表示模型参数量，<span class="math inline unit">T</span> 表示训练数据量，后文统一用 <span class="math inline unit">D</span> 表示训练 token 数。固定 <span class="math inline unit">N</span> 增加数据，测试损失先下降，随后向该模型容量决定的平台靠近。增加 <span class="math inline unit">N</span> 可以降低平台。不同规模曲线下方接近一条斜线的部分，给出了在相应资源下可达到的损失下界的经验估计。</p>
+<div class="pair">
+<figure class="plate" id="fig-5"><img alt="图 5 · Test Loss 与训练集大小。小模型较早进入 Plateau，更大模型能继续利用数据。" data-index="5" decoding="async" height="1099" loading="lazy" src="/media/fc6fd3e675e76e6a90b1.webp" tabindex="0" width="2229"/><figcaption><em>05</em> Test Loss 与训练集大小。小模型较早进入 Plateau，更大模型能继续利用数据。</figcaption></figure>
+<figure class="plate" id="fig-6"><img alt="图 6 · 将横轴换成 FLOPs。不同大小模型的训练曲线共同形成近似幂律的下包络。" data-index="6" decoding="async" height="972" loading="lazy" src="/media/89c43f6a870e3267428d.webp" tabindex="0" width="1680"/><figcaption><em>06</em> 将横轴换成 FLOPs。不同大小模型的训练曲线共同形成近似幂律的下包络。</figcaption></figure>
+</div>
+<h2 data-outline="" id="scaling-law的核心变量：">Scaling Law 的核心变量</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>符号</th>
+<th>含义</th>
+<th>计量</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><span class="math inline unit">N</span></td>
+<td data-col="含义">模型参数规模</td>
+<td data-col="计量">parameters，部分实验不含 Embedding</td>
+</tr>
+<tr>
+<td><span class="math inline unit">D</span></td>
+<td data-col="含义">实际参与训练的数据量</td>
+<td data-col="计量">tokens，重复训练的样本会重复计数</td>
+</tr>
+<tr>
+<td><span class="math inline unit">C</span></td>
+<td data-col="含义">总计算预算</td>
+<td data-col="计量">FLOPs，浮点运算总次数</td>
+</tr>
+</tbody>
+</table></div>
+<p>给定当前训练状态，究竟哪一项资源限制损失继续下降？若 <span class="math inline unit">C</span> 固定，如何在模型和数据之间分配计算，是否存在合适的 <span class="math inline unit">D/N</span>？继续增加资源时，还需估计下一单位投入的收益，即 <strong>Diminishing Returns</strong>。</p>
+<h2 data-outline="" id="scaling-law的背景">Scaling Law 的背景</h2>
+<p>生成模型训练中经常能观察到如下关系。若另外两个因素没有形成明显瓶颈，令 <span class="math inline unit">x</span> 分别取 <span class="math inline unit">N,D</span> 或 <span class="math inline unit">C</span>，在拟合区间内可写为</p>
+<div class="math equation" data-narrow="\begin{gathered}L(x)=L_\infty+\left(\frac{x_0}{x}\right)^\alpha,\\\alpha&gt;0.\end{gathered}">L(x)=L_\infty+\left(\frac{x_0}{x}\right)^\alpha,\quad \alpha&gt;0.</div><p>在双对数坐标中，<span class="math inline">\log(L-L_\infty)=\alpha\log x_0-\alpha\log x</span> 是一条斜率为 <span class="math inline unit">-\alpha</span> 的直线。总损失带有常数项，直接对 <span class="math inline unit">L</span> 取对数不一定得到直线。</p>
+<figure class="plate" id="fig-7"><img alt="图 7 · 计算、数据与非嵌入参数三个方向的拟合。左图的计算单位是 PF-days，一个 PF-day 等于 8.64times10^19 FLOPs。" data-index="7" decoding="async" height="565" loading="lazy" src="/media/cdaf9b7fa7503195963f.webp" tabindex="0" width="1676"/><figcaption><em>07</em> 计算、数据与非嵌入参数三个方向的拟合。左图的计算单位是 PF-days，一个 PF-day 等于 <span class="math inline unit">8.64\times10^{19}</span> FLOPs。</figcaption></figure>
+<div class="pair">
+<div class="text">
+<h3 id="section-11">可约与不可约部分</h3>
+<p>对真实条件分布 <span class="math inline unit">P</span> 和模型 <span class="math inline unit">Q</span>，交叉熵有分解</p>
+<div class="math equation">H(P,Q)=H(P)+D_{\rm KL}(P\Vert Q).</div><p><span class="math inline unit">H(P)</span> 来自目标本身的不确定性。第二项衡量模型与真实分布的差异。理想情况下 <span class="math inline unit">L_\infty</span> 接近真实熵，有限模型和受限数据也可能使拟合的极限更高。</p>
+<p>把资源扩大 <span class="math inline unit">r</span> 倍，可约损失乘上 <span class="math inline unit">r^{-\alpha}</span>。相同的倍数仍给出相同的相对降幅，节省的绝对损失则逐次减小。</p>
+</div>
+<div class="sketch" data-args="" data-panel="lmPower"></div>
+</div>
+<h2 data-outline="" id="Compute-6-Parameters-Data">Compute ≈ 6 × Parameters × Data</h2>
+<p>训练成本涉及设备、时间、资金与能耗。下图用 GPT-3 的数百万美元级训练费用估算和碳排放比较，说明研究计算效率的动机。实际成本还取决于设备利用率、用电结构和计价方式。</p>
+<figure class="plate" id="fig-8"><img alt="图 8 · 对稠密 Transformer 的训练成本作数量级估算。固定 C 时，增加参数会压缩可用的训练 token 数。" data-index="8" decoding="async" height="717" loading="lazy" src="/media/4a1dce72b8cd50604ee3.webp" tabindex="0" width="1674"/><figcaption><em>08</em> 对稠密 Transformer 的训练成本作数量级估算。固定 <span class="math inline unit">C</span> 时，增加参数会压缩可用的训练 token 数。</figcaption></figure>
+<aside class="case"><h3>系数 6 的来源</h3>
+<p>考虑线性层 <span class="math inline unit">Y=XW</span>，设 <span class="math inline unit">X</span> 有 <span class="math inline unit">D</span> 行，每行对应一个 token，<span class="math inline unit">W</span> 共 <span class="math inline unit">N</span> 个权重。按一次乘加计两次浮点运算，前向传播约需 <span class="math inline unit">2ND</span> FLOPs。若 <span class="math inline unit">G=\partial\mathcal L/\partial Y</span>，反向传播还需两个矩阵乘法。</p>
+<div class="math equation" data-narrow="\begin{gathered}\frac{\partial\mathcal L}{\partial W}=X^\top G,\\\frac{\partial\mathcal L}{\partial X}=GW^\top.\end{gathered}">\frac{\partial\mathcal L}{\partial W}=X^\top G,\qquad
+\frac{\partial\mathcal L}{\partial X}=GW^\top.</div><p>两者各约 <span class="math inline unit">2ND</span>，总计 <span class="math inline unit">C\approx(2+2+2)ND=6ND</span>。十亿参数在一万亿个 token 上训练时，</p>
+<div class="math equation" data-small="\small C\approx 6\times10^9\times10^{12}=6\times10^{21}\ \mathrm{FLOPs}.">C\approx 6\times10^9\times10^{12}=6\times10^{21}\ \mathrm{FLOPs}.</div>
+</aside>
+<p>这里把线性变换看成主要开销。长上下文中 Attention 的两两作用、Activation Recomputation、稀疏路由以及通信成本都需要单独估计。计算总量也不能直接当作训练时长。</p>
+<a class="continue" href="#compute">Kaplan 与 Chinchilla →</a></section><section aria-label="Kaplan 与 Chinchilla" class="chapter" id="compute"><h2 class="part-label">Kaplan 与 Chinchilla</h2><h2 data-outline="" id="Kaplan-Scaling-Law-OpenAI-2020">Kaplan Scaling Law（OpenAI，2020）</h2>
+<p><a href="https://arxiv.org/abs/2001.08361">Kaplan 等</a> 分别考察模型受参数、数据和计算限制时的 Cross-Entropy Loss。忽略在对应拟合范围内不显著的常数项，讲义图中的单变量结果为</p>
+<div class="math equation">\begin{aligned}
+L(N)&amp;=(N_c/N)^{\alpha_N},&amp;\alpha_N&amp;\approx0.076,\\
+L(D)&amp;=(D_c/D)^{\alpha_D},&amp;\alpha_D&amp;\approx0.095,\\
+L(C)&amp;=(C_c/C)^{\alpha_C},&amp;\alpha_C&amp;\approx0.050.
+\end{aligned}</div><p>这里 <span class="math inline unit">N_c,D_c,C_c</span> 是与单位和实验设置有关的尺度常数。<span class="math inline unit">C</span> 取逼近最佳训练效率的计算量，图中用 <span class="math inline unit">C_{\min}</span> 表示。单独比较三个指数无法推出固定预算时的分配方案，因为 <span class="math inline unit">N</span> 和 <span class="math inline unit">D</span> 会一起变化。</p>
+<p>Kaplan 的预算分析给出 <span class="math inline unit">N_{\rm opt}\propto C^{0.73}</span> 和 <span class="math inline unit">D_{\rm opt}\propto C^{0.27}</span>。新增计算优先用来扩大参数规模，训练可以在损失充分收敛前停止。GPT-3 的 175B 参数对应约 300B 训练 token，符合这一路径。按照后来对训练效率的估计，这一配置分给数据的预算偏少。限制模型规模和数据量的共同条件是可用 FLOPs，且两者都存在边际收益递减。</p>
+<figure class="plate source-eq" id="fig-9"><img alt="图 9 · Kaplan 的单变量关系、计算预算与 GPT-3 的规模选择。" data-index="9" decoding="async" height="1124" loading="lazy" src="/media/ab88426bcbfb7f2e3906.webp" tabindex="0" width="1679"/><figcaption><em>09</em> Kaplan 的单变量关系、计算预算与 GPT-3 的规模选择。</figcaption></figure>
+<h2 data-outline="" id="Chinchilla-Law-DeepMind-2022">Chinchilla Law（DeepMind，2022）</h2>
+<p><a href="https://arxiv.org/abs/2203.15556">Hoffmann 等</a> 重新分配不同规模模型的训练长度，并把验证损失写成三项。</p>
+<div class="math equation">\widehat L(N,D)=E+\frac{A}{N^\alpha}+\frac{B}{D^\beta}.</div><p><span class="math inline unit">E</span> 是理想极限下的损失。<span class="math inline unit">A/N^\alpha</span> 描述有限模型容量的代价，<span class="math inline unit">B/D^\beta</span> 描述训练 token 不足的代价。讲义取 <span class="math inline">\alpha\approx0.34,\ \beta\approx0.28</span>，<span class="math inline unit">A,B</span> 为正。实验支持参数和数据以大致相近的速率增长。</p>
+<figure class="plate source-eq" id="fig-10"><img alt="图 10 · Chinchilla 的参数化损失。原图末两式将两个指数的分子对调了，按图中损失定义作约束优化可得下式。" data-index="10" decoding="async" height="1119" loading="lazy" src="/media/c4d4559fe92577b65690.webp" tabindex="0" width="1678"/><figcaption><em>10</em> Chinchilla 的参数化损失。原图末两式将两个指数的分子对调了，按图中损失定义作约束优化可得下式。</figcaption></figure>
+<h3 id="section-15">固定预算的约束优化</h3>
+<div class="math equation">(N_*,D_*)=\mathop{\arg\min}_{6ND=C}\widehat L(N,D).</div><p>令 <span class="math inline unit">K=C/6</span>，消去 <span class="math inline unit">D=K/N</span>，得到一元函数。取 <span class="math inline unit">u=\log N</span> 后，两项的导数符号相反。</p>
+<div class="math equation">\begin{aligned}
+f(u)&amp;=E+Ae^{-\alpha u}+BK^{-\beta}e^{\beta u},\\
+f'(u)&amp;=-\alpha AN^{-\alpha}+\beta BD^{-\beta}.
+\end{aligned}</div><p><span class="math inline unit">f''(u)&gt;0</span>，故唯一最小点处 <span class="math inline unit">\alpha A/N^\alpha=\beta B/D^\beta</span>。比例常数和预算指数分别为</p>
+<div class="math equation">\begin{aligned}
+G&amp;=\left(\frac{\alpha A}{\beta B}\right)^{1/(\alpha+\beta)},\\
+N_*&amp;=G(C/6)^{\beta/(\alpha+\beta)},\\
+D_*&amp;=G^{-1}(C/6)^{\alpha/(\alpha+\beta)}.
+\end{aligned}</div><p>直观上，从数据向参数转移一小部分预算时，最优点恰好使两边的边际变化相抵。相等的是<strong>关于对数资源的边际收益</strong>，即使在最优点，两个误差项也未必相等。</p>
+<figure class="plate" id="fig-11"><img alt="图 11 · 计算最优分配与下游表现。FLAN 的样本量曲线和预训练模型的任务分数使用不同的纵坐标。" data-index="11" decoding="async" height="960" loading="lazy" src="/media/807805867503b12ea1d2.webp" tabindex="0" width="1681"/><figcaption><em>11</em> 计算最优分配与下游表现。FLAN 的样本量曲线和预训练模型的任务分数使用不同的纵坐标。</figcaption></figure>
+<p>Gopher 为 280B，Chinchilla 在近似相同的计算预算下缩小到 70B，用约 1.4T token 训练，数据量增至四倍以上。<span class="math inline unit">1.4\,\mathrm T/70\,\mathrm B=20</span>，由此得到常用的 <strong>20 tokens per parameter</strong> 经验量级。模型架构、数据质量、训练配方以及部署时要生成多少 token，都会影响实际选择。</p>
+<a class="continue" href="#isoflop">Using the Scaling Law →</a></section><section aria-label="Using the Scaling Law" class="chapter" id="isoflop"><h2 class="part-label">Using the Scaling Law</h2><h2 data-outline="" id="Using-the-Scaling-Law">固定 FLOPs 预算的三种估计方法</h2>
+<p>把待求的最优分配写成 <span class="math inline unit">N_*\propto C^a,\ D_*\propto C^b</span>。在 <span class="math inline unit">C\approx6ND</span> 下，二者的指数满足 <span class="math inline unit">a+b\approx1</span>。</p>
+<h3 id="section-17">Approach 1 · Minimum over Training Curves</h3>
+<p>固定模型大小，改变训练 token 数。在 70M 至 10B 的一系列模型上分别设置四种训练长度，沿每条训练曲线记录计算量和损失。在相同 <span class="math inline unit">C</span> 处，找到各条曲线中的最低点，再根据对应的 <span class="math inline unit">(C,N_*,D_*)</span> 做幂律拟合。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>方法</th>
+<th>参数指数 <span class="math inline unit">a</span></th>
+<th>数据指数 <span class="math inline unit">b</span></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>训练曲线的下包络</td>
+<td data-col="参数指数 a">0.50</td>
+<td data-col="数据指数 b">0.50</td>
+</tr>
+<tr>
+<td>IsoFLOP profiles</td>
+<td data-col="参数指数 a">0.49</td>
+<td data-col="数据指数 b">0.51</td>
+</tr>
+<tr>
+<td>参数化损失</td>
+<td data-col="参数指数 a">0.46</td>
+<td data-col="数据指数 b">0.54</td>
+</tr>
+<tr>
+<td>Kaplan（2020）</td>
+<td data-col="参数指数 a">0.73</td>
+<td data-col="数据指数 b">0.27</td>
+</tr>
+</tbody>
+</table></div>
+<figure class="plate source-eq" id="fig-12"><img alt="图 12 · 论文 Table 2。括号给出抽取 80% 数据、重复 100 次所得的第 10 与第 90 百分位数。" data-index="12" decoding="async" height="779" loading="lazy" src="/media/84352ae160d9ab045e78.webp" tabindex="0" width="1676"/><figcaption><em>12</em> 论文 Table 2。括号给出抽取 80% 数据、重复 100 次所得的第 10 与第 90 百分位数。</figcaption></figure>
+<h3 id="section-18">Approach 2 · IsoFLOP Profiles</h3>
+<p>固定九个不同的 FLOPs 预算。在每个预算内改变 <span class="math inline unit">N</span>，同步调整训练长度 <span class="math inline unit">D</span> 以及学习率退火周期，比较训练结束时的损失。对每条等计算量曲线寻找谷底，得到该预算对应的模型规模和 token 数，再外推到更高预算。此法给出 <span class="math inline unit">a\approx0.49,\ b\approx0.51</span>。</p>
+<figure class="plate" id="fig-13"><img alt="图 13 · 每种颜色是一档预算。左图在这一档中找最低点，中图和右图分别拟合参数、数据随计算量的变化。" data-index="13" decoding="async" height="781" loading="lazy" src="/media/1b70bc13e9a4ac835bee.webp" tabindex="0" width="1680"/><figcaption><em>13</em> 每种颜色是一档预算。左图在这一档中找最低点，中图和右图分别拟合参数、数据随计算量的变化。</figcaption></figure>
+<div class="pair">
+<div class="text">
+<h3 id="section-19">从曲线的两侧理解预算</h3>
+<p>图中用第三种方法的连续拟合式演示第二种方法的切片。取 <span class="math inline unit">E=1.69,\ A=406.4,\ B=410.7</span>，指数取前述舍入值，<span class="math inline unit">N,D</span> 用实际个数代入。</p>
+<p>固定预算向左移动，数据更充分，模型容量项增大。向右移动时，更大的网络分到的 token 更少，数据项反而增大。虚线标记解析最优解。选择相似的 <span class="math inline unit">N</span>，增加 <span class="math inline unit">C</span>，可以观察谷底位置随之改变。</p>
+</div>
+<div class="sketch" data-args="" data-panel="lmIso"></div>
+</div>
+<h3 id="section-20">Approach 3 · Parametric Loss</h3>
+<p>按经典风险分解直接拟合整个损失面。对第 <span class="math inline unit">i</span> 次训练，定义对数残差 <span class="math inline">r_i=\log\widehat L(N_i,D_i)-\log L_i</span>，通过最小化 <span class="math inline unit">\sum_i h_\delta(r_i)</span> 估计参数。Huber Loss 在小残差时为二次函数，在大残差时作线性增长，降低异常训练点的影响。</p>
+<div class="math equation">h_\delta(r)=
+\begin{cases}
+r^2/2,&amp;\lvert r\rvert\le\delta,\\
+\delta(\lvert r\rvert-\delta/2),&amp;\lvert r\rvert&gt;\delta .
+\end{cases}</div><p>连接每条等损失曲线上计算量最小的点，就得到 Efficient Frontier。表中第三行报告 <span class="math inline unit">a\approx0.46,\ b\approx0.54</span>。代入显示到两位小数的 <span class="math inline unit">\alpha,\beta</span> 会得到约 <span class="math inline unit">0.452,0.548</span>，与表内直接报告的值略有差异。</p>
+<figure class="plate" id="fig-14"><img alt="图 14 · 左侧蓝线表示有效前沿。每条虚线固定一个计算预算，对应右侧的一条损失切片。此处的参数拟合对 Gopher 预算给出约 40B 的估计。" data-index="14" decoding="async" height="968" loading="lazy" src="/media/8428868cbc43a7b48f6e.webp" tabindex="0" width="1682"/><figcaption><em>14</em> 左侧蓝线表示有效前沿。每条虚线固定一个计算预算，对应右侧的一条损失切片。此处的参数拟合对 Gopher 预算给出约 40B 的估计。</figcaption></figure><a class="continue" href="#capability">规模与任务能力 →</a></section><section aria-label="规模与任务能力" class="chapter" id="capability"><h2 class="part-label">规模与任务能力</h2><h2 data-outline="" id="section-21">Scaling Law 在实践中的应用</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>模型</th>
+<th>参数</th>
+<th>训练 tokens</th>
+<th>每个参数对应的 token 数</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>GPT-3</td>
+<td data-col="参数">175B</td>
+<td data-col="训练 tokens">300B</td>
+<td data-col="每个参数对应的 token 数">1.71</td>
+</tr>
+<tr>
+<td>Chinchilla</td>
+<td data-col="参数">70B</td>
+<td data-col="训练 tokens">1.4T</td>
+<td data-col="每个参数对应的 token 数">20</td>
+</tr>
+<tr>
+<td>DeepSeek-V3</td>
+<td data-col="参数">671B 总计</td>
+<td data-col="训练 tokens">14.8T</td>
+<td data-col="每个参数对应的 token 数">按总数约 22.06</td>
+</tr>
+<tr>
+<td>LLaMA 2</td>
+<td data-col="参数">70B</td>
+<td data-col="训练 tokens">2T</td>
+<td data-col="每个参数对应的 token 数">约 28.57</td>
+</tr>
+<tr>
+<td>GPT-4</td>
+<td data-col="参数">未公开</td>
+<td data-col="训练 tokens">未公开</td>
+<td data-col="每个参数对应的 token 数">无法核算</td>
+</tr>
+</tbody>
+</table></div>
+<figure class="plate source-eq" id="fig-15"><img alt="图 15 · 原表列出各模型与经验比例的比较。DeepSeek-V3 的原表小数点有误，GPT-4 一行是讲义中的估计。" data-index="15" decoding="async" height="897" loading="lazy" src="/media/be10ebe23a31efd91601.webp" tabindex="0" width="1679"/><figcaption><em>15</em> 原表列出各模型与经验比例的比较。DeepSeek-V3 的原表小数点有误，GPT-4 一行是讲义中的估计。</figcaption></figure>
+<p><a href="https://arxiv.org/abs/2412.19437">DeepSeek-V3</a> 每 token 激活约 37B 参数。按总参数计算，<span class="math inline unit">14\,800/671\approx22.06</span>，按激活参数计算则约为 <span class="math inline unit">400</span>。前者描述总容量，后者与每步计算更相关。各专家实际接收的 token 还取决于路由，不能用稠密模型的 <span class="math inline unit">20:1</span> 直接判断 MoE 的训练是否充足。</p>
+<p>原笔记推测 GPT-4 使用超过 10T token、比例约在 <span class="math inline unit">10:1</span> 至 <span class="math inline unit">20:1</span> 之间，可能采用合成数据缓解供给压力。<a href="https://arxiv.org/abs/2303.08774">GPT-4 Technical Report</a> 未公布这些训练细节，因此这里把推测与已披露的训练量分开。</p>
+<h2 data-outline="" id="The-Scaling-Law-in-Llama-3-1">The Scaling Law in Llama 3.1</h2>
+<p>Llama 3 系列包括 8B、70B 和 405B。先在较小预算下训练不同规模的模型，寻找各条等预算曲线的最低点，再把最优训练 token 数随预算的变化外推，最后用 <span class="math inline unit">N\approx C/(6D)</span> 估算模型规模。</p>
+<figure class="plate" id="fig-16"><img alt="图 16 · 左图从数据少、模型大移向数据多、模型小。右图在双对数坐标中拟合最优训练长度。较高预算下谷底更平缓。" data-index="16" decoding="async" height="972" loading="lazy" src="/media/a208afc3698374bb61f7.webp" tabindex="0" width="1678"/><figcaption><em>16</em> 左图从数据少、模型大移向数据多、模型小。右图在双对数坐标中拟合最优训练长度。较高预算下谷底更平缓。</figcaption></figure>
+<aside class="note"><h3>预估量与实际训练量</h3>
+<p>原图在 <span class="math inline unit">3.8\times10^{25}</span> FLOPs 附近标注 405B 和 16.55T。直接用 <span class="math inline unit">6ND</span> 检验，固定 405B 与上述预算可得 <span class="math inline unit">D\approx15.64\mathrm{T}</span>。两组图读数不严格满足近似式。<a href="https://arxiv.org/abs/2407.21783">Llama 3 论文</a> 记载 405B 模型实际预训练约 15.6T token。损失谷底逐渐变平意味着附近多种预算分配可能得到接近的结果。</p>
+</aside>
+<h3 id="section-23">从预训练损失预测能力</h3>
+<p>同一训练设置下，参数量不同的模型如果有接近的预训练损失，部分下游任务的表现也很接近。讲义用 <span class="math inline unit">\mathrm{CE}&lt;2.25</span> 作为进入能力提升区间的经验标记。在 <a href="https://arxiv.org/abs/2403.15796">Du 等的实验</a> 中，MMLU、C-Eval、GSM8K 及其中文版本在约 <span class="math inline unit">2.2</span> 附近开始明显脱离随机基线。进入提升区间后可以再用小模型的曲线拟合任务表现。更换 Tokenizer、语料、损失定义或任务后，要重新校准阈值。</p>
+<h2 data-outline="" id="Scaling-Law-in-Summary">Scaling Law in Summary</h2>
+<p>Kaplan 的分析把更多新增预算投向参数，GPT-3 代表了较大模型配较短训练的选择。Chinchilla 的多种估计则支持近于均衡的扩展。Llama 3 明确用小模型作过预算预测，GPT-4 的具体分配仍未公开。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>后续问题</th>
+<th>原因</th>
+<th>可研究的方向</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>数据上限</td>
+<td data-col="原因">高质量公开语料有限，重复数据的信息增益可能下降</td>
+<td data-col="可研究的方向">合成数据、人机协作生成、质量筛选与去重</td>
+</tr>
+<tr>
+<td>计算效率</td>
+<td data-col="原因">提高总容量会同时增加训练和推理代价</td>
+<td data-col="可研究的方向">Mixture of Experts 只激活部分参数，另行统计路由和通信</td>
+</tr>
+<tr>
+<td>定律迁移</td>
+<td data-col="原因">FP8 等混合精度会影响吞吐和数值误差，自监督目标或对比学习会改变损失定义</td>
+<td data-col="可研究的方向">在新架构、训练方法和硬件上重新拟合与验证</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="section-25">性能预测和训练监控</h3>
+<p>在相同设置下，小模型的损失曲线可以用来外推大模型的目标区间。训练过程中，若实际曲线持续偏离预测，可以检查数据流、数值稳定性与学习率。由于收益递减，单凭绝对下降量变小很难认定训练异常。</p>
+<p>预训练损失下降也未必使每一项下游指标提高。某些任务甚至出现 <strong>Inverse Scaling</strong>，更大模型的表现反而下降。因此监控时要分别保留语言建模损失与各任务指标。</p>
+<h2 data-outline="" id="section-26">Emergent Abilities</h2>
+<p><a href="https://arxiv.org/abs/2206.07682">涌现能力</a> 描述一种实验现象。在给定的评测下，较小模型的成绩长期接近随机或传统方法的水平，超过某一规模后明显跃升。In-context Learning、Instruction Following 和 Chain-of-Thought 是常见研究对象。不同复杂度的任务可能有不同的转折位置，曲线外观有时类似相变。</p>
+<div class="pair">
+<div class="text">
+<h3 id="section-27">平滑的局部改进与整体得分</h3>
+<p>考虑一个要求所有位置都正确才算通过的任务。在独立、各位置正确率相同的简化条件下，长度为 <span class="math inline unit">m</span> 的序列得分期望是</p>
+<div class="math equation">P(\mathrm{Exact\ Match})=p^m.</div><p>固定 <span class="math inline unit">p=0.9</span>，<span class="math inline unit">m=1</span> 时为 <span class="math inline unit">90\%</span>，<span class="math inline unit">m=32</span> 时只有约 <span class="math inline unit">3.43\%</span>。当 <span class="math inline unit">p</span> 逐渐接近 1，长序列的整题得分会集中在很窄的区间上升。图中绿色表示逐项正确率，赭色表示整题通过率。</p>
+</div>
+<div class="sketch" data-args="" data-panel="lmExact"></div>
+</div>
+<p><a href="https://arxiv.org/abs/2304.15004">指标的非线性</a> 可以解释部分突变外观。另一些实验更换为连续指标后仍观察到转折。需要同时观察任务难度、采样密度、评估方法和模型内部能力，才能区分不同解释。总体损失的平滑幂律与某个任务的快速改善可以同时成立。</p>
+<a class="continue" href="#rl-scaling">The Scaling Law in RL →</a></section><section aria-label="The Scaling Law in RL" class="chapter" id="rl-scaling"><h2 class="part-label">The Scaling Law in RL</h2><h2 data-outline="" id="The-Scaling-Law-in-RL">Intrinsic Performance</h2>
+<p>不同强化学习环境的 Reward 没有统一刻度。直接画回报与 FLOPs 的曲线时，奖励上限、稀疏度和任务难度都可能遮住资源依赖关系。<a href="https://arxiv.org/abs/2301.13442">Hilton 等</a> 用同一家族模型达到当前策略回报所需的最小计算量来度量策略的 <strong>Intrinsic Performance</strong>。</p>
+<div class="math equation">I(R)=\min_{N,E:\ R(N,E)\ge R} C(N,E).</div><p>这里 <span class="math inline unit">N</span> 表示模型规模，<span class="math inline unit">E</span> 改指环境交互次数。用资源重新标定性能并保留原任务的回报排序，可以在模型与交互两个维度拟合幂律关系。</p>
+<div class="math equation">I^{-\beta}
+ =\left(\frac{N_c}{N}\right)^{\alpha_N}
+ +\left(\frac{E_c}{E}\right)^{\alpha_E}.</div>
+<figure class="plate source-eq" id="fig-17"><img alt="图 17 · 模型容量与交互不足共同限制 Intrinsic Performance。" data-index="17" decoding="async" height="112" loading="lazy" src="/media/9d65e81a9e9017355faa.webp" tabindex="0" width="651"/><figcaption><em>17</em> 模型容量与交互不足共同限制 Intrinsic Performance。</figcaption></figure>
+<figure class="plate" id="fig-18"><img alt="图 18 · StarPilot 的困难设置。左侧是原回报，右侧用达到相同回报的最小 FLOPs 重标纵轴。" data-index="18" decoding="async" height="433" loading="lazy" src="/media/15ca549a45fafbd553d3.webp" tabindex="0" width="1678"/><figcaption><em>18</em> StarPilot 的困难设置。左侧是原回报，右侧用达到相同回报的最小 FLOPs 重标纵轴。</figcaption></figure>
+<div class="pair">
+<div class="text">
+<h3 id="section-29">给定计算量的最佳模型大小</h3>
+<p>若每次交互的主要开销与 <span class="math inline unit">N</span> 成正比，则 <span class="math inline unit">C\propto NE</span>。最大化 <span class="math inline unit">I</span> 等价于最小化右侧两项之和。与 Chinchilla 的推导相同，令 <span class="math inline unit">E\propto C/N</span>，对 <span class="math inline unit">\log N</span> 求导得</p>
+<div class="math equation">\begin{aligned}
+N_*&amp;\propto C^{1/(1+\alpha_N/\alpha_E)},\\
+E_*&amp;\propto C^{1/(1+\alpha_E/\alpha_N)}.
+\end{aligned}</div><p>指数相等时，预算扩大四倍，两种资源各扩大两倍。图中把起点的计算、参数和交互量均设为 1，固定 <span class="math inline unit">\alpha_E</span> 并改变指数之比。</p>
+</div>
+<div class="sketch" data-args="" data-panel="lmAgents"></div>
+</div>
+<h2 data-outline="" id="section-30">任务环境与 Horizon</h2>
+<p>Procgen 中的 CoinRun、StarPilot、FruitBot 等任务也能观察到最佳模型规模和计算预算在双对数坐标下近似线性的关系。与语言和图像生成模型的结果相似，但拟合的斜率可以因任务而异。</p>
+<figure class="plate" id="fig-19"><img alt="图 19 · 左侧比较模型规模随计算的变化，右侧给出 MNIST 环境下达到 1% 失败率需要的交互数。" data-index="19" decoding="async" height="585" loading="lazy" src="/media/50819e9cf662b1702e76.webp" tabindex="0" width="1672"/><figcaption><em>19</em> 左侧比较模型规模随计算的变化，右侧给出 MNIST 环境下达到 1% 失败率需要的交互数。</figcaption></figure>
+<p>讲义中“更长的 Horizon 不改变缩放关系”指这些实验中仍能观察到相似的函数形式。在受控的 MNIST 环境中，达到指定失败率所需的交互数近似 <span class="math inline unit">E(H)=a+bH</span>。回报延迟会增加 Credit Assignment 的难度。即使幂律形式稳定，固定目标的训练开销也会随 Horizon 增长。</p>
+<a class="continue" href="#reasoning">Post-Training Scaling Laws →</a></section><section aria-label="Post-Training Scaling Laws" class="chapter" id="reasoning"><h2 class="part-label">Post-Training Scaling Laws</h2><h2 data-outline="" id="Post-Training-Scaling-Laws">从预训练扩展到后训练</h2>
+<p>模型规模增大时，预训练继续扩展的边际收益会递减。数学推理与长程任务还存在过程上的困难。普通自回归生成一旦在前缀中作出错误选择，后续 token 就会以这个前缀为条件。若训练目标没有奖励发现和修正错误，增加参数不保证模型获得可靠的自我校验能力。</p>
+<p>一种补充的扩展方向是把预算分给 <strong>Post-Training</strong> 中的强化学习、轨迹评估，以及推理时的搜索和验证。</p>
+<h2 data-outline="" id="CoT">CoT</h2>
+<h3 id="system1-2">System 1 与 System 2</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>维度</th>
+<th>System 1</th>
+<th>System 2</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>思维方式</td>
+<td data-col="System 1">自动、无意识，依赖习惯和直觉</td>
+<td data-col="System 2">有意识地进行分析、计算与逻辑推理</td>
+</tr>
+<tr>
+<td>速度与资源</td>
+<td data-col="System 1">迅速，认知开销低</td>
+<td data-col="System 2">较慢，需要持续投入认知资源</td>
+</tr>
+<tr>
+<td>适用场景</td>
+<td data-col="System 1">人脸识别、沿熟悉路线驾驶</td>
+<td data-col="System 2">数学问题、长期规划、比较多种方案</td>
+</tr>
+<tr>
+<td>优势</td>
+<td data-col="System 1">在熟悉情境下可快速作出有效决定</td>
+<td data-col="System 2">复杂、抽象情境中有机会作出更精确的判断</td>
+</tr>
+<tr>
+<td>局限</td>
+<td data-col="System 1">易受认知偏差、情绪和复杂情境影响</td>
+<td data-col="System 2">成本较高，长时间使用会疲劳、降低效率</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="Chain-of-Thought">Chain-of-Thought</h3>
+<p>Instruction Following Agent 需要处理既能直接回答、又可能要求多步推理的任务。Chain-of-Thought 把中间结果加入后续预测的条件，形成可以被后续步骤利用的计算空间。System 1 与 System 2 是描述行为的类比，无法据此断言模型内部恰好分成两个系统。</p>
+<figure class="plate" id="fig-20"><img alt="图 20 · 亚里士多德生活在公元前 384 至 322 年。将这一时间与便携式电脑出现的年代比较，就能排除图中直接作答的错误。" data-index="20" decoding="async" height="612" loading="lazy" src="/media/c540694ee071f6a0be2c.webp" tabindex="0" width="1675"/><figcaption><em>20</em> 亚里士多德生活在公元前 384 至 322 年。将这一时间与便携式电脑出现的年代比较，就能排除图中直接作答的错误。</figcaption></figure>
+<h3 id="o1的技术范式改变">o1 的技术范式改变</h3>
+<p><a href="https://openai.com/index/learning-to-reason-with-llms/">OpenAI 公开的 o1 说明</a> 描述了大规模强化学习、训练时计算和测试时计算的作用。讲义还提出 Q*、Tree Search 和 Monte Carlo Tree Search（MCTS）等可能的实现路径。具体搜索实现未在该说明中得到证实，以下讨论它们可能如何参与学习。</p>
+<figure class="plate" id="fig-21"><img alt="图 21 · 在预训练、后训练与单次推理之间重新分配计算。每段长度用于说明方向，不能据此读出实际开销。" data-index="21" decoding="async" height="530" loading="lazy" src="/media/d49b65c828fb7728c693.webp" tabindex="0" width="1669"/><figcaption><em>21</em> 在预训练、后训练与单次推理之间重新分配计算。每段长度用于说明方向，不能据此读出实际开销。</figcaption></figure>
+<aside class="case"><h3>Bootstrap 与搜索</h3>
+<p><a href="https://arxiv.org/abs/2203.14465">STaR</a> 从模型已有能力出发，生成推理过程（Rationales）和答案，筛选答对的样本。对于答错的题目，可以给出正确结果作为提示，让模型再尝试产生合理推理。用筛选后的输入和推理过程训练模型，再继续生成和筛选。</p>
+<p>若引入树搜索，节点代表部分解，边代表下一步。通过完整解的反馈估计不同分支的质量，可以筛出更可靠的轨迹，或在同一前缀下构造候选步骤之间的偏序对，为过程奖励提供较细粒度的监督。模型提升后又有机会生成更难题目的有效训练数据。</p>
+</aside>
+<h2 data-outline="" id="Post-Training-Scaling-Laws-1">Post-Training Scaling Laws</h2>
+<p>训练阶段增加 RL 的探索和优化预算，测试阶段增加思考、采样或 Test-Time Search 的预算，都可能提高数学推理成绩。前者改变后续使用的模型参数，后者在参数固定时改变每个问题的计算开销。</p>
+<figure class="plate" id="fig-22"><img alt="图 22 · AIME 准确率随训练时计算量和测试时计算量的变化。两图横轴都用对数刻度，代表两个独立的扩展维度。" data-index="22" decoding="async" height="603" loading="lazy" src="/media/a84c101d8605b01d693b.webp" tabindex="0" width="1673"/><figcaption><em>22</em> AIME 准确率随训练时计算量和测试时计算量的变化。两图横轴都用对数刻度，代表两个独立的扩展维度。</figcaption></figure>
+<div class="pair">
+<div class="text">
+<h3 id="section-37">测试时计算与验证器</h3>
+<p>设每次独立采样正确的概率为 <span class="math inline unit">p</span>。生成 <span class="math inline unit">k</span> 个候选时，至少有一个正确的概率为</p>
+<div class="math equation">\mathrm{pass@}k=1-(1-p)^k.</div><p>再增加一次采样，增益为 <span class="math inline unit">p(1-p)^k</span>。若验证器在存在正确候选时以条件概率 <span class="math inline unit">q</span> 选对，最终成功率为 <span class="math inline unit">q[1-(1-p)^k]</span>。图中固定 <span class="math inline unit">q</span> 以单独展示选择误差。</p>
+<p>实际候选可能高度相关，验证器的准确率也可能随 <span class="math inline unit">k</span> 变化。该例说明采样与选择的区别，不用于拟合上方 AIME 数据。</p>
+</div>
+<div class="sketch" data-args="" data-panel="lmPass"></div>
+</div>
+<h2 data-outline="" id="OpenAI-o1-技术路径推演">OpenAI o1 技术路径推演</h2>
+<p><strong>动态 Reasoning Tokens</strong> 允许模型在最终输出前使用不等长的中间计算。讲义将这种用户看不到完整中间过程的形式称为“隐式思维链”。分配更长的思考时间可以支持分解、反思、尝试替代路径和校验。简单问题少用计算，复杂问题多用计算，平均收益取决于如何分配预算。</p>
+<p><strong>从快思考到慢思考</strong> 对应从即时作答到保留中间状态、延迟决策。增加训练时的探索与推理时的计算由此成为两个可扩展方向，单个样本的正确性仍需独立检验。</p>
+<p><strong>数据反馈与自举</strong> 的设想是利用可靠的验证信号筛选新轨迹，迭代改善模型对未见复杂问题的处理能力。若筛选只看最终答案，也可能反复强化碰巧答对的错误步骤。从这样的 Bootstrap 推及 Superintelligence 仍属于展望。</p>
+<div class="related"><a href="/post/139c00ec.html">大模型基础与对齐 · Transformer 与 GPT-3 ↗</a><a href="/post/30f06d20.html">论文 · DeepSeek-R1 ↗</a></div></section></div></article><nav aria-label="前后篇" class="neighbours"><a href="/notes/#llm">大模型基础与对齐目录</a><a href="/post/139c00ec.html">Transformer 与 GPT-3 →</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
+<a aria-label="回到开头" class="up" hidden="" href="#top">↑</a>
+<dialog aria-label="查看插图" id="zoom"><div class="zoom-body"><img alt=""/></div><div class="zoom-tools"><button aria-label="上一张" data-move="-1">←</button><span></span><button aria-label="下一张" data-move="1">→</button><button aria-label="切换原尺寸" id="actual">放大</button><button aria-label="关闭插图" id="exit">×</button></div></dialog></body></html>
