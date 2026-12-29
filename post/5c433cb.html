@@ -1,652 +1,435 @@
-<!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!DOCTYPE html>
+
+<html lang="zh-CN"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
 <title>可视计算与交互概论 notes整理第12-14章 · w434</title>
-<meta name="theme-color" content="#fbf7ef"><link rel="icon" href="/favicon.svg">
-<link rel="stylesheet" href="/design.css?v=18fa3490e7"><script defer src="/site.js?v=57789d0f14"></script><link rel="stylesheet" href="/read.css?v=48001b0671"><script defer src="/read.js?v=ca457b8b08"></script></head>
-<body class="article-page bound"><nav id="top" aria-label="站点"><div><a class="brand" href="/"><svg viewBox="0 0 48 42" width="40" height="35" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"/><path fill="#bc744a" stroke="none" d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0"/></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a href="/notes/" aria-current="page">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a href="/notes/?search" aria-label="搜索笔记" class="find"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.9"/><path d="m16 16 5.2 5.2"/></svg></a></div></div></nav><main id="reader"><article class="study"><h1>可视计算与交互概论 notes整理第12-14章</h1><details class="toc"><summary>目录</summary><a class="main" href="#第十二章-光照和着色">第十二章 光照和着色</a><a class="sub" href="#什么是着色">什么是着色</a><a class="sub" href="#光照">光照</a><a class="sub" href="#反射模型">反射模型</a><a class="sub" href="#光栅化">光栅化</a><a class="sub" href="#着色模型">着色模型</a><a class="sub" href="#总结">总结</a><a class="sub" href="#风格化渲染">风格化渲染</a><a class="main" href="#第十三章-图形管线">第十三章 图形管线</a><a class="sub" href="#光栅化渲染总结">光栅化渲染总结</a><a class="sub" href="#图形管线与硬件-API">图形管线与硬件 API</a><a class="sub" href="#专用图形硬件——GPU">专用图形硬件——GPU</a><a class="sub" href="#图形管线的新进展">图形管线的新进展</a><a class="main" href="#第十四章-纹理映射">第十四章 纹理映射</a><a class="sub" href="#纹理映射">纹理映射</a><a class="sub" href="#纹理坐标插值">纹理坐标插值</a><a class="sub" href="#纹理反走样">纹理反走样</a><a class="sub" href="#各向异性-Mipmap（Anisotropic-Mipmap）">各向异性 Mipmap（Anisotropic Mipmap）</a><a class="sub" href="#纹理应用">纹理应用</a></details><h2 id="第十二章-光照和着色">第十二章 光照和着色</h2><h3 id="什么是着色">什么是着色</h3><ul>
-<li>着色（shading）:为几何体的表面加上材质的过程，或者说着色是绘制几何体表面的颜色使得它看起来像我们设定的材质的过程</li>
-</ul>
-<h3 id="光照">光照</h3><ul>
-<li><p>一个物体除非自己发光，否则都需要反射来自外界的光线进入人眼才能被我们看到</p>
-</li>
-<li><p>光源：源头的光照</p>
-</li>
-</ul>
-<h4 id="平行光">平行光</h4><ul>
-<li><p>因为太阳离地球很远，所以来自太阳的光线可以近似当成平行光（directional light）</p>
-</li>
-<li><p>可以用光照的方向和强度这两个量来描述平行光：</p>
-<ol>
-<li>方向表示为世界坐标中的归一化三维向量 d</li>
-<li>强度定义为垂直于光入射方向单位面积上接收到的光照射的功率</li>
-</ol>
-</li>
-<li><p>光强需要在光的垂直方向测量，接收光的表面与入射光线之间存在夹角 θ，相同的平面面积接收到的光强与 θ 相关。由于平面面积投影到光的垂直方向需要乘以一个因子 cos θ，所以图右边的平面接收到的光强就是左边的 cos θ 倍，也就意味着光强比左边直射时更小。如果平面与光的方向完全平行，cos θ = 0，表示接收到的光强为 0</p>
-</li>
-</ul>
-<p><img alt="可视计算与交互概论 notes整理第12-14章 · 1" decoding="async" height="775" loading="lazy" src="/media/6b3d4479f536ccdcd57c.webp" tabindex="0" width="1733"/></p>
-<ul>
-<li>用一个颜色 Id 表示平行光的光强，其三个分量表示 RGB 三个频率范围内的光强分量，这样当入射光线与平面法线之间的夹角是 θ 时，平面接收到的光强就是 Idcos θ</li>
-</ul>
-<h4 id="环境光">环境光</h4><ul>
-<li><p>在阴影的暗部也不是完全黑暗的，这一部分区域就是由环境光（ambient light）照亮的</p>
-</li>
-<li><p>环境光来自四面八方，是太阳光经过云层大气的散射以及其他物体的反射得到的，因此环境光是一种间接光照（indirection illumination）</p>
-</li>
-<li><p>在最简单的模型中，我们可以认为环境光在各个方向是均匀的，于是只需要一个光强 Ia 就能定义环境光</p>
-</li>
-</ul>
-<h4 id="点光源">点光源</h4><ul>
-<li><p>蜡烛、灯泡等可以近似描述为点光源（point light）</p>
-</li>
-<li><p>点光源没有方向性，但是与环境光不同，点光源的强度会随着距离衰减。在远处接收到的光强要远远小于光源中心附近的光强，这个衰减的比率可以计算得到是 1/r²，r 表示观测点与点光源的距离</p>
-</li>
-<li><p>描述点光源，我们需要记录点光源的位置 p，以及单位长度处的强度 Ip，这样在距离为 r 的地方接收到的光强就能表示为 Ip/r²</p>
-</li>
-</ul>
-<h3 id="反射模型">反射模型</h3><ul>
-<li>反射模型要研究光线经过物体表面反射之后入射到摄像机中的光强</li>
-</ul>
-<h4 id="漫反射">漫反射</h4><p><img alt="可视计算与交互概论 notes整理第12-14章 · 2" decoding="async" height="634" loading="lazy" src="/media/fde18511e0fcbbdbc326.webp" tabindex="0" width="1713"/></p>
-<ul>
-<li><p>漫反射（diffuse reflection）：当物体的表面极度粗糙不平时，入射到表面上的光线会被反射到各个方向</p>
-</li>
-<li><p>朗伯体（Lambert body）：当物体表面只有完全随机的漫反射</p>
-</li>
-<li><p>朗伯体的特点在于其在各个角度看起来反射的光强都是相同的，这符合我们日常生活中对于粗糙表面的直觉</p>
-</li>
-<li><p>对于完全的漫反射而言，其反射到摄像机中的光强可以写为：Ld = kd(Ia + Id max(0, n · l))。其中 kd 是表面的漫反射颜色，n 是表面法向，l 是光源的方向：</p>
-<ol>
-<li>kd 是表面漫反射的颜色，尽管表面在空间角度上均匀反射入射光线，但是在频率空间上并不是均匀的，有的频率被表面吸收，有的频率被反射，漫反射的颜色也就表示表面在RGB 三个分量上的反射系数</li>
-<li>Ia 和 Id 分别表示环境光和平行光的强度，存在点光源时只需要把 Id 替换为 Ip/r²即可</li>
-<li>n · l 得到的就是 cos θ，也就是我们在前面平行光部分介绍的表面与入射光线方向不垂直带来的系数，与 0 求 max 表示只有当光源在法向一侧时表面才能被照射到，否则就处在阴影中</li>
-</ol>
-</li>
-</ul>
-<h4 id="镜面反射">镜面反射</h4><p><img alt="可视计算与交互概论 notes整理第12-14章 · 3" decoding="async" height="583" loading="lazy" src="/media/7051ad7cb51ebdfd379e.webp" tabindex="0" width="1508"/></p>
-<ul>
-<li><p>与漫反射相对的就是镜面反射（specular reflection）</p>
-</li>
-<li><p>理想的镜面反射满足反射定律：光线的出射角等于入射角</p>
-</li>
-<li><p>理想的镜面反射要求物体表面非常光滑，一般情况下我们可以认为反射光线分布于理想反射光线 r 附近的圆锥内，中心最强，边缘比较弱</p>
-</li>
-<li><p>用数学表示反射光的分布：衡量 v 和理想镜面反射光线 r 的接近程度，给观察到的光强乘以一个对应的衰减因子，在 v 与 r 重合时为 1，在 v 和 r 距离很远的时候为 0</p>
-</li>
-<li><p>计算 r：将 l 分解到 n 的方向和垂直于 n 的方向，延 n 的方向不变，垂直于 n 的方向反号，这样就能得到 r</p>
-</li>
-<li><p>规避掉直接求解 r 从而简化计算：定义半程向量 h = normalized((l+v)/2)，并且计算 h 与 n 之间的夹角 α 。当 v 正好沿着 r 的方向时，半程向量 h 应该正好沿着 n 方向，而随着 v 逐渐远离 r，α 也在逐渐增大。于是 α 可以正确度量 v 和 r 之间的差异，同时 h 在计算上要更简单，所以我们可以用 α 来计算光强衰减的因子 cos α (在 α = 0 时取到 1，在 α 增大的时候的逐渐减小)</p>
-</li>
-</ul>
-<p><img alt="可视计算与交互概论 notes整理第12-14章 · 4" decoding="async" height="594" loading="lazy" src="/media/52e99bba7f9531678cf6.webp" tabindex="0" width="1445"/></p>
-<ul>
-<li>镜面反射的公式：Ls = ksId max(0, n · h) ^ p<ol>
-<li>公式里 ks、Id、max 的含义与漫反射公式一致</li>
-<li>公式的最后多乘了一个p 次方，这个参数 p 是用来控制镜面反射的集中度的。当 p 比较小时 cosα ^ p 衰减比较慢，表示光线比较分散，表面比较粗糙；当 p 比较大时，cosα ^ p 衰减快，表示光线集中，表面比较光滑<br/> <img alt="可视计算与交互概论 notes整理第12-14章 · 5" decoding="async" height="528" loading="lazy" src="/media/a0c6fe3893f3fbf9650c.webp" tabindex="0" width="1580"/></li>
-</ol>
-</li>
-</ul>
-<h4 id="Blinn-Phong-反射模型">Blinn-Phong 反射模型</h4><ul>
-<li><p>Blinn-Phong 反射模型：一般的物体我们可以认为同时存在漫反射和镜面反射，结合公式我们就得到了一般物体的反射模型</p>
-</li>
-<li><p>Blinn-Phong 反射的公式：L = kd(Ia + Id max(0, n · l)) + ksId max(0, n · h) ^ p</p>
-</li>
-<li><p>至于 Blinn-Phong 之前的 Phong 模型，其实就是前面介绍的在计算镜面反射时计算视线与反射光线之间的夹角，而非半程向量与法线之间的夹角</p>
-</li>
-</ul>
-<h3 id="光栅化">光栅化</h3><ul>
-<li><p>可以通过光栅化来将虚拟的几何和材质转化为屏幕上的像素。那么与之相对应的我们就需要解决两个问题：</p>
-<ol>
-<li>如何确定每个三角形面片上每个像素的颜色</li>
-<li>如何处理三角形之间的遮挡关系</li>
-</ol>
-</li>
-<li><p>深度缓存来处理三角形之间的遮挡:每个像素中除了记录颜色信息，同时还记录了深度信息；每个三角形都需要进行逐像素的深度检测，最终只保留深度最小的颜色</p>
-</li>
-<li><p>确定像素的深度：利用像素在屏幕空间中的位置和每个顶点经过变换后的平面位置和深度，在屏幕空间中的位置通过插值得到深度，使用我们在之前二维图像绘制中介绍的双线性插值的方法，或者等价的使用重心坐标</p>
-</li>
-<li><p>对于三角形中的任意一点，可以使用其分割出的三个小三角形之间的比值计算出其相对于三个顶点的权重：相对于点 A 的权重 α 是与 A 点不相邻的小三角形与大三角形的面积比值。当顶点位于点 A 时，满足α = 1, β = γ = 0，α + β + γ = 1。并且由于面积随着顶点位置线性变化，三个权重也会随着位置线性变化。因此，顶点上的深度、颜色等信息，可以使用 α、β、γ 三个权重加权平均三角形顶点上的值得到</p>
-</li>
-</ul>
-<p><img alt="可视计算与交互概论 notes整理第12-14章 · 6" decoding="async" height="744" loading="lazy" src="/media/085d61490068e9bde62a.webp" tabindex="0" width="1785"/></p>
-<ul>
-<li><p>但不管我们使用什么在屏幕空间的线性插值方法，得到的深度是不准确的</p>
-</li>
-<li><p>考虑二维情况，这时相机的近平面就是一条直线，(Xa, Za) 到 (Xb, Zb)之间的线段经过投影变换变换到了 (xa, znear) 到 (xb, znear)。假设 xa 和 xb 上下对称，考虑它们中点像素 Q 的深度。如果直接用屏幕空间的 Q 点做插值那么就会得到 Q 点的深度是 (Za + Zb)/2．然而 Q 点的深度应该由其在原线段上的点 P 决定，P 显然并不位于原线段的中点上，因此真实的 Q 点的深度并不是 (Za + Zb)/2</p>
-</li>
-</ul>
-<p><img alt="可视计算与交互概论 notes整理第12-14章 · 7" decoding="async" height="761" loading="lazy" src="/media/9c146cfad471b06d561a.webp" tabindex="0" width="1767"/></p>
-<ul>
-<li><p>发生这个错误的原因在于透视投影变换是非线性的，重心坐标依赖于三角形的面积（二维中是长度），而透视投影并不能保证所有点面积均匀缩放</p>
-</li>
-<li><p>正确的做法是在透视投影前做插值，需反求每个像素在投影前的位置，然后在三维空间中线性插值</p>
-</li>
-<li><p>透视矫正插值（Perspective-CorrectInterpolation）：假设我们需要对三角形的三个顶点上的值 fa, fb, fc 进行插值，透视矫正投影的公式表述为：其中 α, β, γ 是使用屏幕坐标求得的重心坐标，wa, wb, wc 是透视投影之后得到的齐次坐标的第四个分量</p>
-</li>
-</ul>
-<p><img alt="可视计算与交互概论 notes整理第12-14章 · 8" decoding="async" height="186" loading="lazy" src="/media/cd688d90c83c16510699.webp" tabindex="0" width="616"/></p>
-<ul>
-<li><p>这个公式表明透视投影对于插值的影响只是在重心权重上多乘了一个 1 / w 的因子。参照透视投影的矩阵公式，变换后齐次坐标的第四个分量 w 实际上就是顶点在变换前的深度 z</p>
-</li>
-<li><p>透视矫正下像素深度的插值公式：</p>
-</li>
-</ul>
-<p><img alt="可视计算与交互概论 notes整理第12-14章 · 9" decoding="async" height="151" loading="lazy" src="/media/6c1759c7130c8afd0131.webp" tabindex="0" width="495"/></p>
-<ul>
-<li><p>使用透视矫正的方法插值深度，等价于在屏幕空间对 1/z 进行线性插值，这也说明了我们之前对深度 z 直接进行线性插值是错误的</p>
-</li>
-<li><p>深度缓存技术也不是万能的，最大的问题在于计算的代价</p>
-</li>
-<li><p>背面剔除（Back Face Culling）可以减少时间代价：如果在场景中我们绘制的都是封闭的几何体，那么显然几何体的背面是永远不会出现在屏幕上的。我们只需要判断三角形的法向与视线方向是否同向，也就是 v · n &gt; 0。如果同向，那么这个三角形就是背面，我们也就不用费力再对它判断深度缓存和着色了</p>
-</li>
-</ul>
-<h3 id="着色模型">着色模型</h3><ul>
-<li>在给定光照、物体几何和材质之后，决定像素颜色最关键的就是表面的法向</li>
-</ul>
-<h4 id="平面着色">平面着色</h4><ul>
-<li>平面着色（Flat Shading）：使用三角形的面法向，逐三角形确定颜色</li>
-</ul>
-<p><img alt="可视计算与交互概论 notes整理第12-14章 · 10" decoding="async" height="549" loading="lazy" src="/media/19b57cd463402e3545c5.webp" tabindex="0" width="1510"/></p>
-<ul>
-<li><p>在平面着色中，每个三角形只有一个法向，每个三角形只有一个颜色，于是我们能在渲染结果里看到很多独立的面片，但是我们还是可以直观看到整个形状上明暗的过渡以及高光</p>
-</li>
-<li><p>如果我们的三角面片足够多，我们就能得到一个光滑的表面，但是如何在三角形数量不够的时候依然让表面看起来光滑呢？这就引入了第二种着色方法</p>
-</li>
-</ul>
-<h4 id="Gouraud-着色（Gouraud-Shading）">Gouraud 着色（Gouraud Shading）</h4><ul>
-<li><p>Gouraud 着色（Gouraud Shading）：计算每个顶点的颜色，然后在三角形中间插值</p>
-</li>
-<li><p>在 Gouraud 着色中，不再是逐三角形着色，而是逐顶点着色。使用每个顶点的顶点法向计算光照颜色，然后在三角形内部用重心坐标进行插值</p>
-</li>
-</ul>
-<p><img alt="可视计算与交互概论 notes整理第12-14章 · 11" decoding="async" height="573" loading="lazy" src="/media/8c7568568b8036c36df9.webp" tabindex="0" width="1351"/></p>
-<ul>
-<li><p>在曲面的大部分区域里我们得到了光滑的颜色过渡，但是在高光区域我们能明显看到三角形插值的痕迹。同样，如果我们增加三角形的数量，我们依然能够得到光滑的渲染结果，但是有没有方法能够在当前的精度下进一步减小离散化带来的误差？</p>
-</li>
-<li><p>如果三角形近似的曲面正对着光源方向，那么三角形中心的高光应该要强于顶点处的高光，这表明三角形中心的颜色并不能写成顶点颜色的线性插值，因为插值出来的亮度不可能强于被插值的顶点的亮度</p>
-</li>
-<li><p>因此对颜色插值并不是一个好的策略，我们需要考虑三角形内部颜色随位置的非线性变化</p>
-</li>
-</ul>
-<h4 id="Phong-着色（Phong-Shading）">Phong 着色（Phong Shading）</h4><ul>
-<li>Phong 着色（Phong Shading）：既然不能通过插值得到颜色，我们就只有对三角形上的每一个点都计算一个颜色，这样我们的着色方案就不再是逐顶点的，而是逐像素的</li>
-</ul>
-<p><img alt="可视计算与交互概论 notes整理第12-14章 · 12" decoding="async" height="546" loading="lazy" src="/media/c0ef4971c6a954d3d8a1.webp" tabindex="0" width="1461"/></p>
-<ul>
-<li><p>在 Phong 着色中我们需要单独计算每个像素的颜色，也就需要每个像素的法向</p>
-</li>
-<li><p>像素的法向与深度一样，需要在透视投影之前插值才能得到正确结果，因此我们需要使用如下公式进行透视矫正的重心坐标插值，同时在插值之后还需要归一化</p>
-</li>
-</ul>
-<p><img alt="可视计算与交互概论 notes整理第12-14章 · 13" decoding="async" height="186" loading="lazy" src="/media/cd688d90c83c16510699.webp" tabindex="0" width="616"/></p>
-<ul>
-<li>Phong 着色能够正确画出椭圆形的高光区域，不再有 Gouraud 着色的不自然高光了</li>
-</ul>
-<h3 id="总结">总结</h3><ul>
-<li><p>从平面着色到 Phong shading，我们发现我们需要计算的颜色数量在增加，从逐三角形到逐顶点再到逐像素，换句话说就是着色频率在增加，效果也在逐渐接近真实</p>
-</li>
-<li><p>最简单的绘制三维物体表面的方法：光栅化 + 深度缓存 +Phong 着色</p>
-</li>
-</ul>
-<h3 id="风格化渲染">风格化渲染</h3><p><img alt="可视计算与交互概论 notes整理第12-14章 · 14" decoding="async" height="1047" loading="lazy" src="/media/e7491c51ba3a998bafd1.webp" tabindex="0" width="2098"/><span class="scan" hidden="">自动识别，公式以原图为准
-［Hertzmann et.al 2000］
-ARCANE</span></p>
-<ul>
-<li><p>风格化渲染，或非真实感渲染（Non-Photorealistic Rendering,NPR）：不同艺术风格的渲染结果，这些风格服务于不同的目的，比如游戏、教育、工业等等</p>
-</li>
-<li><p>风格化渲染的两个非常重要的特征：</p>
-<ol>
-<li>线，包括物体边缘的轮廓线，表示结构的结构线，表示光影的阴影线等等</li>
-<li>艺术化的着色，在风格化渲染中，我们往往希望颜色有不同的艺术效果，比如卡通风格、冷暖色调、油画风格等等</li>
-</ol>
-</li>
-<li><p>首先，我们需要绘制出物体的轮廓线。做法：</p>
-<ol>
-<li><p>通过物体的法线方向来判断物体的边缘位置。法线应该正好与视线方向垂直，也就是 v·n ≈ 0。因此我们可以判断当着色点的法向方向与视线方向点乘在 0 附近时，就绘制边缘线的颜色。这种方法虽然简单，但是得到的边缘性的粗细并不是一致的，如果判断范围过小，就会出现边缘线断裂，如果过大就看起来不再是一条线<br/> <img alt="可视计算与交互概论 notes整理第12-14章 · 15" decoding="async" height="668" loading="lazy" src="/media/96ccb51a1f9f2ce2d04f.webp" tabindex="0" width="1662"/></p>
-</li>
-<li><p>程序化几何法避免了边缘性粗细不一致的问题。们绘制两遍几何体，第一遍只绘制几何体的背面，绘制颜色为边缘线的颜色，并且将几何体稍微向外扩展一点，第二遍再在背面之上绘制正面的几何体，这样没有被遮挡的部分就是边缘线了。需注意两点：</p>
-<ol>
-<li>在扩展背面的几何体时，需要每个顶点在法向上移动的距离在屏幕上最终是等宽的，不然还是会出现边缘线不等宽的现象．因此在计算移动距离时，我们需要考虑投影变换的影响</li>
-<li>绘制正面的几何体时，需要使用深度缓存，不然的话我们就可能丢失一些物体上的轮廓线（比如茶壶盖的轮廓线）<br/> <img alt="可视计算与交互概论 notes整理第12-14章 · 16" decoding="async" height="539" loading="lazy" src="/media/302a1ad2985277b22479.webp" tabindex="0" width="1433"/></li>
-</ol>
-</li>
-</ol>
-</li>
-<li><p>还可以在正常绘制结束之后，再从结果的图像中提取出边缘。提取边缘的方法可以使用前面图像章节介绍的卷积方法</p>
-</li>
-<li><p>为了避免颜色的干扰，我们也可以单独渲染一张法线图，提取出边缘线之后再跟正常图像合成</p>
-</li>
-<li><p>物体的体积感并不是通过光影来塑造的，而是通过颜色的冷暖塑造的</p>
-</li>
-<li><p>Gooch 着色(冷暖色着色)：由于冷暖色并没有明显的亮度区别，因此我们可以同时观察到物体的各个部分的细节，同时保有立体感，因此这种着色方法经常用于科学插图、工业设计中</p>
-</li>
-<li><p>在 Gooch 着色中，我们给定了一个冷色 kcool 和暖色 kwarm，物体上的颜色通过在这两个颜色之间插值得到。插值的系数由物体法向与视线之间的夹角决定，具体的插值公式为：其中 l 是指向光源的方向，n 是表面法线方向</p>
-</li>
-</ul>
-<p><img alt="可视计算与交互概论 notes整理第12-14章 · 17" decoding="async" height="148" loading="lazy" src="/media/8277148d9e524df2ca3b.png" tabindex="0" width="921"/></p>
-<ul>
-<li>在此基础上，我们还可以将连续的颜色变化变成阶梯状的分段颜色，这样就得到了卡通效果</li>
-</ul>
-<hr/>
-<h2 id="第十三章-图形管线">第十三章 图形管线</h2><ul>
-<li><p>现代的大型实时游戏场景中包含大量的三角形面片，为了让人眼不感到间断，每秒至少需要渲染 30 帧以上场景．在CPU 上想要串行执行这样规模的计算几乎是一件不可能的事情．为了高效地完成实时图形渲染，人们对渲染的流程进行了很长时间的优化和演进，最终形成了图形管线（GraphicsPipeline）</p>
-</li>
-<li><p>由于图形管线中很多操作可以进行高度并行化，专用图形硬件——GPU应运而生</p>
-</li>
-</ul>
-<h3 id="光栅化渲染总结">光栅化渲染总结</h3><ul>
-<li><p>前置知识：</p>
-<ol>
-<li>如何在屏幕上绘制一个简单的三角形（遍历判断像素点是否位于三角形内）</li>
-<li>如何在简单光源下给三角形着色（Bling-Phong 着色模型）</li>
-<li>如何处理三角形的遮挡和走样问题（z-buffer，super-sampling）</li>
-</ol>
-</li>
-<li><p>结合到一起可以实现一个基本的软件渲染（对应于使用 GPU 的硬件渲染）流程：</p>
-<ol>
-<li>输入待渲染模型（若干三角形面片及其光照属性）、各光源属性</li>
-<li>对所有三角形，计算其顶点的投影坐标以及深度，存储其法向量等着色信息</li>
-<li>取一个三角形，遍历判断所有像素是否在投影后的三角形内部</li>
-<li>对三角形内的像素点，遍历所有光源，将着色叠加得到像素点颜色</li>
-<li>计算三角形在此处的深度值，如果相对于 z-buffer 深度更浅，更新 z-buffer，并将此处颜色写入 framebuffer</li>
-<li>对所有三角形进行 3-5 步操作</li>
-<li>将 framebuffer 同步到显示器，渲染结果被显示在屏幕上<br/> <img alt="可视计算与交互概论 notes整理第12-14章 · 18" decoding="async" height="360" loading="lazy" src="/media/73de28e1a43f7128d70c.webp" tabindex="0" width="1127"/><span class="scan" hidden="">自动识别，公式以原图为准
-Application
-Geometry
-Rasterization
-Pixel
-Processing</span></li>
-</ol>
-</li>
-<li><p>渲染流程中首先对输入进行几何处理。基础的几何处理包括投影、计算顶点颜色等，简称 T&amp;L（Transform and Lighting）</p>
-</li>
-<li><p>几何处理输出的一系列三角形在接下来的步骤中被光栅化，得到处于三角形投影内部的像素点</p>
-</li>
-<li><p>这些像素点根据光源属性、光照模型以及后面我们要提到的纹理映射被着色，最后通过 z-buffer、alpha-blending 等算法确定最后的颜色输出，显示到屏幕上</p>
-</li>
-</ul>
-<h3 id="图形管线与硬件-API">图形管线与硬件 API</h3><ul>
-<li><p>在 OpenGL 中，几何处理阶段被进一步细化为：</p>
-<ol>
-<li>顶点着色（Vertex Shading）</li>
-<li>曲面细分（Tessellation）</li>
-<li>几何着色（Geometry Shading）</li>
-<li>顶点后处理（Vertex Post-Processing）</li>
-<li>图元组装（Primitive Assembly）</li>
-</ol>
-</li>
-<li><p>这些阶段中，顶点着色、曲面细分、几何着色是可编程的（使用 OpenGL 着色器语言 GLSL 编写），而其余部分在硬件驱动中实现，仅能通过一些选项调整其参数</p>
-</li>
-<li><p>需要手动编写的仅有顶点着色器（Vertex Shader）一项，这一项需要处理顶点到投影空间的坐标变换，并计算光照有关的输入数据</p>
-</li>
-<li><p>除此之外，顶点着色器还可以修改顶点的位置，利用这一特性可以实现刚体旋转、关节动画、软体拉伸变形、水面波纹、地形起伏等一系列复杂的特效</p>
-</li>
-<li><p>顶点着色器仅能修改顶点位置而不能增加/删除顶点，为此 OpenGL 的图形管线后续加入了曲面细分和几何着色阶段，大大增加了几何处理阶段的自由发挥空间</p>
-</li>
-</ul>
-<p><img alt="可视计算与交互概论 notes整理第12-14章 · 19" decoding="async" height="1009" loading="lazy" src="/media/f4033703b5c1f900635e.webp" tabindex="0" width="1742"/><span class="scan" hidden="">自动识别，公式以原图为准
-Vertex Specification
-Tessellation
-Geometry Shader
-Rasterization
-Fragment Shader
-Per-Sample Operations</span></p>
-<pre><span class="line"><span class="comment">// 一个简单顶点着色器的 GLSL 代码</span></span><br/><span class="line"><span class="meta">#version 450</span></span><br/><span class="line"><span class="built_in">layout</span> (location = <span class="number">0</span>) in vec3 inPosition;</span><br/><span class="line"><span class="built_in">layout</span> (location = <span class="number">1</span>) in vec3 inNormal;</span><br/><span class="line"><span class="built_in">layout</span> (binding = <span class="number">0</span>) uniform GlobalUniformData </span><br/><span class="line">{</span><br/><span class="line">    mat4 proj ;</span><br/><span class="line">    mat4 view ;</span><br/><span class="line">} global_data ;</span><br/><span class="line"><span class="built_in">layout</span> (location = <span class="number">0</span>) out vec3 fragColor ;</span><br/><span class="line"><span class="function"><span class="type">void</span> <span class="title">main</span> <span class="params">()</span> </span></span><br/><span class="line"><span class="function"></span>{</span><br/><span class="line">    gl_Position = global_data . proj ∗ global_data . view ∗ <span class="built_in">vec4</span> ( inPosition , <span class="number">1</span> . <span class="number">0</span> ) ;</span><br/><span class="line">    fragColor = inNormal ;</span><br/><span class="line">}</span><br/></pre>
-<ul>
-<li><p>#version 450声明这是 OpenGL 4.5 的着色器代码，in、out 分别修饰着色器的输入和输出，uniform 代表全局数据，layout 表示数据在内存中存储的顺序</p>
-</li>
-<li><p>整个几何处理的运行逻辑位于main函数中，gl_Position则是 OpenGL 定义的全局变量，表示输出的顶点位置，是顶点着色器中唯一必须输出的量</p>
-</li>
-<li><p>fragColor作为输出，后续将传给下面提到的片段着色器，其内容是可以自由指定的</p>
-</li>
-<li><p>光栅化过程是光栅化渲染的核心部分，这一部分被硬编码在 GPU 中，并针对性地做了大量优化，仅能通过参数微调</p>
-</li>
-<li><p>光栅化之后，GPU 并行处理的对象就不再是顶点，而是屏幕中的像素，对每一个像素的着色操作被定义在片段着色（Fragment Shading）阶段</p>
-</li>
-<li><p>这一阶段是可编程的，所有的光照、着色都在这一阶段完成，所编写的程序成为片段着色器（Fragment Shader）或像素着色器（Pixel Shader）</p>
-</li>
-<li><p>片段着色结束后，OpenGL 会对着色器的输出颜色根据深度、透明度等进行裁剪与混合，同时根据指定的反走样算法执行反走样操作．在 OpenGL 中，这些操作都是编码在 GPU 中的，无法自定义实现</p>
-</li>
-</ul>
-<pre><span class="line"><span class="comment">// 简单片段着色器的 GLSL 代码</span></span><br/><span class="line"><span class="meta">#version 450</span></span><br/><span class="line">in vec3 fragColor ;</span><br/><span class="line">out vec4 outColor ;</span><br/><span class="line"><span class="function"><span class="type">void</span> <span class="title">main</span> <span class="params">()</span> </span></span><br/><span class="line"><span class="function"></span>{</span><br/><span class="line">    outColor = <span class="built_in">vec4</span> ( fragColor , <span class="number">1</span> . ) ;</span><br/><span class="line">}</span><br/></pre>
-<ul>
-<li><p>#version 450声明这是 OpenGL 4.5 的着色器代码，in、out 分别修饰片段着色器的输入和输出，整个着色的运行逻辑位于main函数中</p>
-</li>
-<li><p>这里fragColor是与上面提到的顶点着色器中输出相对应的量．在 OpenGL 中，如果片段着色器的输入和顶点着色器输出的名称和类型都相同，那么 OpenGL 就会自动将二者关联起来</p>
-</li>
-<li><p>顶点着色器和像素着色器中都有类型为vec3的fragColor的参数，这就意味着像素着色器得到的输入是由顶点着色器的输出决定的</p>
-</li>
-<li><p>但与简单的参数传递不同，顶点着色器输出的是逐顶点的值，像素着色器接受的输入是逐像素的输入．这中间进行的转换正是光栅化这一步进行的操作</p>
-</li>
-<li><p>默认情况下，OpenGL 会把顶点着色器的输出通过我们上一章介绍的透视矫正的线性插值方法插值到每个像素上，喂给像素着色器使用．因此即使我们在像素着色器中没有进行任何的插值操作，直接输出得到的就是光滑插值之后的结果</p>
-</li>
-<li><p>Gouraud 着色与 Phong 着色之间的差别:</p>
-<ol>
-<li>Gouraud 着色就是在顶点着色器计算 Blinn-Phong 光照模型，输出得到颜色之后通过光栅化插值</li>
-<li>Phong 着色是在顶点着色器输出每个顶点的位置、法向等信息，在像素着色器中计算 Blinn-Phong 光照模型</li>
-</ol>
-</li>
-<li><p>OpenGL 提供了三种插值选项，由插值限定符（Interpolation Qualifier）决定:</p>
-<ol>
-<li>flat in vec3 fragColor 指这个变量在光栅化阶段不会进行插值，像素着色器会得到三角形第一个顶点上的值</li>
-<li>noperspective in vec3 fragColor指这个变量会在屏幕空间做线性插值</li>
-<li>smooth in vec3 fragColor 指这个变量会通过透视矫正的方法插值，默认情况可以去掉smooth不写</li>
-</ol>
-</li>
-</ul>
-<h3 id="专用图形硬件——GPU">专用图形硬件——GPU</h3><p><img alt="可视计算与交互概论 notes整理第12-14章 · 20" decoding="async" height="950" loading="lazy" src="/media/57baa50636e2ce6d99fd.webp" tabindex="0" width="1725"/><span class="scan" hidden="">自动识别，公式以原图为准
-Memory Controller</span></p>
-<ul>
-<li><p>GPU 中包含一个统管任务的 Giga Thread Engine 和几个不同的GPC（Graphics Processing Cluster），每个 GPC 又包含若干 SM（Streaming Multiprocessor）和一个 Raster Engine</p>
-</li>
-<li><p>每个 SM 中包含很多个核心，这些核心都可以并发执行计算</p>
-</li>
-<li><p>GPU 堆核心也是有代价的：GPU 上的单个核心通常计算能力不高，并且 GPU 核心的访存延迟明显高于 CPU 核心，这也意味着 GPU 上算法的数据局域性非常重要</p>
-</li>
-<li><p>GPU 的特点是：高吞吐、高延迟</p>
-</li>
-<li><p>应用程序首先调用图形 API 的 drawcall，此时 CPU 传递一系列指令和数据给GPU．顶点缓存里的数据被分给各个核心并发执行，这里执行的命令包括顶点着色器、几何着色器、坐标变换等</p>
-</li>
-<li><p>在 GPU 中，数据加载和命令执行是可以同时进行的，这样数据一旦到达 GPU 就可以参与计算</p>
-</li>
-<li><p>此后，这些顶点数据通过 Work Distribution Crossbar 被分配给各个包含三角形面片的 GPC.Raster Engine 接到数据后，执行光栅化计算，并完成数据插值等任务，将必要的着色的数据传给片段着色器．所有的片段着色器也是并行执行的</p>
-</li>
-<li><p>片段着色器给出颜色后，经过 ROP（Render Output Unit）处理一下遮挡、混合，就可以写入帧缓冲（Frame Buffer）等待屏幕显示了</p>
-</li>
-</ul>
-<h3 id="图形管线的新进展">图形管线的新进展</h3><h4 id="Deferred-Rendering">Deferred Rendering</h4><ul>
-<li><p>Deferred Rendering:“按需着色”，只着色那些会对最终渲染结果产生影响的三角形部分</p>
-</li>
-<li><p>与之对应的传统图形管线着色算法称为 Forward Rendering。区别：</p>
-<ol>
-<li>Forward Rendering 中深度测试在着色之后</li>
-<li>Deferred Rendering 中着色被推迟，先计算深度测试和着色所需的属性，再完成着色过程</li>
-</ol>
-</li>
-<li><p>Deferred Rendering 大大减少了实际执行的着色计算量，而缺点是对透明物体的处理比较麻烦，只能提前裁剪一部分着色，无法产生明显效果；并且 Deferred Rendering 需要存储额外的 G-buffer 数据，这会带来相当高的显存开销</p>
-</li>
-<li><p>在 Forward Rendering 的流程中，计算着色所需的投影点三维坐标、法向量、漫反射颜色、材质等变量都由顶点着色器直接传给片段着色器进行处理，相当于每个三角形都传了一个二维数组给片段着色器</p>
-</li>
-<li><p>实际上，这些量只有在着色像素点上的值才有意义，因此对于一个被部分遮挡的三角形，遮挡部分可以无需给出这些变量。如果没有透明物体存在，片段着色器只需要知道自己对应的那个表面点上的着色信息，所有需要的着色信息数量仅构成一个二维的数组（对应二维的屏幕像素分布），这就大大减少了着色需要的数据传输和计算．这个数组通常被称为 G-buffer</p>
-</li>
-</ul>
-<h4 id="Compute-Shader">Compute Shader</h4><ul>
-<li><p>而在渲染过程中，传统的图形管线之外有时也需要用到并行计算．例如，在着色完毕向屏幕输出时，需要对输出图像进行卷积</p>
-</li>
-<li><p>要么在 CPU 上完成这一过程，要么借助 GPU 另写一份通用计算代码，前者将引入不必要的CPU-GPU 数据传输开销，而后者在数据交互上非常麻烦</p>
-</li>
-<li><p>为了解决这类问题，ComputeShader 应运而生．可以在 GPU 上执行通用计算任务，但和顶点着色器、片段着色器同属图形 API 范围内，且具有相似的交互逻辑；这使得在渲染过程中调用 GPU进行通用计算变得尤为方便</p>
-</li>
-<li><p>Compute Shader 最大的意义是它大幅扩展了在图形管线中进行自定义的可能性，想要在图形管线上作出改变，最直接的办法就是引入 Compute Shader</p>
-</li>
-</ul>
-<pre><span class="line"><span class="comment">// 简单 Compute Shader 的 GLSL 代码</span></span><br/><span class="line"><span class="meta">#version 450 core</span></span><br/><span class="line"><span class="built_in">layout</span> ( local_size_x = <span class="number">1</span> , local_size_y = <span class="number">1</span> , local_size_z = <span class="number">1</span>) in ;</span><br/><span class="line"><span class="built_in">layout</span> ( rgba32f , binding = <span class="number">0</span>) uniform image2D imgOutput ;</span><br/><span class="line"><span class="function"><span class="type">void</span> <span class="title">main</span> <span class="params">()</span> </span>{</span><br/><span class="line">vec4 value = <span class="built_in">vec4</span> ( <span class="number">0</span> . <span class="number">0</span> , <span class="number">0</span> . <span class="number">0</span> , <span class="number">0</span> . <span class="number">0</span> , <span class="number">1</span> . <span class="number">0</span> ) ;</span><br/><span class="line">ivec2 coord = gl_WorkGroupID . xy ;</span><br/><span class="line">f l o a t width = <span class="number">1000</span>;</span><br/><span class="line">value . x = <span class="built_in">mod</span>( f l o a <span class="built_in">t</span> ( coord . x ) , width ) / (gl_NumWorkGroups . x ) ;</span><br/><span class="line">value . y = <span class="built_in">float</span> ( coord . y ) / (gl_NumWorkGroups . y ) ;</span><br/><span class="line"><span class="built_in">imageStore</span> ( imgOutput , coord , value ) ;</span><br/><span class="line">}</span><br/></pre>
-<ul>
-<li><p>gl_NumWorkGroups表示启动的线程组数量，gl_WorkGroupID表示当前线程组的编号；每个线程组内的线程数由变量in的 layout 指定</p>
-</li>
-<li><p>有了 Compute Shader 之后，甚至可以绕开传统图形管线在 GPU 上实现渲染</p>
-</li>
-</ul>
-<h4 id="Mesh-Shader">Mesh Shader</h4><ul>
-<li><p>要求对顶点的增加/删除，而这仅仅用顶点着色器是无法实现的</p>
-</li>
-<li><p>在曲面细分和几何着色器加入管线之前，这些操作只能在 CPU 上进行，然后传递到 GPU，这大大影响了渲染程序的渲染效率。现在，借助图形管线中的几何处理部分，这些算法都可以在 GPU 上实现，从而减少了 CPU-GPU 的通信成本，提高了渲染性能</p>
-</li>
-</ul>
-<p><img alt="可视计算与交互概论 notes整理第12-14章 · 21" decoding="async" height="650" loading="lazy" src="/media/488b461a50b47d18b44e.webp" tabindex="0" width="1666"/><span class="scan" hidden="">自动识别，公式以原图为准
-TRADITIONAL PIPELINE
-FETCH
-VERTEX
-SHADER
-GEOMETRY
-SHADER
-RASTER
-SHADER
-TASK/MESH PIPELINE
-MESH
-GENERATION
-PIXEL
-SHADER
-Pipelined memory
-Optional Expansion</span></p>
-<ul>
-<li><p>尽管加入了更多的几何处理着色器，现有的图形管线中仍区分了顶点着色器、曲面细分着色器、几何着色器等多种流程，并且其顺序是固定的，这给几何处理带来了不便</p>
-</li>
-<li><p>Mesh Shader：将几何处理统一为图形管线中一个完全可编程的步骤，几何处理的灵活性和性能都将大幅提高。在 Mesh Shader 中，GPU 线程不再与顶点或者三角形绑定，并且执行的指令也不再要求是相互独立的，一个线程可以同时获得多个顶点或三角形的信息</p>
-</li>
-<li><p>顶点处理、曲面细分、几何处理的顺序也更加灵活，可以把顶点处理放在最后以降低显存压力</p>
-</li>
-<li><p>Mesh Shader，复杂几何体的剔除、程序化几何体生成等处理都可以更加自然地放在 GPU 上进行，而不必再借助 Compute Shader 来实现</p>
-</li>
-</ul>
-<h4 id="全局光照">全局光照</h4><ul>
-<li><p>为了在性能与效果之间取得平衡，一种办法是结合使用光栅化管线与光线追踪思想进行渲染</p>
-</li>
-<li><p>三角形面片的光线求交需要硬件单元支持，但是有一种数据结构可以实现更简单的光线求交：那就是我们之前提到的隐式表面表示 Signed Distance Field</p>
-</li>
-<li><p>因此，只要对场景中的每个物体都建立一个低精度的 Signed Distance Field 作为近似，就可以通过光线追踪算法，在片段着色阶段以较低成本实现相对准确的全局光照效果</p>
-</li>
-<li><p>由于 Signed Distance Field存储在网格上而非像素或者表面上，帧与帧之间的表面信息是连续的，因此可以利用上一帧的表面光照信息辅助加速全局光照的计算</p>
-</li>
-<li><p>低精度的光线追踪有其缺点，那就是容易产生噪点；但借助 Compute Shader，在光追结果上进行滤波降噪，即可消除这一问题的影响</p>
-</li>
-</ul>
-<hr/>
-<h2 id="第十四章-纹理映射">第十四章 纹理映射</h2><ul>
-<li><p>像木头、锈铁这样的材质包含了丰富的细节，表面的颜色、粗糙度等属性在表面上都不是均匀的．可以想见，想用高精度的几何表示表面的这些信息是不现实的，更为实际的做法是将这些信息记录在二维的图像中，然后将其附加到几何表面上</p>
-</li>
-<li><p>纹理（Texture），或贴图：记录表面颜色、粗糙度等信息的图像</p>
-</li>
-<li><p>纹理映射（Texture Mapping）：将纹理映射到三维几何体上的过程</p>
-</li>
-</ul>
-<h3 id="纹理映射">纹理映射</h3><ul>
-<li>纹理坐标（Texture Coordinate），记为 (u, v)，所以也可以称其为 uv 坐标：们可以通过该二维坐标坐标访问到上面的颜色值</li>
-</ul>
-<p><img alt="可视计算与交互概论 notes整理第12-14章 · 22" decoding="async" height="629" loading="lazy" src="/media/88b8f06e882a9c4c0c2d.webp" tabindex="0" width="1125"/><span class="scan" hidden="">自动识别，公式以原图为准
-Wood
-Iron</span></p>
-<ul>
-<li><p>要将二维的图像贴到三维几何体上，我们实际上就是要找到几何体表面上的点到纹理坐标的一个映射，这样每个点的颜色就与纹理图像上的一个像素对应起来</p>
-</li>
-<li><p>对于三角形网格表示的几何体而言，只需要在每个顶点上记录一个 uv 坐标，那么表面上所有的点就都可以通过重心坐标的插值得到对应的 uv 坐标</p>
-</li>
-<li><p>与之间介绍深度插值时一样，uv 坐标的插值也必须使用透视矫正插值来保证插值的正确性</p>
-</li>
-<li><p>纹理图像上 uv 坐标的范围常被设置为 0 到 1，但是表面上记录的 uv 坐标可以超过这个范围，这时可以将表面的 uv 坐标模到 [0, 1) 的范围内再对应纹理图像中的像素，带来的结果就是一张纹理被重复粘贴在表面上，称之为重复纹理（Repeating Texture）</p>
-</li>
-<li><p>展 uv（UVUnwrapping）：几何体上记录的 uv 信息一般在建模完成之后由艺术家给定。简单的几何体我们可以直接给出解析的 uv 坐标：单位球上每个点 r 的 uv 坐标可以写成：</p>
-</li>
-</ul>
-<p><img alt="可视计算与交互概论 notes整理第12-14章 · 23" decoding="async" height="759" loading="lazy" src="/media/23c6050ab521cce90c80.webp" tabindex="0" width="1702"/><span class="scan" hidden="">自动识别，公式以原图为准
-3-D Model
-Texture</span></p>
-<p><img alt="可视计算与交互概论 notes整理第12-14章 · 24" decoding="async" height="141" loading="lazy" src="/media/a68572d9753b37985e0d.webp" tabindex="0" width="1278"/></p>
-<ul>
-<li><p>在纹理映射中，拉伸非常常见，并且往往在各个地方并不均匀。如果随意定义 uv 坐标，很容易就会不自然地拉伸问题造成最后渲染上的问题</p>
-</li>
-<li><p>因此在展 uv的过程中，应该尽量使得 uv 整体上分布均匀。尤其对于复杂的几何体，艺术家往往会将表面分割为不同的块，不同块之间的 uv 并不连续，但是在块内整体比较均匀</p>
-</li>
-</ul>
-<p><img alt="可视计算与交互概论 notes整理第12-14章 · 25" decoding="async" height="1147" loading="lazy" src="/media/4bebff0558285c3eaa4a.webp" tabindex="0" width="2272"/></p>
-<ul>
-<li><p>如果表面被分割，uv 不连续，这意味着在不同块的边界线上一个顶点有可能需要多个uv 坐标，因此在三角形网格的保存时，我们需要在同一个位置创建多个顶点，具有相同的位置和不同的 uv 值</p>
-</li>
-<li><p>左边的三角形 012 和右边的三角形 345 公用中间的两个顶点，但是它们在两侧的 uv 坐标不同，因此必须拆分为独立的顶点</p>
-</li>
-</ul>
-<p><img alt="可视计算与交互概论 notes整理第12-14章 · 26" decoding="async" height="508" loading="lazy" src="/media/58a56efec35a5720a663.webp" tabindex="0" width="1632"/></p>
-<ul>
-<li>uv 拆分和 uv 缝合：将几何体表面分块然后粘起来的过程</li>
-</ul>
-<h3 id="纹理坐标插值">纹理坐标插值</h3><ul>
-<li><p>在 Phong 着色中，我们需要获取每个像素的颜色，也就需要提取每个像素的 uv 坐标然后在纹理图像中查询</p>
-</li>
-<li><p>由于 uv 坐标在表面连续变换，我们可能遇到图像中被查询的点不在像素中心的情况，这时可以选择将 uv 坐标约化到最邻近的像素，而为了得到更平滑的结果，也可以在纹理图像中进行插值得到 uv 坐标对应的颜色</p>
-</li>
-<li><p>一般使用的插值方法就是双线性插值（Bilinear Interpolation）</p>
-</li>
-</ul>
-<p><img alt="可视计算与交互概论 notes整理第12-14章 · 27" decoding="async" height="643" loading="lazy" src="/media/756598a5af73920c6769.webp" tabindex="0" width="2287"/></p>
-<ul>
-<li><p>当我们查询的点位于纹理像素 c0, c1, c2, c3 构成的正方形中时，我们可以求其相对左上角的像素在水平和竖直方向占正方形边长的比例 s 和 t，然后在两个方向各做一次线性插值</p>
-</li>
-<li><p>假设我们先做竖直方向的插值，可以得到两个端点的颜色 c03 = tc0 + (1 − t)c3，c12 = tc1 + (1 − t)c2．然后再做水平方向的插值，就得到了查询点的颜色：c = (1 − t)(1 − s)c0 + (1 − t)sc1 + (1 − s)tc3 + stc2。最终插值得到的颜色可以看成是四个端点颜色的加权平均，权重是对应矩形面积</p>
-</li>
-<li><p>双线性插值不是唯一的在二维像素中插值的方法，同一维一样，我们也可以选择更高阶的基函数，用更多的采样点插值得到颜色，当然计算成本也会相应提高</p>
-</li>
-<li><p>最邻近方法有明显的锯齿，双线性插值就能得到比较平滑的效果，双三次插值在头发丝等地方更为平滑，但是在大片区域上跟双线性插值并没有明显差别</p>
-</li>
-</ul>
-<p><img alt="可视计算与交互概论 notes整理第12-14章 · 28" decoding="async" height="630" loading="lazy" src="/media/d2cb2775b2f1bf0bada7.webp" tabindex="0" width="2288"/><span class="scan" hidden="">自动识别，公式以原图为准
-Nearest
-Bilinear
-Bicubic</span></p>
-<h3 id="纹理反走样">纹理反走样</h3><ul>
-<li><p>当纹理图像比较小时，我们需要通过插值来实现超采样，那么反之如果纹理过大时。远处的网格出现了摩尔纹，近处的网格上出现了锯齿，这正是我们之前在讲解光栅化时遇到的走样现象</p>
-</li>
-<li><p>光栅化的走样现象来源于采样不足，纹理的走样也同样可以用采样理论分析：在屏幕空间均匀采样每个像素，但是每个像素对应的纹理空间中的区域并不是均匀的．在距离较远的地方，一个像素实际上对应纹理图像上很大一片区域，其颜色也应该是这一大片区域的平均</p>
-</li>
-<li><p>如果我们只采样了像素中心对应的纹理颜色，自然就会导致采样不足而出现纹理走样的现象</p>
-</li>
-</ul>
-<h4 id="Mipmap-算法：">Mipmap 算法：</h4><ul>
-<li><p>想要纹理在近处清晰并在远处没有走样，我们就需要对纹理做不同程度的模糊化</p>
-</li>
-<li><p>每次采样都重新做模糊化肯定是一个计算复杂度很高的操作，为了降低实时计算的开销，最理想的方法就是预计算</p>
-</li>
-<li><p>在制作纹理的时候就计算纹理经过不同层次的低通滤波之后的结果，一起保存下来，这样在采样的时候就从重新计算模糊化变成了在不同层次之间的查询</p>
-</li>
-<li><p>预计算多少层次的结果才能保证不会出现走样？假设我们想要保存尽可能多的模糊层次，每次将相邻的 2 × 2 的像素平均为 1 个像素，这样图像的大小就会变为原来的 1/4</p>
-</li>
-<li><p>这个过程重复尽可能多次，最终需要的内存大小就是原图像的1 + 1/4 + 1/4² + · · · = 4/3，也就是说最多只会比原来多占用 33.3% 的内存</p>
-</li>
-<li><p>原始纹理图像的 RGB 三个通道被分成了三个单色图像分别储存在三个色块，空出了左上角的部分储存低通滤波之后的图像，其大小正好是原始图像的大小</p>
-</li>
-<li><p>第一层低通滤波的图像按相同的内存布局储存在左上角，这样又能空出一块储存下一层的图像．这样递归进行下去，之后只有一个像素，我们可以看到整个 Mipmap 消耗的储存空间正好就是原来图像的 4/3 倍</p>
-</li>
-</ul>
-<p><img alt="可视计算与交互概论 notes整理第12-14章 · 29" decoding="async" height="647" loading="lazy" src="/media/5d4a9e359e94f969118c.webp" tabindex="0" width="2302"/></p>
-<ul>
-<li><p>建立了低通滤波的层级结构之后，我们需要在每次着色的时候在层级之间查询，问题就落在了如何确定着色点到屏幕的距离并与层级对应起来。</p>
-</li>
-<li><p>并不需要着色点相对于屏幕的真实距离，我们实际需要的是屏幕空间到纹理空间的放大倍数。如果一个屏幕像素在纹理图像中边长被放大了 2 倍，我们就在第 1 层查询，如果边长被放大了 4倍，就在第 2 层查询．这个放大倍率我们可以通过有限差分来计算</p>
-</li>
-<li><p>们计算相邻屏幕像素之间纹理坐标的差作为该点局部映射梯度的估计，那么屏幕空<br/>间 x, y 两个方向的拉伸比例就可以表示为：</p>
-</li>
-</ul>
-<p><img alt="可视计算与交互概论 notes整理第12-14章 · 30" decoding="async" height="77" loading="lazy" src="/media/602beba6e0d79f612380.png" tabindex="0" width="665"/></p>
-<ul>
-<li>取这两个比例的最大值我们就能得到一个像素放大比率的估计，再用 log 将其约化到整数就能得到对应的层级：</li>
-</ul>
-<p><img alt="可视计算与交互概论 notes整理第12-14章 · 31" decoding="async" height="156" loading="lazy" src="/media/246d48bdd46e348ad7d9.png" tabindex="0" width="1813"/></p>
-<ul>
-<li><p>找到对应层级之后，我们就可以使用前面介绍的插值方法在对应层级的图像中找到纹理坐标对应的颜色，返回给着色器进行着色</p>
-</li>
-<li><p>为了得到更平滑的过渡结果我们也可以选择不约化到一个层级，而是在两层之间插值。也就是在上面公式中不进行取整操作，而是用得到的浮点数在两层之间做线性插值</p>
-</li>
-<li><p>加上本身在层内就需要做双线性插值，实际进行的采样方法就是三线性插值</p>
-</li>
-</ul>
-<p><img alt="可视计算与交互概论 notes整理第12-14章 · 32" decoding="async" height="701" loading="lazy" src="/media/338d700f6469903b4b93.webp" tabindex="0" width="2159"/></p>
-<p><img alt="可视计算与交互概论 notes整理第12-14章 · 33" decoding="async" height="797" loading="lazy" src="/media/08213d667c24429ea1e9.webp" tabindex="0" width="2085"/></p>
-<ul>
-<li><p>从结果可以看到，锯齿和摩尔纹都消失了，说明 Mipmap 确实取到了反走样的作用．但是同时，远处的网格糊成了一片。可以发现网格线在远处变粗了，说明在垂直网格线的方向进行的过度的模糊</p>
-</li>
-<li><p>屏幕像素并不是在两个方向等比例拉伸的，在远处的像素被拉成了长条形</p>
-</li>
-<li><p>如果按照正方形的方式进行模糊处理，就会出现在某个方向过度模糊的结果，导致像素糊成一片</p>
-</li>
-<li><p>这表明我们需要各向异性的低通滤波，需要根据像素拉伸的具体情况在两个方向选择不同的模糊层次</p>
-</li>
-</ul>
-<h3 id="各向异性-Mipmap（Anisotropic-Mipmap）">各向异性 Mipmap（Anisotropic Mipmap）</h3><ul>
-<li><p>各向异性 Mipmap 中，我们需要预计算除了 2 × 2、4 × 4 这样原来就有的层次外，还需要计算 2 × 4、4 × 2 这样的模糊比率</p>
-</li>
-<li><p>需要的储存空间就从原来的 4/3 变成(1 + 1/2 + 1/2² + · · ·)² = 4 倍</p>
-</li>
-<li><p>可以使用和 Mipmap 类似的方法储存预计算后的纹理，将原始图像（包含 RGB 三个通道）放在左上角，然后向两个方向拓展</p>
-</li>
-</ul>
-<p><img alt="可视计算与交互概论 notes整理第12-14章 · 34" decoding="async" height="795" loading="lazy" src="/media/a3270a64152087f8ddcf.webp" tabindex="0" width="2034"/></p>
-<ul>
-<li><p>各向异性的 Mipmap 使用与 Mipmap 类似的方法确定层级，但是我们不再取两个方向放大比率的最大值，而是各确定一个放大倍率然后寻找各向异性的层级</p>
-</li>
-<li><p>各向异性 Mipmap的局限：各向异性 Mipmap 并没有解决所有的各向异性情况。如果像素是延对角线方向拉伸，我们还是会找到两个方向相同的模糊比率，这时在垂直对角线方向依然是过渡模糊的</p>
-</li>
-<li><p>想要完全解决各向异性的问题，我们需要更复杂的方法，比如椭圆加权平均滤波（EWA 滤波, Elliptical Weighted Average Filtering, EWA Filtering）</p>
-</li>
-</ul>
-<h3 id="纹理应用">纹理应用</h3><ul>
-<li>在纹理上记录表面的材质信息，比如在着色里介绍的漫反射颜色、镜面反射颜色、粗糙度都可以通过纹理储存在图像中。，最后由着色器合成到一起</li>
-</ul>
-<h4 id="记录几何">记录几何</h4><ul>
-<li><p>纹理除了可以记录颜色，还能记录几何信息．如果物体的表面非常凹凸不平，就得用高精度的三角形网格来表示这些凹凸结构</p>
-</li>
-<li><p>如果这些凹凸结构只影响了最后的渲染成像，而不影响物体的其他效果（比如和其他物体的碰撞），我们就可以尝试用相对粗糙的几何表示物体，然后将这些凹凸不平的效果记录在纹理中</p>
-</li>
-<li><p>可以记录表面的法向，称之为法向贴图（Normal Mapping），或者也可以称之为凹凸贴图（BumpMapping）</p>
-</li>
-<li><p>法线是三维空间中向量，可以对应到 RGB 颜色的三个分量，因此可以用储存颜色贴图相同的格式储存</p>
-</li>
-<li><p>根据分解法向量的坐标基矢不同，可以将法向贴图分为以物体空间为基矢和以表面切向空间为基矢的两种</p>
-</li>
-</ul>
-<p><img alt="可视计算与交互概论 notes整理第12-14章 · 35" decoding="async" height="785" loading="lazy" src="/media/7940eb3ff4518225f72e.webp" tabindex="0" width="2282"/></p>
-<ul>
-<li><p>对比右边使用位移贴图（Displacement Mapping）的结果，可以看到右边球的边界上也是粗糙的</p>
-</li>
-<li><p>位移贴图是另外一种用纹理记录几何的方式，与法向贴图不同，位移贴图会改变物体的几何，它记录的是顶点位置的偏移</p>
-</li>
-<li><p>只改变了粗糙几何顶点的位置，我们依然得不到精细的锯齿。因此，位移贴图一般会配合细分曲面技术一起使用，比如在现代图形管线中存在的几何着色器（Geometry Shader），可以在渲染阶段增加几何表面顶点的个数</p>
-</li>
-</ul>
-<h4 id="记录光影">记录光影</h4><ul>
-<li><p>如果我们身处室内，来自窗户、灯光、地板反射等等因素使得环境光有明显的各向异性</p>
-</li>
-<li><p>可以假象用一个球将渲染场景包围起来，球上每个点都是一个点光源，整个球一起组成了环境光</p>
-</li>
-<li><p>为了记录各个方向的环境光，我们可以使用一张贴图映射到球上，称为环境光贴图（Environment Mapping）</p>
-</li>
-<li><p>问题：</p>
-<ol>
-<li>在环境光贴图的照射下，物体上往往会有丰富的明暗信息，如果我们每一帧都重新计算环境光的光照计算量比较大</li>
-<li>同时，物体复杂的几何会在物体上投下不规则的阴影．这种阴影不同于平行光照射出来的边界明显的阴影，称为硬阴影，而是平滑过渡的软阴影</li>
-</ol>
-</li>
-<li><p>因此，我们可以预计算物体上的光影信息，然后保存到一张贴图中，称为环境光遮蔽贴图（Ambient Occlusion Mapping）</p>
-</li>
-<li><p>环境光遮蔽贴图能够使几何体上的明暗质感更加突出，同时实时开销低</p>
-</li>
-</ul>
-<p><img alt="可视计算与交互概论 notes整理第12-14章 · 36" decoding="async" height="774" loading="lazy" src="/media/5a774686d70ed8b5fcec.webp" tabindex="0" width="2305"/><span class="scan" hidden="">自动识别，公式以原图为准
-Ambient occlusion
-occlusion</span></p>
-<h4 id="程序贴图">程序贴图</h4><ul>
-<li><p>程序贴图（Procedure Texture）并不是一种纹理的应用，而是一种生成纹理的方法</p>
-</li>
-<li><p>为了使得有重复性的纹理边界连续，我们需要为纹理指定周期性边界条件，这时使用程序生成的方式会更方便</p>
-</li>
-<li><p>程序贴图往往利用计算机生成的伪随机数产生的噪声，加上周期性边界条件，生成可重复的贴图</p>
-</li>
-<li><p>希望贴图有更真实的效果，也可以采用计算机生成 + 手工制作细节的方法生成高质量的重复纹理</p>
-</li>
-</ul>
-<p><img alt="可视计算与交互概论 notes整理第12-14章 · 37" decoding="async" height="533" loading="lazy" src="/media/2d6de1082c4dedbe9f3c.webp" tabindex="0" width="2271"/><span class="scan" hidden="">自动识别，公式以原图为准
-Repeating texture
-Seamless repeating texture</span></p>
-<h4 id="阴影贴图">阴影贴图</h4><ul>
-<li><p>当一束平行光照射下来，如果光线被其他物体阻挡，我们就不能得到平行光的直接照射</p>
-</li>
-<li><p>阴影贴图（Shadow Mapping）是一种快速计算光线遮挡的方式：对于一个平行光源，我们可以在光源的位置（在所有物体的包围盒之外的任意一个位置）假想存在一个相机，对整个场景拍摄了一张照片，所有被看到的地方也就是光线能够到达的地方，所有看不到的地方都处在光源的阴影里</p>
-</li>
-<li><p>可以把这张照片的深度图作为纹理图片记录下来，然后在后面的着色中，如果发现着色点到光源的距离大于深度图上对应点的距离，我们就可以认为该点处在阴影中</p>
-</li>
-<li><p>在实现细节上，每个光源都需要计算一个深度贴图，平行光源应该使用正交投影，点光源应该使用透视投影</p>
-</li>
-</ul>
-<p><img alt="可视计算与交互概论 notes整理第12-14章 · 38" decoding="async" height="662" loading="lazy" src="/media/b6ae85f0e54edbf999e7.webp" tabindex="0" width="2286"/></p>
-<hr/>
-</article><nav class="neighbours" aria-label="前后篇"><a href="/post/5f62da59.html">← 第 8–11 章</a><a href="/post/8ab5b2fd.html">第 15–17 章 →</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
- <a class="up" href="#top" hidden aria-label="回到开头">↑</a>
- <dialog id="zoom" aria-label="查看插图"><div class="zoom-body"><img alt=""></div><div class="zoom-tools"><button data-move="-1" aria-label="上一张">←</button><span></span><button data-move="1" aria-label="下一张">→</button><button id="actual" aria-label="切换原尺寸">放大</button><button id="exit" aria-label="关闭插图">×</button></div></dialog></body></html>
+<meta content="#fbf7ef" name="theme-color"/><link href="/favicon.svg" rel="icon"/>
+<link href="/design.css?v=18fa3490e7" rel="stylesheet"/><script defer="" src="/site.js?v=57789d0f14"></script><link href="/read.css?v=48001b0671" rel="stylesheet"/><link href="/math/katex.min.css" rel="stylesheet"/><script defer="" src="/math/katex.min.js"></script><link href="/sketches.css?v=e00c1d3fc5" rel="stylesheet"/><script defer="" src="/draw-graphics.js?v=025e791758"></script><script defer="" src="/notebook.js?v=78896fb0fb"></script><script defer="" src="/read.js?v=ca457b8b08"></script><link href="/lecture.css?v=2f2e0a0f9c" rel="stylesheet"/><link href="/volumes.css?v=e4a6028856" rel="stylesheet"/></head>
+<body class="article-page learn lectures"><nav aria-label="站点" id="top"><div><a class="brand" href="/"><svg aria-hidden="true" fill="none" height="35" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85" viewbox="0 0 48 42" width="40"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"></path><path d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0" fill="#bc744a" stroke="none"></path></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a aria-current="page" href="/notes/">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a aria-label="搜索笔记" class="find" href="/notes/?search"><svg aria-hidden="true" fill="none" height="21" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" viewbox="0 0 24 24" width="21"><circle cx="10.5" cy="10.5" r="6.9"></circle><path d="m16 16 5.2 5.2"></path></svg></a></div></div></nav><main id="reader"><article data-course="graphics" data-slug="5c433cb"><header class="mast"><div><div class="crumb"><a href="/notes/#graphics">← 可视计算与交互概论</a></div><h1>第 12–14 章</h1></div><i aria-hidden="true" class="stamp" style="--x:100%;--y:50%"></i></header><nav aria-label="本篇目录" class="tabs"><div><div class="tablinks"><a href="#lights">12 光源与着色</a><a href="#reflection">反射模型</a><a href="#interpolation">光栅化与插值</a><a href="#shading">着色频率与风格化渲染</a><a href="#pipeline">13 图形管线</a><a href="#gpu">GPU 与新管线</a><a href="#texture">14 纹理映射</a><a href="#filtering">纹理重建与采样</a><a href="#mapping">纹理的应用</a></div><button aria-pressed="false" class="spread" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section aria-label="12 光源与着色" class="chapter" id="lights"><h2 class="part-label">12 光源与着色</h2><h2 data-outline="" id="第十二章-光照和着色"><span class="group-anchor" id="光照"></span><span class="group-anchor" id="什么是着色"></span>Shading</h2>
+<p>着色把几何表面、材质和光照联系起来，确定表面各处呈现的颜色。除了自行发光的物体，我们看到的通常是从光源出发、经物体反射后进入眼睛或相机的光。</p>
+<p>光照模型首先要说明入射光从哪里来、沿什么方向传播、在表面单位面积上提供多少功率。以下沿用讲义的 RGB 强度记法。<span class="math inline unit">\mathbf n</span> 为单位表面法向，<span class="math inline unit">\mathbf l</span> 从表面指向光源，<span class="math inline unit">\mathbf v</span> 从表面指向观察者。</p>
+<h2 data-outline="" id="平行光">平行光 Directional Light</h2>
+<p>太阳距离地球很远，在局部场景中可把入射光线近似看成彼此平行。以世界坐标中的单位向量 <span class="math inline unit">\mathbf d</span> 表示传播方向，<span class="math inline unit">\mathbf l=-\mathbf d</span>。用 <span class="math inline unit">I_d</span> 记录垂直于传播方向的单位面积接收到的功率，三个通道分别描述 RGB 波段。</p>
+<div class="exhibit">
+<div class="text">
+<h3 id="section-3">投影面积与余弦项</h3>
+<p>面积为 <span class="math inline unit">A</span> 的面元与光源方向夹角按法线计算，令 <span class="math inline unit">\cos\theta=\mathbf n\cdot\mathbf l</span>。当面元朝向光源，其在垂直光束的平面上的投影面积为 <span class="math inline unit">A\cos\theta</span>。</p>
+<p>截获功率为 <span class="math inline unit">I_d A\cos\theta</span>。除以实际面积 <span class="math inline unit">A</span> 得单位面积接收量 <span class="math inline unit">I_d\cos\theta</span>。正入射时最大，光线与平面平行时为 0。</p>
+</div>
+<figure class="plate" id="fig-1"><img alt="图 1 · 图 12.2 · 面积相同，倾斜面在光束法平面上的投影变小。" data-index="1" decoding="async" height="775" loading="lazy" src="/media/6b3d4479f536ccdcd57c.webp" tabindex="0" width="1733"/><figcaption id="figures"><em>01</em> 图 12.2 · 面积相同，倾斜面在光束法平面上的投影变小。</figcaption></figure>
+</div>
+<div class="twin">
+<div class="text">
+<h2 data-outline="" id="环境光">环境光 Ambient Light</h2>
+<p>阴影区域仍可能受到来自云层、大气散射以及周围物体反射的光照。这类间接光照（Indirect Illumination）从多方向进入。最简单的近似假设它均匀分布，只用一个 <span class="math inline unit">I_a</span> 表示。</p>
+</div>
+<div class="text">
+<h2 data-outline="" id="点光源">点光源 Point Light</h2>
+<p>蜡烛、灯泡可近似为位于 <span class="math inline unit">\mathbf p</span> 的各向同性点光源。以 <span class="math inline unit">I_p</span> 记单位距离处的强度。光功率摊到半径 <span class="math inline unit">r</span> 的球面上，面积为 <span class="math inline unit">4\pi r^2</span>，故在距离 <span class="math inline unit">r</span> 处按 <span class="math inline unit">I_p/r^2</span> 衰减。</p>
+</div>
+</div>
+<p>对着色点 <span class="math inline unit">\mathbf x</span>，先求 <span class="math inline unit">r=\Vert \mathbf p-\mathbf x\Vert</span> 和 <span class="math inline unit">\mathbf l=(\mathbf p-\mathbf x)/r</span>，再乘入射余弦。理想点源在 <span class="math inline unit">r=0</span> 处奇异，实际模型要考虑有限光源尺寸。</p>
+<a class="continue" href="#reflection">反射模型 →</a></section><section aria-label="反射模型" class="chapter" id="reflection"><h2 class="part-label">反射模型</h2><h2 data-outline="" id="反射模型"><span class="group-anchor" id="漫反射"></span>漫反射 Diffuse Reflection</h2>
+<p>反射模型研究入射光在物体表面反射之后，沿相机方向能观察到多少光。粗糙表面可将入射光散射到不同方向。理想 Lambertian 表面在固定照明下，出射辐亮度与观察方向无关。</p>
+<figure class="plate" id="fig-2"><img alt="图 2 · 图 12.4 · 漫反射的入射方向、法向和视线方向。" data-index="2" decoding="async" height="634" loading="lazy" src="/media/fde18511e0fcbbdbc326.webp" tabindex="0" width="1713"/><figcaption><em>02</em> 图 12.4 · 漫反射的入射方向、法向和视线方向。</figcaption></figure>
+<p>沿用课程的经验光照系数，纯漫反射写成</p>
+<div class="math equation">L_d=k_d\odot\bigl(I_a+I_d\max(0,\mathbf n\cdot\mathbf l)\bigr).</div><p><span class="math inline unit">k_d</span> 为 RGB 漫反射颜色。材质对不同波段有不同吸收与反射比例，<span class="math inline unit">\odot</span> 表示逐通道相乘。点光源时把 <span class="math inline unit">I_d</span> 换成 <span class="math inline unit">I_p/r^2</span>。</p>
+<p>截断负余弦排除光源位于表面背侧的直接贡献。若另一个物体挡住了光路，即便余弦为正也可能处在阴影中，后面还要单独计算可见性。</p>
+<h2 data-outline="" id="镜面反射">镜面反射 Specular Reflection</h2>
+<p>理想镜面服从反射定律，出射角等于入射角。一般光滑表面的高光分布集中在理想反射方向 <span class="math inline unit">\mathbf r</span> 附近，偏离中心后强度逐渐变小。</p>
+<figure class="plate" id="fig-3"><img alt="图 3 · 图 12.5 · 理想反射方向与周围的镜面反射分布。" data-index="3" decoding="async" height="583" loading="lazy" src="/media/7051ad7cb51ebdfd379e.webp" tabindex="0" width="1508"/><figcaption><em>03</em> 图 12.5 · 理想反射方向与周围的镜面反射分布。</figcaption></figure>
+<h3 id="section-8">反射方向</h3>
+<p>把指向光源的 <span class="math inline unit">\mathbf l</span> 分解为平行和垂直于法向的两部分，</p>
+<div class="math equation" data-narrow="\begin{gathered}\mathbf l_\parallel=(\mathbf n\cdot\mathbf l)\mathbf n,\\\mathbf l_\perp=\mathbf l-\mathbf l_\parallel.\end{gathered}">\mathbf l_\parallel=(\mathbf n\cdot\mathbf l)\mathbf n,\qquad
+\mathbf l_\perp=\mathbf l-\mathbf l_\parallel.</div><p>保留法向分量，反转切向分量，</p>
+<div class="math equation">\mathbf r=\mathbf l_\parallel-\mathbf l_\perp
+=2(\mathbf n\cdot\mathbf l)\mathbf n-\mathbf l.</div><p>Phong 反射模型用 <span class="math inline unit">\mathbf v\cdot\mathbf r</span> 衡量接近程度，视线与理想反射方向重合时取 1。</p>
+<h3 id="section-9">半程向量 Halfway Vector</h3>
+<p>也可以直接构造 <span class="math inline unit">\mathbf l</span> 与 <span class="math inline unit">\mathbf v</span> 的角平分方向，</p>
+<div class="math equation">\mathbf h=\frac{\mathbf l+\mathbf v}{\Vert \mathbf l+\mathbf v\Vert }.</div><p>归一化前乘 <span class="math inline unit">1/2</span> 不改变结果。若 <span class="math inline unit">\mathbf v=\mathbf r</span> 且受光面朝向光源，<span class="math inline">\mathbf l+\mathbf v=2(\mathbf n\cdot\mathbf l)\mathbf n</span>，此时 <span class="math inline unit">\mathbf h=\mathbf n</span>。因此 Blinn 用 <span class="math inline unit">\cos\alpha=\mathbf n\cdot\mathbf h</span> 衡量高光衰减。两向量完全反向时半程向量无定义，应单独处理。</p>
+<figure class="plate" id="fig-4"><img alt="图 4 · 图 12.6 · alpha 是半程向量与法线之间的角。" data-index="4" decoding="async" height="594" loading="lazy" src="/media/52e99bba7f9531678cf6.webp" tabindex="0" width="1445"/><figcaption><em>04</em> 图 12.6 · <span class="math inline unit">\alpha</span> 是半程向量与法线之间的角。</figcaption></figure>
+<h3 id="section-10">高光指数</h3>
+<p>在光源照到表面的条件下，镜面反射项为</p>
+<div class="math equation">L_s=k_s\odot I_d\,[\max(0,\mathbf n\cdot\mathbf h)]^p.</div><p><span class="math inline unit">k_s</span> 为镜面颜色，指数 <span class="math inline unit">p</span> 控制集中程度。较小的 <span class="math inline unit">p</span> 使分布宽，表现较粗糙的表面。较大的 <span class="math inline unit">p</span> 使反射接近理想镜面，高光更窄。</p>
+<figure class="plate" id="fig-5"><img alt="图 5 · 图 12.7 · 比较 cosalpha、cos^2alpha、cos^8alpha 与 cos^64alpha。" data-index="5" decoding="async" height="528" loading="lazy" src="/media/a0c6fe3893f3fbf9650c.webp" tabindex="0" width="1580"/><figcaption><em>05</em> 图 12.7 · 比较 <span class="math inline unit">\cos\alpha</span>、<span class="math inline unit">\cos^2\alpha</span>、<span class="math inline unit">\cos^8\alpha</span> 与 <span class="math inline unit">\cos^{64}\alpha</span>。</figcaption></figure>
+<h2 data-outline="" id="Blinn-Phong-反射模型">Blinn–Phong 反射模型</h2>
+<p>表面同时存在漫反射和镜面反射时，环境项加上两类直接贡献，</p>
+<div class="math equation">\begin{aligned}
+L={}&amp;k_d\odot(I_a+I_d[\mathbf n\cdot\mathbf l]_+)\\
+&amp;+k_s\odot I_d[\mathbf n\cdot\mathbf h]_+^p,
+\end{aligned}</div><p>其中 <span class="math inline unit">[x]_+=\max(0,x)</span>。上式写的是受光一侧，直接光被遮挡时两项直接贡献应一起移除。</p>
+<div class="front">
+<div class="text">
+<h3 id="section-12">Phong 与 Blinn–Phong 的指数</h3>
+<p>令光线、观察方向和法线共面。视线相对理想反射方向偏离 <span class="math inline unit">\delta</span> 时，半程向量相对法线偏离 <span class="math inline unit">\delta/2</span>。同一指数下，两个模型的高光宽度不同。</p>
+<p>由小角近似 <span class="math inline unit">\cos^p x\approx e^{-px^2/2}</span>，在峰值附近要取得近似相同的衰减，Blinn 指数可选为 Phong 指数的 4 倍。图中光源位于法线一侧 <span class="math inline unit">35^\circ</span>，理想反射方向为 <span class="math inline unit">+35^\circ</span>。</p>
+</div>
+<div class="sketch" data-args="" data-panel="glossCompare"></div>
+</div><a class="continue" href="#interpolation">光栅化与插值 →</a></section><section aria-label="光栅化与插值" class="chapter" id="interpolation"><h2 class="part-label">光栅化与插值</h2><h2 data-outline="" id="光栅化">深度缓存 Z-buffer</h2>
+<p>把几何和材质转成像素，需要确定每个三角形覆盖位置的颜色，并在多个三角形之间处理遮挡。为每个像素同时记录颜色和深度。假定越近深度越小，初始化为远端值，逐片段比较，只让通过深度检测的最近片段更新不透明表面颜色与深度。</p>
+<h3 id="section-14">三角形的重心坐标</h3>
+<p>给定屏幕上的三角形 <span class="math inline unit">ABC</span> 和内部点 <span class="math inline unit">P</span>。将其分成三个小三角形，记与顶点 <span class="math inline unit">A</span> 相对的 <span class="math inline unit">\triangle PBC</span> 面积为 <span class="math inline unit">A_A</span>，其余类推。令 <span class="math inline unit">A_T=A_A+A_B+A_C</span>，</p>
+<div class="math equation" data-narrow="\begin{gathered}\alpha=A_A/A_T,\\\beta=A_B/A_T,\\\gamma=A_C/A_T.\end{gathered}">\alpha=A_A/A_T,\quad \beta=A_B/A_T,\quad\gamma=A_C/A_T.</div>
+<figure class="plate" id="fig-6"><img alt="图 6 · 图 12.8 · A 点的权重来自不含顶点 A 的小三角形。" data-index="6" decoding="async" height="744" loading="lazy" src="/media/085d61490068e9bde62a.webp" tabindex="0" width="1785"/><figcaption><em>06</em> 图 12.8 · <span class="math inline unit">A</span> 点的权重来自不含顶点 <span class="math inline unit">A</span> 的小三角形。</figcaption></figure>
+<p><span class="math inline unit">\alpha+\beta+\gamma=1</span>。在 <span class="math inline unit">A</span> 点三者为 <span class="math inline unit">(1,0,0)</span>，面积随点位置线性变化。对屏幕空间内仿射变化的量 <span class="math inline unit">f</span>，可用 <span class="math inline unit">\alpha f_a+\beta f_b+\gamma f_c</span> 插值。与第四章的插值思路相似，三角形使用三个重心权重，矩形纹理的双线性插值使用四个邻点。</p>
+<h2 data-outline="" id="section-15">透视投影前后的权重</h2>
+<p>若直接把相机空间深度 <span class="math inline unit">Z</span> 按屏幕权重平均，会产生误差。考虑二维剖面，空间线段端点 <span class="math inline unit">(X_a,Z_a),(X_b,Z_b)</span> 投到近面 <span class="math inline">(x_a,z_{\rm near}),(x_b,z_{\rm near})</span>。若两个投影关于光轴对称，中点像素 <span class="math inline unit">Q</span> 的屏幕权重各为 <span class="math inline unit">1/2</span>。</p>
+<figure class="plate" id="fig-7"><img alt="图 7 · 图 12.9 · 由相机中心经过 Q 的射线与原线段相交于 P。" data-index="7" decoding="async" height="761" loading="lazy" src="/media/9c146cfad471b06d561a.webp" tabindex="0" width="1767"/><figcaption><em>07</em> 图 12.9 · 由相机中心经过 <span class="math inline unit">Q</span> 的射线与原线段相交于 <span class="math inline unit">P</span>。</figcaption></figure>
+<p>线性计算会给出 <span class="math inline unit">(Z_a+Z_b)/2</span>。但 <span class="math inline unit">P</span> 一般并非原线段的中点。投影包含除以深度的非线性步骤，无法保证每段长度或面积按同一比例缩放。应恢复投影之前的权重。</p>
+<h3 id="section-16">Perspective-Correct Interpolation</h3>
+<p>记三角形投影前的权重为 <span class="math inline unit">\lambda_i</span>，屏幕权重为 <span class="math inline unit">\alpha_i</span>，投影后的齐次第四分量为 <span class="math inline unit">w_i</span>。齐次顶点先线性组合，再做除法，得到</p>
+<div class="math equation">\alpha_i=\frac{\lambda_iw_i}{\sum_j\lambda_jw_j}.</div><p>解出 <span class="math inline unit">\lambda_i</span>，再用 <span class="math inline unit">\sum_i\lambda_i=1</span> 归一化，</p>
+<div class="math equation">\lambda_i=\frac{\alpha_i/w_i}{\sum_j\alpha_j/w_j}.</div><p>因此任意投影前线性变化的属性可按下式恢复，</p>
+<div class="math equation">f=\frac{\frac\alpha{w_a}f_a+\frac\beta{w_b}f_b+\frac\gamma{w_c}f_c}
+{\frac\alpha{w_a}+\frac\beta{w_b}+\frac\gamma{w_c}}.</div>
+<figure class="plate source-eq" id="fig-8"><img alt="图 8 · 透视矫正插值。先分别插值 f/w 与 1/w，再相除。" data-index="8" decoding="async" height="186" loading="lazy" src="/media/cd688d90c83c16510699.webp" tabindex="0" width="616"/><figcaption><em>08</em> 透视矫正插值。先分别插值 <span class="math inline unit">f/w</span> 与 <span class="math inline unit">1/w</span>，再相除。</figcaption></figure>
+<p>按上一章正深度的矩阵，<span class="math inline unit">w_i=z_i</span>。令 <span class="math inline unit">f_i=z_i</span>，上式分子变为 1，于是</p>
+<div class="math equation">\frac1z=\frac{\alpha}{z_a}+\frac{\beta}{z_b}+\frac{\gamma}{z_c}.</div>
+<figure class="plate source-eq" id="fig-9"><img alt="图 9 · 相机空间深度的倒数在屏幕空间线性变化。" data-index="9" decoding="async" height="151" loading="lazy" src="/media/6c1759c7130c8afd0131.webp" tabindex="0" width="495"/><figcaption><em>09</em> 相机空间深度的倒数在屏幕空间线性变化。</figcaption></figure>
+<p>投影后的归一化深度通常形如 <span class="math inline unit">A+B/z</span>，可以在屏幕空间直接线性插值。要区分它和投影前的 <span class="math inline unit">z</span>。</p>
+<div class="front">
+<div class="text">
+<h3 id="section-17">对称线段的中点</h3>
+<p>令 <span class="math inline unit">Z_a=2,Z_b=8</span>。屏幕中点的正确深度为</p>
+<div class="math equation">Z_Q=(0.5/2+0.5/8)^{-1}=3.2.</div><p>直接平均得到 5。改变远端深度或屏幕插值参数 <span class="math inline unit">t</span>，图中实心点显示相机射线与原线段的交点，空心点给出直接使用 <span class="math inline unit">t</span> 的位置。</p>
+</div>
+<div class="sketch" data-args="" data-panel="correctedZ"></div>
+</div>
+<h2 data-outline="" id="section-18">Back Face Culling</h2>
+<p>逐像素深度测试和着色有开销。对闭合、不透明、法向一致且相机在外部的物体，可先剔除背向观察者的三角形。</p>
+<p>讲义以相机指向表面的视线方向 <span class="math inline unit">\mathbf d_{\rm eye}</span> 判断，若 <span class="math inline">\mathbf d_{\rm eye}\cdot\mathbf n&gt;0</span> 则为背面。本章反射公式中的 <span class="math inline unit">\mathbf v</span> 指向相机，故同一条件写成 <span class="math inline unit">\mathbf v\cdot\mathbf n&lt;0</span>。实际光栅化常用投影后的顶点绕序来判别正背面。</p>
+<a class="continue" href="#shading">着色频率与风格化渲染 →</a></section><section aria-label="着色频率与风格化渲染" class="chapter" id="shading"><h2 class="part-label">着色频率与风格化渲染</h2><h2 data-outline="" id="着色模型"><span class="group-anchor" id="平面着色"></span>Flat Shading</h2>
+<p>给定光照、几何和材质后，法向是影响像素颜色的关键量。平面着色使用三角形的面法向，按面计算一次颜色。</p>
+<figure class="plate" id="fig-10"><img alt="图 10 · 图 12.10 · 平面着色下可以辨认三角面片，也能看到整体明暗变化和高光。" data-index="10" decoding="async" height="549" loading="lazy" src="/media/19b57cd463402e3545c5.webp" tabindex="0" width="1510"/><figcaption><em>10</em> 图 12.10 · 平面着色下可以辨认三角面片，也能看到整体明暗变化和高光。</figcaption></figure>
+<p>面片足够多时可近似光滑曲面。若网格分辨率受限，可改变法向或光照的采样频率。</p>
+<h2 data-outline="" id="Gouraud-着色（Gouraud-Shading）">Gouraud Shading</h2>
+<p>逐顶点计算法向和光照，得到顶点颜色。再用重心权重插值到三角形内部。</p>
+<figure class="plate" id="fig-11"><img alt="图 11 · 图 12.11 · 大部分区域过渡平滑，高光区域仍可见三角形插值的痕迹。" data-index="11" decoding="async" height="573" loading="lazy" src="/media/8c7568568b8036c36df9.webp" tabindex="0" width="1351"/><figcaption><em>11</em> 图 12.11 · 大部分区域过渡平滑，高光区域仍可见三角形插值的痕迹。</figcaption></figure>
+<p>若曲面中心的法向恰好对准半程向量，真实高光可能强于所有顶点。以非负权重对顶点颜色作凸组合，每个通道都不可能超过顶点最大值，因而无法恢复落在面内的亮峰。增加面片数能减轻误差，提高着色频率也能改善。</p>
+<h2 data-outline="" id="Phong-着色（Phong-Shading）">Phong Shading</h2>
+<p>逐片段恢复法向，再计算该位置的光照。法向的每个分量使用透视矫正插值，插值后重新归一化，</p>
+<div class="math equation" data-narrow="\begin{gathered}\tilde{\mathbf n}=\frac{\sum_i\alpha_i\mathbf n_i/w_i}
+{\sum_i\alpha_i/w_i},\\\mathbf n=\frac{\tilde{\mathbf n}}{\Vert \tilde{\mathbf n}\Vert }.\end{gathered}">\tilde{\mathbf n}=\frac{\sum_i\alpha_i\mathbf n_i/w_i}
+{\sum_i\alpha_i/w_i},\qquad
+\mathbf n=\frac{\tilde{\mathbf n}}{\Vert \tilde{\mathbf n}\Vert }.</div>
+<figure class="plate" id="fig-12"><img alt="图 12 · 图 12.12 · 在曲面内部重新计算高光，可以恢复连续的椭圆形亮区。" data-index="12" decoding="async" height="546" loading="lazy" src="/media/c0ef4971c6a954d3d8a1.webp" tabindex="0" width="1461"/><figcaption><em>12</em> 图 12.12 · 在曲面内部重新计算高光，可以恢复连续的椭圆形亮区。</figcaption></figure>
+<figure class="plate source-eq" id="fig-13"><img alt="图 13 · 将一般属性插值公式分别应用于法向分量。单位向量的线性组合通常不是单位向量。" data-index="13" decoding="async" height="186" loading="lazy" src="/media/cd688d90c83c16510699.webp" tabindex="0" width="616"/><figcaption><em>13</em> 将一般属性插值公式分别应用于法向分量。单位向量的线性组合通常不是单位向量。</figcaption></figure>
+<div class="front">
+<div class="text">
+<h3 id="总结">同一段法向变化，两个计算次序</h3>
+<p>取一条边两端的单位法向，相对半程向量的角度分别为 <span class="math inline unit">-\theta,+\theta</span>，令 <span class="math inline unit">w_a=w_b</span>。端点的高光值均为 <span class="math inline unit">\cos^p\theta</span>。Gouraud 在整条边上只能给出这个常数。</p>
+<p>Phong 先插值法向，中点重新归一化后与半程向量对齐，峰值为 1。增大 <span class="math inline unit">p</span> 可以看到差异快速扩大。</p>
+</div>
+<div class="sketch" data-args="" data-panel="shadeRate"></div>
+</div>
+<p>从逐三角形、逐顶点到逐片段，光照计算频率增加。基本的三维表面绘制方案由光栅化、深度缓存与 Phong 着色组成。Phong Shading 描述计算位置，Phong Reflection Model 描述反射公式，逐像素着色同样可以使用 Blinn–Phong 反射模型。</p>
+<h2 data-outline="" id="风格化渲染">Non-Photorealistic Rendering</h2>
+<figure class="plate" id="fig-14"><img alt="图 14 · 图 12.13 · 风格化线稿、游戏画面、工业插图和角色着色。" data-index="14" decoding="async" height="1047" loading="lazy" src="/media/e7491c51ba3a998bafd1.webp" tabindex="0" width="2098"/><figcaption><em>14</em> 图 12.13 · 风格化线稿、游戏画面、工业插图和角色着色。</figcaption></figure>
+<p>风格化渲染（NPR）服务于游戏、教育和工业等不同目的。线条可以表达轮廓、结构和阴影，颜色可以采用卡通分段、冷暖对比或油画等风格。</p>
+<h3 id="section-24">法向判定轮廓</h3>
+<p>视线与表面法向近乎垂直时，点位于光滑曲面的轮廓附近。判断 <span class="math inline unit">|\mathbf v\cdot\mathbf n|&lt;\epsilon</span>，将符合条件的位置着成轮廓色。阈值太小会断线，太大会形成宽色带。不同位置的法向变化率不同，固定阈值也难以保证等宽。</p>
+<figure class="plate" id="fig-15"><img alt="图 15 · 图 12.15 · 法线阈值改变时，局部出现断线或过粗的轮廓。" data-index="15" decoding="async" height="668" loading="lazy" src="/media/96ccb51a1f9f2ce2d04f.webp" tabindex="0" width="1662"/><figcaption><em>15</em> 图 12.15 · 法线阈值改变时，局部出现断线或过粗的轮廓。</figcaption></figure>
+<h3 id="section-25">程序化几何与图像边缘</h3>
+<p>第一遍只绘制向外扩展的背面，使用边缘线颜色。第二遍按原几何绘制正面，露出的背面形成轮廓。扩展距离应考虑投影尺度，使其在屏幕上近似等宽。第二遍还要保留深度测试，避免茶壶盖等内部轮廓丢失。</p>
+<figure class="plate" id="fig-16"><img alt="图 16 · 图 12.16 · 扩展背面和正常正面叠加后的轮廓。" data-index="16" decoding="async" height="539" loading="lazy" src="/media/302a1ad2985277b22479.webp" tabindex="0" width="1433"/><figcaption><em>16</em> 图 12.16 · 扩展背面和正常正面叠加后的轮廓。</figcaption></figure>
+<p>还可以在绘制后对图像做卷积提取边缘。为避免材质颜色变化引入额外边缘，可以单独渲染法线图，对法线变化做边缘检测，再与正常图像合成。</p>
+<h3 id="section-26">Gooch Shading</h3>
+<p>用冷暖色变化表现体积，控制整体亮度跨度，使亮部和暗部都保留结构细节，适合科学插图与工业设计。</p>
+<p>沿用原图的冷暖端点顺序，以指向光源的 <span class="math inline unit">\mathbf l</span> 和法向 <span class="math inline unit">\mathbf n</span> 求插值权重，</p>
+<div class="math equation" data-narrow="\begin{gathered}t=\frac{1+\mathbf l\cdot\mathbf n}{2},\\k=t k_{\rm cool}+(1-t)k_{\rm warm}.\end{gathered}">t=\frac{1+\mathbf l\cdot\mathbf n}{2},\qquad
+k=t k_{\rm cool}+(1-t)k_{\rm warm}.</div>
+<figure class="plate source-eq" id="fig-17"><img alt="图 17 · 由光照方向决定冷暖混合。交换两个端点或反转光照方向会交换冷暖侧。" data-index="17" decoding="async" height="148" loading="lazy" src="/media/8277148d9e524df2ca3b.png" tabindex="0" width="921"/><figcaption><em>17</em> 由光照方向决定冷暖混合。交换两个端点或反转光照方向会交换冷暖侧。</figcaption></figure>
+<p>将连续的 <span class="math inline unit">t</span> 量化为少数几个等级，可以得到分段的卡通着色（Toon Shading）。</p>
+<a class="continue" href="#pipeline">13 图形管线 →</a></section><section aria-label="13 图形管线" class="chapter" id="pipeline"><h2 class="part-label">13 图形管线</h2><h2 data-outline="" id="第十三章-图形管线"><span class="group-anchor" id="光栅化渲染总结"></span>Graphics Pipeline</h2>
+<p>实时场景包含大量三角形。以讲义中每秒 30 帧的目标计算，从接收数据到完成一帧只有约 <span class="math inline unit">33.3</span> ms。逐三角形、逐像素在 CPU 上串行计算难以满足复杂场景的吞吐量要求。几何与片段处理具有很强的并行性，因而逐渐形成专用图形硬件 GPU 和分阶段的图形管线。</p>
+<p>先把前几章的操作合在一起。三角形内部判定决定覆盖，Blinn–Phong 计算受光表面的颜色，Z-buffer 处理遮挡，Super-Sampling 缓解走样。</p>
+<h3 id="section-28">软件光栅化流程</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>阶段</th>
+<th>输入和操作</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>场景准备</td>
+<td data-col="">读入三角网格、材质、光源等属性，初始化颜色和深度缓存</td>
+</tr>
+<tr>
+<td>几何处理</td>
+<td data-col="">计算各顶点的投影坐标、深度，记录法向等着色信息</td>
+</tr>
+<tr>
+<td>逐三角形光栅化</td>
+<td data-col="">取一个投影三角形，检查像素采样点是否落在内部。实作中先缩小到包围盒</td>
+</tr>
+<tr>
+<td>着色</td>
+<td data-col="">对被覆盖的采样位置插值属性，遍历光源，累加直接光照，环境项只计一次</td>
+</tr>
+<tr>
+<td>深度与写回</td>
+<td data-col="">比较该位置的深度和 Z-buffer。更近时更新深度并把颜色写入 Framebuffer</td>
+</tr>
+<tr>
+<td>显示</td>
+<td data-col="">对其余三角形重复光栅化、着色和写回，完成后把帧缓冲结果送到显示器</td>
+</tr>
+</tbody>
+</table></div>
+<figure class="plate" id="fig-18"><img alt="图 18 · 图 13.2 · 应用、几何处理、光栅化和像素处理四个部分。" data-index="18" decoding="async" height="360" loading="lazy" src="/media/73de28e1a43f7128d70c.webp" tabindex="0" width="1127"/><figcaption><em>18</em> 图 13.2 · 应用、几何处理、光栅化和像素处理四个部分。</figcaption></figure>
+<p>基础几何处理包括坐标变换与顶点光照，旧管线称为 T&amp;L（Transform and Lighting）。光栅化把投影三角形转为片段。片段结合纹理和光照得到颜色，再经深度测试、Alpha Blending 等操作得到最终输出。</p>
+<h2 data-outline="" id="图形管线与硬件-API">图形管线与硬件 API</h2>
+<p>OpenGL 将几何处理细分为以下阶段，</p>
+<ol class="route"><li>Vertex Shading</li><li>Tessellation</li><li>Geometry Shading</li><li>Vertex Post-Processing</li><li>Primitive Assembly</li></ol>
+<p>顶点着色、可选的曲面细分着色和几何着色可以使用 OpenGL Shading Language（GLSL）编程。后处理、图元组装及光栅化的主要流程由固定功能单元实现，应用通过状态选项控制。</p>
+<p>基础绘制时，几何处理部分通常只需编写 Vertex Shader。它完成裁剪空间坐标变换，并准备光照输入。通过修改顶点位置可以实现刚体旋转、关节动画、软体形变、水面波纹、地形起伏。普通顶点着色器一次调用对应一个输入顶点，若要增减图元，可使用曲面细分和几何着色阶段。</p>
+<figure class="plate" id="fig-19"><img alt="图 19 · 图 13.3 · OpenGL 从顶点输入到逐样本操作的阶段划分。" data-index="19" decoding="async" height="1009" loading="lazy" src="/media/f4033703b5c1f900635e.webp" tabindex="0" width="1742"/><figcaption><em>19</em> 图 13.3 · OpenGL 从顶点输入到逐样本操作的阶段划分。</figcaption></figure>
+<h3 id="section-30">Vertex Shader</h3>
+<pre><code class="language-glsl"><span class="line" style="--hanging:3ch"><span class="comment">#version 450 core</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">// Vertex Shader</span></span>
+<span class="line" style="--hanging:3ch"><span class="keyword">layout</span>(<wbr/>location = <span class="number">0</span>) <span class="keyword">in</span> <span class="type">vec3</span> inPosition;</span>
+<span class="line" style="--hanging:3ch"><span class="keyword">layout</span>(<wbr/>location = <span class="number">1</span>) <span class="keyword">in</span> <span class="type">vec3</span> inNormal;</span>
+
+<span class="line" style="--hanging:3ch"><span class="keyword">layout</span>(<wbr/>std140,<wbr/> binding = <span class="number">0</span>) <span class="keyword">uniform</span> GlobalUniformData {</span>
+<span class="line" style="--hanging:7ch">    <span class="type">mat4</span> proj;</span>
+<span class="line" style="--hanging:7ch">    <span class="type">mat4</span> view;</span>
+<span class="line" style="--hanging:3ch">} global_data;</span>
+
+<span class="line" style="--hanging:3ch"><span class="keyword">layout</span>(<wbr/>location = <span class="number">0</span>) <span class="keyword">out</span> <span class="type">vec3</span> fragColor;</span>
+
+<span class="line" style="--hanging:3ch"><span class="type">void</span> main(<wbr/>) {</span>
+<span class="line" style="--hanging:7ch">    <span class="built_in">gl_Position</span> = global_data.proj * global_data.view</span>
+<span class="line" style="--hanging:14ch">                * <span class="type">vec4</span>(<wbr/>inPosition,<wbr/> <span class="number">1.0</span>);</span>
+<span class="line" style="--hanging:7ch">    fragColor = inNormal;</span>
+<span class="line" style="--hanging:3ch">}</span>
+</code></pre>
+<p><code>#version 450 core</code> 指定 GLSL 4.50 核心配置。<code>in</code>、<code>out</code> 是阶段输入输出。<code>uniform</code> 表示一次绘制中共享的数据。<code>layout</code> 可指定接口位置、缓冲绑定点和内存布局，示例中分别使用 <code>location</code>、<code>binding</code>、<code>std140</code>。</p>
+<p><code>main</code> 中按列向量计算 <code>proj * view * vec4(inPosition, 1.0)</code>。例子假定顶点已在世界坐标系。<code>gl_Position</code> 保存齐次裁剪空间位置，是后续光栅化需要的内建输出。自定义输出 <code>fragColor</code> 直接传出输入法向，便于观察插值。</p>
+<h2 data-outline="" id="section-31">Fragment Shader</h2>
+<p>光栅化利用专用硬件确定覆盖，生成插值后的片段输入。并行工作的单位从顶点转到片段。每个片段可能覆盖一个或多个采样点，同一像素也可能先后收到多个图元的片段。</p>
+<p>Fragment Shader 也称 Pixel Shader。可以在这里实现光照和纹理着色。片段输出再受深度、模板、混合和多重采样等状态影响。符合条件时，深度测试也能提前执行。</p>
+<pre><code class="language-glsl"><span class="line" style="--hanging:3ch"><span class="comment">#version 450 core</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">// Fragment Shader</span></span>
+<span class="line" style="--hanging:3ch"><span class="keyword">layout</span>(<wbr/>location = <span class="number">0</span>) <span class="keyword">in</span> <span class="type">vec3</span> fragColor;</span>
+<span class="line" style="--hanging:3ch"><span class="keyword">layout</span>(<wbr/>location = <span class="number">0</span>) <span class="keyword">out</span> <span class="type">vec4</span> outColor;</span>
+
+<span class="line" style="--hanging:3ch"><span class="type">void</span> main(<wbr/>) {</span>
+<span class="line" style="--hanging:7ch">    outColor = <span class="type">vec4</span>(<wbr/>fragColor,<wbr/> <span class="number">1.0</span>);</span>
+<span class="line" style="--hanging:3ch">}</span>
+</code></pre>
+<p>两个着色器中的 <code>fragColor</code> 均为 <code>vec3</code>，使用相同的接口位置。省略显式位置时，可按接口名称和类型匹配。顶点着色器输出每个顶点的值，片段着色器获得当前片段的值。二者之间由光栅化过程完成插值，故直接输出也能看到平滑变化。</p>
+<p>示例保留将法向当作 RGB 的写法。普通归一化颜色缓冲会截去负值。若要用颜色区分完整的法向方向，可把归一化后的法向按 <span class="math inline unit">0.5\mathbf n+0.5</span> 映射到 <span class="math inline unit">[0,1]^3</span>。</p>
+<h3 id="section-32">着色放在哪个阶段</h3>
+<div class="twin">
+<div class="text">
+<p><strong>Gouraud Shading</strong> 在顶点着色器中计算 Blinn–Phong 光照，输出顶点颜色，光栅化阶段插值颜色。</p>
+</div>
+<div class="text">
+<p><strong>Phong Shading</strong> 在顶点着色器中输出位置、法向等属性，片段着色器归一化插值后的法向，再求光照。</p>
+</div>
+</div>
+<h3 id="section-33">Interpolation Qualifier</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>输入声明</th>
+<th>片段接收到的值</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>flat in vec3 fragColor</code></td>
+<td data-col="">取 Provoking Vertex 的属性，不插值。取首顶点还是末顶点由图元类型和约定决定</td>
+</tr>
+<tr>
+<td><code>noperspective in vec3 fragColor</code></td>
+<td data-col="">按屏幕空间重心坐标线性插值</td>
+</tr>
+<tr>
+<td><code>smooth in vec3 fragColor</code></td>
+<td data-col="">透视矫正插值，普通浮点输入默认使用此方式</td>
+</tr>
+</tbody>
+</table></div>
+<p>对照 <a href="https://docs.vulkan.org/glsl/latest/chapters/variables.html">GLSL 规范的 Variables and Types</a> 可查阅输入输出、布局和插值限定符。</p>
+<a class="continue" href="#gpu">GPU 与新管线 →</a></section><section aria-label="GPU 与新管线" class="chapter" id="gpu"><h2 class="part-label">GPU 与新管线</h2><h2 data-outline="" id="专用图形硬件——GPU">专用图形硬件</h2>
+<figure class="plate" id="fig-20"><img alt="图 20 · 图 13.5 · 讲义以 NVIDIA Maxwell GM204 为例说明图形计算单元。不同架构的组织和命名存在差异。" data-index="20" decoding="async" height="950" loading="lazy" src="/media/57baa50636e2ce6d99fd.webp" tabindex="0" width="1725"/><figcaption><em>20</em> 图 13.5 · 讲义以 NVIDIA Maxwell GM204 为例说明图形计算单元。不同架构的组织和命名存在差异。</figcaption></figure>
+<p>在图中的架构里，GigaThread Engine 负责分配任务。每个 GPC（Graphics Processing Cluster）包含多个 SM（Streaming Multiprocessor）和 Raster Engine。SM 内有大量可并发执行计算的单元。</p>
+<p>GPU 追求高吞吐量。单个计算通道的控制能力有限，访问外部显存的等待时间较长。足够多的独立线程、良好的局部性和合并访存有助于隐藏延迟。</p>
+<h3 id="section-35">一次 Draw Call</h3>
+<p>CPU 调用图形 API，提交指令、缓冲区和状态。GPU 可以让数据加载与执行重叠，把顶点缓冲中的工作分发到多个核心，并行运行顶点着色、坐标变换与可选几何着色。</p>
+<p>Work Distribution Crossbar 将图元工作分配给相应的 GPC。Raster Engine 负责覆盖判定，配合插值单元准备片段输入。片段着色器并行计算颜色，再经 ROP（Render Output Unit）等单元处理遮挡、混合，写入 Framebuffer 等待显示。</p>
+<h2 data-outline="" id="图形管线的新进展"><span class="group-anchor" id="Deferred-Rendering"></span>Deferred Rendering</h2>
+<p>同一像素可能被多个三角形覆盖。对不透明场景，最终只有最近表面的光照进入当前采样点。延迟渲染把较昂贵的光照计算推迟到可见性和表面属性确定之后。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th></th>
+<th>Forward Rendering</th>
+<th>Deferred Rendering</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>数据流</td>
+<td data-col="Forward Rendering">几何提交时把位置、法向、漫反射颜色和材质等插值给片段着色器</td>
+<td data-col="Deferred Rendering">第一遍保存可见表面属性，第二遍读取 G-buffer 求光照</td>
+</tr>
+<tr>
+<td>遮挡</td>
+<td data-col="Forward Rendering">简化流程先着色再深度测试，硬件也可提前剔除部分不可见片段</td>
+<td data-col="Deferred Rendering">用深度测试确定可见层，再为该层计算光照</td>
+</tr>
+<tr>
+<td>主要代价</td>
+<td data-col="Forward Rendering">重叠较多时，可能为同一像素反复计算光照</td>
+<td data-col="Deferred Rendering">额外显存及读写带宽。单层 G-buffer 很难直接处理多层透明表面</td>
+</tr>
+</tbody>
+</table></div>
+<p>G-buffer 可理解为按屏幕像素索引的一组二维数组。位置也可由深度反投影重建。它避免为最终被遮挡的层反复计算复杂光照，仍需付出几何处理、覆盖和属性写入的代价。</p>
+<div class="front">
+<div class="text">
+<h3 id="section-37">着色次数与显存开销</h3>
+<p>假设有 <span class="math inline unit">L</span> 个覆盖全屏的不透明层，前向路径按由远到近的次序绘制，不做深度预处理。屏幕有 <span class="math inline unit">N</span> 个像素，前向路径执行 <span class="math inline unit">NL</span> 次光照，延迟路径执行 <span class="math inline unit">N</span> 次。</p>
+<p>若 G-buffer 每个像素占 <span class="math inline unit">B</span> 字节，则仅属性存储就需 <span class="math inline unit">NB</span> 字节。这里不计深度、多重采样、额外帧和压缩。减少的光照次数不等于实际帧率提升。</p>
+</div>
+<div class="sketch" data-args="" data-panel="deferredCost"></div>
+</div>
+<h2 data-outline="" id="Compute-Shader">Compute Shader</h2>
+<p>例如在向屏幕输出前对图像做卷积。把图像送到 CPU 会引入传输开销，另用一套通用计算接口又增加资源交换的复杂度。Compute Shader 可以在图形 API 内调度通用并行计算，直接操作图像和缓冲区，也可以用于实现自定义渲染步骤。</p>
+<pre><code class="language-glsl"><span class="line" style="--hanging:3ch"><span class="comment">#version 450 core</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">// 每个线程组仅有一个 invocation</span></span>
+<span class="line" style="--hanging:3ch"><span class="keyword">layout</span>(<wbr/>local_size_x = <span class="number">1</span>,<wbr/> local_size_y = <span class="number">1</span>,<wbr/> local_size_z = <span class="number">1</span>) <span class="keyword">in</span>;</span>
+<span class="line" style="--hanging:3ch"><span class="keyword">layout</span>(<wbr/>rgba32f,<wbr/> binding = <span class="number">0</span>) <span class="keyword">uniform</span> <span class="keyword">writeonly</span> <span class="type">image2D</span> imgOutput;</span>
+
+<span class="line" style="--hanging:3ch"><span class="type">void</span> main(<wbr/>) {</span>
+<span class="line" style="--hanging:7ch">    <span class="type">ivec2</span> coord = <span class="type">ivec2</span>(<wbr/><span class="built_in">gl_WorkGroupID</span>.xy);</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">if</span> (<wbr/>any(<wbr/>greaterThanEqual(<wbr/>coord,<wbr/> imageSize(<wbr/>imgOutput)))) {</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">return</span>;</span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:7ch">    <span class="type">vec4</span> value = <span class="type">vec4</span>(<wbr/><span class="number">0.0</span>,<wbr/> <span class="number">0.0</span>,<wbr/> <span class="number">0.0</span>,<wbr/> <span class="number">1.0</span>);</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">const</span> <span class="type">float</span> width = <span class="number">1000.0</span>;</span>
+<span class="line" style="--hanging:7ch">    value.x = mod(<wbr/><span class="type">float</span>(<wbr/>coord.x),<wbr/> width) / <span class="type">float</span>(<wbr/><span class="built_in">gl_NumWorkGroups</span>.x);</span>
+<span class="line" style="--hanging:7ch">    value.y = <span class="type">float</span>(<wbr/>coord.y) / <span class="type">float</span>(<wbr/><span class="built_in">gl_NumWorkGroups</span>.y);</span>
+<span class="line" style="--hanging:7ch">    imageStore(<wbr/>imgOutput,<wbr/> coord,<wbr/> value);</span>
+<span class="line" style="--hanging:3ch">}</span>
+</code></pre>
+<p><code>gl_NumWorkGroups</code> 表示启动的工作组数量，<code>gl_WorkGroupID</code> 是当前组编号，<code>layout(local_size_...) in</code> 指定组内各维调用数。一般关系是</p>
+<div class="math equation" data-small="\small \mathrm{globalID}=\mathrm{groupID}\odot\mathrm{groupSize}
++\mathrm{localID}.">\mathrm{globalID}=\mathrm{groupID}\odot\mathrm{groupSize}
++\mathrm{localID}.</div><p>本例每组只有一次调用，组编号就对应像素位置。假设调度尺寸为 <span class="math inline unit">(W,H,1)</span>，从 0 开始的坐标为 <span class="math inline unit">(x,y)</span>，则写出的 RGBA 为 <span class="math inline unit">((x\bmod1000)/W,y/H,0,1)</span>。扩大组内尺寸时要改用 <code>gl_GlobalInvocationID</code>，并按图像大小重新确定分母。后续读取结果前还要保证对应写入可见。</p>
+<h2 data-outline="" id="Mesh-Shader">Mesh Shader</h2>
+<p>传统 Vertex Shader 不能直接增删顶点。早期需要 CPU 生成几何再传给 GPU，曲面细分与几何着色让更多工作留在 GPU 上，但顶点处理、细分和几何着色的阶段及顺序仍较固定。</p>
+<figure class="plate" id="fig-21"><img alt="图 21 · 图 13.9 · 传统几何阶段与 Task / Mesh Shader 路径的对照。" data-index="21" decoding="async" height="650" loading="lazy" src="/media/488b461a50b47d18b44e.webp" tabindex="0" width="1666"/><figcaption><em>21</em> 图 13.9 · 传统几何阶段与 Task / Mesh Shader 路径的对照。</figcaption></figure>
+<p>Mesh Shader 允许一个工作组协作处理小组图元，线程不必固定对应单个顶点或三角形，可共享多个顶点与图元的信息，并输出新的顶点和连接关系。可先做粗粒度剔除，再处理实际可见顶点，减轻中间存储压力。</p>
+<p>可选 Task Shader 用于决定后续网格工作。复杂模型的剔除、程序化几何生成可以更直接地表达。参见 NVIDIA 的 <a href="https://developer.nvidia.com/blog/introduction-turing-mesh-shaders/">Introduction to Turing Mesh Shaders</a>。</p>
+<h2 data-outline="" id="全局光照">光栅化与全局光照</h2>
+<p>为平衡实时性能与间接光照质量，可先用光栅化确定可见表面，再从表面发出有限数量的光线。三角形求交可用软件执行，也可用专用硬件加速。另一种近似是为场景物体构建低分辨率 Signed Distance Field。</p>
+<p>若已知到最近表面的保守距离界，可沿射线按该距离推进。重复查询直至距离足够小或离开场景。离散的低精度距离场需要控制步长，薄物体尤其容易被遗漏。</p>
+<p>距离场在场景空间中保存，连续帧可以通过重投影复用历史光照。低采样数通常带来噪点，可借助 Compute Shader 滤波降噪。遮挡关系、几何或光照变化时，应检查历史样本是否仍有效。</p>
+<a class="continue" href="#texture">14 纹理映射 →</a></section><section aria-label="14 纹理映射" class="chapter" id="texture"><h2 class="part-label">14 纹理映射</h2><h2 data-outline="" id="第十四章-纹理映射">Texture Mapping</h2>
+<p>木头和锈铁的颜色、粗糙度在表面上并不均匀。若要逐处用几何表示细节，需要很高的网格精度。把这些信息记录在二维图像中得到纹理（Texture），也称贴图。再通过映射把图像属性附加到三维表面。</p>
+<figure class="plate" id="fig-22"><img alt="图 22 · 图 14.1 · 木材、铁与铜的材质球。表面属性可随位置变化。" data-index="22" decoding="async" height="629" loading="lazy" src="/media/88b8f06e882a9c4c0c2d.webp" tabindex="0" width="1125"/><figcaption><em>22</em> 图 14.1 · 木材、铁与铜的材质球。表面属性可随位置变化。</figcaption></figure>
+<h3 id="纹理映射">UV Coordinates</h3>
+<p>为三角形每个顶点记录纹理坐标 <span class="math inline unit">(u,v)</span>。用前面的透视矫正权重求每个片段的 UV，再到图像中查询纹素（Texel）。投影先后顺序和深度插值一样重要。</p>
+<p>纹理图像的坐标通常归一化到 <span class="math inline unit">[0,1]</span>。若表面坐标超出这个范围，可取</p>
+<div class="math equation" data-narrow="\begin{gathered}u'=u-\lfloor u\rfloor,\\v'=v-\lfloor v\rfloor.\end{gathered}">u'=u-\lfloor u\rfloor,\qquad v'=v-\lfloor v\rfloor.</div><p>这把坐标映回 <span class="math inline unit">[0,1)</span>，一张图反复铺到表面，称为 Repeating Texture。负坐标也按相同规则处理，例如 <span class="math inline unit">-0.2</span> 对应 <span class="math inline unit">0.8</span>。</p>
+<h2 data-outline="" id="section-43">UV Unwrapping</h2>
+<p>建模后通常由艺术家展开 UV。简单物体也有解析映射。单位球上点为 <span class="math inline unit">\mathbf r=(r_x,r_y,r_z)</span>，以 <span class="math inline unit">y</span> 为竖直方向，</p>
+<figure class="plate" id="fig-23"><img alt="图 23 · 图 14.2 · 球面对应二维 UV 平面，地球表面与经纬纹理之间建立映射。" data-index="23" decoding="async" height="759" loading="lazy" src="/media/23c6050ab521cce90c80.webp" tabindex="0" width="1702"/><figcaption><em>23</em> 图 14.2 · 球面对应二维 UV 平面，地球表面与经纬纹理之间建立映射。</figcaption></figure>
+<div class="math equation">\begin{aligned}
+u&amp;=\tfrac12+\frac{\operatorname{atan2}(r_x,r_z)}{2\pi},\\
+v&amp;=\tfrac12-\frac{\arcsin(r_y)}{\pi}.
+\end{aligned}</div>
+<figure class="plate source-eq" id="fig-24"><img alt="图 24 · 单位球面的经纬参数化。极点经度不唯一，接缝处的 u 有跳变。" data-index="24" decoding="async" height="141" loading="lazy" src="/media/a68572d9753b37985e0d.webp" tabindex="0" width="1278"/><figcaption><em>24</em> 单位球面的经纬参数化。极点经度不唯一，接缝处的 <span class="math inline unit">u</span> 有跳变。</figcaption></figure>
+<p>拉伸在各位置往往不均匀。随意分配 UV 容易让图案变形。复杂几何可分割为多个参数片（UV Islands），片间允许不连续，片内尽量均匀分布，控制面积与角度失真。</p>
+<figure class="plate" id="fig-25"><img alt="图 25 · 图 14.3 · 人体表面的分块和各块在纹理图像中的排布。" data-index="25" decoding="async" height="1147" loading="lazy" src="/media/4bebff0558285c3eaa4a.webp" tabindex="0" width="2272"/><figcaption><em>25</em> 图 14.3 · 人体表面的分块和各块在纹理图像中的排布。</figcaption></figure>
+<h3 id="section-44">UV 拆分与缝合</h3>
+<p>若每个顶点索引只允许保存一组属性，接缝两侧使用不同 UV 时需要复制顶点。两份记录位置相同，纹理坐标不同。</p>
+<figure class="plate" id="fig-26"><img alt="图 26 · 图 14.4 · 三角形 012 和 345 在几何上共用中间边，索引和 UV 各自独立。" data-index="26" decoding="async" height="508" loading="lazy" src="/media/58a56efec35a5720a663.webp" tabindex="0" width="1632"/><figcaption><em>26</em> 图 14.4 · 三角形 <span class="math inline unit">012</span> 和 <span class="math inline unit">345</span> 在几何上共用中间边，索引和 UV 各自独立。</figcaption></figure>
+<p>上方顶点 <span class="math inline unit">1,3</span> 的 UV 为 <span class="math inline unit">(0,0),(1,0)</span>，下方 <span class="math inline unit">2,4</span> 为 <span class="math inline unit">(-1,0),(0,1)</span>。若强行共用同一套属性，面内插值会跨越错误的纹理区域。决定切缝位置和连接哪些边，就是 UV 拆分与缝合时要处理的对应关系。</p>
+<a class="continue" href="#filtering">纹理重建与采样 →</a></section><section aria-label="纹理重建与采样" class="chapter" id="filtering"><h2 class="part-label">纹理重建与采样</h2><h2 data-outline="" id="纹理坐标插值">Bilinear Interpolation</h2>
+<p>逐片段着色时，查询位置通常不在纹素中心。最近邻（Nearest Neighbor）把它约化到最近的中心，双线性插值则综合周围四点的颜色。</p>
+<figure class="plate" id="fig-27"><img alt="图 27 · 图 14.5 · 从左上角 c 0 开始，沿顺时针为 c 1,c 2,c 3。横向比例为 s，向下比例为 t。" data-index="27" decoding="async" height="643" loading="lazy" src="/media/756598a5af73920c6769.webp" tabindex="0" width="2287"/><figcaption><em>27</em> 图 14.5 · 从左上角 <span class="math inline unit">c_0</span> 开始，沿顺时针为 <span class="math inline unit">c_1,c_2,c_3</span>。横向比例为 <span class="math inline unit">s</span>，向下比例为 <span class="math inline unit">t</span>。</figcaption></figure>
+<p>先在左右两条竖边上插值。依图中从上向下计量的 <span class="math inline unit">t</span>，当 <span class="math inline unit">t=0</span> 时应返回上方颜色，因此</p>
+<div class="math equation" data-narrow="\begin{gathered}c_{03}=(1-t)c_0+tc_3,\\c_{12}=(1-t)c_1+tc_2.\end{gathered}">c_{03}=(1-t)c_0+tc_3,\qquad c_{12}=(1-t)c_1+tc_2.</div><p>再沿水平方向插值，</p>
+<div class="math equation">\begin{aligned}
+c&amp;=(1-s)c_{03}+sc_{12}\\
+&amp;=(1-s)(1-t)c_0+s(1-t)c_1\\
+&amp;\quad+(1-s)tc_3+stc_2.
+\end{aligned}</div><p>每个顶点的系数恰为与该点相对的小矩形面积占比。四者之和为 1。交换两次插值的顺序也得到同一结果。</p>
+<div class="front">
+<div class="text">
+<h3 id="section-46">颜色与面积权重</h3>
+<p>移动采样位置，左边按比例显示四块面积，右边显示插值后的颜色。靠近某个纹素时，它的权重增大。正中心处四个角各占 <span class="math inline unit">1/4</span>。</p>
+<p>以 <span class="math inline unit">s=0.25,t=0.5</span> 为例，顺时针四个权重分别是 <span class="math inline unit">0.375,0.125,0.125,0.375</span>。</p>
+</div>
+<div class="sketch" data-args="" data-panel="texelMix"></div>
+</div>
+<p>还可以选择更高阶基函数，使用更多样本。Nearest 有明显锯齿，Bilinear 更平滑。Bicubic 在头发丝等细节处还能进一步改善平滑性，大面积缓变区域的差别较小，计算代价则更高。</p>
+<figure class="plate" id="fig-28"><img alt="图 28 · 图 14.6 · 对比三种重建方式在发丝和眼睛边缘处的表现。" data-index="28" decoding="async" height="630" loading="lazy" src="/media/d2cb2775b2f1bf0bada7.webp" tabindex="0" width="2288"/><figcaption><em>28</em> 图 14.6 · 对比三种重建方式在发丝和眼睛边缘处的表现。</figcaption></figure>
+<h2 data-outline="" id="纹理反走样">纹理反走样</h2>
+<p>小纹理放大时要在样本间重建。大纹理缩小时则可能采样不足。屏幕像素等间距，映到纹理空间却可能覆盖完全不同大小的区域。远处一个像素可能覆盖大量纹素，只查询中心会产生锯齿和摩尔纹。需要根据覆盖范围对纹理做不同程度的低通滤波。</p>
+<h3 id="Mipmap-算法：">Mipmap</h3>
+<p>逐次查询都重算区域平均代价过高。预先保存不同程度低通滤波后的结果，在采样时按需选层，可把重复计算转化为层级查询。
+假设方形纹理边长为 <span class="math inline unit">2^m</span>。相邻 <span class="math inline unit">2\times2</span> 个纹素平均成一个，下一层面积为前一层的 <span class="math inline unit">1/4</span>。持续到 <span class="math inline unit">1\times1</span> 时，总空间相对第 0 层为</p>
+<div class="math equation">\sum_{k=0}^m4^{-k}=\frac43(1-4^{-(m+1)})&lt;\frac43.</div><p>对这种二维纹理，完整层级额外开销趋近 <span class="math inline unit">33.3\%</span>。</p>
+<figure class="plate" id="fig-29"><img alt="图 29 · 图 14.9 · 讲义中的递归排布。将 RGB 分成三个单通道块，第四块继续容纳下一层的三个通道。" data-index="29" decoding="async" height="647" loading="lazy" src="/media/5d4a9e359e94f969118c.webp" tabindex="0" width="2302"/><figcaption><em>29</em> 图 14.9 · 讲义中的递归排布。将 RGB 分成三个单通道块，第四块继续容纳下一层的三个通道。</figcaption></figure>
+<p>将三个单通道图放在四个象限中的三个，左上角继续按同样方式放下一层，直到一个像素。这个排布直观对应几何级数，实际 GPU 的内存布局可不同。</p>
+<h3 id="section-49">由局部放大率选择层级</h3>
+<p>真正需要估计的是一个屏幕像素映到纹理空间后的边长。若边长约为 2 个纹素，查第 1 层。若边长约为 4，查第 2 层。令 <span class="math inline unit">U=Wu,V=Hv</span>，用原图宽高 <span class="math inline unit">W,H</span> 把归一化坐标换成纹素单位。</p>
+<div class="math equation">\begin{aligned}
+\rho_x&amp;=\sqrt{(\partial_x U)^2+(\partial_x V)^2},\\
+\rho_y&amp;=\sqrt{(\partial_y U)^2+(\partial_y V)^2}.
+\end{aligned}</div>
+<figure class="plate source-eq" id="fig-30"><img alt="图 30 · 屏幕两个方向的局部拉伸率。原图的 u,v 按纹素单位理解。" data-index="30" decoding="async" height="77" loading="lazy" src="/media/602beba6e0d79f612380.png" tabindex="0" width="665"/><figcaption><em>30</em> 屏幕两个方向的局部拉伸率。原图的 <span class="math inline unit">u,v</span> 按纹素单位理解。</figcaption></figure>
+<p>用相邻屏幕像素做有限差分估计偏导，例如 <span class="math inline unit">\partial_xU\approx U(x+1,y)-U(x,y)</span>。对重复纹理应先求导再取模，避免跨接缝产生虚假的大梯度。</p>
+<div class="math equation" data-narrow="\begin{gathered}\rho=\max(\rho_x,\rho_y),\\d=\log_2\rho.\end{gathered}">\rho=\max(\rho_x,\rho_y),\qquad d=\log_2\rho.</div>
+<figure class="plate source-eq" id="fig-31"><img alt="图 31 · 式 14.3 · 把纹素覆盖尺度变换为 Mipmap 层号。" data-index="31" decoding="async" height="156" loading="lazy" src="/media/246d48bdd46e348ad7d9.png" tabindex="0" width="1813"/><figcaption><em>31</em> 式 14.3 · 把纹素覆盖尺度变换为 Mipmap 层号。</figcaption></figure>
+<p>将 <span class="math inline unit">d</span> 限制到 <span class="math inline unit">[0,m]</span>，零梯度时直接取第 0 层。若只查一层，可取最近层号，在该层内双线性插值得到颜色。</p>
+<h3 id="section-50">Trilinear Interpolation</h3>
+<p>为平滑层间过渡，取 <span class="math inline unit">i=\lfloor d\rfloor</span>，<span class="math inline unit">j=\min(i+1,m)</span>，<span class="math inline unit">a=d-i</span>。在两层各自做双线性插值得到 <span class="math inline unit">c_i,c_j</span>，最后</p>
+<div class="math equation">c=(1-a)c_i+ac_j.</div>
+<figure class="plate" id="fig-32"><img alt="图 32 · 图 14.10 · 在屏幕相邻样本间求 UV 差分，估计局部覆盖范围和层号。" data-index="32" decoding="async" height="701" loading="lazy" src="/media/338d700f6469903b4b93.webp" tabindex="0" width="2159"/><figcaption><em>32</em> 图 14.10 · 在屏幕相邻样本间求 UV 差分，估计局部覆盖范围和层号。</figcaption></figure>
+<figure class="plate" id="fig-33"><img alt="图 33 · 图 14.11 · 三线性采样缓解了摩尔纹与锯齿，远处网格也出现了过度模糊。" data-index="33" decoding="async" height="797" loading="lazy" src="/media/08213d667c24429ea1e9.webp" tabindex="0" width="2085"/><figcaption><em>33</em> 图 14.11 · 三线性采样缓解了摩尔纹与锯齿，远处网格也出现了过度模糊。</figcaption></figure>
+<p>若远处像素在纹理上被拉成长条，按最大边长选择正方形滤波区域会在短轴上平均过多纹素。网格线看起来变粗，细节逐渐消失。</p>
+<h2 data-outline="" id="各向异性-Mipmap（Anisotropic-Mipmap）">Anisotropic Mipmap</h2>
+<p>分别为两个方向预计算不同的缩小比例。除 <span class="math inline unit">2\times2,4\times4</span>，还要保存 <span class="math inline unit">2\times4,4\times2</span> 等组合。讲义的双轴层级也常称 Ripmap。若两轴均按 2 的幂缩小，存储量相对原图趋近于</p>
+<div class="math equation">\left(1+\frac12+\frac1{2^2}+\cdots\right)^2=4.</div>
+<figure class="plate" id="fig-34"><img alt="图 34 · 图 14.12 · 左上角存完整 RGB 图，沿两轴分别降低分辨率。" data-index="34" decoding="async" height="795" loading="lazy" src="/media/a3270a64152087f8ddcf.webp" tabindex="0" width="2034"/><figcaption><em>34</em> 图 14.12 · 左上角存完整 RGB 图，沿两轴分别降低分辨率。</figcaption></figure>
+<p>查询时分别按两个方向的尺度选择层级。轴对齐的矩形无法精确覆盖斜向拉伸的像素。沿对角线拉长时，两个坐标方向上的范围可能很接近，垂直长轴的方向仍被过度模糊。</p>
+<div class="front">
+<div class="text">
+<h3 id="section-52">同一像素的滤波范围</h3>
+<p>椭圆为局部映射产生的足迹，短轴固定为 1 个纹素。比较覆盖椭圆的轴对齐矩形与按最大宽高取的正方形。这里用连续宽度展示几何差异，实际选层还会量化或插值。</p>
+<p>椭圆加权平均（Elliptical Weighted Average, EWA）根据足迹方向和形状加权邻近样本。可参阅 <a href="https://www.pbr-book.org/4ed/Textures_and_Materials/Image_Texture">PBRT 的图像纹理与 EWA 推导</a>。</p>
+</div>
+<div class="sketch" data-args="" data-panel="textureFoot"></div>
+</div><a class="continue" href="#mapping">纹理的应用 →</a></section><section aria-label="纹理的应用" class="chapter" id="mapping"><h2 class="part-label">纹理的应用</h2><h2 data-outline="" id="纹理应用"><span class="group-anchor" id="记录几何"></span>材质与几何</h2>
+<p>漫反射颜色、镜面反射颜色和粗糙度可以存进不同纹理，着色器在同一表面点读取后合成。若细小凹凸只影响光照表现，碰撞和轮廓无需变化，可以用简化的网格配合表面方向信息。</p>
+<h3 id="section-54">Normal Mapping</h3>
+<p>法向贴图用三个通道记录法向量。例如以 <span class="math inline unit">[0,1]</span> 存储时可将采样值 <span class="math inline unit">\mathbf c</span> 解码为 <span class="math inline unit">2\mathbf c-\mathbf1</span> 再归一化。基底可以取物体坐标系，也可以取表面切线、双切线和法线组成的切向空间。后者需把法向转到光照计算所用坐标系。</p>
+<p>凹凸贴图（Bump Mapping）也常泛指模拟表面起伏的一类方法。使用高度图时可从局部高度差估算法向扰动，Normal Mapping 则直接存方向。</p>
+<figure class="plate" id="fig-35"><img alt="图 35 · 图 14.15 · 观察球体外边缘。法向贴图改变明暗，位移贴图还会改变轮廓。" data-index="35" decoding="async" height="785" loading="lazy" src="/media/7940eb3ff4518225f72e.webp" tabindex="0" width="2282"/><figcaption><em>35</em> 图 14.15 · 观察球体外边缘。法向贴图改变明暗，位移贴图还会改变轮廓。</figcaption></figure>
+<h3 id="section-55">Displacement Mapping</h3>
+<p>位移纹理保存顶点位置的偏移量，真正改变几何。若只移动粗网格的少数顶点，仍然看不到精细起伏。通常要配合曲面细分或几何生成，在渲染过程中增加可供位移的顶点。</p>
+<h2 data-outline="" id="记录光影">记录光影</h2>
+<p>室内的窗户、灯具、地板反射使环境光具有明显方向性。把场景包围在一个球面中，以球面每个方向记录入射辐亮度，得到环境贴图（Environment Mapping）。</p>
+<p>每帧积分全部方向代价较高。复杂几何会遮挡部分入射方向，产生平滑变化的软阴影，与理想平行光形成的清晰硬阴影不同。</p>
+<p>环境光遮蔽（Ambient Occlusion, AO）可以预计算表面点在外侧半球上受遮挡的程度，存成纹理。它强化凹槽和接触区域的明暗层次，实时开销较小，只近似局部可见性，完整方向光照仍需环境贴图等信息。</p>
+<figure class="plate" id="fig-36"><img alt="图 36 · 图 14.17 · 基础着色、遮蔽纹理和叠加环境遮蔽后的细节。" data-index="36" decoding="async" height="774" loading="lazy" src="/media/5a774686d70ed8b5fcec.webp" tabindex="0" width="2305"/><figcaption><em>36</em> 图 14.17 · 基础着色、遮蔽纹理和叠加环境遮蔽后的细节。</figcaption></figure>
+<h2 data-outline="" id="程序贴图">Procedural Texture</h2>
+<p>程序贴图是一种生成纹理的方法。要让重复纹理拼接自然，可以为噪声函数指定周期性边界条件，使两侧的颜色及必要的导数连续。实践中常把伪随机噪声生成的基本纹理与人工绘制的局部细节结合。</p>
+<figure class="plate" id="fig-37"><img alt="图 37 · 图 14.18 · 比较直接重复与边界连续的重复纹理。" data-index="37" decoding="async" height="533" loading="lazy" src="/media/2d6de1082c4dedbe9f3c.webp" tabindex="0" width="2271"/><figcaption><em>37</em> 图 14.18 · 比较直接重复与边界连续的重复纹理。</figcaption></figure>
+<h2 data-outline="" id="阴影贴图">Shadow Mapping</h2>
+<p>从平行光源方向观察物体。将虚拟相机放在场景包围盒外，覆盖待投影的范围。从光源可见的表面能得到直接照明，更深处的点被挡住。</p>
+<ol class="route"><li>光源视角渲染</li><li>保存最近深度</li><li>主相机着色</li><li>变换到光空间</li><li>比较深度</li></ol>
+<p>令深度贴图为 <span class="math inline unit">D_L(u,v)</span>，着色点在同一投影、同一深度范围下的值为 <span class="math inline unit">z_L</span>。在近处深度更小的约定下，</p>
+<div class="math equation">z_L&gt;D_L(u,v)+b</div><p>意味着存在更近的遮挡物。小偏置 <span class="math inline unit">b</span> 可减轻数值误差导致的自遮挡，过大又会让阴影脱离物体。</p>
+<p>每个投影阴影的光源都需要相应的深度信息。方向光一般使用正交投影，点光源可用多个透视投影覆盖各方向，例如立方体贴图的六个面。</p>
+<figure class="plate" id="fig-38"><img alt="图 38 · 图 14.19 · 直接着色与加入阴影贴图后的建筑模型。" data-index="38" decoding="async" height="662" loading="lazy" src="/media/b6ae85f0e54edbf999e7.webp" tabindex="0" width="2286"/><figcaption><em>38</em> 图 14.19 · 直接着色与加入阴影贴图后的建筑模型。</figcaption></figure>
+</section></div></article><nav aria-label="前后篇" class="neighbours"><a href="/post/5f62da59.html">← 第 8–11 章</a><a href="/post/8ab5b2fd.html">第 15–16 章 →</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
+<a aria-label="回到开头" class="up" hidden="" href="#top">↑</a>
+<dialog aria-label="查看插图" id="zoom"><div class="zoom-body"><img alt=""/></div><div class="zoom-tools"><button aria-label="上一张" data-move="-1">←</button><span></span><button aria-label="下一张" data-move="1">→</button><button aria-label="切换原尺寸" id="actual">放大</button><button aria-label="关闭插图" id="exit">×</button></div></dialog></body></html>
