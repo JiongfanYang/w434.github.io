@@ -1,160 +1,20 @@
-<!DOCTYPE html><html lang="en" data-theme="light"><head><meta charset="UTF-8"><meta http-equiv="X-UA-Compatible" content="IE=edge"><meta name="viewport" content="width=device-width, initial-scale=1.0,viewport-fit=cover"><title>大模型基础与对齐 03 DeepSeek &amp; LLaMA | w434's blog</title><meta name="author" content="w434"><meta name="copyright" content="w434"><meta name="format-detection" content="telephone=no"><meta name="theme-color" content="#ffffff"><meta name="description" content="DeepSeek DetailsThe DeepSeek-V3 Architecture The Mixture of Expert(MoE) 将transformer中的FNN编程多个小的FNN  决定走哪个小的FNN取决于专家选择，将专家合在一起  总的计算量不变     专家数量增加，颗粒度越精细，同时设置shared专家    负载均衡的路由策略：为解决MoE中专家负载失衡可能导致的“路由">
-<meta property="og:type" content="article">
-<meta property="og:title" content="大模型基础与对齐 03 DeepSeek &amp; LLaMA">
-<meta property="og:url" content="http://example.com/post/6ecc9b34.html">
-<meta property="og:site_name" content="w434&#39;s blog">
-<meta property="og:description" content="DeepSeek DetailsThe DeepSeek-V3 Architecture The Mixture of Expert(MoE) 将transformer中的FNN编程多个小的FNN  决定走哪个小的FNN取决于专家选择，将专家合在一起  总的计算量不变     专家数量增加，颗粒度越精细，同时设置shared专家    负载均衡的路由策略：为解决MoE中专家负载失衡可能导致的“路由">
-<meta property="og:locale" content="en_US">
-<meta property="og:image" content="https://s2.loli.net/2025/02/22/Od6DiNyG73wULja.jpg">
-<meta property="article:published_time" content="2025-03-12T04:42:00.000Z">
-<meta property="article:modified_time" content="2025-03-12T04:44:44.000Z">
-<meta property="article:author" content="w434">
-<meta property="article:tag" content="LLM">
-<meta name="twitter:card" content="summary">
-<meta name="twitter:image" content="https://s2.loli.net/2025/02/22/Od6DiNyG73wULja.jpg"><link rel="shortcut icon" href="/img/favicon.png"><link rel="canonical" href="http://example.com/post/6ecc9b34.html"><link rel="preconnect" href="//cdn.jsdelivr.net"/><link rel="preconnect" href="//busuanzi.ibruce.info"/><link rel="stylesheet" href="/css/index.css?v=4.13.0"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.5.1/css/all.min.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fancyapps/ui@5.0.33/dist/fancybox/fancybox.min.css" media="print" onload="this.media='all'"><script>const GLOBAL_CONFIG = {
-  root: '/',
-  algolia: undefined,
-  localSearch: undefined,
-  translate: {"defaultEncoding":2,"translateDelay":0,"msgToTraditionalChinese":"繁","msgToSimplifiedChinese":"簡"},
-  noticeOutdate: undefined,
-  highlight: {"plugin":"highlight.js","highlightCopy":true,"highlightLang":true,"highlightHeightLimit":200},
-  copy: {
-    success: 'Copy Successful',
-    error: 'Copy Error',
-    noSupport: 'Browser Not Supported'
-  },
-  relativeDate: {
-    homepage: false,
-    post: false
-  },
-  runtime: '',
-  dateSuffix: {
-    just: 'Just now',
-    min: 'minutes ago',
-    hour: 'hours ago',
-    day: 'days ago',
-    month: 'months ago'
-  },
-  copyright: undefined,
-  lightbox: 'fancybox',
-  Snackbar: undefined,
-  infinitegrid: {
-    js: 'https://cdn.jsdelivr.net/npm/@egjs/infinitegrid@4.11.1/dist/infinitegrid.min.js',
-    buttonText: 'Load More'
-  },
-  isPhotoFigcaption: false,
-  islazyload: false,
-  isAnchor: false,
-  percent: {
-    toc: true,
-    rightside: false,
-  },
-  autoDarkmode: false
-}</script><script id="config-diff">var GLOBAL_CONFIG_SITE = {
-  title: '大模型基础与对齐 03 DeepSeek & LLaMA',
-  isPost: true,
-  isHome: false,
-  isHighlightShrink: false,
-  isToc: true,
-  postUpdate: '2025-03-12 12:44:44'
-}</script><script>(win=>{
-      win.saveToLocal = {
-        set: (key, value, ttl) => {
-          if (ttl === 0) return
-          const now = Date.now()
-          const expiry = now + ttl * 86400000
-          const item = {
-            value,
-            expiry
-          }
-          localStorage.setItem(key, JSON.stringify(item))
-        },
-      
-        get: key => {
-          const itemStr = localStorage.getItem(key)
-      
-          if (!itemStr) {
-            return undefined
-          }
-          const item = JSON.parse(itemStr)
-          const now = Date.now()
-      
-          if (now > item.expiry) {
-            localStorage.removeItem(key)
-            return undefined
-          }
-          return item.value
-        }
-      }
-    
-      win.getScript = (url, attr = {}) => new Promise((resolve, reject) => {
-        const script = document.createElement('script')
-        script.src = url
-        script.async = true
-        script.onerror = reject
-        script.onload = script.onreadystatechange = function() {
-          const loadState = this.readyState
-          if (loadState && loadState !== 'loaded' && loadState !== 'complete') return
-          script.onload = script.onreadystatechange = null
-          resolve()
-        }
-
-        Object.keys(attr).forEach(key => {
-          script.setAttribute(key, attr[key])
-        })
-
-        document.head.appendChild(script)
-      })
-    
-      win.getCSS = (url, id = false) => new Promise((resolve, reject) => {
-        const link = document.createElement('link')
-        link.rel = 'stylesheet'
-        link.href = url
-        if (id) link.id = id
-        link.onerror = reject
-        link.onload = link.onreadystatechange = function() {
-          const loadState = this.readyState
-          if (loadState && loadState !== 'loaded' && loadState !== 'complete') return
-          link.onload = link.onreadystatechange = null
-          resolve()
-        }
-        document.head.appendChild(link)
-      })
-    
-      win.activateDarkMode = () => {
-        document.documentElement.setAttribute('data-theme', 'dark')
-        if (document.querySelector('meta[name="theme-color"]') !== null) {
-          document.querySelector('meta[name="theme-color"]').setAttribute('content', '#0d0d0d')
-        }
-      }
-      win.activateLightMode = () => {
-        document.documentElement.setAttribute('data-theme', 'light')
-        if (document.querySelector('meta[name="theme-color"]') !== null) {
-          document.querySelector('meta[name="theme-color"]').setAttribute('content', '#ffffff')
-        }
-      }
-      const t = saveToLocal.get('theme')
-    
-        if (t === 'dark') activateDarkMode()
-        else if (t === 'light') activateLightMode()
-      
-      const asideStatus = saveToLocal.get('aside-status')
-      if (asideStatus !== undefined) {
-        if (asideStatus === 'hide') {
-          document.documentElement.classList.add('hide-aside')
-        } else {
-          document.documentElement.classList.remove('hide-aside')
-        }
-      }
-    
-      const detectApple = () => {
-        if(/iPad|iPhone|iPod|Macintosh/.test(navigator.userAgent)){
-          document.documentElement.classList.add('apple')
-        }
-      }
-      detectApple()
-    })(window)</script><meta name="generator" content="Hexo 7.3.0"></head><body><div id="sidebar"><div id="menu-mask"></div><div id="sidebar-menus"><div class="avatar-img is-center"><img src="https://s2.loli.net/2024/07/16/lsEXfWtGT6eRu7k.png" onerror="onerror=null;src='/img/friend_404.gif'" alt="avatar"/></div><div class="sidebar-site-data site-data is-center"><a href="/archives/"><div class="headline">Articles</div><div class="length-num">138</div></a><a href="/tags/"><div class="headline">Tags</div><div class="length-num">46</div></a><a href="/categories/"><div class="headline">Categories</div><div class="length-num">31</div></a></div><hr class="custom-hr"/><div class="menus_items"><div class="menus_item"><a class="site-page" href="/"><i class="fa-fw fas fa-home"></i><span> 主页</span></a></div><div class="menus_item"><a class="site-page" href="/about/"><i class="fa-fw fas fa-heart"></i><span> 关于我</span></a></div><div class="menus_item"><a class="site-page" href="/notes/"><i class="fa-fw fa-solid fa-school"></i><span> 课程笔记</span></a></div><div class="menus_item"><a class="site-page" href="/archives/"><i class="fa-fw fas fa-archive"></i><span> 归档</span></a></div><div class="menus_item"><a class="site-page" href="/tags/"><i class="fa-fw fas fa-tags"></i><span> 标签</span></a></div><div class="menus_item"><a class="site-page" href="/categories/"><i class="fa-fw fas fa-folder-open"></i><span> 分类</span></a></div><div class="menus_item"><a class="site-page group" href="javascript:void(0);"><i class="fa-fw fa-regular fa-face-smile"></i><span> 生活</span><i class="fas fa-chevron-down"></i></a><ul class="menus_item_child"><li><a class="site-page child" href="/matches/"><i class="fa-fw fa-solid fa-futbol"></i><span> 足球赛事</span></a></li><li><a class="site-page child" href="/chess/"><i class="fa-fw fa-solid fa-chess"></i><span> 国际象棋</span></a></li><li><a class="site-page child" href="/comments/"><i class="fa-fw fa-solid fa-film"></i><span> 影评&amp;演出评论&amp;书评</span></a></li><li><a class="site-page child" href="/jottings/"><i class="fa-fw fa-solid fa-book"></i><span> 随笔</span></a></li><li><a class="site-page child" href="/varietyShow/"><i class="fa-fw fa-solid fa-tv"></i><span> 综艺</span></a></li><li><a class="site-page child" href="/games/"><i class="fa-fw fa-solid fa-gamepad"></i><span> 游戏</span></a></li><li><a class="site-page child" href="/musics/"><i class="fa-fw fa-solid fa-music"></i><span> 音乐</span></a></li></ul></div></div></div></div><div class="post" id="body-wrap"><header class="post-bg" id="page-header" style="background-image: url('https://s2.loli.net/2025/02/22/Od6DiNyG73wULja.jpg')"><nav id="nav"><span id="blog-info"><a href="/" title="w434's blog"><span class="site-name">w434's blog</span></a></span><div id="menus"><div class="menus_items"><div class="menus_item"><a class="site-page" href="/"><i class="fa-fw fas fa-home"></i><span> 主页</span></a></div><div class="menus_item"><a class="site-page" href="/about/"><i class="fa-fw fas fa-heart"></i><span> 关于我</span></a></div><div class="menus_item"><a class="site-page" href="/notes/"><i class="fa-fw fa-solid fa-school"></i><span> 课程笔记</span></a></div><div class="menus_item"><a class="site-page" href="/archives/"><i class="fa-fw fas fa-archive"></i><span> 归档</span></a></div><div class="menus_item"><a class="site-page" href="/tags/"><i class="fa-fw fas fa-tags"></i><span> 标签</span></a></div><div class="menus_item"><a class="site-page" href="/categories/"><i class="fa-fw fas fa-folder-open"></i><span> 分类</span></a></div><div class="menus_item"><a class="site-page group" href="javascript:void(0);"><i class="fa-fw fa-regular fa-face-smile"></i><span> 生活</span><i class="fas fa-chevron-down"></i></a><ul class="menus_item_child"><li><a class="site-page child" href="/matches/"><i class="fa-fw fa-solid fa-futbol"></i><span> 足球赛事</span></a></li><li><a class="site-page child" href="/chess/"><i class="fa-fw fa-solid fa-chess"></i><span> 国际象棋</span></a></li><li><a class="site-page child" href="/comments/"><i class="fa-fw fa-solid fa-film"></i><span> 影评&amp;演出评论&amp;书评</span></a></li><li><a class="site-page child" href="/jottings/"><i class="fa-fw fa-solid fa-book"></i><span> 随笔</span></a></li><li><a class="site-page child" href="/varietyShow/"><i class="fa-fw fa-solid fa-tv"></i><span> 综艺</span></a></li><li><a class="site-page child" href="/games/"><i class="fa-fw fa-solid fa-gamepad"></i><span> 游戏</span></a></li><li><a class="site-page child" href="/musics/"><i class="fa-fw fa-solid fa-music"></i><span> 音乐</span></a></li></ul></div></div><div id="toggle-menu"><a class="site-page" href="javascript:void(0);"><i class="fas fa-bars fa-fw"></i></a></div></div></nav><div id="post-info"><h1 class="post-title">大模型基础与对齐 03 DeepSeek &amp; LLaMA</h1><div id="post-meta"><div class="meta-firstline"><span class="post-meta-date"><i class="far fa-calendar-alt fa-fw post-meta-icon"></i><span class="post-meta-label">Created</span><time class="post-meta-date-created" datetime="2025-03-12T04:42:00.000Z" title="Created 2025-03-12 12:42:00">2025-03-12</time><span class="post-meta-separator">|</span><i class="fas fa-history fa-fw post-meta-icon"></i><span class="post-meta-label">Updated</span><time class="post-meta-date-updated" datetime="2025-03-12T04:44:44.000Z" title="Updated 2025-03-12 12:44:44">2025-03-12</time></span><span class="post-meta-categories"><span class="post-meta-separator">|</span><i class="fas fa-inbox fa-fw post-meta-icon"></i><a class="post-meta-categories" href="/categories/%E8%AF%BE%E7%A8%8B%E7%AC%94%E8%AE%B0/">课程笔记</a><i class="fas fa-angle-right post-meta-separator"></i><i class="fas fa-inbox fa-fw post-meta-icon"></i><a class="post-meta-categories" href="/categories/%E8%AF%BE%E7%A8%8B%E7%AC%94%E8%AE%B0/%E5%A4%A7%E6%A8%A1%E5%9E%8B%E5%9F%BA%E7%A1%80%E4%B8%8E%E5%AF%B9%E9%BD%90/">大模型基础与对齐</a></span></div><div class="meta-secondline"><span class="post-meta-separator">|</span><span class="post-meta-pv-cv" id="" data-flag-title="大模型基础与对齐 03 DeepSeek &amp; LLaMA"><i class="far fa-eye fa-fw post-meta-icon"></i><span class="post-meta-label">Post Views:</span><span id="busuanzi_value_page_pv"><i class="fa-solid fa-spinner fa-spin"></i></span></span></div></div></div></header><main class="layout" id="content-inner"><div id="post"><article class="post-content" id="article-container"><h1 id="DeepSeek-Details"><a href="#DeepSeek-Details" class="headerlink" title="DeepSeek Details"></a>DeepSeek Details</h1><h2 id="The-DeepSeek-V3-Architecture"><a href="#The-DeepSeek-V3-Architecture" class="headerlink" title="The DeepSeek-V3 Architecture"></a>The DeepSeek-V3 Architecture</h2><p><img src="https://s2.loli.net/2025/03/11/hmSrM4zBN3x2pEj.png" alt="image.png"></p>
-<h3 id="The-Mixture-of-Expert-MoE"><a href="#The-Mixture-of-Expert-MoE" class="headerlink" title="The Mixture of Expert(MoE)"></a>The Mixture of Expert(MoE)</h3><ul>
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>大模型基础与对齐 03 DeepSeek &amp; LLaMA | w434&#x27;s blog</title><link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="/design.css"><script defer src="/site.js"></script></head>
+<body><nav id="top"><a href="/">w434's blog</a><a href="/#posts">主页</a><a href="/notes/">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a></nav><main class="read"><article><h1>大模型基础与对齐 03 DeepSeek &amp; LLaMA</h1><details class="toc"><summary>目录</summary><a class="main" href="#DeepSeek-Details">DeepSeek Details</a><a class="sub" href="#The-DeepSeek-V3-Architecture">The DeepSeek-V3 Architecture</a><a class="main" href="#The-Llama-Architecture">The Llama Architecture</a><a class="sub" href="#The-Llama-Architecture-1">The Llama Architecture</a><a class="sub" href="#The-Layer-Normalization">The Layer Normalization</a><a class="sub" href="#The-Position-Embedding">The Position Embedding</a><a class="sub" href="#KV-Cache">KV Cache</a><a class="sub" href="#Multi-head-Attention">Multi-head Attention</a><a class="sub" href="#The-Group-query-Attention">The Group-query Attention</a><a class="sub" href="#SwiGLU-Activation-Function">SwiGLU Activation Function</a><a class="sub" href="#Emergent-Capability">Emergent Capability</a><a class="sub" href="#The-grokking-effect">The grokking effect</a></details><h2 id="DeepSeek-Details">DeepSeek Details</h2><h3 id="The-DeepSeek-V3-Architecture">The DeepSeek-V3 Architecture</h3><p><img alt="大模型基础与对齐 03 DeepSeek &amp; LLaMA · 1" decoding="async" height="1134" loading="lazy" src="/media/7b2237d4c9c3a4016132.webp" tabindex="0" width="1767"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+DeepSeekMoE
+Routed Expert
+Shared Expert
+Feed-Forward Network
+RMSNorm
+Router
+Attention
+RMSNorm
+concatenate
+Multi-Head Attention
+concatenate
+apply
+人工智能</span></p>
+<h4 id="The-Mixture-of-Expert-MoE">The Mixture of Expert(MoE)</h4><ul>
 <li><p>将transformer中的FNN编程多个小的FNN</p>
 </li>
 <li><p>决定走哪个小的FNN取决于专家选择，将专家合在一起</p>
@@ -162,11 +22,30 @@
 <li><p>总的计算量不变</p>
 </li>
 </ul>
-<p><img src="https://s2.loli.net/2025/03/11/1f8lZjaQePiRUGs.png" alt="image.png"></p>
+<p><img alt="大模型基础与对齐 03 DeepSeek &amp; LLaMA · 2" decoding="async" height="987" loading="lazy" src="/media/0095a9141631506b04c3.webp" tabindex="0" width="1754"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+Transfomer
+Encoder
+output
+Feed Forward
+Multi-Head
+Attention
+Encoder
+output
+Gating
+FFNE
+Multi-Head
+Attention
+Positional embeddings</span></p>
 <ul>
 <li>专家数量增加，颗粒度越精细，同时设置shared专家</li>
 </ul>
-<p><img src="https://s2.loli.net/2025/03/11/RwYKIZbT7rWBd36.png" alt="image.png"></p>
+<p><img alt="大模型基础与对齐 03 DeepSeek &amp; LLaMA · 3" decoding="async" height="1074" loading="lazy" src="/media/5f733a1a34303d13fb72.webp" tabindex="0" width="1761"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+Routed Expert
+Shared Expert
+Output Hidden
+Router
+Input Hidden
+（DeepSeekMoE）</span></p>
 <ul>
 <li><p>负载均衡的路由策略：为解决MoE中专家负载失衡可能导致的“路由塌陷”问题（即部分专家过载而模型性能下降），DeepSeek-V3提出了无辅助损失的负载均衡策略。传统MoE（如 GShard、Switch Transformer）需要在损失函数中加入均衡项来惩罚不均衡，但过强的辅助损失会损害模型性能</p>
 </li>
@@ -177,21 +56,22 @@
 <li><p>偏执项不直接参与作用到梯度计算中,避免了权衡load balance在loss中的权重</p>
 </li>
 </ul>
-<h3 id="The-Multi-head-Latent-Attention"><a href="#The-Multi-head-Latent-Attention" class="headerlink" title="The Multi-head Latent Attention"></a>The Multi-head Latent Attention</h3><ul>
+<h4 id="The-Multi-head-Latent-Attention">The Multi-head Latent Attention</h4><ul>
 <li>低秩key-value压缩：MLA的核心思想是压缩key-value成一个更紧凑的表示——latent vactor，存储的时候只用存latent vector</li>
 </ul>
-<p><img src="https://s2.loli.net/2025/03/11/KHGk1Uqnc4VOeN6.png" alt="image.png"></p>
+<p><img alt="大模型基础与对齐 03 DeepSeek &amp; LLaMA · 4" decoding="async" height="601" loading="lazy" src="/media/594ec6a8c37b42fc4164.webp" tabindex="0" width="1760"/></p>
 <ul>
 <li>为了更进一步的节约显存，也可以对query进行压缩：</li>
 </ul>
-<p><img src="https://s2.loli.net/2025/03/11/tSwhirsn2BPEmvz.png" alt="image.png"></p>
+<p><img alt="大模型基础与对齐 03 DeepSeek &amp; LLaMA · 5" decoding="async" height="343" loading="lazy" src="/media/cf0b9fdb139bc16394f6.webp" tabindex="0" width="1747"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+projection matrices for queries, respectively.</span></p>
 <ul>
 <li><p>降低显存可以进一步增加窗口长度，提高了对长窗口上下文的支撑能力</p>
 </li>
 <li><p>DeepSeek-V3能够支持超长上下文（其上下文长度经两阶段扩展到32K乃至128K）而不会因为缓存开销爆炸</p>
 </li>
 </ul>
-<h1 id="The-Llama-Architecture"><a href="#The-Llama-Architecture" class="headerlink" title="The Llama Architecture"></a>The Llama Architecture</h1><ul>
+<h2 id="The-Llama-Architecture">The Llama Architecture</h2><ul>
 <li>New Architecture: <ol>
 <li>Architectural differences between the vanilla Transformer and LLaMA</li>
 <li>RMS Normalization (with review of Layer Normalization)</li>
@@ -203,19 +83,24 @@
 </ol>
 </li>
 </ul>
-<h2 id="The-Llama-Architecture-1"><a href="#The-Llama-Architecture-1" class="headerlink" title="The Llama Architecture"></a>The Llama Architecture</h2><p><img src="https://s2.loli.net/2025/03/11/iodLAuRlawv4yUe.png" alt="image.png"></p>
-<h2 id="The-Layer-Normalization"><a href="#The-Layer-Normalization" class="headerlink" title="The Layer Normalization"></a>The Layer Normalization</h2><ul>
+<h3 id="The-Llama-Architecture-1">The Llama Architecture</h3><p><img alt="归一化的位置" decoding="async" height="1120" id="page-6" loading="lazy" src="/media/7146c1ac2c096b7fd728.webp" tabindex="0" width="1753"/><span class="proof"><strong>归一化的位置</strong><span class="equation">Pre-Norm　y = x + F(Norm(x))<br/>Post-Norm　y = Norm(x + F(x))</span>对照图中的残差线，观察归一化是在进入子层前，还是在残差相加之后。这个位置会影响梯度传播路径。</span></p>
+<h3 id="The-Layer-Normalization">The Layer Normalization</h3><ul>
 <li><p>Batch norm在NLP不适用，因为句子会变长，没有办法每个batch中句子的长度</p>
 </li>
 <li><p>LayerNorm的问题：计算均值非常消耗时间，从而引入RMSNorm，但是计算准确度会降低一些</p>
 </li>
 </ul>
-<p><img src="https://s2.loli.net/2025/03/11/RfC5X6bZgWLFSAu.png" alt="image.png"></p>
+<p><img alt="大模型基础与对齐 03 DeepSeek &amp; LLaMA · 7" decoding="async" height="393" loading="lazy" src="/media/69bb493298a93794e3e8.webp" tabindex="0" width="1758"/></p>
 <ul>
 <li>前置layer norm的原因：</li>
 </ul>
-<p><img src="https://s2.loli.net/2025/03/11/S7tL4smNbFAGjyW.png" alt="image.png"></p>
-<h2 id="The-Position-Embedding"><a href="#The-Position-Embedding" class="headerlink" title="The Position Embedding"></a>The Position Embedding</h2><ul>
+<p><img alt="大模型基础与对齐 03 DeepSeek &amp; LLaMA · 8" decoding="async" height="881" loading="lazy" src="/media/5f69ae8d39c099714779.webp" tabindex="0" width="1752"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+LLaMA Block
+累。到了深层以后，单层对主干的影响可以视为小量，而不同层的f统计上是相似
+的，于是有
+更加Deep了
+RMS-Norm</span></p>
+<h3 id="The-Position-Embedding">The Position Embedding</h3><ul>
 <li><p>在 NLP 任务中，输入通常是序列化的数据（如句子），单词的顺序是非常重要的</p>
 </li>
 <li><p>虽然 Transformer 能够通过自注意力机制捕捉输入序列中各个元素之间的关系，但它本身对输入的顺序信息并不敏感</p>
@@ -229,9 +114,15 @@
 </ol>
 </li>
 </ul>
-<h3 id="固定位置编码"><a href="#固定位置编码" class="headerlink" title="固定位置编码"></a>固定位置编码</h3><p><img src="https://s2.loli.net/2025/03/11/aZQh2jYnbycVOTp.png" alt="image.png"></p>
+<h4 id="固定位置编码">固定位置编码</h4><p><img alt="大模型基础与对齐 03 DeepSeek &amp; LLaMA · 9" decoding="async" height="855" loading="lazy" src="/media/b45433276a9c0053c140.webp" tabindex="0" width="1748"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+个维度i，位置编码定义如下：
+其中，pos 是位置，i是嵌入维度的索引，d 是嵌入向量的总维度。正弦和余弦的不同频率使得每个位置具有
+唯一的表示，并且不同位置之间的距离关系能够通过这些编码表示出来。
+Float化
+Depth
+工智能</span></p>
 <ul>
-<li><p>sin&#x2F;cos编码的优点：</p>
+<li><p>sin/cos编码的优点：</p>
 <ol>
 <li>位置编码具有平滑性</li>
 <li>具有相对位置信息</li>
@@ -241,20 +132,22 @@
 <li><p>position embedding和embedding的size一定相同，直接相加形成embedding input</p>
 </li>
 </ul>
-<h3 id="相对位置编码"><a href="#相对位置编码" class="headerlink" title="相对位置编码"></a>相对位置编码</h3><ul>
+<h4 id="相对位置编码">相对位置编码</h4><ul>
 <li><p>绝对位置编码：固定的向量，添加到词元的嵌入中，用于表示该词元在句子中的绝对位置。因此，它一次只处理一个词元。e.g.猫在桌子上，猫是第一个单词</p>
 </li>
 <li><p>相对位置编码：一次处理两个词元，并在我们计算注意力时起作用，由于注意力机制捕捉的是两个词之间的“关联强度”，相对位置编码告诉注意力机制这两个词之间的距离。因此，给定两个词元，我们会创建一个表示它们距离的向量。e.g.不关注猫出现在第几个单词，而是猫出现在前面还是后面，距离强度</p>
 </li>
 </ul>
-<p><img src="https://s2.loli.net/2025/03/11/qdxny9gpmlWBQsY.png" alt="image.png"></p>
-<h3 id="The-ROPE-Position-Embedding"><a href="#The-ROPE-Position-Embedding" class="headerlink" title="The ROPE Position Embedding"></a>The ROPE Position Embedding</h3><ul>
+<p><img alt="大模型基础与对齐 03 DeepSeek &amp; LLaMA · 10" decoding="async" height="641" loading="lazy" src="/media/165db12a5cb30f90efdf.webp" tabindex="0" width="1644"/></p>
+<h4 id="The-ROPE-Position-Embedding">The ROPE Position Embedding</h4><ul>
 <li><p>注意力机制中使用的点积是一种内积，可以看作是点积的一种广义形式</p>
 </li>
 <li><p>能否找到一种内积，作用于注意力机制中使用的两个向量 q（查询）和 k（键），使其只依赖于这两个向量和它们所代表的词元之间的相对距离</p>
 </li>
 </ul>
-<p><img src="https://s2.loli.net/2025/03/11/god6BZea4ykfb8t.png" alt="image.png"></p>
+<p><img alt="大模型基础与对齐 03 DeepSeek &amp; LLaMA · 11" decoding="async" height="1091" loading="lazy" src="/media/cf10647a43c6aa72dd3c.webp" tabindex="0" width="1750"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+Scaled-dot-Product
+RoPE</span></p>
 <ul>
 <li><p>写成矩阵形式，在二维相当于乘了一个旋转矩阵</p>
 </li>
@@ -263,49 +156,72 @@
 <li><p>n维通项公式：</p>
 </li>
 </ul>
-<p><img src="https://s2.loli.net/2025/03/11/cReErPBG7KTXOAM.png" alt="image.png"></p>
-<p><img src="https://s2.loli.net/2025/03/11/BuF3WiXxeC9PLYZ.png" alt="image.png"></p>
+<p><img alt="大模型基础与对齐 03 DeepSeek &amp; LLaMA · 12" decoding="async" height="615" loading="lazy" src="/media/37197b7f75c35a70cd13.webp" tabindex="0" width="1749"/></p>
+<p><img alt="大模型基础与对齐 03 DeepSeek &amp; LLaMA · 13" decoding="async" height="999" loading="lazy" src="/media/7f037535e2b5b7404b58.webp" tabindex="0" width="1755"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+n_elem=16
+单头16维度
+两个为1组
+共有8组theta
+Enhanced
+Transformer
+Position
+用旋转向量来理解RoPE
+向量旋转角度由m和theta决定</span></p>
 <ul>
 <li><p>ROPE实现思路：</p>
 <ol>
-<li>计算旋转因子theta:<br>  <img src="https://s2.loli.net/2025/03/11/PxymkuMnWswev9o.png" alt="image.png"></li>
-<li>计算序列索引：<br>  <img src="https://s2.loli.net/2025/03/11/pc4nUCPyT8gBMxO.png" alt="image.png"></li>
-<li>计算旋转角度索引：<br>  <img src="https://s2.loli.net/2025/03/11/BG3EmwSjP65U9Yo.png" alt="image.png"></li>
-<li>缓存sin和cos位置编码：<br>  <img src="https://s2.loli.net/2025/03/11/xSvqn9t4dY72UAB.png" alt="image.png"></li>
-<li>应用ROPE:<br>  <img src="https://s2.loli.net/2025/03/11/tlHdLb9NOc2frEB.png" alt="image.png"></li>
+<li>计算旋转因子theta:<br/> <img alt="大模型基础与对齐 03 DeepSeek &amp; LLaMA · 14" decoding="async" height="549" loading="lazy" src="/media/3337a6f7aa7af98baafb.webp" tabindex="0" width="1604"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+torch.arange（0,n_elem,2）</span></li>
+<li>计算序列索引：<br/> <img alt="大模型基础与对齐 03 DeepSeek &amp; LLaMA · 15" decoding="async" height="381" loading="lazy" src="/media/88715349bf21639cf8e4.webp" tabindex="0" width="1566"/></li>
+<li>计算旋转角度索引：<br/> <img alt="大模型基础与对齐 03 DeepSeek &amp; LLaMA · 16" decoding="async" height="385" loading="lazy" src="/media/0712e8b07d623dfe1da7.webp" tabindex="0" width="1598"/></li>
+<li>缓存sin和cos位置编码：<br/> <img alt="大模型基础与对齐 03 DeepSeek &amp; LLaMA · 17" decoding="async" height="358" loading="lazy" src="/media/316c54245f30e8b5288b.webp" tabindex="0" width="1579"/></li>
+<li>应用ROPE:<br/> <img alt="大模型基础与对齐 03 DeepSeek &amp; LLaMA · 18" decoding="async" height="531" loading="lazy" src="/media/8d1c2eadab74bff2a945.webp" tabindex="0" width="1573"/></li>
 </ol>
 </li>
-<li><p>应用ROPE后由于sin&#x2F;cos的特性，距离越近的单词强度越大，影响越大，而距离远的单词的影响小</p>
+<li><p>应用ROPE后由于sin/cos的特性，距离越近的单词强度越大，影响越大，而距离远的单词的影响小</p>
 </li>
 </ul>
-<p><img src="https://s2.loli.net/2025/03/11/HmYZM5q9EfKg4uA.png" alt="image.png"></p>
+<p><img alt="大模型基础与对齐 03 DeepSeek &amp; LLaMA · 19" decoding="async" height="415" loading="lazy" src="/media/58239369d41bfe105661.webp" tabindex="0" width="1759"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+Scaled-dot-Product</span></p>
 <ul>
 <li><p>通过预训练或者SFT阶段进行长文本的拓展</p>
 </li>
-<li><p>长文本中的新位置是原位置的position&#x2F;scale</p>
+<li><p>长文本中的新位置是原位置的position/scale</p>
 </li>
 <li><p>只需要少量的成文本微调即可</p>
 </li>
 </ul>
-<h3 id="拉长窗口"><a href="#拉长窗口" class="headerlink" title="拉长窗口"></a>拉长窗口</h3><p><img src="https://s2.loli.net/2025/03/11/saDuhyoe4M3K8fB.png" alt="image.png"></p>
-<p><img src="https://s2.loli.net/2025/03/11/6qITPfAubkyoQHr.png" alt="image.png"></p>
+<h4 id="拉长窗口">拉长窗口</h4><p><img alt="大模型基础与对齐 03 DeepSeek &amp; LLaMA · 20" decoding="async" height="1157" loading="lazy" src="/media/cfbd7682da3598c98a2b.webp" tabindex="0" width="1762"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+• 后期可以适应更长的上下文，同时利用已有参数高效调整。
+• 训练时不需要从头训练长窗口，提高计算效率。
+• 不会破坏模型已有的能力，能较好外推到更长窗口。</span></p>
+<p><img alt="滑动窗口注意力" decoding="async" height="1152" id="page-21" loading="lazy" src="/media/eb43761604c46ffa386a.webp" tabindex="0" width="1757"/><span class="proof"><strong>滑动窗口注意力</strong><span class="equation">每个位置最多读取最近 w 个位置</span>长度为 n 的序列若使用固定局部窗口，注意力分数的数量由平方级降为 O(nw)。较远的信息可以通过多层逐步传递。</span></p>
 <ul>
 <li>窗口过短：agent应用的时候无法处理强推理的任务</li>
 </ul>
-<h2 id="KV-Cache"><a href="#KV-Cache" class="headerlink" title="KV Cache"></a>KV Cache</h2><ul>
+<h3 id="KV-Cache">KV Cache</h3><ul>
 <li><p>思路：每次新来一个Q，此前的K和V已经算过了，因此可以将其存储下来，此前的K和V本身不会改变</p>
 </li>
 <li><p>每次计算完以后，k,v矩阵只会加一行或一列</p>
 </li>
 </ul>
-<p><img src="https://s2.loli.net/2025/03/11/G1bif8Dezv5NAkV.png" alt="image.png"></p>
+<p><img alt="大模型基础与对齐 03 DeepSeek &amp; LLaMA · 22" decoding="async" height="780" loading="lazy" src="/media/f2d8808a84589d4d3ba8.webp" tabindex="0" width="1763"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+Kprev
+（cached）
+Knew
+Vprev
+（cached）
+Vnew</span></p>
 <ul>
 <li><p>可以提高计算速度，是“空间换时间”，损失更多显存，空间占用率非常高</p>
 </li>
 <li><p>也正因如此，问完问题后，第一个单词生成时间很慢，而后续单词的计算时间大幅提高</p>
 </li>
 </ul>
-<p><img src="https://s2.loli.net/2025/03/11/6bqcKPeif1wgohx.png" alt="image.png"></p>
+<p><img alt="大模型基础与对齐 03 DeepSeek &amp; LLaMA · 23" decoding="async" height="1053" loading="lazy" src="/media/e52995bfd18c04288836.webp" tabindex="0" width="1760"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+在自回归生成模型（如GPT）中，模型每生成一个新的输出标记时，都需要计算当前标记的注意力值。然
+计算的代价也会增大，尤其是在推理阶段，每次生成一个新标记时，模型必须重新计算所有先前时间步的K
+理速度。</span></p>
 <ul>
 <li>KV Cache处理不当会导致三个层面现存浪费：<ol>
 <li>Reservation 涉及为页面或块预留空间以加速存储管理，某片空间不能使用</li>
@@ -314,7 +230,7 @@
 </ol>
 </li>
 </ul>
-<h3 id="Paged-Attention-with-KV-Cache"><a href="#Paged-Attention-with-KV-Cache" class="headerlink" title="Paged Attention with KV Cache"></a>Paged Attention with KV Cache</h3><ul>
+<h4 id="Paged-Attention-with-KV-Cache">Paged Attention with KV Cache</h4><ul>
 <li><p>PagedAttention 将数据的逻辑组织与其物理存储分离。属于同一序列的逻辑块通过一个块表映射到可能不连续的物理块上</p>
 </li>
 <li><p>划分 KV 缓存：KV 缓存被划分为固定大小的块或“页面”。每个块包含来自原始缓存的部分键值对</p>
@@ -324,9 +240,30 @@
 <li><p>选择性加载：在推理过程中，模型只加载处理当前输入序列所需的页面。与加载整个 KV 缓存相比，这减少了总体内存占用</p>
 </li>
 </ul>
-<p><img src="https://s2.loli.net/2025/03/11/pqYi9lVbMt6C7JE.png" alt="image.png"></p>
-<p><img src="https://s2.loli.net/2025/03/11/ualcrwCHfOe54nS.png" alt="image.png"></p>
-<h3 id="summary"><a href="#summary" class="headerlink" title="summary"></a>summary</h3><ul>
+<p><img alt="大模型基础与对齐 03 DeepSeek &amp; LLaMA · 24" decoding="async" height="516" loading="lazy" src="/media/41892a5b754677709dd5.webp" tabindex="0" width="1758"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+Request
+years
+Logical KV blocks
+Four
+years
+seven
+number
+seven
+Block 8
+Request
+score
+seven
+fathers
+Block 4
+Four
+score
+fathers
+best
+seven
+Request
+best</span></p>
+<p><img alt="大模型基础与对齐 03 DeepSeek &amp; LLaMA · 25" decoding="async" height="767" loading="lazy" src="/media/eb7e1f2542669058ad77.webp" tabindex="0" width="1747"/></p>
+<h4 id="summary">summary</h4><ul>
 <li><p>KV cache和Page attention都是用于提高模型推理效率的技术，尤其在自注意力机制</p>
 </li>
 <li><p>KV cache是指在处理序列时，将计算出的键（Key）和值（Value）存储在缓存中，以避免在后续的步骤中重复计算</p>
@@ -340,32 +277,44 @@
 <li><p>相辅相成：KV cache可以在Page attention中被利用，以提高对长序列的处理效率。Page attention可以将长序列分段处理，同时使用KV cache来避免重复计算，从而加速整体推理过程</p>
 </li>
 </ul>
-<h2 id="Multi-head-Attention"><a href="#Multi-head-Attention" class="headerlink" title="Multi-head Attention"></a>Multi-head Attention</h2><p><img src="https://s2.loli.net/2025/03/11/iUDlFSsOaJn1g3x.png" alt="image.png"></p>
+<h3 id="Multi-head-Attention">Multi-head Attention</h3><p><img alt="大模型基础与对齐 03 DeepSeek &amp; LLaMA · 26" decoding="async" height="879" loading="lazy" src="/media/a67228f93b7e34722166.webp" tabindex="0" width="1756"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+Thinking
+Machines
+Q/K/V matrices</span></p>
 <ul>
 <li>问题：<ol>
 <li>计算复杂度高</li>
 <li>数据传输多，通讯效率低</li>
-<li>存储墙问题<br>  <img src="https://s2.loli.net/2025/03/11/O3Sn1RszTW4ADQu.png" alt="image.png"><br>  <img src="https://s2.loli.net/2025/03/11/6OedfthuAoTz4cw.png" alt="image.png"></li>
+<li>存储墙问题<br/> <img alt="大模型基础与对齐 03 DeepSeek &amp; LLaMA · 27" decoding="async" height="858" loading="lazy" src="/media/d31d39ef281b13c4ae21.webp" tabindex="0" width="1762"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+储带宽的限制，而不是计算能力本身的限制。
+1.存储墙问题</span><br/> <img alt="大模型基础与对齐 03 DeepSeek &amp; LLaMA · 28" decoding="async" height="336" loading="lazy" src="/media/320c7fd93f493b52796a.webp" tabindex="0" width="1486"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+FLOPs</span></li>
 </ol>
 </li>
 </ul>
-<h3 id="Multi-head-Attention-with-KV-Cache"><a href="#Multi-head-Attention-with-KV-Cache" class="headerlink" title="Multi-head Attention with KV Cache"></a>Multi-head Attention with KV Cache</h3><p><img src="https://s2.loli.net/2025/03/11/CuQiV6djtbnO3Ex.png" alt="image.png"></p>
+<h4 id="Multi-head-Attention-with-KV-Cache">Multi-head Attention with KV Cache</h4><p><img alt="KV 缓存" decoding="async" height="1123" id="page-29" loading="lazy" src="/media/5a2ea95b302669f86bde.webp" tabindex="0" width="1755"/><span class="proof"><strong>KV 缓存</strong><span class="equation">缓存元素数 ≈ 2 × 层数 × 批量 × 序列长度 × 键值头数 × 头维度</span>自回归解码时，旧词元的键和值可以复用。缓存节省计算，但每一步仍要读取历史数据，长上下文会增加访存负担。</span></p>
 <ul>
 <li><p>因此大部分的时间都浪费在搬运算力而非计算本身</p>
 </li>
 <li><p>需要将Multi-head Attention和KV Cache有机统一：去掉h维度，但是不降低性能</p>
 </li>
 </ul>
-<h3 id="The-Multi-query-Attention"><a href="#The-Multi-query-Attention" class="headerlink" title="The Multi-query Attention"></a>The Multi-query Attention</h3><p><img src="https://s2.loli.net/2025/03/11/CHjfnIrQosqLkSu.png" alt="image.png"></p>
+<h4 id="The-Multi-query-Attention">The Multi-query Attention</h4><p><img alt="大模型基础与对齐 03 DeepSeek &amp; LLaMA · 30" decoding="async" height="447" loading="lazy" src="/media/a2814109588a98ce3e8a.webp" tabindex="0" width="1757"/></p>
 <ul>
 <li>将k和v复制多份，并没有降低性能，因为仍是多头注意力机制</li>
 </ul>
-<h2 id="The-Group-query-Attention"><a href="#The-Group-query-Attention" class="headerlink" title="The Group-query Attention"></a>The Group-query Attention</h2><p><img src="https://s2.loli.net/2025/03/11/MYymqkcEiCxho3D.png" alt="image.png"></p>
-<h2 id="SwiGLU-Activation-Function"><a href="#SwiGLU-Activation-Function" class="headerlink" title="SwiGLU Activation Function"></a>SwiGLU Activation Function</h2><ul>
+<h3 id="The-Group-query-Attention">The Group-query Attention</h3><p><img alt="大模型基础与对齐 03 DeepSeek &amp; LLaMA · 31" decoding="async" height="638" loading="lazy" src="/media/2b81003a381c2408649f.webp" tabindex="0" width="1759"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+Grouped-query
+Multi-query</span></p>
+<h3 id="SwiGLU-Activation-Function">SwiGLU Activation Function</h3><ul>
 <li>SwiGLU非单调，在0处连续，精度比ReLU要高</li>
 </ul>
-<p><img src="https://s2.loli.net/2025/03/12/ubMJ9NvEK5rdLIQ.png" alt="image.png"></p>
-<h2 id="Emergent-Capability"><a href="#Emergent-Capability" class="headerlink" title="Emergent Capability"></a>Emergent Capability</h2><ul>
+<p><img alt="大模型基础与对齐 03 DeepSeek &amp; LLaMA · 32" decoding="async" height="747" loading="lazy" src="/media/075cae4e688e4b4c2b48.webp" tabindex="0" width="1756"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+LLaMA
+RMS-Norm
+SwiGLU 非单调，0处连续，精度较ReLU高
+INIVERSITY</span></p>
+<h3 id="Emergent-Capability">Emergent Capability</h3><ul>
 <li><p>涌现是指系统中的量变导致行为的质变</p>
 </li>
 <li><p>性能几乎是随机的，直到达到某个临界阈值，然后大幅提高。可能的解释：emergent abilities</p>
@@ -373,7 +322,7 @@
 <li><p>涌现能力只存在于大模型中，在小模型中不存在</p>
 </li>
 </ul>
-<p><img src="https://s2.loli.net/2025/03/12/gbi46c3NR5FAWaJ.png" alt="image.png"></p>
+<p><img alt="怎样读能力曲线" decoding="async" height="683" id="page-33" loading="lazy" src="/media/4764582c248e89777053.webp" tabindex="0" width="1756"/><span class="proof"><strong>怎样读能力曲线</strong><span class="equation">先对齐任务、指标和横轴刻度，再比较不同规模的分数</span>部分任务的分数在某个区间增长很快。单看折线的陡峭程度，不能判断模型内部能力是否发生了突变。</span></p>
 <ul>
 <li><p>锐度：涌现能力瞬间从不存在过渡到涌现</p>
 </li>
@@ -387,8 +336,19 @@
 </ol>
 </li>
 </ul>
-<p><img src="https://s2.loli.net/2025/03/12/9SZKEuF2rQOWlxa.png" alt="image.png"></p>
-<h2 id="The-grokking-effect"><a href="#The-grokking-effect" class="headerlink" title="The grokking effect"></a>The grokking effect</h2><ul>
+<p><img alt="大模型基础与对齐 03 DeepSeek &amp; LLaMA · 34" decoding="async" height="1055" loading="lazy" src="/media/6195fc14a5f393fc88b7.webp" tabindex="0" width="1747"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+Model Parameters
+Distan
+GPT-3 Model Parameters
+Temp
+Target Str Len
+Temp
+Accuracy
+Temp
+GPT-3 Model Parameters
+Temp
+GPT-3 Model Parameters</span></p>
+<h3 id="The-grokking-effect">The grokking effect</h3><ul>
 <li><p>泛化似乎在拟合训练数据后很长一段时间内突然发生，称为 grokking</p>
 </li>
 <li><p>权重衰减在提高我们研究的任务的泛化方面特别有效</p>
@@ -396,19 +356,25 @@
 <li><p>随着数据集大小的减小，泛化所需的优化量会迅速增加</p>
 </li>
 </ul>
-<p><img src="https://s2.loli.net/2025/03/12/uFXLZJYvSMI6Tbz.png" alt="image.png"></p>
-<h3 id="The-double-descent"><a href="#The-double-descent" class="headerlink" title="The double descent"></a>The double descent</h3><ul>
+<p><img alt="大模型基础与对齐 03 DeepSeek &amp; LLaMA · 35" decoding="async" height="514" loading="lazy" src="/media/47d9f786d618ffd29e19.webp" tabindex="0" width="1746"/></p>
+<h4 id="The-double-descent">The double descent</h4><ul>
 <li><p>Double Descent 的现象表明，在模型容量继续增加时，误差曲线会再次下降，形成第⼆次下降</p>
 </li>
 <li><p>这⼀现象打破了传统的偏差-⽅差权衡理论，在模型容量⼤到⼀定程度后，增加模型的复杂性不仅不会导致过拟合，反⽽可以改善泛化性能</p>
 </li>
 </ul>
-<p><img src="https://s2.loli.net/2025/03/12/2LiCweoSquzMK9U.png" alt="image.png"></p>
+<p><img alt="大模型基础与对齐 03 DeepSeek &amp; LLaMA · 36" decoding="async" height="475" loading="lazy" src="/media/7cfe6a76fa65d86b917c.webp" tabindex="0" width="1739"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+Risk
+under-parameterized
+regime
+over-parameterized
+interpolating regime
+interpolation threshold</span></p>
 <ul>
 <li><p>模型泛化的提升：Grokking 和 Double Descent 都涉及模型在训练过程中的泛化能力如何随时间或模型容量变化。在 Grokking 中，模型通过长时间的训练获得了突然的泛化提升，而在 Double Descent 中，模型通过增加复杂性或容量来达到更好的泛化。这两个现象都表明了模型在某些条件下能够打破传统的泛化理解</p>
 </li>
 <li><p>异常的训练动态：Grokking 和 Double Descent 都展现了深度学习训练中的非线性、非单调的动态表现。在 Grokking 中，验证集上的误差可能在长时间内没有改善，直到突然变好。而在 Double Descent 中，误差会先上升，然后再次下降</p>
 </li>
 </ul>
-<hr>
-</article><div class="tag_share"><div class="post-meta__tag-list"><a class="post-meta__tags" href="/tags/LLM/">LLM</a></div><div class="post_share"><div class="social-share" data-image="https://s2.loli.net/2025/02/22/Od6DiNyG73wULja.jpg" data-sites="facebook,twitter,wechat,weibo,qq"></div><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/butterfly-extsrc@1.1.3/sharejs/dist/css/share.min.css" media="print" onload="this.media='all'"><script src="https://cdn.jsdelivr.net/npm/butterfly-extsrc@1.1.3/sharejs/dist/js/social-share.min.js" defer></script></div></div><nav class="pagination-post" id="pagination"><div class="prev-post pull-left"><a href="/post/fdd3721e.html" title="角色动画与运动仿真 04 Keyframe Animation"><img class="cover" src="https://s2.loli.net/2025/03/12/otfm56i8uqDXbKQ.jpg" onerror="onerror=null;src='/img/404.jpg'" alt="cover of previous post"><div class="pagination-info"><div class="label">Previous</div><div class="prev_info">角色动画与运动仿真 04 Keyframe Animation</div></div></a></div><div class="next-post pull-right"><a href="/post/e080db9.html" title="LLaMA3 自学笔记"><img class="cover" src="https://s2.loli.net/2025/03/07/u2SEqVOMvexjFKJ.jpg" onerror="onerror=null;src='/img/404.jpg'" alt="cover of next post"><div class="pagination-info"><div class="label">Next</div><div class="next_info">LLaMA3 自学笔记</div></div></a></div></nav><div class="relatedPosts"><div class="headline"><i class="fas fa-thumbs-up fa-fw"></i><span>Related Articles</span></div><div class="relatedPosts-list"><div><a href="/post/139c00ec.html" title="大模型基础与对齐 02 Transformer &amp; GPT-3"><img class="cover" src="https://s2.loli.net/2025/02/22/Od6DiNyG73wULja.jpg" alt="cover"><div class="content is-center"><div class="date"><i class="far fa-calendar-alt fa-fw"></i> 2025-03-05</div><div class="title">大模型基础与对齐 02 Transformer &amp; GPT-3</div></div></a></div><div><a href="/post/6ccd62c9.html" title="大模型基础与对齐 01 LLM概述"><img class="cover" src="https://s2.loli.net/2025/02/22/Od6DiNyG73wULja.jpg" alt="cover"><div class="content is-center"><div class="date"><i class="far fa-calendar-alt fa-fw"></i> 2025-02-22</div><div class="title">大模型基础与对齐 01 LLM概述</div></div></a></div></div></div></div><div class="aside-content" id="aside-content"><div class="card-widget card-info"><div class="is-center"><div class="avatar-img"><img src="https://s2.loli.net/2024/07/16/lsEXfWtGT6eRu7k.png" onerror="this.onerror=null;this.src='/img/friend_404.gif'" alt="avatar"/></div><div class="author-info__name">w434</div><div class="author-info__description">An undergraduate majoring in AI at PKU.</div></div><div class="card-info-data site-data is-center"><a href="/archives/"><div class="headline">Articles</div><div class="length-num">138</div></a><a href="/tags/"><div class="headline">Tags</div><div class="length-num">46</div></a><a href="/categories/"><div class="headline">Categories</div><div class="length-num">31</div></a></div><a id="card-info-btn" target="_blank" rel="noopener" href="https://github.com/w434"><i class="fab fa-github"></i><span>Follow Me</span></a><div class="card-info-social-icons is-center"><a class="social-icon" href="https://github.com/w434" target="_blank" title="Github"><i class="fab fa-github" style="color: #24292e;"></i></a></div></div><div class="card-widget card-announcement"><div class="item-headline"><i class="fas fa-bullhorn fa-shake"></i><span>Announcement</span></div><div class="announcement_content">Welcom to my blog.</div></div><div class="sticky_layout"><div class="card-widget" id="card-toc"><div class="item-headline"><i class="fas fa-stream"></i><span>Contents</span><span class="toc-percentage"></span></div><div class="toc-content"><ol class="toc"><li class="toc-item toc-level-1"><a class="toc-link" href="#DeepSeek-Details"><span class="toc-number">1.</span> <span class="toc-text">DeepSeek Details</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#The-DeepSeek-V3-Architecture"><span class="toc-number">1.1.</span> <span class="toc-text">The DeepSeek-V3 Architecture</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#The-Mixture-of-Expert-MoE"><span class="toc-number">1.1.1.</span> <span class="toc-text">The Mixture of Expert(MoE)</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#The-Multi-head-Latent-Attention"><span class="toc-number">1.1.2.</span> <span class="toc-text">The Multi-head Latent Attention</span></a></li></ol></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#The-Llama-Architecture"><span class="toc-number">2.</span> <span class="toc-text">The Llama Architecture</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#The-Llama-Architecture-1"><span class="toc-number">2.1.</span> <span class="toc-text">The Llama Architecture</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#The-Layer-Normalization"><span class="toc-number">2.2.</span> <span class="toc-text">The Layer Normalization</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#The-Position-Embedding"><span class="toc-number">2.3.</span> <span class="toc-text">The Position Embedding</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%9B%BA%E5%AE%9A%E4%BD%8D%E7%BD%AE%E7%BC%96%E7%A0%81"><span class="toc-number">2.3.1.</span> <span class="toc-text">固定位置编码</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%9B%B8%E5%AF%B9%E4%BD%8D%E7%BD%AE%E7%BC%96%E7%A0%81"><span class="toc-number">2.3.2.</span> <span class="toc-text">相对位置编码</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#The-ROPE-Position-Embedding"><span class="toc-number">2.3.3.</span> <span class="toc-text">The ROPE Position Embedding</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%8B%89%E9%95%BF%E7%AA%97%E5%8F%A3"><span class="toc-number">2.3.4.</span> <span class="toc-text">拉长窗口</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#KV-Cache"><span class="toc-number">2.4.</span> <span class="toc-text">KV Cache</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#Paged-Attention-with-KV-Cache"><span class="toc-number">2.4.1.</span> <span class="toc-text">Paged Attention with KV Cache</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#summary"><span class="toc-number">2.4.2.</span> <span class="toc-text">summary</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#Multi-head-Attention"><span class="toc-number">2.5.</span> <span class="toc-text">Multi-head Attention</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#Multi-head-Attention-with-KV-Cache"><span class="toc-number">2.5.1.</span> <span class="toc-text">Multi-head Attention with KV Cache</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#The-Multi-query-Attention"><span class="toc-number">2.5.2.</span> <span class="toc-text">The Multi-query Attention</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#The-Group-query-Attention"><span class="toc-number">2.6.</span> <span class="toc-text">The Group-query Attention</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#SwiGLU-Activation-Function"><span class="toc-number">2.7.</span> <span class="toc-text">SwiGLU Activation Function</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#Emergent-Capability"><span class="toc-number">2.8.</span> <span class="toc-text">Emergent Capability</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#The-grokking-effect"><span class="toc-number">2.9.</span> <span class="toc-text">The grokking effect</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#The-double-descent"><span class="toc-number">2.9.1.</span> <span class="toc-text">The double descent</span></a></li></ol></li></ol></li></ol></div></div><div class="card-widget card-recent-post"><div class="item-headline"><i class="fas fa-history"></i><span>Recent Post</span></div><div class="aside-list"><div class="aside-list-item"><a class="thumbnail" href="/post/56c5a7fe.html" title="算法设计与分析 0506 回溯与分支限界&amp;线性规划"><img src="/../assets/%E7%AE%97%E6%B3%95%E8%AE%BE%E8%AE%A1%E4%B8%8E%E5%88%86%E6%9E%90/cover.jpeg" onerror="this.onerror=null;this.src='/img/404.jpg'" alt="算法设计与分析 0506 回溯与分支限界&amp;线性规划"/></a><div class="content"><a class="title" href="/post/56c5a7fe.html" title="算法设计与分析 0506 回溯与分支限界&amp;线性规划">算法设计与分析 0506 回溯与分支限界&amp;线性规划</a><time datetime="2026-05-02T12:19:00.000Z" title="Created 2026-05-02 20:19:00">2026-05-02</time></div></div><div class="aside-list-item"><a class="thumbnail" href="/post/b97fb6a6.html" title="算法设计与分析 01 基础知识与递归算法"><img src="/../assets/%E7%AE%97%E6%B3%95%E8%AE%BE%E8%AE%A1%E4%B8%8E%E5%88%86%E6%9E%90/cover.jpeg" onerror="this.onerror=null;this.src='/img/404.jpg'" alt="算法设计与分析 01 基础知识与递归算法"/></a><div class="content"><a class="title" href="/post/b97fb6a6.html" title="算法设计与分析 01 基础知识与递归算法">算法设计与分析 01 基础知识与递归算法</a><time datetime="2026-05-02T12:18:00.000Z" title="Created 2026-05-02 20:18:00">2026-05-02</time></div></div><div class="aside-list-item"><a class="thumbnail" href="/post/ebeea66a.html" title="算法设计与分析 03 动态规划"><img src="/../assets/%E7%AE%97%E6%B3%95%E8%AE%BE%E8%AE%A1%E4%B8%8E%E5%88%86%E6%9E%90/cover.jpeg" onerror="this.onerror=null;this.src='/img/404.jpg'" alt="算法设计与分析 03 动态规划"/></a><div class="content"><a class="title" href="/post/ebeea66a.html" title="算法设计与分析 03 动态规划">算法设计与分析 03 动态规划</a><time datetime="2026-05-02T12:18:00.000Z" title="Created 2026-05-02 20:18:00">2026-05-02</time></div></div><div class="aside-list-item"><a class="thumbnail" href="/post/a104c3db.html" title="算法设计与分析 04 贪心法"><img src="/../assets/%E7%AE%97%E6%B3%95%E8%AE%BE%E8%AE%A1%E4%B8%8E%E5%88%86%E6%9E%90/cover.jpeg" onerror="this.onerror=null;this.src='/img/404.jpg'" alt="算法设计与分析 04 贪心法"/></a><div class="content"><a class="title" href="/post/a104c3db.html" title="算法设计与分析 04 贪心法">算法设计与分析 04 贪心法</a><time datetime="2026-05-02T12:18:00.000Z" title="Created 2026-05-02 20:18:00">2026-05-02</time></div></div><div class="aside-list-item"><a class="thumbnail" href="/post/b1414bbf.html" title="算法设计与分析 02 分治策略"><img src="/../assets/%E7%AE%97%E6%B3%95%E8%AE%BE%E8%AE%A1%E4%B8%8E%E5%88%86%E6%9E%90/cover.jpeg" onerror="this.onerror=null;this.src='/img/404.jpg'" alt="算法设计与分析 02 分治策略"/></a><div class="content"><a class="title" href="/post/b1414bbf.html" title="算法设计与分析 02 分治策略">算法设计与分析 02 分治策略</a><time datetime="2026-05-02T12:18:00.000Z" title="Created 2026-05-02 20:18:00">2026-05-02</time></div></div></div></div></div></div></main><footer id="footer"><div id="footer-wrap"><div class="copyright">&copy;2020 - 2026 By w434</div><div class="framework-info"><span>Framework </span><a target="_blank" rel="noopener" href="https://hexo.io">Hexo</a><span class="footer-separator">|</span><span>Theme </span><a target="_blank" rel="noopener" href="https://github.com/jerryc127/hexo-theme-butterfly">Butterfly</a></div><div class="footer_custom_text">Hi, welcom to my blog.</div></div></footer></div><div id="rightside"><div id="rightside-config-hide"><button id="readmode" type="button" title="Read Mode"><i class="fas fa-book-open"></i></button><button id="translateLink" type="button" title="Toggle Between Traditional Chinese And Simplified Chinese">简</button><button id="darkmode" type="button" title="Toggle Between Light And Dark Mode"><i class="fas fa-adjust"></i></button><button id="hide-aside-btn" type="button" title="Toggle between Single-column and Double-column"><i class="fas fa-arrows-alt-h"></i></button></div><div id="rightside-config-show"><button id="rightside-config" type="button" title="Setting"><i class="fas fa-cog fa-spin"></i></button><button class="close" id="mobile-toc-button" type="button" title="Table Of Contents"><i class="fas fa-list-ul"></i></button><button id="go-up" type="button" title="Back To Top"><span class="scroll-percent"></span><i class="fas fa-arrow-up"></i></button></div></div><div><script src="/js/utils.js?v=4.13.0"></script><script src="/js/main.js?v=4.13.0"></script><script src="/js/tw_cn.js?v=4.13.0"></script><script src="https://cdn.jsdelivr.net/npm/@fancyapps/ui@5.0.33/dist/fancybox/fancybox.umd.min.js"></script><div class="js-pjax"></div><script async data-pjax src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script></div></body></html>
+<hr/>
+</article></main><a hidden class="back" href="#top" aria-label="返回顶部">↑</a><dialog aria-label="查看原图"><button aria-label="关闭">×</button><img alt=""></dialog></body></html>
