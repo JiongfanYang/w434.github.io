@@ -1,8 +1,809 @@
-<!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!DOCTYPE html>
+
+<html lang="zh-CN"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
 <title>自然语言处理 期中考试复习 · w434</title>
-<meta name="theme-color" content="#fbf7ef"><link rel="icon" href="/favicon.svg">
-<link rel="stylesheet" href="/design.css?v=18fa3490e7"><script defer src="/site.js?v=57789d0f14"></script><link rel="stylesheet" href="/read.css?v=48001b0671"><script defer src="/read.js?v=ca457b8b08"></script></head>
-<body class="article-page bound"><nav id="top" aria-label="站点"><div><a class="brand" href="/"><svg viewBox="0 0 48 42" width="40" height="35" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"/><path fill="#bc744a" stroke="none" d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0"/></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a href="/notes/" aria-current="page">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a href="/notes/?search" aria-label="搜索笔记" class="find"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.9"/><path d="m16 16 5.2 5.2"/></svg></a></div></div></nav><main id="reader"><article class="compendium"><h1>自然语言处理 期中考试复习</h1><details class="toc"><summary>目录</summary><a href="#page-1">1　词义消歧与评价</a><a href="#page-2">2　朴素贝叶斯文本分类</a><a href="#page-3">3　TF–IDF</a><a href="#page-4">4　交叉验证与语言模型</a><a href="#page-5">5　语言模型平滑</a><a href="#page-6">6　神经语言模型</a><a href="#page-7">7　隐马尔可夫模型</a><a href="#page-8">8　结构化感知机</a><a href="#page-9">9　束搜索</a><a href="#page-10">10　概率上下文无关文法</a><a href="#page-11">11　CKY 动态规划</a><a href="#page-12">12　依存句法分析</a><a href="#page-13">13　基于栈的转移系统</a><a href="#page-14">14　依存分析评价</a></details><section id="page-1"><h2>词义消歧与评价</h2><span class="proof"><span class="equation">P = TP / (TP + FP)，R = TP / (TP + FN)<br/>F₁ = 2PR / (P + R)</span>给定语境选择词义时，精确率关注被预测为该义项的样本，召回率关注实际属于该义项的样本。</span></section><section id="page-2"><h2>朴素贝叶斯文本分类</h2><span class="proof"><span class="equation">类别分数 = log p(c) + ∑ᵢ log p(wᵢ | c)</span>先验反映类别原本出现的频率，条件概率反映文档中的词对类别提供的证据。取分数最高的类别。</span></section><section id="page-3"><h2>TF–IDF</h2><span class="proof"><span class="equation">权重 = TF(t,d) × log(N / df(t))</span>一个词在当前文档中频繁出现，但在整个文档集合中较少出现时，权重往往较高。这里采用未平滑的 IDF。</span></section><section id="page-4"><h2>交叉验证与语言模型</h2><span class="proof"><span class="equation">K 折交叉验证　每轮用 1 折验证、K−1 折训练</span>同一样本在不同轮次中承担不同角色。若存在同一来源的高度相似句子，应考虑按来源分组划分。</span></section><section id="page-5"><h2>语言模型平滑</h2><span class="proof"><span class="equation">p(w | h) = λ p₁(w | h) + (1−λ) p₂(w | h)</span>插值可以让高阶模型和低阶模型共享信息。低阶分布为未见过的高阶组合提供概率质量。</span></section><section id="page-6"><h2>神经语言模型</h2><span class="proof"><span class="equation">上下文词元 → 嵌入向量 → 隐层 → 词表分布</span>不同词可以通过相似的向量表示共享统计信息。卷积擅长组合局部上下文，循环网络则按顺序更新状态。</span></section><section id="page-7"><h2>隐马尔可夫模型</h2><span class="proof"><span class="equation">δₜ(j) = p(xₜ | j) maxᵢ [δₜ₋₁(i) p(j | i)]</span>对每个当前标签，保存最佳路径分数和对应前驱。最终回溯得到整句最优标签序列。</span></section><section id="page-8"><h2>结构化感知机</h2><span class="proof"><span class="equation">w ← w + Φ(x,y) − Φ(x,ŷ)</span>当预测序列与正确序列不同，增加正确序列的特征权重，减去错误序列的特征贡献。</span></section><section id="page-9"><h2>束搜索</h2><span class="proof"><span class="equation">每一步扩展候选，只保留得分最高的 B 条前缀</span>束宽 B 控制搜索成本。早期被淘汰的前缀即使后来可能得分更高，也无法重新进入候选集。</span></section><section id="page-10"><h2>概率上下文无关文法</h2><span class="proof"><span class="equation">p(语法树) = ∏ 每条已用产生式的概率</span>每种非终结符展开到不同右部的概率和为 1。比较同一句子的多棵候选树时，可以累加对数概率。</span></section><section id="page-11"><h2>CKY 动态规划</h2><span class="proof"><span class="equation">A → B C，区间 [i,j) 在 k 处分为 [i,k) 与 [k,j)</span>先填单词跨度，再按跨度从短到长填表。若两个子区间分别能由 B 与 C 推出，就可以尝试组成 A。</span></section><section id="page-12"><h2>依存句法分析</h2><span class="proof"><span class="equation">中心词 → 依存词</span>一条有向边记录修饰关系，边上的标签说明关系类型。依存树直接描述词与词之间的联系。</span></section><section id="page-13"><h2>基于栈的转移系统</h2><span class="proof"><span class="equation">配置 = 栈、输入缓冲区、已建立的弧</span>移入操作把下一个词放进栈。左右弧操作在合法时建立依存关系，逐步把句子转换为树。</span></section><section id="page-14"><h2>依存分析评价</h2><span class="proof"><span class="equation">UAS = 中心词正确数 / 评测词数<br/>LAS = 中心词与关系都正确的词数 / 评测词数</span>在相同评测范围内，LAS 不会高于 UAS。预测对中心词却标错关系时，只有 UAS 会计入这一项。</span></section></article><nav class="neighbours" aria-label="前后篇"><a href="/post/b84b1ac8.html">← 依存句法分析</a><a href="/notes/#nlp">自然语言处理目录</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
- <a class="up" href="#top" hidden aria-label="回到开头">↑</a>
- <dialog id="zoom" aria-label="查看插图"><div class="zoom-body"><img alt=""></div><div class="zoom-tools"><button data-move="-1" aria-label="上一张">←</button><span></span><button data-move="1" aria-label="下一张">→</button><button id="actual" aria-label="切换原尺寸">放大</button><button id="exit" aria-label="关闭插图">×</button></div></dialog></body></html>
+<meta content="#fbf7ef" name="theme-color"/><link href="/favicon.svg" rel="icon"/>
+<link href="/design.css?v=18fa3490e7" rel="stylesheet"/><script defer="" src="/site.js?v=57789d0f14"></script><link href="/read.css?v=48001b0671" rel="stylesheet"/><link href="/math/katex.min.css" rel="stylesheet"/><script defer="" src="/math/katex.min.js"></script><link href="/labs.css?v=798d70f26b" rel="stylesheet"/><script defer="" src="/labs.js?v=1c53ee5ba0"></script><link href="/sketches.css?v=e00c1d3fc5" rel="stylesheet"/><script defer="" src="/illustrations.js?v=f54aba39a2"></script><script defer="" src="/draw-nlp.js?v=152abe4fbc"></script><script defer="" src="/notebook.js?v=78896fb0fb"></script><script defer="" src="/read.js?v=ca457b8b08"></script><link href="/lecture.css?v=2f2e0a0f9c" rel="stylesheet"/><link href="/volumes.css?v=e4a6028856" rel="stylesheet"/></head>
+<body class="article-page learn lectures"><nav aria-label="站点" id="top"><div><a class="brand" href="/"><svg aria-hidden="true" fill="none" height="35" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85" viewbox="0 0 48 42" width="40"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"></path><path d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0" fill="#bc744a" stroke="none"></path></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a aria-current="page" href="/notes/">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a aria-label="搜索笔记" class="find" href="/notes/?search"><svg aria-hidden="true" fill="none" height="21" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" viewbox="0 0 24 24" width="21"><circle cx="10.5" cy="10.5" r="6.9"></circle><path d="m16 16 5.2 5.2"></path></svg></a></div></div></nav><main id="reader"><article data-course="nlp" data-slug="3939330f"><header class="mast"><div><div class="crumb"><a href="/notes/#nlp">← 自然语言处理</a></div><h1>期中考试复习 <em>Natural Language Processing</em></h1></div><i aria-hidden="true" class="stamp" style="--x:75%;--y:0%"></i></header><nav aria-label="本篇目录" class="tabs"><div><div class="tablinks"><a href="#classify">词义消歧与分类</a><a href="#tfidf">词权重与参数估计</a><a href="#language">平滑与神经语言模型</a><a href="#decoding">HMM 与结构化预测</a><a href="#parsing">文法与 CKY</a><a href="#dependency">依存结构与动作</a></div><button aria-pressed="false" class="spread" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section aria-label="词义消歧与分类" class="chapter" id="classify"><h2 class="part-label">词义消歧与分类</h2><section class="topic" data-num="01" id="page-1"><h2 data-num="01" id="section-1"><span>Lecture 2 · Word Sense Disambiguation</span></h2>
+<h3 class="subheading" id="section-2">WSD 与 Naive Bayes</h3>
+<p>给定目标词 <span class="math inline unit">w</span>、包含它的上下文 <span class="math inline unit">C</span> 和可选义项集合 <span class="math inline unit">S=\{s_1,\ldots,s_n\}</span>，输出在当前语境下最合适的词义标签。这是固定候选类别的分类任务。</p>
+<p>贝叶斯公式把类别先验与观察内容联系起来，</p>
+<div class="math equation">P(A\mid B)=\frac{P(A)P(B\mid A)}{P(B)}.</div><p>以图书分类为例，<span class="math inline unit">P(A)</span> 是某类书在总体中的频率，<span class="math inline unit">P(B)</span> 是观察到书中这些词的边际概率，<span class="math inline unit">P(B\mid A)</span> 是给定书的类别后出现这些词的概率。</p>
+<p>把书的类别换成目标词的义项，固定 <span class="math inline unit">w</span>，用上下文词 <span class="math inline unit">v_i</span> 构成 <span class="math inline unit">C</span>。对每个义项，分母 <span class="math inline unit">P(C)</span> 相同，分类时有</p>
+<div class="math equation">\begin{aligned}
+s^*&amp;=\arg\max_{s_k}P(s_k\mid C)\\
+&amp;=\arg\max_{s_k}\frac{P(s_k)P(C\mid s_k)}{P(C)}\\
+&amp;=\arg\max_{s_k}P(s_k)P(C\mid s_k).
+\end{aligned}</div><p><strong>朴素条件独立假设</strong>将上下文概率近似成 <span class="math inline">P(C\mid s_k)\approx\prod_i P(v_i\mid s_k)</span>。真实的邻词、搭配和语法结构有相关性，这一假设一般不严格成立。取对数后，比较 <span class="math inline">\log P(s_k)+\sum_i\log P(v_i\mid s_k)</span> 即可。</p>
+<h3 id="section-3">频率估计</h3>
+<div class="math equation">\hat P(s_k)=\frac{\operatorname{count}(s_k)}{\operatorname{count}(w)}.</div><p>按“上下文中是否出现 <span class="math inline unit">v</span>”计数时，<span class="math inline">\hat P(v\text{ 出现}\mid s_k)=c(v,s_k)/c(s_k)</span>，分子是该义项下包含 <span class="math inline unit">v</span> 的样本数。若采用 Multinomial Naive Bayes，将上下文中每次出现都算作一个词元，分母相应改为该义项下的词元总数 <span class="math inline unit">\sum_u c(u,s_k)</span>。</p>
+<h3 class="subheading" id="section-4">Evaluation</h3>
+<p>先按笔记的二分类表，行表示输出，列表示金标准。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Output</th>
+<th>Positive</th>
+<th>Negative</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Positive</td>
+<td data-col="Positive">TP</td>
+<td data-col="Negative">FP</td>
+</tr>
+<tr>
+<td>Negative</td>
+<td data-col="Positive">FN</td>
+<td data-col="Negative">TN</td>
+</tr>
+</tbody>
+</table></div>
+<p>TP、TN 为正确决策，理想情况下 <span class="math inline unit">FP=FN=0</span>。Accuracy 衡量全部样本中正确的比例，Precision 衡量预测为正的样本中有多少真的为正，Recall 衡量真实正例有多少被找回。</p>
+<div class="math equation" data-small="\small \begin{aligned}
+\mathrm{Accuracy}&amp;=\frac{TP+TN}{TP+FP+FN+TN},\\
+P&amp;=\frac{TP}{TP+FP},\qquad R=\frac{TP}{TP+FN}.
+\end{aligned}">\begin{aligned}
+\mathrm{Accuracy}&amp;=\frac{TP+TN}{TP+FP+FN+TN},\\
+P&amp;=\frac{TP}{TP+FP},\qquad R=\frac{TP}{TP+FN}.
+\end{aligned}</div><p>F-measure 用加权调和平均综合两者，等权时为</p>
+<div class="math equation">F_1=\frac{2PR}{P+R}=\frac{2TP}{2TP+FP+FN}.</div><h3 id="section-5">Macro F1 与 Micro F1</h3>
+<p>下面的三分类原题换成<strong>行是真值，列是预测</strong>。每次将其中一类视为正类，其余类合并为负类。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>真实＼预测</th>
+<th>A</th>
+<th>B</th>
+<th>C</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A</td>
+<td data-col="A">10</td>
+<td data-col="B">2</td>
+<td data-col="C">1</td>
+</tr>
+<tr>
+<td>B</td>
+<td data-col="A">3</td>
+<td data-col="B">50</td>
+<td data-col="C">5</td>
+</tr>
+<tr>
+<td>C</td>
+<td data-col="A">0</td>
+<td data-col="B">1</td>
+<td data-col="C">8</td>
+</tr>
+</tbody>
+</table></div>
+<div class="pair">
+<div class="text">
+<p>以 A 为例，<span class="math inline unit">TP=10</span>，<span class="math inline unit">FP=3+0=3</span>，<span class="math inline unit">FN=2+1=3</span>。所以 <span class="math inline unit">P=R=F_1=10/13\approx0.77</span>。</p>
+</div>
+<div class="sketch" data-args="" data-demo="f1Matrix"></div>
+</div>
+<div class="table"><table>
+<thead>
+<tr>
+<th>类别</th>
+<th>TP</th>
+<th>FP</th>
+<th>FN</th>
+<th><span class="math inline unit">F_1</span></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A</td>
+<td data-col="TP">10</td>
+<td data-col="FP">3</td>
+<td data-col="FN">3</td>
+<td data-col="F_1"><span class="math inline unit">10/13\approx0.77</span></td>
+</tr>
+<tr>
+<td>B</td>
+<td data-col="TP">50</td>
+<td data-col="FP">3</td>
+<td data-col="FN">8</td>
+<td data-col="F_1"><span class="math inline unit">100/111\approx0.90</span></td>
+</tr>
+<tr>
+<td>C</td>
+<td data-col="TP">8</td>
+<td data-col="FP">6</td>
+<td data-col="FN">1</td>
+<td data-col="F_1"><span class="math inline unit">16/23\approx0.70</span></td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Macro F1</strong> 先按类计算，再给每类相同的权重，</p>
+<div class="math equation">F_{\rm macro}=\frac13\left(\frac{10}{13}+\frac{100}{111}+\frac{16}{23}\right)\approx0.7886.</div><p><strong>Micro F1</strong> 先汇总。命中 <span class="math inline unit">10+50+8=68</span>，误报 <span class="math inline unit">3+3+6=12</span>，漏报 <span class="math inline unit">3+8+1=12</span>，故 <span class="math inline unit">P=R=F_{\rm micro}=68/80=0.85</span>。单标签且统计所有类别时，每次错分同时贡献一次 FP 和一次 FN，Micro F1 等于 Accuracy，数量大的类别影响更明显。</p>
+</section>
+<section class="topic" data-num="02" id="page-2"><h2 data-num="02" id="section-6"><span>WSD Heuristics 与 Supervised Classification</span></h2>
+<h3 class="subheading" id="section-7">先验启发式</h3>
+<p>Most Frequent Sense 将最常见义项设为默认答案。One Sense per Discourse 假设同一段话或篇章中的词义较稳定，One Sense per Collocation 假设相同搭配常有相同含义。它们适合作为基线，并不排除同一文本内的多义现象。</p>
+<h3 id="section-8">Lesk Algorithm</h3>
+<p>将词典中的释义 Gloss 与上下文比较，简化 Lesk 选择重叠程度最高的义项。例如按词集合交集大小计分，</p>
+<div class="math equation">s^*=\arg\max_{s\in S}|\mathrm{Gloss}(s)\cap C|.</div><h3 class="subheading" id="section-9">Lecture 3 · Classification</h3>
+<p>监督学习中给定带标签的数据 <span class="math inline">\{(x^{(1)},y^{(1)}),\ldots,(x^{(m)},y^{(m)})\}</span>，目标是学习映射 <span class="math inline unit">y=g(x)</span>。在 0–1 损失下，最优分类规则为 <span class="math inline unit">g(x)=\arg\max_y p(y\mid x)</span>。</p>
+<div class="pair">
+<aside class="case"><h3>Discriminative Model</h3>
+<p>直接学习 <span class="math inline unit">p(y\mid x)</span> 或类别的判别分数、边界。任务相关特征充足时，分类准确率可以很高。特征切分太细会导致过拟合。</p>
+</aside>
+<aside class="note"><h3>Generative Model</h3>
+<p>先学习联合分布 <span class="math inline unit">p(x,y)=p(y)p(x\mid y)</span>。从类别先验 <span class="math inline unit">p(y)</span> 采样，再由 <span class="math inline unit">x\sim p(x\mid y)</span> 生成数据。</p>
+</aside>
+</div>
+<div class="math equation">p(y\mid x)=\frac{p(x,y)}{p(x)}=\frac{p(x\mid y)p(y)}{\sum_k p(k)p(x\mid k)}.</div><p>由于归一化项对固定 <span class="math inline unit">x</span> 相同，</p>
+<div class="math equation" data-small="\small g(x)=\arg\max_y p(y)p(x\mid y)=\arg\max_y p(x,y).">g(x)=\arg\max_y p(y)p(x\mid y)=\arg\max_y p(x,y).</div><h3 id="section-10">Latent Dirichlet Allocation</h3>
+<p>LDA 是无监督的生成式主题模型。一篇文档可同时包含多个主题。按先验抽取或直接给定文档长度 <span class="math inline unit">N</span>，再采样文档的主题比例 <span class="math inline">\theta\sim\mathrm{Dirichlet}(\alpha)</span>。对每个位置 <span class="math inline unit">i=1,\ldots,N</span>，先按 <span class="math inline unit">\theta</span> 选择主题 <span class="math inline unit">z_i</span>，再用对应主题的词分布 <span class="math inline unit">\beta_{z_i}</span> 采样单词。</p>
+<ol class="route"><li><span class="math inline unit">\theta\sim\mathrm{Dir}(\alpha)</span></li><li><span class="math inline unit">z_i\sim\mathrm{Mult}(1,\theta)</span></li><li><span class="math inline unit">w_i\sim p(w_i\mid z_i,\beta)</span></li></ol>
+<p>这里 <span class="math inline unit">N</span> 表示单词个数，主题数由模型另行设定。潜在主题也不要求与词典义项一一对应。</p>
+<h3 class="subheading" id="section-11">Lecture 3 · Log-linear Features</h3>
+<p>Feature 是关于 <span class="math inline unit">x,y</span> 的函数 <span class="math inline unit">f_i(x,y)</span>。把词、标签和模板交叉时，特征向量维数可达词表大小、类别数、特征模板数之积，但一个样本只激活少数项，向量非常稀疏。</p>
+<p>特征模板可以检查前 <span class="math inline unit">k</span> 个词、后 <span class="math inline unit">k</span> 个词、是否在句首、首字母是否大写等。二值模板在满足条件时取 1，否则取 0。将 <span class="math inline unit">[1,1,1,1,0,\ldots]</span> 换为频次 <span class="math inline unit">[1,2,1,4,0,\ldots,90,\ldots]</span> 可以保留重复出现的信息，也会使“的”“我”等高频词占据很大权重。</p>
+</section><a class="continue" href="#tfidf">词权重与参数估计 →</a></section><section aria-label="词权重与参数估计" class="chapter" id="tfidf"><h2 class="part-label">词权重与参数估计</h2><section class="topic" data-num="03" id="page-3"><h2 data-num="03" id="section-12"><span>TF–IDF 与 Log-linear Model</span></h2>
+<h3 class="subheading" id="section-13">TF–IDF Weighting</h3>
+<p>单个文档内词频高，通常更能代表该文档。若某个词在几乎所有文档里都出现，它又很难区分这些文档。Term Frequency 与 Inverse Document Frequency 分别描述这两种作用。</p>
+<div class="pair">
+<div class="text">
+<p>记 <span class="math inline unit">t</span> 为词，<span class="math inline unit">d</span> 为文档，<span class="math inline unit">c=\operatorname{count}(t,d)</span>。采用对数词频，</p>
+<div class="math equation">\mathrm{TF}_{t,d}=\begin{cases}1+\log_{10} c,&amp;c&gt;0,\\0,&amp;c=0.\end{cases}</div><p><span class="math inline unit">N</span> 为文档总数，<span class="math inline unit">\mathrm{DF}_t</span> 为包含 <span class="math inline unit">t</span> 的文档数，</p>
+<div class="math equation">\mathrm{IDF}_t=\log_{10}\frac{N}{\mathrm{DF}_t}.</div>
+</div>
+<div class="sketch" data-args="" data-demo="tfWeight"></div>
+</div>
+<p>权重 <span class="math inline">w_{t,d}=\mathrm{TF}_{t,d}\times\mathrm{IDF}_t</span> 将整数计数变为实值向量，如 <span class="math inline">[0.4,4.5,1.0,0.9,0,\ldots,0.81,\ldots]</span>。在 100 篇文章中，某词共在 10 篇出现，当前文档里出现 10 次，得 <span class="math inline unit">2\times1=2</span>。若所有文档都包含它，未平滑的 IDF 为 0。</p>
+<h3 class="subheading" id="section-14">Feature-based Discriminative Models</h3>
+<p>对不同的特征 <span class="math inline unit">f_i(x,y)</span> 学习权重 <span class="math inline unit">\lambda_i</span>，打分和预测为</p>
+<div class="math equation">\begin{aligned}
+s_\lambda(x,y)&amp;=\sum_i\lambda_i f_i(x,y)=\lambda^\top f(x,y),\\
+y^*&amp;=\arg\max_y s_\lambda(x,y).
+\end{aligned}</div><h3 id="section-15">Log-linear Model</h3>
+<p>用指数函数将线性分数变成正权重，再对所有候选归一化，</p>
+<div class="math equation">p_\lambda(y\mid x)=\frac{\exp(\lambda^\top f(x,y))}{\sum_{y'}\exp(\lambda^\top f(x,y'))}.</div><p>记分母为 <span class="math inline unit">Z_\lambda(x)</span>，单个观测的对数概率为</p>
+<div class="math equation">\log p_\lambda(y\mid x)=\lambda^\top f(x,y)-\log Z_\lambda(x).</div><h3 id="section-16">Maximum Likelihood Estimation</h3>
+<p>假设样本独立，似然 <span class="math inline">L(\lambda)=\prod_k p_\lambda(y_k\mid x_k)</span>。取对数并加入 <span class="math inline unit">L_2</span> 正则项，</p>
+<div class="math equation">\begin{aligned}
+\ell(\lambda)={}&amp;\sum_k \lambda^\top f(x_k,y_k)\\
+&amp;-\sum_k\log Z_\lambda(x_k)-\frac\alpha2\sum_i\lambda_i^2 .
+\end{aligned}</div><p>令 <span class="math inline unit">\alpha=0</span> 即恢复无正则的 MLE。对分母的对数求导，</p>
+<div class="math equation">\begin{aligned}
+\frac{\partial\log Z_\lambda(x_k)}{\partial\lambda_i}
+&amp;=\frac{\sum_y e^{s_\lambda(x_k,y)} f_i(x_k,y)}{Z_\lambda(x_k)}\\
+&amp;=\sum_y p_\lambda(y\mid x_k)f_i(x_k,y).
+\end{aligned}</div><p>因此梯度可分成经验计数、模型期望计数和正则项，</p>
+<div class="math equation">\begin{aligned}
+\frac{\partial\ell}{\partial\lambda_i}={}&amp;\sum_k f_i(x_k,y_k)\\
+&amp;-\sum_k\sum_y p_\lambda(y\mid x_k)f_i(x_k,y)\\
+&amp;-\alpha\lambda_i.
+\end{aligned}</div><p>二值特征的第一项就是 Empirical Counts，第二项为 Expected Counts。经验值大于期望值时，在无正则的梯度上升中会提高对应权重。极少数特征与类别过强关联时，加入正则化可约束权重。</p>
+<p>最大化对数似然等价于最小化负对数似然。将正则项一起移入最小化目标时，符号也要改变，</p>
+<div class="math equation">\begin{aligned}
+\lambda^*=\arg\min_\lambda\bigg[&amp;-\sum_k\lambda^\top f(x_k,y_k)\\
+&amp;+\sum_k\log\sum_{y'}e^{\lambda^\top f(x_k,y')}\\
+&amp;+\frac{\alpha}{2}\Vert \lambda\Vert ^2\bigg].
+\end{aligned}</div><h3 id="section-17">Lecture 4 · Preliminaries</h3>
+<p>Naive Bayes 以 <span class="math inline unit">\arg\max_y p(y)p(x\mid y)</span> 决策。Log-linear Model 以 <span class="math inline unit">\arg\max_y p_\lambda(y\mid x)</span> 决策，固定输入时与比较线性分数等价。</p>
+</section>
+<section class="topic" data-num="04" id="page-4"><h2 data-num="04" id="section-18"><span>K-fold Cross-Validation 与语言模型</span></h2>
+<h3 class="subheading" id="section-19">超参数选择</h3>
+<p>将训练数据划分为 <span class="math inline unit">K</span> 个不重叠子集 <span class="math inline unit">X_1,\ldots,X_K</span>。第 <span class="math inline unit">i</span> 次用 <span class="math inline unit">\bigcup_{j\ne i}X_j</span> 训练，保留 <span class="math inline unit">X_i</span> 为验证集。每个超参数配置重复这 <span class="math inline unit">K</span> 次，再比较验证分数。</p>
+<div class="pair">
+<div class="text">
+<p>例如每折计算一次 Macro F1，按折等权平均，</p>
+<div class="math equation">\overline F_1=\frac1K\sum_{i=1}^K F_1^{(i)}.</div><p>类别之间取宏平均和不同折之间取平均是两个层次。训练和选参以外另留 Test Set，固定配置后再评估。</p>
+</div>
+<div class="sketch" data-args="" data-demo="folds"></div>
+</div>
+<h3 class="subheading" id="section-20">Lecture 4 · Language Modelling</h3>
+<p>选择输出词序列时，既考虑忠实度 Faithfulness，即是否完成给定任务、符合输入信号，也考虑通顺度 Fluency。令 <span class="math inline unit">F</span> 为前者、<span class="math inline unit">L</span> 为后者，</p>
+<div class="math equation">w^*=\arg\max_w\{F(\mathrm{signals},w)+L(w)\}.</div><p>给候选词串分配的概率可用于评价自然程度。Surprisal Theory 用给定历史后实际词的负对数概率描述意外程度，</p>
+<div class="math equation">I(w\mid h)=-\log_2 p(w\mid h).</div><p>出乎意料的表达可能新颖，也可能有误。把句子的预测分解成词的预测，令 <span class="math inline unit">w_n=\mathrm{STOP}</span>，</p>
+<div class="math equation">\begin{aligned}
+p(w_{1:n})&amp;=p(w_1)p(w_2\mid w_1)\cdots p(w_n\mid w_{1:n-1})\\
+&amp;=\prod_{i=1}^n p(w_i\mid w_{1:i-1}).
+\end{aligned}</div><h3 id="section-21">N-gram</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Markov 假设</th>
+<th>模型</th>
+<th>对 <span class="math inline unit">p(w_i\mid w_{1:i-1})</span> 的近似</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>No History</td>
+<td data-col="模型">Unigram</td>
+<td data-col="对 p(w_i\mid w_{1:i-1}) 的近似"><span class="math inline unit">p(w_i)=c(w_i)/\sum_v c(v)</span></td>
+</tr>
+<tr>
+<td>First-order</td>
+<td data-col="模型">Bigram</td>
+<td data-col="对 p(w_i\mid w_{1:i-1}) 的近似"><span class="math inline unit">p(w_i\mid w_{i-1})</span></td>
+</tr>
+<tr>
+<td>Second-order</td>
+<td data-col="模型">Trigram</td>
+<td data-col="对 p(w_i\mid w_{1:i-1}) 的近似"><span class="math inline unit">p(w_i\mid w_{i-2},w_{i-1})</span></td>
+</tr>
+</tbody>
+</table></div>
+<p>Unigram 相当于 Bag-of-Words，调换词序不会改变乘积。<span class="math inline unit">n</span> 阶 Markov 假设共关注 <span class="math inline unit">n+1</span> 个词，即前 <span class="math inline unit">n</span> 个词和当前词。原例的 Trigram 分解为</p>
+<div class="math equation" data-small="\footnotesize \begin{aligned}
+p(\text{the cat laughs . STOP})
+&amp;=p(\text{the})p(\text{cat}\mid\text{the})\\
+&amp;\quad\cdot p(\text{laughs}\mid\text{the, cat})\\
+&amp;\quad\cdot p(\text{.}\mid\text{cat, laughs})\\
+&amp;\quad\cdot p(\mathrm{STOP}\mid\text{laughs, .}).
+\end{aligned}">\begin{aligned}
+p(\text{the cat laughs . STOP})
+&amp;=p(\text{the})p(\text{cat}\mid\text{the})\\
+&amp;\quad\cdot p(\text{laughs}\mid\text{the, cat})\\
+&amp;\quad\cdot p(\text{.}\mid\text{cat, laughs})\\
+&amp;\quad\cdot p(\mathrm{STOP}\mid\text{laughs, .}).
+\end{aligned}</div><p>二元频率估计为 <span class="math inline">p(w_i\mid w_{i-1})=c(w_{i-1},w_i)/c(w_{i-1})</span>，分母只统计有预测目标的历史。阶数增大后计数表十分稀疏，大量元素为 0。</p>
+<h3 id="section-22">Perplexity</h3>
+<div class="pair">
+<div class="text">
+<p>每句的概率为 <span class="math inline unit">p(s)=p(w_1,\ldots,w_n)</span>。将整个测试集的概率相乘，用总预测词数 <span class="math inline unit">M</span> 归一化，得到几何平均 <span class="math inline unit">(\prod_{s\in D}p(s))^{1/M}</span>。取负对数得到交叉熵，</p>
+<div class="math equation">H_D=-\frac1M\sum_{s\in D}\log_2p(s).</div><p>困惑度为 <span class="math inline unit">\mathrm{PPL}(D)=2^{H_D}</span>，即几何平均概率的倒数。</p>
+</div>
+<section class="lab"><h4 id="section-23">单个条件概率对 Perplexity 的影响</h4><p>考虑三个实际出现的词元。模型对前两个词元给出的条件概率都是 0.5，拖动滑块改变第三个概率。</p>
+<label>第三项 p<input id="prob" max="100" min="1" type="range" value="50"/><b></b></label>
+<div aria-hidden="true" class="columns"><i></i><i></i><i></i></div><output id="perp"></output><p>三项都为 0.5 时，困惑度为 2。因为这里取的是概率的几何平均数的倒数，即使只有一个词被赋予极小概率，也会明显拉高结果。</p><a class="ref" href="https://d2l.ai/chapter_recurrent-neural-networks/language-model.html">延伸阅读 · Dive into Deep Learning ↗</a></section>
+</div>
+</section><a class="continue" href="#language">平滑与神经语言模型 →</a></section><section aria-label="平滑与神经语言模型" class="chapter" id="language"><h2 class="part-label">平滑与神经语言模型</h2><section class="topic" data-num="05" id="page-5"><h2 data-num="05" id="section-24"><span>Perplexity、Unseen Events 与 NLM-1</span></h2>
+<h3 class="subheading" id="section-25">困惑度的比较</h3>
+<p>在相同的词表、测试集和切分规则下，PPL 越低，模型给真实词的平均对数概率越高。理想模型每个目标都分到概率 1，于是 <span class="math inline unit">2^0=1</span>。若均匀分给词表和 STOP，<span class="math inline unit">p(a\mid b,c)=1/(|V|+1)</span>，则困惑度为 <span class="math inline unit">|V|+1</span>。均匀模型是没有区分力的基线。若真实词得到的概率更小，PPL 还可能更高，遇到零概率甚至为无穷大。</p>
+<h3 class="subheading" id="section-26">Unseen Events</h3>
+<p>未见事件包括 Unseen Words 和 Unseen N-grams。前者需要处理词表边界，后者可能只是熟悉的词之间出现了新搭配。</p>
+<div class="pair">
+<div class="text">
+<h3 id="section-27">Linear Interpolation</h3>
+<p>取 <span class="math inline unit">u=w_{i-2},v=w_{i-1},w=w_i</span>，同时参考不同历史长度，</p>
+<div class="math equation">\begin{aligned}
+p_\lambda(w\mid u,v)={}&amp;\lambda_1p_{\rm ML}(w\mid u,v)\\
+&amp;+\lambda_2p_{\rm ML}(w\mid v)\\
+&amp;+\lambda_3p_{\rm ML}(w).
+\end{aligned}</div><p>各权重非负且和为 1，作为超参数在 Validation Set 上选取。图中根据各路对真实词的概率贡献反复重估权重。</p>
+</div>
+<div class="sketch" data-args="" data-demo="mixLM"></div>
+</div>
+<h3 id="section-28">Stupid Backoff</h3>
+<p>只有当前阶未命中时才退到低阶，</p>
+<div class="math equation" data-small="\small s(w\mid u,v)=\begin{cases}
+\dfrac{c(u,v,w)}{c(u,v)},&amp;c(u,v,w)&gt;0,\\
+0.4\,s(w\mid v),&amp;\text{otherwise}.
+\end{cases}">s(w\mid u,v)=\begin{cases}
+\dfrac{c(u,v,w)}{c(u,v)},&amp;c(u,v,w)&gt;0,\\
+0.4\,s(w\mid v),&amp;\text{otherwise}.
+\end{cases}</div><p>各候选的得分未必归一，因此它是排序分数，不能直接当作概率计算 PPL。</p>
+<h3 class="subheading" id="section-29">Smoothing</h3>
+<h3 id="section-30">Add-one / Laplace Smoothing</h3>
+<p>把所有候选词的计数加一。令 <span class="math inline unit">V</span> 为完整预测词表，</p>
+<div class="math equation">p_{+1}(w_i\mid w_{i-1})=\frac{c(w_{i-1},w_i)+1}{c(w_{i-1})+|V|}.</div><p>分母新增 <span class="math inline unit">|V|</span> 才能归一化。小训练集里伪计数可能掩盖真实计数。</p>
+<h3 id="section-31">Good–Turing Discounting</h3>
+<p><span class="math inline unit">N_r</span> 为出现 <span class="math inline unit">r</span> 次的事件种类数。用相邻频次调整计数，所有未见事件合计得到</p>
+<div class="math equation" data-narrow="\begin{gathered}r^*=(r+1)\frac{N_{r+1}}{N_r},\\p_{\rm unseen}=\frac{N_1}{N_{\rm all}}.\end{gathered}">r^*=(r+1)\frac{N_{r+1}}{N_r},\qquad p_{\rm unseen}=\frac{N_1}{N_{\rm all}}.</div><p>部分低频计数的调整可近似为 <span class="math inline unit">r^*\approx r-0.75</span>，这是引入固定折扣的经验动机。</p>
+<h3 id="section-32">Absolute Discounting</h3>
+<p>对每个正计数减去固定的 <span class="math inline unit">d</span>，将省下的总质量按低阶分布分配，</p>
+<div class="math equation" data-small="\footnotesize p_{\rm AD}(w_2\mid w_1)=\frac{[c(w_1,w_2)-d]_+}{c(w_1)}+\lambda(w_1)p(w_2).">p_{\rm AD}(w_2\mid w_1)=\frac{[c(w_1,w_2)-d]_+}{c(w_1)}+\lambda(w_1)p(w_2).</div><p>其中 <span class="math inline unit">[a]_+=\max(a,0)</span> 避免负概率，<span class="math inline unit">\lambda(w_1)</span> 取决于不同后继的数目。若采用 Kneser–Ney，低阶接续概率还会考虑一个词曾接在多少种不同的前词之后。</p>
+<h3 class="subheading" id="section-33">Neural Language Models</h3>
+<h3 id="section-34">非线性函数</h3>
+<div class="math equation">\begin{aligned}
+\sigma(z)&amp;=1/(1+e^{-z}),\\
+\tanh(z)&amp;=(e^z-e^{-z})/(e^z+e^{-z}),\\
+\mathrm{ReLU}(z)&amp;=\max(0,z).
+\end{aligned}</div><h3 id="section-35">NLM-1</h3>
+<p>用列向量表示各历史词 <span class="math inline unit">x_j</span>，将原式拆成隐层和输出层，</p>
+<div class="math equation">\begin{aligned}
+h&amp;=\tanh\left(u+\sum_{j=1}^{n-1}T_jx_j\right),\\
+z&amp;=b+\sum_{j=1}^{n-1}A_j x_j+Wh,\\
+p(\cdot\mid w_{1:n-1})&amp;=\mathrm{softmax}(z).
+\end{aligned}</div><p>词袋不能区分顺序，One-hot 又过于稀疏。将 <span class="math inline unit">x_j</span> 换成对应 Word Embedding 后，每个词都由一段低维向量表示。</p>
+</section>
+<section class="topic" data-num="06" id="page-6"><h2 data-num="06" id="section-36"><span>NLM-1、CNN、RNN 与序列标注</span></h2>
+<h3 class="subheading" id="section-37">词向量与参数压缩</h3>
+<div class="pair">
+<div class="text">
+<p>令词表大小为 <span class="math inline unit">V</span>，嵌入维度为 <span class="math inline unit">d</span>，<span class="math inline unit">M\in\mathbb R^{V\times d}</span> 随 LM 一起训练。查第 <span class="math inline unit">i</span> 行即得到 <span class="math inline unit">m_i</span>。由于 <span class="math inline unit">T_j,A_j</span> 仍与位置有关，取 <span class="math inline unit">m=n-1</span>、隐藏维度 <span class="math inline unit">H</span>，总参数量为</p>
+<div class="math equation">Vd+mHd+mVd+VH+V+H.</div><p>每增加一个位置就增加 <span class="math inline unit">Hd+Vd</span> 个参数。</p>
+</div>
+<div class="sketch" data-args="" data-demo="lmParams"></div>
+</div>
+<p>移除直连 <span class="math inline unit">A_j=0</span>，讲义记录的效果稍好、训练收敛较慢。另一种方法是平均前 <span class="math inline unit">n-1</span> 个词的嵌入，退化为连续词袋模型，失去位置信息。若按固定位置单独映射，插入一个修饰语又会改变关键词与预测位置的距离。</p>
+<h3 id="section-38">NLM-2 · Convolutional Networks</h3>
+<p>关键词只依赖较短片段时，可在所有位置滑动共享滤波器。设 <span class="math inline unit">X^{(0)}</span> 按列存词向量，滤波器宽度为 <span class="math inline unit">s_w</span>，第 <span class="math inline unit">k</span> 个滤波器在位置 <span class="math inline unit">m</span> 的响应为</p>
+<div class="math equation">\begin{aligned}
+z_{k,m}&amp;=b_k+\sum_{i=1}^d\sum_{j=1}^{s_w} C^{(k)}_{ij} X^{(0)}_{i,m+j-1},\\
+X^{(1)}_{k,m}&amp;=f(z_{k,m}).
+\end{aligned}</div><p>层数、<span class="math inline unit">f</span>、窗口宽度和滤波器个数为超参数。逐层得到 <span class="math inline unit">X^{(1)},X^{(2)},\ldots</span> 等不同尺度的特征。最终 <span class="math inline unit">X^{(D)}</span> 沿句长方向仍为变长，逐通道做 Max Pooling 或 Average Pooling 可得到定长向量。</p>
+<h3 id="section-39">NLM-3 · Recurrent Neural Network</h3>
+<p>沿用笔记的行向量记号，令 <span class="math inline unit">s_0=0</span>，通过词嵌入和上一状态更新，</p>
+<div class="math equation">\begin{aligned}
+s_i&amp;=\sigma(m_{w_i}W_w+s_{i-1}W_s+b),\\
+p(\cdot\mid w_{1:i})&amp;=\mathrm{softmax}(s_iW_p).
+\end{aligned}</div><p>反向传播需连乘许多状态导数，可能出现梯度消失或爆炸。LSTM 使用 <span class="math inline unit">c_i=f_i\odot c_{i-1}+i_i\odot g_i</span> 保留和更新记忆，GRU 用重置门与更新门调节候选和直接通路。</p>
+<h3 id="section-40">BERT</h3>
+<p>双向编码可同时利用上下文。Masked LM 恢复选中的词元，Next Sentence Prediction 给定两段话判断后一段是否为真实后续。句子顺序判断是相关但不同的任务。</p>
+<div class="related"><a href="/post/b3dcc626.html">自然语言处理 · 神经语言模型 ↗</a><a href="/post/3b6aa2ce.html">计算机视觉 · 循环网络与 Transformer ↗</a></div>
+<h3 class="subheading" id="section-41">Lecture 5 · HMM</h3>
+<div class="pair">
+<div class="text">
+<p>POS Tagging 为每个词给出词性。Noun Phrase Chunking 寻找名词短语。Named Entity Recognition 找出人名、地点、组织名等命名实体。</p>
+<p>BIO 标记中，B 为 Beginning，I 为 Inside，O 为 Other。BIOE 还用 E 标明 Ending。切换图中任务，可以比较同一输入在不同标签体系下的边界。</p>
+</div>
+<div class="sketch" data-args="" data-demo="bio"></div>
+</div>
+<p>Closed Class 包括冠词 a、an、the，代词 he、she、I 和介词等。Open Class 包括名词、动词、形容词、副词等，也能容纳新兴词。</p>
+<p>给定单词序列 <span class="math inline unit">x_{1:n}</span>，输出对应词性 <span class="math inline unit">y_{1:n}</span>。固定输入后</p>
+<div class="math equation">\begin{aligned}
+\hat y&amp;=\arg\max_y p(y_{1:n}\mid x_{1:n})\\
+&amp;=\arg\max_y p(y_{1:n})p(x_{1:n}\mid y_{1:n}).
+\end{aligned}</div>
+</section><a class="continue" href="#decoding">HMM 与结构化预测 →</a></section><section aria-label="HMM 与结构化预测" class="chapter" id="decoding"><h2 class="part-label">HMM 与结构化预测</h2><section class="topic" data-num="07" id="page-7"><h2 data-num="07" id="section-42"><span>Hidden Markov Models 与 Viterbi</span></h2>
+<h3 class="subheading" id="section-43">隐状态、观测与生成过程</h3>
+<p>HMM 由状态集（POS Tags）、输出集（Words）和句首初始状态构成。转移概率可以用一阶 <span class="math inline unit">p(y_i\mid y_{i-1})</span> 或二阶 <span class="math inline unit">p(y_i\mid y_{i-2},y_{i-1})</span>，发射概率为 <span class="math inline unit">p(x_i\mid y_i)</span>。</p>
+<ol class="route"><li><span class="math inline unit">y_1\sim P_{\rm start}</span></li><li><span class="math inline">x_1\sim P_{\rm emit}(\cdot\mid y_1)</span></li><li><span class="math inline">y_2\sim P_{\rm trans}(\cdot\mid y_1)</span></li><li><span class="math inline">x_2\sim P_{\rm emit}(\cdot\mid y_2)</span></li><li><span class="math inline unit">y_3,\ldots</span></li></ol>
+<p>沿时间连接的是隐藏状态 <span class="math inline unit">y_1\to y_2\to\cdots</span>，每个 <span class="math inline unit">y_i</span> 另有一条边指向观测词 <span class="math inline unit">x_i</span>。解码时已知所有 <span class="math inline unit">x_i</span>，要求最可能的状态序列。</p>
+<h3 id="section-44">Dynamic Programming Scoring Table</h3>
+<p>以下用二阶转移 <span class="math inline unit">q(v\mid w,u)</span> 与发射 <span class="math inline unit">b_v(x)=p(x\mid y=v)</span>。固定位置 <span class="math inline unit">k</span> 的末尾两个标签 <span class="math inline unit">y_{k-1}=u,y_k=v</span>，令 <span class="math inline unit">\pi(k,u,v)</span> 表示满足此条件的前缀中的最大联合概率，</p>
+<div class="math equation">\pi(k,u,v)=\max_{y_{1:k-2}}\prod_{i=1}^k q(y_i\mid y_{i-2},y_{i-1})b_{y_i}(x_i).</div><p>同一位置、相同末尾标签对的前缀具有完全相同的后续因子，所以只保留最高分即可。</p>
+<h3 class="subheading" id="section-45">The Viterbi Algorithm</h3>
+<h3 id="section-46">从句尾展开原例</h3>
+<p><code>The dog runs away STOP</code> 中有四个观测词。设 runs 对应 <span class="math inline unit">u</span>，away 对应 <span class="math inline unit">v</span>。终点分数为</p>
+<div class="math equation">\max_{u\in S_3,\,v\in S_4}\pi(4,u,v)q(\mathrm{STOP}\mid u,v).</div><p>将 dog 的标签记为 <span class="math inline unit">w</span>，再将 The 的标签记为 <span class="math inline unit">z</span>，向前展开两次，</p>
+<div class="math equation">\begin{aligned}
+\pi(4,u,v)&amp;=b_v(\text{away})\\
+&amp;\quad\cdot\max_{w\in S_2}\{\pi(3,w,u)q(v\mid w,u)\},\\
+\pi(3,w,u)&amp;=b_u(\text{runs})\\
+&amp;\quad\cdot\max_{z\in S_1}\{\pi(2,z,w)q(u\mid z,w)\}.
+\end{aligned}</div><p>继续展开到句首 <span class="math inline">\pi(0,\mathrm{START},\mathrm{START})=1</span>。实际填表按相反的顺序从左到右计算，每个子问题只需计算一次。</p>
+<div class="pair">
+<div class="text">
+<h3 id="section-47">固定终点的前驱比较</h3>
+<p>示意数值取 <span class="math inline unit">\pi(3,N,V)=0.03</span>、<span class="math inline unit">\pi(3,V,V)=0.012</span>，两个转移概率分别为 <span class="math inline unit">0.25</span> 和 <span class="math inline unit">0.45</span>，共同发射概率为 <span class="math inline unit">0.6</span>。两项分别为 <span class="math inline unit">0.0045</span> 与 <span class="math inline unit">0.00324</span>，应记录前驱 N。</p>
+<p>当第一项的转移概率降到 <span class="math inline unit">0.18</span> 时，两条路径同分。单独改变共同的正发射因子只会同比例缩放两个分数。</p>
+</div>
+<div class="sketch" data-args="" data-panel="dogViterbi"></div>
+</div>
+<h3 id="section-48">递推与路径恢复</h3>
+<p>令 <span class="math inline unit">S_{-1}=S_0=\{\mathrm{START}\}</span>，其余不可达初值为 0。遍历 <span class="math inline unit">i=1,\ldots,n</span>，对 <span class="math inline unit">u\in S_{i-1},v\in S_i</span> 计算</p>
+<div class="math equation" data-small="\small \begin{aligned}
+F_i(w)&amp;=\pi(i-1,w,u)q(v\mid w,u)b_v(x_i),\\
+\pi(i,u,v)&amp;=\max_{w\in S_{i-2}}F_i(w),\\
+\mathrm{path}(i,u,v)&amp;=\arg\max_{w\in S_{i-2}}F_i(w).
+\end{aligned}">\begin{aligned}
+F_i(w)&amp;=\pi(i-1,w,u)q(v\mid w,u)b_v(x_i),\\
+\pi(i,u,v)&amp;=\max_{w\in S_{i-2}}F_i(w),\\
+\mathrm{path}(i,u,v)&amp;=\arg\max_{w\in S_{i-2}}F_i(w).
+\end{aligned}</div><p>值表记录最大概率，路径表将 max 换成 argmax，记录使其达到最大值的前驱。最后计入 STOP，选出 <span class="math inline unit">\hat y_{n-1},\hat y_n</span>，再令</p>
+<div class="math equation" data-narrow="\begin{gathered}\hat y_{i-2}=\mathrm{path}(i,\hat y_{i-1},\hat y_i),\\i=n,\ldots,3.\end{gathered}">\hat y_{i-2}=\mathrm{path}(i,\hat y_{i-1},\hat y_i),\quad i=n,\ldots,3.</div>
+<div class="related"><a href="/post/7ae0a239.html">自然语言处理 · 隐马尔可夫模型 ↗</a></div>
+</section>
+<section class="topic" data-num="08" id="page-8"><h2 data-num="08" id="section-49"><span>Lecture 6 · Perceptron 与 Structured Perceptron</span></h2>
+<h3 class="subheading" id="section-50">Feature-based Discriminative Model</h3>
+<p>给定 <span class="math inline unit">x</span>，用 <span class="math inline">s_\lambda(x,y)=\sum_i\lambda_i f_i(x,y)</span> 为每个候选 <span class="math inline unit">y</span> 打分，选择 <span class="math inline unit">y^*=\arg\max_y s_\lambda(x,y)</span>。关键是如何为各个特征学习合适的 <span class="math inline unit">\lambda_i</span>。</p>
+<h3 id="section-51">The Perceptron Algorithm</h3>
+<p>输入为 <span class="math inline unit">(x_1,y_1),\ldots,(x_n,y_n)</span>。初始化权重向量 <span class="math inline unit">\lambda=0</span>，指定迭代轮数 <span class="math inline unit">T</span>。<span class="math inline unit">\operatorname{GEN}(x)</span> 枚举给定样本可取的标签。每一轮按 <span class="math inline unit">k=1,\ldots,n</span> 依次求</p>
+<div class="math equation">z_k=\arg\max_{y\in\operatorname{GEN}(x_k)}\lambda^\top f(x_k,y).</div><p>若 <span class="math inline unit">z_k\ne y_k</span>，更新 <span class="math inline">\lambda\leftarrow\lambda+f(x_k,y_k)-f(x_k,z_k)</span>，否则不更新。</p>
+<div class="pair">
+<div class="text">
+<p>对于二值特征，只有正确标签激活的权重加 1，只有误判标签激活的权重减 1。两边都激活的特征相消。原例中 giant 的金标为 N，但初始分数为 0.40，低于 ADJ 的 0.42。图中可核对参与更新的四个词形和后缀特征。</p>
+</div>
+<div class="sketch" data-args="" data-demo="perceive"></div>
+</div>
+<h3 id="section-52">The Structured Perceptron Algorithm</h3>
+<p>引入 History 与 Global View。训练集 <span class="math inline unit">S</span> 含 <span class="math inline unit">|S|</span> 个句子，每句话及其标签序列作为一个输入实例。仍以零向量初始化，重复 <span class="math inline unit">T</span> 轮。</p>
+<ol class="route"><li>遍历句子 <span class="math inline unit">s\in S</span></li><li>计算各词的候选分数</li><li>建立 Lattice</li><li>解码整句</li><li>按序列更新</li></ol>
+<p>每个位置枚举候选标签，形成约为句长乘标签数的节点格。若包含前一或前两个标签的特征，分数还取决于进入该节点的历史。用 Viterbi 或 Beam Search 得到预测序列 <span class="math inline unit">\hat y</span>，再比较标准序列 <span class="math inline unit">y</span> 与 <span class="math inline unit">\hat y</span>，</p>
+<div class="math equation">\lambda\leftarrow\lambda+F(x,y)-F(x,\hat y).</div><p>更新单位由词变为句子。此时 <code>score(giant,N)</code> 只有在历史确定后才有单一数值，因此需要比较整句路径。</p>
+<h3 id="section-53">Viterbi 的加性打分</h3>
+<p>给定长度 <span class="math inline unit">n</span> 的句子 <span class="math inline unit">x</span> 和前缀标签 <span class="math inline unit">t_1,\ldots,t_j</span>，令</p>
+<div class="math equation">\begin{aligned}
+s_r(q,u,v)&amp;=\sum_i\lambda_i f_i(x,r,q,u,v),\\
+\mathrm{score}(t_{1:j})&amp;=\sum_{r=1}^j s_r(t_{r-2},t_{r-1},t_r).
+\end{aligned}</div>
+</section>
+<section class="topic" data-num="09" id="page-9"><h2 data-num="09" id="section-54"><span>Viterbi、Beam Search、CRF 与句法结构</span></h2>
+<h3 class="subheading" id="section-55">Max-plus Viterbi</h3>
+<p>固定 <span class="math inline unit">t_{j-1}=u,t_j=v</span>，前缀最优值为</p>
+<div class="math equation">\pi(j,u,v)=\max_{t_{1:j-2}}\mathrm{score}(t_{1:j-2},u,v).</div><p>初值 <span class="math inline">\pi(0,\mathrm{START},\mathrm{START})=0</span>，不可达状态为 <span class="math inline unit">-\infty</span>。分别枚举前驱 <span class="math inline unit">q</span>，</p>
+<div class="math equation" data-small="\small \pi(j,u,v)=\max_q\{\pi(j-1,q,u)+s_j(q,u,v)\}.">\pi(j,u,v)=\max_q\{\pi(j-1,q,u)+s_j(q,u,v)\}.</div><p>HMM 直接用概率相乘时，单位元为 1。结构化感知机用分数相加时，单位元为 0。两者都用前驱表还原最优序列。</p>
+<h3 class="subheading" id="section-56">Beam Search</h3>
+<p>输入为长度 <span class="math inline unit">n</span> 的句子 <span class="math inline unit">x</span>、训练好的打分函数和束宽 <span class="math inline unit">k</span>。<span class="math inline unit">H_i</span> 保存位置 <span class="math inline unit">i</span> 的候选结果，<span class="math inline unit">C</span> 是一次扩展的临时集合。从空前缀开始，遍历 <span class="math inline unit">H_{i-1}</span> 的每一条候选，为其接上每种合法标签，将新序列和分数放入 <span class="math inline unit">C</span>。保留得分最高的 <span class="math inline unit">k</span> 项组成 <span class="math inline unit">H_i</span>，最后输出 <span class="math inline unit">H_n</span> 中最好的一项。</p>
+<div class="pair">
+<div class="text">
+<p>束宽 1 会在第一步舍弃分数为 0.40 的 N，留下 0.42 的 ADJ。按图示默认分数，ADJ 接 P 只能得 1.02，N 接 P 能得 2.50。早一步剪枝使最终得分少了 1.48。束宽 2 可在这一例中保留最优路径。</p>
+</div>
+<div class="sketch" data-args="" data-demo="tagBeam"></div>
+</div>
+<h3 class="subheading" id="section-57">Conditional Random Fields</h3>
+<p>令 <span class="math inline">S(X,Y)=\sum_{m=1}^M\lambda_m F_m(X,Y)</span>，对整条候选序列归一化，</p>
+<div class="math equation">\begin{aligned}
+Z(X)&amp;=\sum_{Y'}\exp S(X,Y'),\\
+Y^*&amp;=\arg\max_Y\frac{\exp S(X,Y)}{Z(X)}.
+\end{aligned}</div>
+<div class="pair">
+<div class="text">
+<p>MLE 训练最小化负对数似然，</p>
+<div class="math equation">\begin{aligned}
+&amp;-\sum_i\log p(Y_i\mid X_i)\\
+&amp;=\sum_i[-\lambda^\top F(X_i,Y_i)+\log Z(X_i)].
+\end{aligned}</div><p>分母对同一输入的所有序列相同，求最优序列时可略去。计算路径概率和训练损失时必须保留。</p>
+</div>
+<div class="sketch" data-args="" data-demo="crfZ"></div>
+</div>
+<div class="related"><a href="/post/eedd8f2c.html">自然语言处理 · 结构化感知机 ↗</a></div>
+<h3 class="subheading" id="section-58">Lecture 7 · Constituency Parsing</h3>
+<p>句法分析将句子映射到树或图等复杂结构。短语结构把单词组成相互嵌套的成分，并用树表示。原例的主语由限定词 the、中心词 guy 和修饰它的关系从句 who fixed the car 组成。主句副词 carefully 修饰 packed his tools。</p>
+<div class="sketch" data-args="" data-demo="relativeClause"></div>
+<p>按原树的内部标签展开，可将整句写成括号结构。</p>
+<pre><code class="language-text">(S
+  (NP (D the)
+      (N (N guy)
+         (S (NP (N who))
+            (VP (V fixed) (NP (D the) (N car))))))
+  (VP (ADV carefully)
+      (VP (V packed) (NP (D his) (N tools)))))
+</code></pre>
+<h3 id="section-59">Context-Free Grammars</h3>
+<p>设 <span class="math inline unit">\Sigma</span> 为字母表，<span class="math inline unit">\Sigma^n</span> 是长度为 <span class="math inline unit">n</span> 的字符串集合，<span class="math inline unit">\Sigma^*</span> 是所有有限长度字符串构成的集合。由词串集合进一步定义形式语言和生成规则。</p>
+</section><a class="continue" href="#parsing">文法与 CKY →</a></section><section aria-label="文法与 CKY" class="chapter" id="parsing"><h2 class="part-label">文法与 CKY</h2><section class="topic" data-num="10" id="page-10"><h2 data-num="10" id="section-60"><span>CFG、Chomsky Normal Form 与 PCFG</span></h2>
+<h3 class="subheading" id="section-61">形式文法</h3>
+<p><span class="math inline unit">\Sigma^*</span> 的任意子集都是字母表 <span class="math inline unit">\Sigma</span> 上的形式语言。文法 <span class="math inline unit">G=(N,\Sigma,R,S)</span> 中，Terminal Symbols <span class="math inline unit">\Sigma</span> 是能够观察到的词或字符。Nonterminal Symbols <span class="math inline unit">N</span> 表示内部句法类别，与 <span class="math inline unit">\Sigma</span> 不相交。起始符号 <span class="math inline unit">S\in N</span>，<span class="math inline unit">R</span> 是有限的产生式集合。</p>
+<p>一般重写规则的左部取自 <span class="math inline unit">(\Sigma\cup N)^+</span>，右部取自 <span class="math inline unit">(\Sigma\cup N)^*</span>。上下文无关文法 CFG 进一步要求</p>
+<div class="math equation" data-narrow="\begin{gathered}A\to\beta,\\A\in N,\\\beta\in(\Sigma\cup N)^*.\end{gathered}">A\to\beta,\qquad A\in N,\quad \beta\in(\Sigma\cup N)^*.</div><p>即左边只能有一个非终结符，右边允许零个或多个终结符、非终结符。例如 <span class="math inline unit">S\to aSb\mid\epsilon</span>，不断应用第一条规则，最后用空串结束，可生成 <span class="math inline unit">a^n b^n</span>，<span class="math inline unit">n\ge0</span>。</p>
+<h3 id="section-62">Grammar Equivalence</h3>
+<p>不同文法生成相同字符串集合，称为弱等价（Weak Equivalence），对应的短语结构可以不同。若还为每个句子给出完全相同的树形结构，称为强等价（Strong Equivalence）。</p>
+<h3 id="section-63">Chomsky Normal Form</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>产生式</th>
+<th>取值约束</th>
+<th>展开</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><span class="math inline unit">X\to YZ</span></td>
+<td data-col="取值约束"><span class="math inline unit">X,Y,Z\in N</span></td>
+<td data-col="展开">一个非终结符变成两个非终结符</td>
+</tr>
+<tr>
+<td><span class="math inline unit">X\to x</span></td>
+<td data-col="取值约束"><span class="math inline unit">X\in N,x\in\Sigma</span></td>
+<td data-col="展开">一个非终结符变成一个终结符</td>
+</tr>
+</tbody>
+</table></div>
+<p>每个 CFG 都可以转为语言等价的 CNF 文法。若语言包含空串，另允许新的开始符号推出空串。二分长规则时可能引入辅助节点，因此通常保证的是弱等价。</p>
+<h3 class="subheading" id="section-64">Probabilistic Context-Free Grammars</h3>
+<p>给每条规则一个概率。若树 <span class="math inline unit">t</span> 使用 <span class="math inline unit">A_1\to\beta_1,\ldots,A_n\to\beta_n</span>，找出生成该树所需的全部规则，按使用次数相乘，</p>
+<div class="math equation">p(t)=\prod_{i=1}^n q(A_i\to\beta_i).</div><p>对于每个非终结符 <span class="math inline unit">A</span>，<span class="math inline unit">\sum_{\beta}q(A\to\beta)=1</span>。PCFG 通过随机选择规则生成 CFG 的一个派生。每次展开只以当前非终结符为条件，独立于其他节点的选择。</p>
+<p>对给定句子 <span class="math inline unit">s</span>，CFG 确定候选树集 <span class="math inline unit">T(s)</span>，PCFG 为其中的每棵树赋予概率。最可能的分析为</p>
+<div class="math equation">t^*=\arg\max_{t\in T(s)}p(t).</div><p>树库计数的极大似然估计为</p>
+<div class="math equation">q_{\rm ML}(\alpha\to\beta)=\frac{\operatorname{count}(\alpha\to\beta)}{\operatorname{count}(\alpha)}.</div><p>仅按父节点类别统计，可能忽略词与上下层结构的影响，产生模型偏差。没有观察到的规则还会得到零概率。下面用 CKY 搜索分数最大的树。</p>
+</section>
+<section class="topic" data-num="11" id="page-11"><h2 data-num="11" id="section-65"><span>Cocke–Kasami–Younger Algorithm</span></h2>
+<h3 class="subheading" id="section-66">区间动态规划</h3>
+<p>给定 CNF 形式的 PCFG 和句子 <span class="math inline unit">s=w_1\cdots w_n</span>。定义 <span class="math inline unit">\pi[i,j,X]</span> 为非终结符 <span class="math inline unit">X</span> 跨越第 <span class="math inline unit">i</span> 和第 <span class="math inline unit">j</span> 个词界的最大子树概率。填表时数字写在词的两侧，<span class="math inline unit">[i,j)</span> 对应 <span class="math inline unit">w_{i+1},\ldots,w_j</span>。</p>
+<div class="math equation" data-narrow="\begin{gathered}\pi[i,i+1,X]=q(X\to w_{i+1}),\\i=0,\ldots,n-1.\end{gathered}">\pi[i,i+1,X]=q(X\to w_{i+1}),\quad i=0,\ldots,n-1.</div><p>跨度为 2 到 <span class="math inline unit">n</span> 时，依次枚举左端点 <span class="math inline unit">i</span>，令 <span class="math inline unit">j=i+\text{跨度}</span>。对每个 <span class="math inline unit">X\in N</span> 和切分点 <span class="math inline unit">i&lt;m&lt;j</span>，</p>
+<div class="math equation" data-small="\footnotesize \begin{aligned}
+B(m,Y,Z)&amp;=\pi[i,m,Y]\pi[m,j,Z],\\
+\pi[i,j,X]&amp;=\max_{\substack{X\to YZ\in R\\i&lt;m&lt;j}}q(X\to YZ)B(m,Y,Z).
+\end{aligned}">\begin{aligned}
+B(m,Y,Z)&amp;=\pi[i,m,Y]\pi[m,j,Z],\\
+\pi[i,j,X]&amp;=\max_{\substack{X\to YZ\in R\\i&lt;m&lt;j}}q(X\to YZ)B(m,Y,Z).
+\end{aligned}</div><p>从相邻单词开始计算，逐步合成更长的区间，直到右上角的整句 <span class="math inline unit">S</span>。同一项可由多个规则和切分点得到，要比较所有候选，并记录最优来源。</p>
+<h3 id="section-67">原例规则表</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>左部</th>
+<th>可能的右部及概率</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>S</td>
+<td data-col="">NP VP（1.0）</td>
+</tr>
+<tr>
+<td>VP</td>
+<td data-col="">VP PP（0.5），V NP（0.5）</td>
+</tr>
+<tr>
+<td>NP</td>
+<td data-col="">Det N（0.6），NP PP（0.3），I（0.1）</td>
+</tr>
+<tr>
+<td>PP</td>
+<td data-col="">P NP（1.0）</td>
+</tr>
+<tr>
+<td>V</td>
+<td data-col="">saw（1.0）</td>
+</tr>
+<tr>
+<td>Det</td>
+<td data-col="">the（0.4），a（0.6）</td>
+</tr>
+<tr>
+<td>N</td>
+<td data-col="">boy（0.5），telescope（0.5）</td>
+</tr>
+<tr>
+<td>P</td>
+<td data-col="">with（1.0）</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="section-68">I saw the boy with a telescope</h3>
+<pre><code class="language-text">0 I 1 saw 2 the 3 boy 4 with 5 a 6 telescope 7
+</code></pre>
+<div class="sketch" data-args="" data-demo="cky"></div>
+<p>沿对角线先填 NP 0.1、V 1、Det 0.4、N 0.5、P 1、Det 0.6、N 0.5。空白格表示没有可用的分析。按原参数，所有多词区间的非空项如下。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>区间</th>
+<th>成分</th>
+<th>计算与分数</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><span class="math inline unit">[2,4)</span></td>
+<td data-col="成分">the boy · NP</td>
+<td data-col="计算与分数"><span class="math inline unit">0.6\times0.4\times0.5=0.12</span></td>
+</tr>
+<tr>
+<td><span class="math inline unit">[5,7)</span></td>
+<td data-col="成分">a telescope · NP</td>
+<td data-col="计算与分数"><span class="math inline unit">0.6\times0.6\times0.5=0.18</span></td>
+</tr>
+<tr>
+<td><span class="math inline unit">[1,4)</span></td>
+<td data-col="成分">saw the boy · VP</td>
+<td data-col="计算与分数"><span class="math inline unit">0.5\times1\times0.12=0.06</span></td>
+</tr>
+<tr>
+<td><span class="math inline unit">[4,7)</span></td>
+<td data-col="成分">with a telescope · PP</td>
+<td data-col="计算与分数"><span class="math inline unit">1\times1\times0.18=0.18</span></td>
+</tr>
+<tr>
+<td><span class="math inline unit">[0,4)</span></td>
+<td data-col="成分">I saw the boy · S</td>
+<td data-col="计算与分数"><span class="math inline unit">1\times0.1\times0.06=0.006</span></td>
+</tr>
+<tr>
+<td><span class="math inline unit">[2,7)</span></td>
+<td data-col="成分">the boy with a telescope · NP</td>
+<td data-col="计算与分数"><span class="math inline unit">0.3\times0.12\times0.18=0.00648</span></td>
+</tr>
+<tr>
+<td><span class="math inline unit">[1,7)</span></td>
+<td data-col="成分">整个谓语 · VP</td>
+<td data-col="计算与分数"><span class="math inline unit">\max(0.00324,0.0054)=0.0054</span></td>
+</tr>
+<tr>
+<td><span class="math inline unit">[0,7)</span></td>
+<td data-col="成分">完整句子 · S</td>
+<td data-col="计算与分数"><span class="math inline unit">1\times0.1\times0.0054=0.00054</span></td>
+</tr>
+</tbody>
+</table></div>
+<div class="pair">
+<aside class="case"><h3><span class="math inline unit">VP\to V\ NP</span></h3>
+<p>在 saw 后切分，左边为 V，右边为带 PP 的 NP。得分 <span class="math inline unit">0.5\times1\times0.00648=0.00324</span>，表示男孩带着望远镜。</p>
+</aside>
+<aside class="note"><h3><span class="math inline unit">VP\to VP\ PP</span></h3>
+<p>在 boy 后切分，左边为原 VP，右边为 PP。得分 <span class="math inline unit">0.5\times0.06\times0.18=0.0054</span>，表示观察者使用望远镜。</p>
+</aside>
+</div>
+<p>后一种得分较高。两棵完整树的分数分别为 0.000324 和 0.00054，给定这句话后，后一棵的后验概率为 <span class="math inline unit">0.00054/(0.000324+0.00054)=62.5\%</span>。计算整句得分必须取覆盖全部词的右上角，不能在 <span class="math inline unit">[0,4)</span> 首次出现 S 时停止。</p>
+<div class="related"><a href="/post/f5256aa3.html">自然语言处理 · 短语结构分析 ↗</a></div>
+</section><a class="continue" href="#dependency">依存结构与动作 →</a></section><section aria-label="依存结构与动作" class="chapter" id="dependency"><h2 class="part-label">依存结构与动作</h2><section class="topic" data-num="12" id="page-12"><h2 data-num="12" id="section-69"><span>Lecture 8 · Dependency Parsing</span></h2>
+<h3 class="subheading" id="section-70">Dependency Structure</h3>
+<p>依存结构用有向关系描述词之间的联系，弧由核心词 Head 指向从属词 Dependent。节点包括词和标点。原例 <code>Economic news had little effect on financial markets.</code> 中，had 是全句的根词。</p>
+<div class="sketch" data-args="" data-demo="newsTree"></div>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Head</th>
+<th>直接指向的 Dependent</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ROOT</td>
+<td data-col="">had</td>
+</tr>
+<tr>
+<td>had</td>
+<td data-col="">news、effect、句号</td>
+</tr>
+<tr>
+<td>news</td>
+<td data-col="">Economic</td>
+</tr>
+<tr>
+<td>effect</td>
+<td data-col="">little、on</td>
+</tr>
+<tr>
+<td>on</td>
+<td data-col="">markets</td>
+</tr>
+<tr>
+<td>markets</td>
+<td data-col="">financial</td>
+</tr>
+</tbody>
+</table></div>
+<p>一般依存结构可以是有向图。基本依存树满足弱连通、无环和 Single-head。忽略方向后任意两点连通，每个真实节点只能有一个父节点，虚拟根没有父节点。</p>
+<p>若还要求 Projective，则弧 <span class="math inline unit">h\to d</span> 之间的每个词都属于 <span class="math inline unit">h</span> 的子树，在左端加入 ROOT 画弧时不会有交叉边。长距离依赖和自由语序可能产生 Non-projective 分析，这些关系可以用依存图直接表达。</p>
+<h3 id="section-71">Dependency Parsing</h3>
+<p>Self-paced Reading 体现从左向右逐步处理语言的过程。后续分析依赖先前已经构造的部分结构。若当前输入有多种可能的解释，保留多个候选可以推迟决策。</p>
+<h3 id="section-72">Transition-based Dependency Parsing</h3>
+<p>任务输入为句子，输出为指明方向的边集。用状态机 <span class="math inline unit">\mathcal S=(C,T,c_s,C_t)</span> 表示解析过程，<span class="math inline unit">C</span> 是状态集，<span class="math inline unit">T</span> 为动作转移集，<span class="math inline unit">c_s</span> 将句子映射为初始状态，<span class="math inline unit">C_t\subseteq C</span> 为终止状态集。</p>
+<pre><code class="language-text">Parse(x = (w₀, w₁, …, wₙ))
+    c ← cₛ(x)
+    while c ∉ Cₜ
+        c ← Act(c, GetTransition(c))
+    return G_c
+</code></pre>
+<p>GetTransition 是当前状态到合法动作的分类器。给定目标树，可用 Oracle <span class="math inline unit">o:C\to T</span> 提供动作示范，执行 <span class="math inline unit">c\leftarrow[o(c)](c)</span>。学习出的模型按</p>
+<div class="math equation">\hat o(c)=\arg\max_{t\in T(c)}\mathrm{ScoreTransition}(c,t;\theta)</div><p>选择当前动作，再由整个动作序列构造最终分析。</p>
+</section>
+<section class="topic" data-num="13" id="page-13"><h2 data-num="13" id="section-73"><span>Stack-based Transition System</span></h2>
+<h3 class="subheading" id="section-74">栈、队列与边集</h3>
+<p>句子 <span class="math inline unit">x=(w_0,\ldots,w_m)</span> 对应状态 <span class="math inline unit">c=(x,\sigma,\beta,A)</span>。Stack <span class="math inline unit">\sigma</span> 存储已读且仍要处理的词，Buffer <span class="math inline unit">\beta</span> 存储待处理的输入，<span class="math inline unit">A</span> 是已经确定的依存边。<strong>虚拟 ROOT 在最左侧，编号为 0，初始时已经入栈</strong>。完成时队列为空，栈内只有 ROOT。</p>
+<h3 id="section-75">The Arc-standard Transition Algorithm</h3>
+<p>使用讲义的栈顶与队首版本，<span class="math inline unit">\sigma\mid i</span> 表示栈顶为 <span class="math inline unit">i</span>，<span class="math inline unit">j\mid\beta</span> 表示队首为 <span class="math inline unit">j</span>。标签为 <span class="math inline unit">k</span>。</p>
+<p><strong>Shift</strong> 将队首移入栈顶，不改变边集。</p>
+<div class="math equation">(\sigma,i\mid\beta,A)\Rightarrow(\sigma\mid i,\beta,A).</div><p><strong>Left-Arc</strong> 加入队首到栈顶的边 <span class="math inline unit">j\to i</span>，弹出 <span class="math inline unit">i</span>。</p>
+<div class="math equation">\begin{aligned}
+&amp;(\sigma\mid i,j\mid\beta,A)\\
+&amp;\Rightarrow(\sigma,j\mid\beta,A\cup\{(j,i,k)\}).
+\end{aligned}</div><p><strong>Right-Arc</strong> 加入栈顶到队首的边 <span class="math inline unit">i\to j</span>，移除 <span class="math inline unit">j</span>，并将 <span class="math inline unit">i</span> 放回队首。</p>
+<div class="math equation">\begin{aligned}
+&amp;(\sigma\mid i,j\mid\beta,A)\\
+&amp;\Rightarrow(\sigma,i\mid\beta,A\cup\{(i,j,k)\}).
+\end{aligned}</div><h3 id="section-76">John is carefully checking the machine</h3>
+<ol class="route"><li>0 ROOT</li><li>1 John</li><li>2 is</li><li>3 carefully</li><li>4 checking</li><li>5 the</li><li>6 machine</li></ol>
+<p>下表按动作执行前的状态记录。栈顶在右，队首在左。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>步</th>
+<th>Stack</th>
+<th>Buffer</th>
+<th>动作与新增弧</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td data-col="Stack">0</td>
+<td data-col="Buffer">1 2 3 4 5 6</td>
+<td data-col="动作与新增弧">Shift 1</td>
+</tr>
+<tr>
+<td>2</td>
+<td data-col="Stack">0 1</td>
+<td data-col="Buffer">2 3 4 5 6</td>
+<td data-col="动作与新增弧">Shift 2</td>
+</tr>
+<tr>
+<td>3</td>
+<td data-col="Stack">0 1 2</td>
+<td data-col="Buffer">3 4 5 6</td>
+<td data-col="动作与新增弧">Shift 3</td>
+</tr>
+<tr>
+<td>4</td>
+<td data-col="Stack">0 1 2 3</td>
+<td data-col="Buffer">4 5 6</td>
+<td data-col="动作与新增弧">Left，<span class="math inline unit">4\to3</span> advmod</td>
+</tr>
+<tr>
+<td>5</td>
+<td data-col="Stack">0 1 2</td>
+<td data-col="Buffer">4 5 6</td>
+<td data-col="动作与新增弧">Left，<span class="math inline unit">4\to2</span> aux</td>
+</tr>
+<tr>
+<td>6</td>
+<td data-col="Stack">0 1</td>
+<td data-col="Buffer">4 5 6</td>
+<td data-col="动作与新增弧">Left，<span class="math inline unit">4\to1</span> nsubj</td>
+</tr>
+<tr>
+<td>7</td>
+<td data-col="Stack">0</td>
+<td data-col="Buffer">4 5 6</td>
+<td data-col="动作与新增弧">Shift 4</td>
+</tr>
+<tr>
+<td>8</td>
+<td data-col="Stack">0 4</td>
+<td data-col="Buffer">5 6</td>
+<td data-col="动作与新增弧">Shift 5</td>
+</tr>
+<tr>
+<td>9</td>
+<td data-col="Stack">0 4 5</td>
+<td data-col="Buffer">6</td>
+<td data-col="动作与新增弧">Left，<span class="math inline unit">6\to5</span> det</td>
+</tr>
+</tbody>
+</table></div>
+<div class="sketch" data-args="" data-demo="dependency"></div>
+<p>第 4 到第 6 步中，checking 始终停在队首，依次处理方式副词、助动词和主语。第 9 步先为 machine 连上限定词，再把它作为完整宾语交给 checking。</p>
+</section>
+<section class="topic" data-num="14" id="page-14"><h2 data-num="14" id="section-77"><span>Arc-standard 终止与 Evaluation</span></h2>
+<h3 class="subheading" id="section-78">最后三次动作</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>步</th>
+<th>Stack</th>
+<th>Buffer</th>
+<th>动作与新增弧</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>10</td>
+<td data-col="Stack">ROOT, checking</td>
+<td data-col="Buffer">machine</td>
+<td data-col="动作与新增弧">Right，<span class="math inline unit">4\to6</span> obj</td>
+</tr>
+<tr>
+<td>11</td>
+<td data-col="Stack">ROOT</td>
+<td data-col="Buffer">checking</td>
+<td data-col="动作与新增弧">Right，<span class="math inline unit">0\to4</span> root</td>
+</tr>
+<tr>
+<td>12</td>
+<td data-col="Stack">空</td>
+<td data-col="Buffer">ROOT</td>
+<td data-col="动作与新增弧">Shift 0</td>
+</tr>
+<tr>
+<td>终止</td>
+<td data-col="Stack">ROOT</td>
+<td data-col="Buffer">空</td>
+<td data-col="动作与新增弧">返回边集</td>
+</tr>
+</tbody>
+</table></div>
+<p>六个真实词需要六条入弧。每次归约使栈高减一，开始与结束时栈高均为一，所以还需六次 Shift，共 <span class="math inline unit">2m=12</span> 步。标准系统无法直接生成非投射树。若扩展动作系统，例如加入改变相对顺序的操作，动作数可能超过 <span class="math inline unit">2m</span>。</p>
+<h3 class="subheading" id="section-79">Evaluation</h3>
+<p>Exact Match 统计整句所有参评弧同时正确的比例。整句完全匹配的要求严格，分数往往较低。按词计算依存边正确率时，以参评词总数 <span class="math inline unit">M</span> 为分母。</p>
+<div class="math equation">\begin{aligned}
+\mathrm{LAS}&amp;=\frac{\#\{\text{中心与关系标签均正确的词}\}}{M},\\
+\mathrm{UAS}&amp;=\frac{\#\{\text{中心正确的词}\}}{M}.
+\end{aligned}</div>
+<div class="pair">
+<div class="text">
+<p>Labeled Attachment Score 同时检查中心与关系。Unlabeled Attachment Score 只检查中心，因此 <span class="math inline unit">\mathrm{LAS}\le\mathrm{UAS}</span>。</p>
+<p>在航班例句中，me 的中心和标签都错，flight 的中心正确但关系错误。六个词中 LAS 为 <span class="math inline unit">4/6</span>，UAS 为 <span class="math inline unit">5/6</span>。只改正 flight 的标签时，LAS 升至 <span class="math inline unit">5/6</span>，UAS 保持不变。</p>
+</div>
+<div class="sketch" data-args="" data-demo="attachScore"></div>
+</div>
+<div class="related"><a href="/post/b84b1ac8.html">自然语言处理 · 依存句法分析 ↗</a><a href="/post/7ae0a239.html">自然语言处理 · 隐马尔可夫模型 ↗</a><a href="/post/64857d47.html">自然语言处理 · 统计语言模型 ↗</a></div>
+</section></section></div></article><nav aria-label="前后篇" class="neighbours"><a href="/post/b84b1ac8.html">← 依存句法分析</a><a href="/notes/#nlp">自然语言处理目录</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
+<a aria-label="回到开头" class="up" hidden="" href="#top">↑</a>
+<dialog aria-label="查看插图" id="zoom"><div class="zoom-body"><img alt=""/></div><div class="zoom-tools"><button aria-label="上一张" data-move="-1">←</button><span></span><button aria-label="下一张" data-move="1">→</button><button aria-label="切换原尺寸" id="actual">放大</button><button aria-label="关闭插图" id="exit">×</button></div></dialog></body></html>

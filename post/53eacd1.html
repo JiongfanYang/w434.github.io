@@ -1,99 +1,121 @@
-<!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!DOCTYPE html>
+
+<html lang="zh-CN"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
 <title>自然语言处理 lec4-1 pre · w434</title>
-<meta name="theme-color" content="#fbf7ef"><link rel="icon" href="/favicon.svg">
-<link rel="stylesheet" href="/design.css?v=18fa3490e7"><script defer src="/site.js?v=57789d0f14"></script><link rel="stylesheet" href="/read.css?v=48001b0671"><link rel="stylesheet" href="/math/katex.min.css"><script defer src="/math/katex.min.js"></script><link rel="stylesheet" href="/sketches.css?v=e00c1d3fc5"><script defer src="/sketches.js?v=c9d94ef7d1"></script><script defer src="/read.js?v=ca457b8b08"></script></head>
-<body class="article-page learn"><nav id="top" aria-label="站点"><div><a class="brand" href="/"><svg viewBox="0 0 48 42" width="40" height="35" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"/><path fill="#bc744a" stroke="none" d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0"/></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a href="/notes/" aria-current="page">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a href="/notes/?search" aria-label="搜索笔记" class="find"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.9"/><path d="m16 16 5.2 5.2"/></svg></a></div></div></nav><main id="reader"><article><header class="mast"><div><div class="crumb"><a href="/notes/#nlp">← 自然语言处理 · 4-1</a></div><h1>分类评估与语言模型初步 <em>Preliminaries</em></h1><p class="question">给一只猫戴上项圈，分类器还认得它吗？</p></div><i class="stamp" aria-hidden="true" style="--x:75%;--y:0%"></i></header><nav class="tabs" aria-label="本篇目录"><div><div class="tablinks"><a href="#collar">一条项圈</a><a href="#validation">评估如何分工</a><a href="#fluency">词串也能打分</a><a href="#surprisal">一个词有多意外</a><a href="#figures">图集</a></div><button class="spread" aria-pressed="false" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section class="chapter" id="collar" aria-label="一条项圈"><h2 class="part-label">一条项圈</h2>
+<meta content="#fbf7ef" name="theme-color"/><link href="/favicon.svg" rel="icon"/>
+<link href="/design.css?v=18fa3490e7" rel="stylesheet"/><script defer="" src="/site.js?v=57789d0f14"></script><link href="/read.css?v=48001b0671" rel="stylesheet"/><link href="/math/katex.min.css" rel="stylesheet"/><script defer="" src="/math/katex.min.js"></script><link href="/sketches.css?v=e00c1d3fc5" rel="stylesheet"/><script defer="" src="/illustrations.js?v=f54aba39a2"></script><script defer="" src="/notebook.js?v=78896fb0fb"></script><script defer="" src="/read.js?v=ca457b8b08"></script><link href="/lecture.css?v=2f2e0a0f9c" rel="stylesheet"/><link href="/volumes.css?v=e4a6028856" rel="stylesheet"/></head>
+<body class="article-page learn lectures"><nav aria-label="站点" id="top"><div><a class="brand" href="/"><svg aria-hidden="true" fill="none" height="35" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85" viewbox="0 0 48 42" width="40"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"></path><path d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0" fill="#bc744a" stroke="none"></path></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a aria-current="page" href="/notes/">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a aria-label="搜索笔记" class="find" href="/notes/?search"><svg aria-hidden="true" fill="none" height="21" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" viewbox="0 0 24 24" width="21"><circle cx="10.5" cy="10.5" r="6.9"></circle><path d="m16 16 5.2 5.2"></path></svg></a></div></div></nav><main id="reader"><article data-course="nlp" data-slug="53eacd1"><header class="mast"><div><div class="crumb"><a href="/notes/#nlp">← 自然语言处理 · 4-1</a></div><h1>分类评估与语言模型初步 <em>Preliminaries</em></h1></div><i aria-hidden="true" class="stamp" style="--x:75%;--y:0%"></i></header><nav aria-label="本篇目录" class="tabs"><div><div class="tablinks"><a href="#collar">分类模型</a><a href="#validation">模型评估</a><a href="#fluency">语言模型</a><a href="#surprisal">Surprisal</a></div><button aria-pressed="false" class="spread" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section aria-label="分类模型" class="chapter" id="collar"><h2 class="part-label">分类模型</h2><h2 data-outline="" id="More-About-Classification">More About Classification</h2>
+<h3 data-outline="" id="Generative-Models-and-Discriminative-Models"><span class="group-anchor" id="Examples-from-Dan-Jurafsky"></span>Generative Models and Discriminative Models</h3>
 <div class="front">
 <div class="text">
-<h2>先把照片遮掉一半</h2>
-<p>只看见项圈，猜猫还是狗？要回答这道题，至少还得知道两件事。来这里的猫狗各有多少，猫和狗各有多大概率戴项圈。</p>
-
-<figure class="plate" id="fig-1"><img alt="图 1 · 原讲义的两位主角。光照、遮挡和画风都会改变能看见的证据" data-index="1" decoding="async" height="873" loading="lazy" src="/media/038ab86a33222c24587d.webp" tabindex="0" width="2353"/><figcaption><em>01</em> 原讲义的两位主角。光照、遮挡和画风都会改变能看见的证据</figcaption></figure>
+<p>Dan Jurafsky 的例子是区分猫和狗的图片。输入 <span class="math inline unit">x</span> 是图像，输出类别为 <span class="math inline unit">y\in\{\mathrm{cat},\mathrm{dog}\}</span>。光线、遮挡、清晰度以及照片与动画之间的画风差异，都会改变能观察到的特征。</p>
 </div>
-<div class="sketch" data-demo="collar" data-args=""></div>
+<figure class="plate" id="fig-1"><img alt="图 1 · ImageNet 样本。类别相同的图像也可能具有很大的外观差异" data-index="1" decoding="async" height="873" loading="lazy" src="/media/038ab86a33222c24587d.webp" tabindex="0" width="2353"/><figcaption id="figures"><em>01</em> ImageNet 样本。类别相同的图像也可能具有很大的外观差异</figcaption></figure>
 </div>
-<p>图中的数字是一组假设。1000 只动物中狗占四分之一。250 只狗有 175 只戴项圈，750 只猫只有 75 只戴项圈。因此看到项圈后，猜狗的概率为 <span class="math inline">175/(175+75)=0.7</span>。把狗的先验降到 0.1，再看同一条项圈，后验就降到了 <span class="math inline">0.07/(0.07+0.09)=0.4375</span>。</p>
-
-<div class="choice">
-<section class="choice-pane" data-name="先描述，再比较"><h3>先描述，再比较</h3>
+<div class="twin">
+<div class="text">
+<h3 data-outline="" id="section-3">Generative Models</h3>
+<p>先学习联合分布 <span class="math inline unit">p(x,y)=p(y)p(x\mid y)</span>。对每一类建立外观模型，例如毛发、体型、四肢、口鼻、胡须和耳朵的形态。给定新图像，分别计算两个模型产生这组观察的可能性，再结合类别先验比较得分。</p>
+<figure class="plate" id="fig-2"><img alt="图 2 · 分别描述猫和狗的可能外观。图中列出毛色、体型、胡须长度与眼睛形状等线索" data-index="2" decoding="async" height="1316" loading="lazy" src="/media/0b6644ebf22745a545be.webp" tabindex="0" width="2337"/><figcaption><em>02</em> 分别描述猫和狗的可能外观。图中列出毛色、体型、胡须长度与眼睛形状等线索</figcaption></figure>
+</div>
+<div class="text">
+<h3 data-outline="" id="Generative-Models-v-s-Discriminative-Models">Discriminative Models</h3>
+<p>直接学习 <span class="math inline unit">p(y\mid x)</span> 或分类边界，重点是对区分类别有用的特征。样本中若狗更常戴项圈，“是否有项圈”就可能成为强判别特征，即使它并不描述动物本身的外观。</p>
+<figure class="plate" id="fig-3"><img alt="图 3 · 图中用红圈标出项圈。这个特征的判别能力取决于训练和应用环境" data-index="3" decoding="async" height="1317" loading="lazy" src="/media/454ba708050b333909a1.webp" tabindex="0" width="2349"/><figcaption><em>03</em> 图中用红圈标出项圈。这个特征的判别能力取决于训练和应用环境</figcaption></figure>
+</div>
+</div>
+<p>当训练和测试来自相同分布、标注充足时，判别式模型可以把容量集中在类别差异上，常有较好的分类表现。若换到宠物猫也普遍戴项圈的环境，这一线索就可能失效。</p>
+<h2 data-outline="" id="section-5">生成式与判别式的分类规则</h2>
+<h3 data-outline="" id="section-6">Naive Bayes</h3>
+<p>对给定 <span class="math inline unit">x</span>，贝叶斯公式中的分母 <span class="math inline unit">p(x)</span> 与 <span class="math inline unit">y</span> 无关，</p>
+<div class="math equation" data-small="\footnotesize g(x)=\arg\max_y p(y\mid x)=\arg\max_y p(y)p(x\mid y).">g(x)=\arg\max_y p(y\mid x)=\arg\max_y p(y)p(x\mid y).</div>
+<figure class="plate source-eq" id="fig-4"><img alt="图 4 · Naive Bayes 的类别判决式" data-index="4" decoding="async" height="132" loading="lazy" src="/media/5ff0e957a13b2881518c.webp" tabindex="0" width="1175"/><figcaption><em>04</em> Naive Bayes 的类别判决式</figcaption></figure>
+<p>若特征在给定类别后条件独立，<span class="math inline unit">p(x\mid y)=\prod_jp(x_j\mid y)</span>。取对数可把多个较小概率的乘积化为和。</p>
 <div class="pair">
 <div class="text">
-<p>生成模型对联合分布建模。朴素贝叶斯进一步假设给定类别后各特征条件独立，取对数后把许多乘法变成加法。</p>
-<div class="math equation">\hat y=\argmax_y\left[\log p(y)+\sum_j\log p(x_j\mid y)\right].</div><p>毛色、耳朵和项圈都可以是特征。如果“项圈”和“脖子上的带子”其实测量同一件事，独立假设可能让这份证据被重复使用。</p>
-
+<p>在二分类例子中，令 <span class="math inline unit">C</span> 表示观察到项圈。先验 <span class="math inline unit">p(D)=0.25</span>，<span class="math inline unit">p(C\mid D)=0.7</span>，<span class="math inline unit">p(C\mid\neg D)=0.1</span>。联合概率分别为 <span class="math inline unit">0.175</span> 和 <span class="math inline unit">0.075</span>，</p>
+<div class="math equation">p(D\mid C)=\frac{0.175}{0.175+0.075}=0.7.</div><p>即使条件概率保持不变，改变类别先验也会改变判断。</p>
 </div>
-<figure class="plate" id="fig-2"><img alt="图 2 · 描述各自通常长什么样，再为观察到的照片计分" data-index="2" decoding="async" height="1316" loading="lazy" src="/media/0b6644ebf22745a545be.webp" tabindex="0" width="2337"/><figcaption><em>02</em> 描述各自通常长什么样，再为观察到的照片计分</figcaption></figure>
+<div class="sketch" data-args="" data-demo="collar"></div>
 </div>
-</section>
-<section class="choice-pane" data-name="直接学边界"><h3>直接学边界</h3>
+<h3 data-outline="" id="section-7">Discriminative Log-Linear Model</h3>
+<p>设 <span class="math inline unit">f_i(x,y)</span> 为输入与标签的联合特征，<span class="math inline unit">\lambda_i</span> 为学习到的权重。定义</p>
+<div class="math equation" data-narrow="\begin{gathered}s(x,y)=\sum_i\lambda_i f_i(x,y),\\p(y\mid x)=\frac{\exp s(x,y)}{\sum_{y'}\exp s(x,y')}.\end{gathered}">s(x,y)=\sum_i\lambda_i f_i(x,y),\qquad
+p(y\mid x)=\frac{\exp s(x,y)}{\sum_{y'}\exp s(x,y')}.</div><p>对固定输入，归一化常数相同，指数函数严格单调，所以 <span class="math inline">g(x)=\arg\max_y p(y\mid x)=\arg\max_y s(x,y)</span>。</p>
+<figure class="plate source-eq" id="fig-5"><img alt="图 5 · Log-linear 分类器的打分与归一化。分母对所有候选类别求和，条件方向为给定输入预测类别" data-index="5" decoding="async" height="274" loading="lazy" src="/media/7fa2b68cbf8d317868ca.webp" tabindex="0" width="1959"/><figcaption><em>05</em> Log-linear 分类器的打分与归一化。分母对所有候选类别求和，条件方向为给定输入预测类别</figcaption></figure><a class="continue" href="#validation">模型评估 →</a></section><section aria-label="模型评估" class="chapter" id="validation"><h2 class="part-label">模型评估</h2><h2 data-outline="" id="Model-Evaluation">Model Evaluation</h2>
+<p>通常只拿到一组训练数据，分类器最终要提交到未知的测试集上评估。设计与实施过程中需要留出独立数据，以免把开发中的反复选择误当成最终性能。</p>
+<ol class="route"><li>设计模型</li><li>实施系统</li><li>在开发集评估和优化</li><li>固定配置</li><li>独立测试</li></ol>
+<div class="table"><table>
+<thead>
+<tr>
+<th>数据划分</th>
+<th>用途</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Training Set</td>
+<td data-col="">估计模型参数</td>
+</tr>
+<tr>
+<td>Held-out / Validation / Development Set</td>
+<td data-col="">比较学习率、特征组合、平滑强度等配置并选择超参数</td>
+</tr>
+<tr>
+<td>Test Set</td>
+<td data-col="">固定全部选择后，评估最终泛化表现</td>
+</tr>
+</tbody>
+</table></div>
+<p>对每种配置 <span class="math inline unit">CF</span> 在训练集拟合一个模型 <span class="math inline unit">M_{CF}</span>。若分数越高越好，选择 <span class="math inline">CF^*=\arg\max_{CF}\operatorname{Score}_{\rm dev}(M_{CF})</span>，对应模型记作 <span class="math inline unit">M^*</span>。测试集成绩不参与这个选择。</p>
+<h2 data-outline="" id="Cross-Validation">Cross-Validation</h2>
+<p>一个好的模型应能拟合训练数据，也能泛化到未见过的同分布数据。数据充足时可留出一部分作开发集，也可以反复进行不同划分。K-fold Cross-Validation 将训练部分分为 <span class="math inline unit">K</span> 个互不重叠的折 <span class="math inline unit">X_1,\ldots,X_K</span>。第 <span class="math inline unit">i</span> 轮在 <span class="math inline unit">\bigcup_{j\ne i}X_j</span> 上训练，在 <span class="math inline unit">X_i</span> 上验证。</p>
+<p>若每折的评价为 <span class="math inline unit">F_1^{(i)}</span>，按折等权平均，常用的描述性标准误为</p>
+<div class="math equation" data-narrow="\begin{gathered}\overline F_1=\frac1K\sum_{i=1}^K F_1^{(i)},\\\widehat{\rm SE}=\sqrt{\frac{\sum_i(F_1^{(i)}-\overline F_1)^2}{K(K-1)}}.\end{gathered}">\overline F_1=\frac1K\sum_{i=1}^K F_1^{(i)},\qquad
+\widehat{\rm SE}=\sqrt{\frac{\sum_i(F_1^{(i)}-\overline F_1)^2}{K(K-1)}}.</div>
+<figure class="plate source-eq" id="fig-6"><img alt="图 6 · 每折分别计算 F1，再取算术平均" data-index="6" decoding="async" height="191" loading="lazy" src="/media/611e33572cc8bebdaacd.png" tabindex="0" width="654"/><figcaption><em>06</em> 每折分别计算 F1，再取算术平均</figcaption></figure>
+<p>各折训练集互有重叠，分数并非独立样本，因此这个标准误只作波动量级参考。由于 <span class="math inline unit">F_1=2TP/(2TP+FP+FN)</span> 是比值，先合并所有计数再算 F1 与先算各折 F1 再平均一般不同。</p>
+<div class="pair">
+<figure class="plate" id="fig-7"><img alt="图 7 · Jurafsky 与 Martin 的十折示意。每个开发折只轮到一次，最右侧的测试集全程保留" data-index="7" decoding="async" height="1236" loading="lazy" src="/media/62335eb827672d99fb0f.webp" tabindex="0" width="2361"/><figcaption><em>07</em> Jurafsky 与 Martin 的十折示意。每个开发折只轮到一次，最右侧的测试集全程保留</figcaption></figure>
+<div class="sketch" data-args="" data-demo="folds"></div>
+</div>
+<p>图中左侧展示十折划分，右侧用五折展示计数和均值。实际任务可按类别分层、按来源分组，或使用不等大小的时间段。数据合成和加噪需要在各轮训练部分内进行，以免同一原始样本的变体泄露到验证集。</p>
+<a class="continue" href="#fluency">语言模型 →</a></section><section aria-label="语言模型" class="chapter" id="fluency"><h2 class="part-label">语言模型</h2><h2 data-outline="" id="Training-and-Test-Sets"><span class="group-anchor" id="What-are-Language-Models"></span><span class="group-anchor" id="Held-out-Data-and-Hyper-Parameter-Estimations"></span>What are Language Models?</h2>
+<p>给定一个词串，希望判断它在英语中是否自然。可考虑语法结构、词汇搭配、语用和前后句的关系，但很难穷举所有判断依据。语言建模将问题改写为从语料估计词串的概率。</p>
+<h3 data-outline="" id="Formally">Formally</h3>
+<p>给定有限词表 <span class="math inline">\mathcal V=\{\text{a, an, dog, cat, bite, bark},\ldots,\text{zoo}\}</span>。每个词串长度有限，所有可能词串的集合可写作 <span class="math inline">\mathcal S=\bigcup_{n\ge0}\mathcal V^n</span>。在没有长度上限时，<span class="math inline unit">\mathcal S</span> 为可数无限集。语言模型为每个完整词串分配概率，</p>
+<div class="math equation" data-narrow="\begin{gathered}p(s)\ge0\\(s\in\mathcal S),\\\sum_{s\in\mathcal S}p(s)=1.\end{gathered}">p(s)\ge0\quad(s\in\mathcal S),\qquad \sum_{s\in\mathcal S}p(s)=1.</div>
+<figure class="plate source-eq" id="fig-8"><img alt="图 8 · 比较 the dog barks、the dog laughs 与 dog the bark a laugh smile 等词串" data-index="8" decoding="async" height="776" loading="lazy" src="/media/d83e208f7fccad7b70b7.webp" tabindex="0" width="2293"/><figcaption><em>08</em> 比较 the dog barks、the dog laughs 与 dog the bark a laugh smile 等词串</figcaption></figure>
+<p>模型可以给常见表达更高概率，反映语言习惯和搭配。低概率也可能来自专有名词、新颖表达或句子较长，因此概率只是一种统计依据。</p>
+<h2 data-outline="" id="Why-Language-Model">Why Language Models?</h2>
+<p>语音识别、OCR、手写数字识别、分词、机器翻译、语言生成与对话系统，都可能需要在多个候选序列中作出选择。用 <span class="math inline unit">x</span> 表示观测信号，<span class="math inline unit">w</span> 表示候选词串，一个典型打分目标是</p>
+<div class="math equation" data-small="\footnotesize w^*=\arg\max_w\{\operatorname{Faithfulness}(x,w)+\operatorname{Fluency}(w)\}.">w^*=\arg\max_w\{\operatorname{Faithfulness}(x,w)+\operatorname{Fluency}(w)\}.</div>
+<figure class="plate source-eq" id="fig-9"><img alt="图 9 · 任务信号决定忠实度，语言模型衡量通顺度" data-index="9" decoding="async" height="188" loading="lazy" src="/media/0df9d7fb500e96bb5234.webp" tabindex="0" width="2144"/><figcaption><em>09</em> 任务信号决定忠实度，语言模型衡量通顺度</figcaption></figure>
+<p>在 Noisy Channel 模型中，可分别使用 <span class="math inline unit">\log p(x\mid w)</span> 与 <span class="math inline unit">\log p(w)</span> 作为这两项。</p>
+<div class="exhibit">
+<div class="text">
+<h3 data-outline="" id="section-13">Statistical Machine Translation</h3>
+<p>德语 <code>er geht ja nicht nach hause</code> 中，<code>geht</code>、<code>nicht</code>、<code>nach hause</code> 都有多个候选译法。要先保持原意，再比较整句的自然程度。比如否定词不能丢失，而英语的助动词与动词原形还要相互配合。这类信息超过逐词词性判断的范围。</p>
+</div>
+<figure class="plate" id="fig-10"><img alt="图 10 · Philipp Koehn 的短语翻译示例。源端片段可映射到多个不同长度的英语片段" data-index="10" decoding="async" height="1212" loading="lazy" src="/media/d3e916058f1591860d16.webp" tabindex="0" width="2344"/><figcaption><em>10</em> Philipp Koehn 的短语翻译示例。源端片段可映射到多个不同长度的英语片段</figcaption></figure>
+</div>
 <div class="pair">
 <div class="text">
-<p>判别模型可直接估计 <span class="math inline">p(y\mid x)</span>。对数线性模型把输入与类别组成特征。</p>
-<div class="math equation">s_y=\sum_j\lambda_j f_j(x,y),\quad p(y\mid x)=\frac{e^{s_y}}{\sum_{y&#x27;} e^{s_{y&#x27;}}}.</div><p>选最大分数就能分类，因为分母对所有候选相同。这里归一化的对象是<strong>类别</strong>。若换成词义消歧，<span class="math inline">x</span> 是上下文，<span class="math inline">y</span> 就是候选词义。</p>
-
+<h3 data-outline="" id="section-14">权重与候选排序</h3>
+<p>图中用示意分数计算 <span class="math inline unit">(1-\lambda)F+\lambda L</span>，<span class="math inline unit">F</span> 表示忠实度，<span class="math inline unit">L</span> 表示流畅度。若只选择最流畅的中文，候选“他回家了”可能超过“他没回家”，却丢失了否定信息。两项尺度和权重通常在开发集上确定。</p>
 </div>
-<figure class="plate" id="fig-3"><img alt="图 3 · 项圈可能很有区分度，换到宠物猫普遍戴项圈的相册时却会失效" data-index="3" decoding="async" height="1317" loading="lazy" src="/media/454ba708050b333909a1.webp" tabindex="0" width="2349"/><figcaption><em>03</em> 项圈可能很有区分度，换到宠物猫普遍戴项圈的相册时却会失效</figcaption></figure>
-</div>
-</section>
-<section class="choice-pane" data-name="换一批照片"><h3>换一批照片</h3>
-<p>固定训练集的高分不能裁决哪种方法永远更强。生成式方法会用到关于数据如何生成的假设，判别式方法可以直接利用高度相关的线索。比较两者要保持数据划分、可用信息和评测规则一致，再单独检查遮挡、低光和画风变化。若同一只动物的连拍被拆进训练与测试，测到的可能是记住个体的能力。</p>
-
-</section>
-</div><a class="continue" href="#validation">评估如何分工 →</a></section><section class="chapter" id="validation" aria-label="评估如何分工"><h2 class="part-label">评估如何分工</h2><div class="tour">
-<div class="sketch" data-demo="folds" data-args=""></div>
-<div class="stops">
-<details class="stop" data-act="" data-values="1"><summary><span>留一折做验证</span></summary><div>
-<p>第一轮留出 A，用 B 到 E 训练。假设要识别的是狗，验证集中正确找出 9 只，误报 1 只，漏掉 1 只。<span class="math inline">F_1=2TP/(2TP+FP+FN)=0.9</span>。</p>
-
-</div></details>
-<details class="stop" data-act="" data-values="3"><summary><span>每一轮重新训练</span></summary><div>
-<p>第三轮留出 C，这一折有 <span class="math inline">TP=3, FP=2, FN=2</span>，得分只有 0.6。需要检查这折的组成和错误类型。最右的灰列始终不参与选择。</p>
-
-</div></details>
-<details class="stop" data-act="" data-values="5"><summary><span>一个平均，两个答案</span></summary><div>
-<p>五个分数平均得到约 0.792。若拼起所有折的预测再算一次，得到 <span class="math inline">2\times33/(66+7+8)\approx0.815</span>。F1 是比值，先按折平均和先加总计数回答的不是同一个问题。</p>
-
-</div></details>
-</div>
-</div>
-<ol class="route"><li>训练折估参数</li><li>验证折选设置</li><li>合并重训</li><li>独立测试</li></ol>
+<div class="sketch" data-args="" data-demo="fluency"></div>
+</div><a class="continue" href="#surprisal">Surprisal →</a></section><section aria-label="Surprisal" class="chapter" id="surprisal"><h2 class="part-label">Surprisal</h2><h2 data-outline="" id="section-15">Surprisal Theory</h2>
+<p>在给定历史 <span class="math inline unit">h</span> 时，下一个词 <span class="math inline unit">w</span> 的意外度可以用条件概率的负对数表示，</p>
+<div class="math equation">I(w\mid h)=-\log_2 p(w\mid h).</div>
+<figure class="plate source-eq" id="fig-11"><img alt="图 11 · 同一上下文中的两个回答，条件概率越大，Surprisal 越小" data-index="11" decoding="async" height="314" loading="lazy" src="/media/db63fd3bd1de4d2009ce.png" tabindex="0" width="2040"/><figcaption><em>11</em> 同一上下文中的两个回答，条件概率越大，Surprisal 越小</figcaption></figure>
 <div class="pair">
 <div class="text">
-<h2>得分会有多大波动</h2>
-<p>每组超参数都走完同一轮 <span class="math inline">K</span> 折，计算</p>
-<div class="math equation">\bar F=\frac1K\sum_kF_k,\qquad s^2=\frac{\sum_k(F_k-\bar F)^2}{K-1}.</div><p>图里的 <span class="math inline">s/\sqrt K</span> 只作朴素标准误参考。各轮训练数据彼此重叠，不能把这些值当完全独立的重复实验。合成数据和加噪增强也应在切分后仅用于训练部分。</p>
-
+<p>若两个候选的概率依次为 <span class="math inline unit">1/2,1/8</span>，其意外度分别为 1 bit 与 3 bit。概率每减半，意外度增加 1 bit。反过来 <span class="math inline unit">p=2^{-I}</span>。</p>
+<p>很出乎意料的词可能是错误，也可能是少见但恰当的表达。Surprisal 量化的是在当前模型与上下文下的可预测程度。沿词串把各位置的意外度相加，就得到整句的负对数概率。</p>
 </div>
-<figure class="plate" id="fig-7"><img alt="图 7 · 折叠在训练部分轮换，独立测试集一直留在右边" data-index="7" decoding="async" height="1236" loading="lazy" src="/media/62335eb827672d99fb0f.webp" tabindex="0" width="2361"/><figcaption><em>07</em> 折叠在训练部分轮换，独立测试集一直留在右边</figcaption></figure>
-</div><a class="continue" href="#fluency">词串也能打分 →</a></section><section class="chapter" id="fluency" aria-label="词串也能打分"><h2 class="part-label">词串也能打分</h2><div class="front">
-<div class="text">
-<h2>一句流畅的错译</h2>
-<p>源句是“他没有回家”。候选里有句非常顺口的“他回家了”，恰巧丢掉了最重要的否定。把流畅度权重拖到最右端，会选出哪句？</p>
-<p>图中是用于说明权衡的两组假设分数。把“原文是否支持这句话”交给翻译模型，把“目标语言里有多自然”交给语言模型。</p>
-
+<div class="sketch" data-args="" data-demo="surprise"></div>
 </div>
-<div class="sketch" data-demo="fluency" data-args=""></div>
-</div>
-<div class="pair">
-<figure class="plate" id="fig-10"><img alt="图 10 · 同一个德语片段能对应多个英语短语，逐词选择还要兼顾整句搭配" data-index="10" decoding="async" height="1212" loading="lazy" src="/media/d3e916058f1591860d16.webp" tabindex="0" width="2344"/><figcaption><em>10</em> 同一个德语片段能对应多个英语短语，逐词选择还要兼顾整句搭配</figcaption></figure>
-<div class="text">
-<h2>从标签换成整句话</h2>
-<p>令 <span class="math inline">x</span> 是语音、图像或源语言信号，<span class="math inline">y</span> 是候选词串。在经典噪声信道模型里</p>
-<div class="math equation">\hat y=\argmax_y\left[\log p(x\mid y)+\log p(y)\right].</div><p>语音识别、OCR、分词和统计翻译都可能遇到多个局部合理的候选。生成对话时也需要语境吻合。概率偏爱常见表达，不能单独保证事实正确。</p>
-
-</div>
-</div><a class="continue" href="#surprisal">一个词有多意外 →</a></section><section class="chapter" id="surprisal" aria-label="一个词有多意外"><h2 class="part-label">一个词有多意外</h2><div class="pair">
-<div class="text">
-<h2>今天下了一场……</h2>
-<p>在一个假想模型中，“雨”的条件概率是 <span class="math inline">1/2</span>，“雪”是 <span class="math inline">1/8</span>。换成信息量，前者花 1 bit，后者花 3 bit。多出的 2 bit 意味着后者的概率只有前者的四分之一。</p>
-<div class="math equation">I(w\mid h)=-\log_2 p(w\mid h).</div><p>很出人意料的接续可能是笔误，也可能是漂亮的比喻。判断它是否有意义还需要更长的语境。</p>
-
-</div>
-<div class="sketch" data-demo="surprise" data-args=""></div>
-</div>
-<p>固定词表 <span class="math inline">V</span>，所有有限字符串组成 <span class="math inline">V^*</span>。对完整句子的分布要求 <span class="math inline">p(s)\ge0</span> 且 <span class="math inline">\sum_{s\in V^*}p(s)=1</span>。逐词生成时要分配停止概率，并保证最终几乎必然停止。把每步的意外度加起来，就得到整句的负对数概率。再按预测词元数平均，便走到了下一篇的困惑度。可对照 <a href="https://web.stanford.edu/~jurafsky/slp3/">Jurafsky 与 Martin 的语言处理教材</a>。</p>
-
-<div class="related"><a href="/post/64857d47.html">自然语言处理 · 统计语言模型 ↗</a><a href="/post/3939330f.html">自然语言处理 · 期中考试复习 ↗</a><a href="/post/8fe2d423.html">人工智能基础 · 机器学习 ↗</a></div><a class="continue" href="#figures">图集 →</a></section><section class="chapter" id="figures" aria-label="图集"><h2 class="part-label">图集</h2><div class="mosaic"><figure class="plate" id="fig-4"><img alt="图 4 · 生成式分类的判决规则" data-index="4" decoding="async" height="132" loading="lazy" src="/media/5ff0e957a13b2881518c.webp" tabindex="0" width="1175"/><figcaption><em>04</em> 生成式分类的判决规则</figcaption></figure><figure class="plate" id="fig-5"><img alt="图 5 · 对数线性模型的类别得分与归一化" data-index="5" decoding="async" height="274" loading="lazy" src="/media/7fa2b68cbf8d317868ca.webp" tabindex="0" width="1959"/><figcaption><em>05</em> 对数线性模型的类别得分与归一化</figcaption></figure><figure class="plate" id="fig-6"><img alt="图 6 · 分折 F1 的平均" data-index="6" decoding="async" height="191" loading="lazy" src="/media/611e33572cc8bebdaacd.png" tabindex="0" width="654"/><figcaption><em>06</em> 分折 F1 的平均</figcaption></figure><figure class="plate" id="fig-8"><img alt="图 8 · 完整字符串的概率空间" data-index="8" decoding="async" height="776" loading="lazy" src="/media/d83e208f7fccad7b70b7.webp" tabindex="0" width="2293"/><figcaption><em>08</em> 完整字符串的概率空间</figcaption></figure><figure class="plate" id="fig-9"><img alt="图 9 · 信号与流畅性共同打分" data-index="9" decoding="async" height="188" loading="lazy" src="/media/0df9d7fb500e96bb5234.webp" tabindex="0" width="2144"/><figcaption><em>09</em> 信号与流畅性共同打分</figcaption></figure><figure class="plate" id="fig-11"><img alt="图 11 · 在相同语境里比较两个词的意外度" data-index="11" decoding="async" height="314" loading="lazy" src="/media/db63fd3bd1de4d2009ce.png" tabindex="0" width="2040"/><figcaption><em>11</em> 在相同语境里比较两个词的意外度</figcaption></figure></div></section></div></article><nav class="neighbours" aria-label="前后篇"><a href="/notes/#nlp">自然语言处理目录</a><a href="/post/64857d47.html">统计语言模型 →</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
- <a class="up" href="#top" hidden aria-label="回到开头">↑</a>
- <dialog id="zoom" aria-label="查看插图"><div class="zoom-body"><img alt=""></div><div class="zoom-tools"><button data-move="-1" aria-label="上一张">←</button><span></span><button data-move="1" aria-label="下一张">→</button><button id="actual" aria-label="切换原尺寸">放大</button><button id="exit" aria-label="关闭插图">×</button></div></dialog></body></html>
+<div class="related"><a href="/post/64857d47.html">自然语言处理 · 统计语言模型 ↗</a><a href="/post/b3dcc626.html">自然语言处理 · 神经语言模型 ↗</a></div></section></div></article><nav aria-label="前后篇" class="neighbours"><a href="/notes/#nlp">自然语言处理目录</a><a href="/post/64857d47.html">统计语言模型 →</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
+<a aria-label="回到开头" class="up" hidden="" href="#top">↑</a>
+<dialog aria-label="查看插图" id="zoom"><div class="zoom-body"><img alt=""/></div><div class="zoom-tools"><button aria-label="上一张" data-move="-1">←</button><span></span><button aria-label="下一张" data-move="1">→</button><button aria-label="切换原尺寸" id="actual">放大</button><button aria-label="关闭插图" id="exit">×</button></div></dialog></body></html>
