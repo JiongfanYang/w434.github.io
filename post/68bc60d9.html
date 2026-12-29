@@ -1,110 +1,398 @@
-<!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!DOCTYPE html>
+
+<html lang="zh-CN"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
 <title>生成模型基础 04 Autoregressive models · w434</title>
-<meta name="theme-color" content="#fbf7ef"><link rel="icon" href="/favicon.svg">
-<link rel="stylesheet" href="/design.css?v=18fa3490e7"><script defer src="/site.js?v=57789d0f14"></script><link rel="stylesheet" href="/read.css?v=48001b0671"><link rel="stylesheet" href="/math/katex.min.css"><script defer src="/math/katex.min.js"></script><link rel="stylesheet" href="/labs.css?v=798d70f26b"><script defer src="/labs.js?v=1c53ee5ba0"></script><link rel="stylesheet" href="/sketches.css?v=e00c1d3fc5"><script defer src="/sketches.js?v=c9d94ef7d1"></script><script defer src="/read.js?v=ca457b8b08"></script></head>
-<body class="article-page learn"><nav id="top" aria-label="站点"><div><a class="brand" href="/"><svg viewBox="0 0 48 42" width="40" height="35" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"/><path fill="#bc744a" stroke="none" d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0"/></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a href="/notes/" aria-current="page">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a href="/notes/?search" aria-label="搜索笔记" class="find"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.9"/><path d="m16 16 5.2 5.2"/></svg></a></div></div></nav><main id="reader"><article><header class="mast"><div><div class="crumb"><a href="/notes/#generative">← 生成模型基础 · 04</a></div><h1>自回归模型 <em>Autoregressive Models</em></h1><p class="question">训练时整句话都在眼前，怎样防止模型偷看答案？</p></div><i class="stamp" aria-hidden="true" style="--x:100%;--y:0%"></i></header><nav class="tabs" aria-label="本篇目录"><div><div class="tablinks"><a href="#causal">掩码实验</a><a href="#factor">链式分解</a><a href="#teacher">训练与评估</a><a href="#decoding">解码与开销</a><a href="#figures">图集</a></div><button class="spread" aria-pressed="false" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section class="chapter" id="causal" aria-label="掩码实验"><h2 class="part-label">掩码实验</h2><div class="front">
-<div class="text"><div class="standfirst"><p>同一段话放进模型两次，一次作为输入，一次作为向左错开的监督目标。<strong>因果掩码</strong>让一张矩阵里的每一行，只能看到该轮预测允许用的前缀。</p>
+<meta content="#fbf7ef" name="theme-color"/><link href="/favicon.svg" rel="icon"/>
+<link href="/design.css?v=18fa3490e7" rel="stylesheet"/><script defer="" src="/site.js?v=57789d0f14"></script><link href="/read.css?v=48001b0671" rel="stylesheet"/><link href="/math/katex.min.css" rel="stylesheet"/><script defer="" src="/math/katex.min.js"></script><link href="/labs.css?v=798d70f26b" rel="stylesheet"/><script defer="" src="/labs.js?v=1c53ee5ba0"></script><link href="/sketches.css?v=e00c1d3fc5" rel="stylesheet"/><script defer="" src="/generative.js?v=3fff45af02"></script><script defer="" src="/read.js?v=ca457b8b08"></script><link href="/lecture.css?v=2f2e0a0f9c" rel="stylesheet"/></head>
+<body class="article-page learn lectures"><nav aria-label="站点" id="top"><div><a class="brand" href="/"><svg aria-hidden="true" fill="none" height="35" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85" viewbox="0 0 48 42" width="40"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"></path><path d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0" fill="#bc744a" stroke="none"></path></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a aria-current="page" href="/notes/">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a aria-label="搜索笔记" class="find" href="/notes/?search"><svg aria-hidden="true" fill="none" height="21" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" viewbox="0 0 24 24" width="21"><circle cx="10.5" cy="10.5" r="6.9"></circle><path d="m16 16 5.2 5.2"></path></svg></a></div></div></nav><main id="reader"><article data-course="generative" data-slug="68bc60d9"><header class="mast"><div><div class="crumb"><a href="/notes/#generative">← 生成模型基础 · 04</a></div><h1 id="Autoregressive-models">自回归模型 <em>Autoregressive Models</em></h1></div><i aria-hidden="true" class="stamp" style="--x:100%;--y:0%"></i></header><nav aria-label="本篇目录" class="tabs"><div><div class="tablinks"><a href="#factor">概率分解</a><a href="#ngram">N-gram</a><a href="#rnn">RNN</a><a href="#causal">LM 训练</a><a href="#teacher">评估与采样</a><a href="#decoding">计算开销</a></div><button aria-pressed="false" class="spread" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section aria-label="概率分解" class="chapter" id="factor"><h2 class="part-label">概率分解</h2><h2 data-outline="" id="Probabilistic-model-in-high-dimensional-space">Probabilistic model in high-dimensional space</h2>
+<p>概率建模的目标是学习真实数据的分布，使从模型中采样得到的数据与真实样本相似。对于 Image 和 Sentence，困难在于数据维度很高。生成某个样本的概率是所有分量同时取指定值的<strong>联合概率</strong>。</p>
+<div class="twin">
+<div class="text">
+<h3>Image</h3>
+<p>一幅图像对应所有像素的联合取值。例如图中左上角两个像素为黑色，<span class="math inline unit">(300,300)</span> 为黄色，<span class="math inline unit">(600,600)</span> 为棕色。必须同时指定其余像素，才能确定这张图像。</p>
+<figure class="plate" id="fig-1"><img alt="图 1 · 图像中各个 pixel 的联合取值" data-index="1" decoding="async" height="463" loading="lazy" src="/media/5ed6596bca42f6062ce3.webp" tabindex="0" width="1498"/><figcaption id="figures"><em>01</em> 图像中各个 pixel 的联合取值</figcaption></figure>
 </div>
-<h2>先看第三行</h2>
-<p>输入为“起、我、爱、看、书”，目标为“我、爱、看、书、止”。第三行用“起、我、爱”预测“看”。勾表示可读，叉表示屏蔽。</p>
-<p>切到“移除掩码”，赭色格就会暴露下一词。训练损失可能迅速接近零，实际续写时却没有未来的输入可以复制。</p>
-
+<div class="text">
+<h3>Sentence</h3>
+<p>一句话对应各个位置的词与标点的联合取值。例句第一个词是 natural，第二个词是 language，末尾两个 token 分别是右括号和句点。</p>
+<figure class="plate" id="fig-2"><img alt="图 2 · 句子中每个 token 的位置与取值" data-index="2" decoding="async" height="371" loading="lazy" src="/media/86ac18939d089db11f90.webp" tabindex="0" width="1492"/><figcaption><em>02</em> 句子中每个 token 的位置与取值</figcaption></figure>
 </div>
-<div class="sketch" data-demo="mask" data-args=""></div>
 </div>
-<div class="math equation">M_{ij}=\begin{cases}0&amp;j\le i,\\-\infty&amp;j&gt;i.\end{cases}</div><p>掩码必须在 softmax <strong>之前</strong>加到分数上。若先对完整行归一化再把未来权重置零，过去权重的分母仍然取决于未来，还可能无法加到 1。</p>
-
-<aside class="case"><h3>一个可执行的泄漏检查</h3>
-<p>固定评估模式、前缀与位置编号，只改后缀。取前缀最后一位的 logits，两次应当在数值容差内相同。若它跟着后缀变化，先检查掩码方向、标签位移和缓存索引。</p>
-
-</aside>
-<figure class="plate" id="fig-28"><img alt="图 28 · 错误的掩码给复制下一词留下捷径" data-index="28" decoding="async" height="413" loading="lazy" src="/media/01af3070aec7d81b94e3.png" tabindex="0" width="1467"/><figcaption><em>28</em> 错误的掩码给复制下一词留下捷径</figcaption></figure><a class="continue" href="#factor">链式分解 →</a></section><section class="chapter" id="factor" aria-label="链式分解"><h2 class="part-label">链式分解</h2><h2>高维联合表为何很快放不下？</h2>
-<p>长度为 <span class="math inline">T</span>、词表大小为 <span class="math inline">V</span> 的序列一共有 <span class="math inline">V^T</span> 种。概率链式法则无需假定位置独立，就能把整句概率写成</p>
-<div class="math equation">p(x_{1:T})=\prod_{t=1}^T p(x_t\mid x_{&lt;t}).</div><p>给定前缀，每一步只需给出一个词表分布。难点从存储整张联合表转为如何在许多相似前缀之间共享统计规律。排列顺序也可以换，改变的是各条件分布的难度和生成顺序。</p>
-
-<div class="choice">
-<section class="choice-pane" data-name="N-gram 计数"><h3>N-gram 计数</h3>
-<p>把完整前缀截成最近 <span class="math inline">n-1</span> 个词。对上下文 <span class="math inline">h</span>，极大似然估计为 <span class="math inline">\hat p(w\mid h)=C(h,w)/C(h)</span>。未出现的搭配可能把整句概率压成零。加平滑或回退到较短上下文可以缓解数据稀疏。</p>
-
-</section>
-<section class="choice-pane" data-name="固定窗口网络"><h3>固定窗口网络</h3>
-<p>把最近几项的嵌入拼接，送进 MLP 预测词表分布。相近的词可以共享表示，但最早的词一旦离开窗口就无法直接影响预测。</p>
-
-</section>
-<section class="choice-pane" data-name="循环网络"><h3>循环网络</h3>
-<div class="math equation">h_t=\tanh(W_x e_t+W_h h_{t-1}+b),\qquad p_{t+1}=\operatorname{softmax}(U h_t).</div><p>所有历史挤进同一个状态。每步使用同一套参数，反向传播时仍需要处理长串雅可比矩阵的乘积。</p>
-
-</section>
-<section class="choice-pane" data-name="因果 Transformer"><h3>因果 Transformer</h3>
-<p>为每个位置保留可读的键和值，当前查询决定取回哪些历史。训练时答案已知，因此所有位置的条件概率能在同一层并行算出。推理时下一词还没有产生，仍要按顺序推进。</p>
-
-</section>
+<h2 data-outline="" id="General-setting">General setting</h2>
+<p>用一个高维向量 <span class="math inline unit">x=(x_1,x_2,\ldots,x_d)</span> 表示数据。在图像中，<span class="math inline unit">d</span> 可以是像素总数，每个 <span class="math inline unit">x_i</span> 是一个 RGB 三元组。在语言中，<span class="math inline unit">d</span> 表示句子长度，<span class="math inline unit">x_i</span> 表示相应位置的词。</p>
+<p>目标是建模 <span class="math inline unit">P(X=x)=P(X_1=x_1,\ldots,X_d=x_d)</span>。根据条件概率的 <strong>chain rule</strong>，</p>
+<div class="math equation" data-narrow="\begin{aligned}
+&amp;P(x_1,\ldots,x_d) \\&amp;=P(x_1)P(x_2\mid x_1)\cdots P(x_d\mid x_{&lt;d})\\&amp;=\prod_{i=1}^d P(x_i\mid x_{&lt;i}).
+\end{aligned}">\begin{aligned}
+P(x_1,\ldots,x_d)
+&amp;=P(x_1)P(x_2\mid x_1)\cdots P(x_d\mid x_{&lt;d})\\
+&amp;=\prod_{i=1}^d P(x_i\mid x_{&lt;i}).
+\end{aligned}</div>
+<figure class="plate" id="fig-3"><img alt="图 3 · 反复使用 P(A,B)=P(A)P(Bmid A)，直至每个因子只预测一个分量" data-index="3" decoding="async" height="535" loading="lazy" src="/media/82c398193067a6f7cf44.png" tabindex="0" width="1504"/><figcaption><em>03</em> 反复使用 <span class="math inline unit">P(A,B)=P(A)P(B\mid A)</span>，直至每个因子只预测一个分量</figcaption></figure>
+<p>掌握每一个条件概率分布，便能反推出联合分布，计算指定数据出现的概率。用带参数 <span class="math inline unit">\theta</span> 的模型估计各个 <span class="math inline unit">P_\theta(x_i\mid x_{&lt;i})</span>，再学习使观测数据似然最大的参数。链式分解本身没有假定各维独立。</p>
+<h2 data-outline="" id="Different-factorizations">Different factorizations</h2>
+<p>Factorization 决定生成顺序。<strong>Left-to-right</strong> 从左向右逐字生成，条件是左侧前缀。<strong>Right-to-left</strong> 由右向左，条件换成右侧后缀。将 image 建模为序列时，可以选择不同的像素遍历路径。</p>
+<figure class="plate" id="fig-4"><img alt="图 4 · 沿行往返、沿对角线和沿螺旋路径的三种生成顺序" data-index="4" decoding="async" height="465" loading="lazy" src="/media/7a741145f008b848c1b6.webp" tabindex="0" width="1497"/><figcaption><em>04</em> 沿行往返、沿对角线和沿螺旋路径的三种生成顺序</figcaption></figure>
+<div class="pair">
+<div class="text">
+<h3>Pixel-wise factorization</h3>
+<p>图中按行展开二维像素。第 <span class="math inline unit">i</span> 格的真实取值为 <span class="math inline unit">x_i</span>，该位置对负对数似然的贡献是 <span class="math inline unit">-\log p_\theta(x_i\mid x_{&lt;i})</span>。为展示计算，只以已知的上方、左方像素构造四种颜色的示例分布。选择不同的格子可以查看概率与损失。</p>
 </div>
-<div class="related"><a href="/post/64857d47.html">自然语言处理 · 统计语言模型 ↗</a><a href="/post/b3dcc626.html">自然语言处理 · 神经语言模型 ↗</a><a href="/post/232f050.html">生成模型基础 · Transformer 的注意力机制 ↗</a></div><a class="continue" href="#teacher">训练与评估 →</a></section><section class="chapter" id="teacher" aria-label="训练与评估"><h2 class="part-label">训练与评估</h2><h2>为什么用真实前缀训练？</h2>
-<p>最大化训练语料的对数似然，恰好要求计算真实前缀条件下的下一个真实词。这就是 teacher forcing 的概率解释。训练数据给出真实历史，生成时却必须把自己刚刚采样的结果放进历史，早期错误可能累积。</p>
-<div class="math equation">\ell=-\frac1N\sum_{t\in\mathcal T}\log p_\theta(x_t\mid x_{&lt;t}),
-\qquad\operatorname{PPL}=e^\ell .</div><p><span class="math inline">\mathcal T</span> 为有效监督位置，<span class="math inline">N</span> 是其总数。均匀猜四个选项时，每项负对数似然为 <span class="math inline">\log 4</span>，困惑度等于 4。比较不同批次要按有效词元数加权，不能给长短句同等权重。</p>
-
-<section class="lab"><h4>一个难猜的词，会怎样改变困惑度？</h4><p>考虑三个实际出现的词元。模型对前两个词元给出的条件概率都是 0.5，拖动滑块改变第三个概率。</p>
-<label>第三项 p<input type="range" id="prob" min="1" max="100" value="50"><b></b></label>
-<div class="columns" aria-hidden="true"><i></i><i></i><i></i></div><output id="perp"></output><p>三项都为 0.5 时，困惑度为 2。因为这里取的是概率的几何平均数的倒数，即使只有一个词被赋予极小概率，也会明显拉高结果。</p><a class="ref" href="https://d2l.ai/chapter_recurrent-neural-networks/language-model.html">延伸阅读 · Dive into Deep Learning ↗</a></section>
-<details class="fold"><summary>显存不够时怎样做梯度累积？</summary><div>
-<p>设四个微批有效词元数依次为 2、2、4、8，总计 16。先按每个微批的有效词元求损失之和，再除以 16 做反向传播。连续累积四次，最后执行一次参数更新与梯度清空。只有各微批的有效数相同，直接平均四个微批均值才等价。</p>
-
-<figure class="plate" id="fig-25"><img alt="图 25 · 等大小微批的累积示例。尾批不足时仍需更新并修正分母" data-index="25" decoding="async" height="558" loading="lazy" src="/media/b2cb2ee45426e67e3f2f.webp" tabindex="0" width="677"/><figcaption><em>25</em> 等大小微批的累积示例。尾批不足时仍需更新并修正分母</figcaption></figure>
-</div></details>
-<details class="fold"><summary>混合精度、预热与裁剪解决的问题相同吗？</summary><div>
-<p>低精度矩阵乘法节省显存与计算，归约、指数和归一化常采用更高精度累积。预热限制优化初期的更新尺度。梯度裁剪针对偶发的大梯度，应在累积完成、梯度取消缩放之后进行。三者各自处理不同故障。</p>
-
-</div></details><a class="continue" href="#decoding">解码与开销 →</a></section><section class="chapter" id="decoding" aria-label="解码与开销"><h2 class="part-label">解码与开销</h2><div class="twin">
-<aside class="case"><h3>贪心的局部选择</h3>
-<p>第一步 A、B 的概率是 0.6 和 0.4。选 A 后第二步最好为 0.51，选 B 后最好为 0.95。贪心给出 <span class="math inline">0.6\times0.51=0.306</span>，另一条路径却有 <span class="math inline">0.4\times0.95=0.38</span>。</p>
-
-</aside>
-<aside class="note"><h3>按分布抽样</h3>
-<p>用 <span class="math inline">\operatorname{softmax}(l/T)</span> 调节尖锐程度。较低温度使高分词更集中，较高温度允许更多变化。top-k 保留固定数量，top-p 使保留集合随分布变化。</p>
-
-</aside>
+<div class="sketch" data-args="" data-demo="raster"></div>
 </div>
-<h2>训练可以并行，计算量仍然存在</h2>
-<p>令序列长度为 <span class="math inline">n</span>，隐藏维度为 <span class="math inline">d</span>，暂忽略头数常数。</p>
+<p>本课接下来只讨论自然语言中从左向右生成的 <strong>Autoregressive (AR) Model</strong>，称为 Language Model。</p>
+<h3>Language Model</h3>
+<p>给定一段上下文，预测下一个 token。围绕同一个条件分布，需要处理四个问题。</p>
 <div class="table"><table>
 <thead>
 <tr>
-<th>操作</th>
-<th>两个主要形状</th>
-<th>计算量</th>
+<th>研究内容</th>
+<th>目标</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>投影到 Q、K、V</td>
-<td><span class="math inline">(n,d)(d,d)</span></td>
-<td><span class="math inline">O(nd^2)</span></td>
+<td>Method</td>
+<td data-col="">构造适用于任意位置 <span class="math inline unit">i</span> 的条件概率模型</td>
 </tr>
 <tr>
-<td>相关矩阵</td>
-<td><span class="math inline">(n,d)(d,n)</span></td>
-<td><span class="math inline">O(n^2d)</span></td>
+<td>Optimization</td>
+<td data-col="">从训练语料中估计参数</td>
 </tr>
 <tr>
-<td>逐行 softmax</td>
-<td><span class="math inline">(n,n)</span></td>
-<td><span class="math inline">O(n^2)</span></td>
+<td>Evaluation</td>
+<td data-col="">在相同数据与分词条件下比较两个模型</td>
 </tr>
 <tr>
-<td>按权重读取值</td>
-<td><span class="math inline">(n,n)(n,d)</span></td>
-<td><span class="math inline">O(n^2d)</span></td>
+<td>Inference</td>
+<td data-col="">利用训练好的分布生成新序列</td>
 </tr>
 </tbody>
 </table></div>
-<p>原图中最后一个乘积的阶数应按这里的矩阵维度计算。带缓存生成时，每步的新查询只与已有位置交互。遍历 <span class="math inline">1</span> 到 <span class="math inline">n</span> 的前缀，注意力部分累计仍有 <span class="math inline">O(n^2d)</span>。RNN 每步只更新固定状态，顺序依赖则限制了训练阶段跨位置的并行。</p>
+<a class="continue" href="#ngram">N-gram →</a></section><section aria-label="N-gram" class="chapter" id="ngram"><h2 class="part-label">N-gram</h2><h2 data-outline="" id="oldest-non-parametric-N-gram-language-model">N-gram language model</h2>
+<p>N-gram 是一种早期的非参数语言模型（non-parametric language model）。它直接对语料中的词组计数，用出现频率估计条件概率。<span class="math inline unit">N</span> 指连续词组中包含的词数，预测目标也算一个词。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>模型</th>
+<th>使用的历史</th>
+<th>条件概率</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Unigram</td>
+<td data-col="使用的历史">不使用前文</td>
+<td data-col="条件概率"><span class="math inline unit">P(x_i)</span></td>
+</tr>
+<tr>
+<td>Bigram</td>
+<td data-col="使用的历史">相邻的前一个词</td>
+<td data-col="条件概率"><span class="math inline unit">P(x_i\mid x_{i-1})</span></td>
+</tr>
+<tr>
+<td>Trigram</td>
+<td data-col="使用的历史">前两个词</td>
+<td data-col="条件概率"><span class="math inline unit">P(x_i\mid x_{i-2},x_{i-1})</span></td>
+</tr>
+</tbody>
+</table></div>
+<figure class="plate" id="fig-5"><img alt="图 5 · 给定 “the students opened their”，候选词包括 books、laptops、exams 和 minds" data-index="5" decoding="async" height="245" loading="lazy" src="/media/a2fafae44b470cb489d4.webp" tabindex="0" width="1507"/><figcaption><em>05</em> 给定 “the students opened their”，候选词包括 books、laptops、exams 和 minds</figcaption></figure>
+<h3>Markov assumption</h3>
+<p>当 <span class="math inline unit">i</span> 很大时，直接估计给定 <span class="math inline unit">x_1,\ldots,x_{i-1}</span> 后 <span class="math inline unit">x_i</span> 出现的概率非常困难。作 Markov 假设，令当前词只依赖前 <span class="math inline unit">k=N-1</span> 个词，记这段历史为 <span class="math inline unit">h</span>。</p>
+<div class="math equation">P(x_i\mid x_{&lt;i})\approx P(x_i\mid h)
+=\frac{P(h,x_i)}{P(h)}.</div>
+<figure class="plate" id="fig-6"><img alt="图 6 · 先截取历史，再把条件概率写成联合概率与边缘概率之比" class="fit" data-index="6" decoding="async" height="409" loading="lazy" src="/media/c899776c3096ac819ce6.png" style="--limit:1055px;--ratio:1055/409;--left:100.000%" tabindex="0" width="1484"/><figcaption><em>06</em> 先截取历史，再把条件概率写成联合概率与边缘概率之比</figcaption></figure>
+<p>训练数据中出现 <span class="math inline unit">h</span> 的次数为 <span class="math inline unit">C(h)</span>。以 <span class="math inline unit">k</span>-gram 总数作分母可估计 <span class="math inline unit">h</span> 的频率。只考虑有后继词的上下文，条件概率的极大似然估计为</p>
+<div class="math equation">\hat P(w\mid h)=\frac{C(h,w)}{\sum_{u\in\mathcal V}C(h,u)}=\frac{C(h,w)}{C(h)}.</div>
+<div class="pair">
+<figure class="plate" id="fig-7"><img alt="图 7 · 频率估计" data-index="7" decoding="async" height="93" loading="lazy" src="/media/44c6d05d79f60cfb7d4a.png" tabindex="0" width="1439"/><figcaption><em>07</em> 频率估计</figcaption></figure>
+<figure class="plate" id="fig-8"><img alt="图 8 · N-gram 估计" data-index="8" decoding="async" height="382" loading="lazy" src="/media/a491ffa6df8b8dec6335.png" tabindex="0" width="1482"/><figcaption><em>08</em> N-gram 估计</figcaption></figure>
+</div>
+<p>若词表大小是 <span class="math inline unit">V</span>，仅长度为 <span class="math inline unit">N-1</span> 的上下文就可能有 <span class="math inline unit">V^{N-1}</span> 种。每种上下文还要记录后继词的计数。</p>
+<div class="pair">
+<div class="text">
+<h3 id="N-gram-language-model-example">N-gram language model · Example</h3>
+<p>语料中 “students opened their” 出现 100 次，其中后面接 books 的有 70 次，接 laptops 的有 30 次。于是</p>
+<div class="math equation">\begin{aligned}
+\hat P(\mathrm{books}\mid h)&amp;=70/100=0.7,\\
+\hat P(\mathrm{laptops}\mid h)&amp;=30/100=0.3.
+\end{aligned}</div><p>未见过的后继词在这个未经平滑的模型中概率为 0。</p>
+</div>
+<figure class="plate" id="fig-9"><img alt="图 9 · 同一段历史下的条件频率" data-index="9" decoding="async" height="490" loading="lazy" src="/media/942733637b11c2139f97.webp" tabindex="0" width="1499"/><figcaption><em>09</em> 同一段历史下的条件频率</figcaption></figure>
+</div>
+<h3 id="Disadvantages-of-n-gram-LM">Disadvantages of N-gram LM</h3>
+<p><strong>Accuracy、Memory、Sparsity</strong> 之间存在权衡。较大的 <span class="math inline unit">N</span> 能利用更多上下文，例如区分课堂、家中、考试和讨论等语境，有可能提高准确率。同时需要存储的历史数呈指数增长，每种历史的观测次数变少，估计更稀疏。低频组合可以通过平滑或回退到较短的历史来处理。</p>
+<figure class="plate" id="fig-10"><img alt="图 10 · 上下文长度增加时，辨别能力、存储需求与稀疏性的变化" data-index="10" decoding="async" height="523" loading="lazy" src="/media/7f9bbfeb399f73b3111c.webp" tabindex="0" width="1504"/><figcaption><em>10</em> 上下文长度增加时，辨别能力、存储需求与稀疏性的变化</figcaption></figure>
+<h2 data-outline="" id="A-fixed-window-neural-language-model">A fixed-window neural language model</h2>
+<p>保留 N-gram 的固定窗口，用可学习的函数替代逐条查找计数。每个 one-hot word vector 先通过查表得到待学习的 embedding。将窗口中的 <span class="math inline unit">k</span> 个 embedding 拼接，输入维数固定，可以直接送入 hidden layer，再经 Softmax 预测。</p>
+<div class="math equation" data-narrow="\begin{aligned} u_i&amp;=[e_{i-k};\ldots;e_{i-1}],\\ h_i&amp;=\sigma(Wu_i+b),\\P_\theta(X_i\mid h)&amp;=\softmax(Uh_i+c). \end{aligned}">\begin{aligned}
+u_i&amp;=[e_{i-k};\ldots;e_{i-1}],\\
+h_i&amp;=\sigma(Wu_i+b),\quad
+P_\theta(X_i\mid h)=\softmax(Uh_i+c).
+\end{aligned}</div>
+<figure class="plate" id="fig-11"><img alt="图 11 · 固定相同的 Markov 窗口，由神经网络估计条件分布" data-index="11" decoding="async" height="408" loading="lazy" src="/media/91ab716a43cfa88c6f6f.png" tabindex="0" width="1494"/><figcaption><em>11</em> 固定相同的 Markov 窗口，由神经网络估计条件分布</figcaption></figure>
+<div class="twin">
+<aside class="note"><h3>Memory 与 Sparsity</h3>
+<p>主要参数来自 embeddings、hidden layer 与输出层，无需穷举存储所有上下文。共享参数使未见过的词组也能得到预测，缓解了计数表的稀疏性问题。</p>
+</aside>
+<aside class="case"><h3>Fixed window</h3>
+<p>窗口大小固定，窗口之外的信息无法直接参与当前预测。若只用线性变换，模型的表达能力有限。即使引入非线性，能访问的历史长度仍固定。</p>
+</aside>
+</div><a class="continue" href="#rnn">RNN →</a></section><section aria-label="RNN" class="chapter" id="rnn"><h2 class="part-label">RNN</h2><h2 data-outline="" id="RNN-based-neural-language-model">RNN-based neural language model</h2>
+<p>希望有一个模块提取历史信息 <span class="math inline unit">H</span>，每当新词到来时对 <span class="math inline unit">H</span> 迭代更新。RNN 用 hidden state 维护前缀的表示。</p>
+<figure class="plate" id="fig-12"><img alt="图 12 · “the students opened their” 的词向量依次进入循环单元" data-index="12" decoding="async" height="587" loading="lazy" src="/media/8c2790c6d2428f621d47.webp" tabindex="0" width="1470"/><figcaption><em>12</em> “the students opened their” 的词向量依次进入循环单元</figcaption></figure>
+<h3 id="RNN-based-v-s-fixed-window-model">RNN-based vs. fixed-window model</h3>
+<p>RNN 不受固定窗口大小的限制，同一组权重在所有位置复用。随着序列增长，非线性变换的次数也相应增加。</p>
+<figure class="plate" id="fig-13"><img alt="图 13 · 每次更新后，hidden state 都是到当前位置为止的上下文表示" data-index="13" decoding="async" height="587" loading="lazy" src="/media/84e6969d2f41e514a859.webp" tabindex="0" width="1500"/><figcaption><em>13</em> 每次更新后，hidden state 都是到当前位置为止的上下文表示</figcaption></figure>
+<h3 id="Simple-form-of-RNN-LM">Simple form of RNN LM</h3>
+<p>令 <span class="math inline unit">x_t</span> 的词向量为 <span class="math inline unit">e_t=Ex_t</span>，将前一状态和当前输入合成新状态，</p>
+<div class="math equation" data-small="\begin{aligned}
+h_t&amp;=f_W(h_{t-1},e_t)\\&amp;=\tanh(W_hh_{t-1}+W_x e_t+b).
+\end{aligned}">h_t=f_W(h_{t-1},e_t)=\tanh(W_hh_{t-1}+W_x e_t+b).</div>
+<figure class="plate" id="fig-14"><img alt="图 14 · h t-1 保存历史，x t 带来当前输入，h t 是更新结果" data-index="14" decoding="async" height="556" loading="lazy" src="/media/5fa48d36831b79975b20.webp" tabindex="0" width="1494"/><figcaption><em>14</em> <span class="math inline unit">h_{t-1}</span> 保存历史，<span class="math inline unit">x_t</span> 带来当前输入，<span class="math inline unit">h_t</span> 是更新结果</figcaption></figure>
+<p>在任意一个位置接上 prediction head，将 hidden state 映射到词表大小的 logits，再经 Softmax 得到下一位置 token 的概率。</p>
+<div class="math equation" data-small="\begin{aligned}
+&amp;P_\theta(X_{t+1}\mid x_1,\ldots,x_t)\\&amp;=\softmax(Uh_t+c).
+\end{aligned}">P_\theta(X_{t+1}\mid x_1,\ldots,x_t)=\softmax(Uh_t+c).</div>
+<figure class="plate" id="fig-15"><img alt="图 15 · 从循环状态得到下一词的完整概率分布" data-index="15" decoding="async" height="574" loading="lazy" src="/media/8a9ee870fb8f976cc1ae.webp" tabindex="0" width="1461"/><figcaption><em>15</em> 从循环状态得到下一词的完整概率分布</figcaption></figure>
+<h2 data-outline="" id="RNN-LM-training-objective">LM training objective</h2>
+<p>训练数据集 <span class="math inline unit">D=\{s_1,\ldots,s_N\}</span> 由多个相互独立的句子组成。希望模型能够以尽可能大的概率生成训练集中的句子，即最大化似然 <span class="math inline unit">P_\theta(S_1=s_1,\ldots,S_N=s_N)</span>。取负对数后得到</p>
+<div class="math equation" data-small="\begin{aligned}
+&amp;\min_\theta-\log\prod_{r=1}^{N}P_\theta(s_r)\\&amp;=\min_\theta\sum_{r=1}^{N}-\log P_\theta(s_r).
+\end{aligned}">\min_\theta-\log\prod_{r=1}^{N}P_\theta(s_r)
+=\min_\theta\sum_{r=1}^{N}-\log P_\theta(s_r).</div>
+<figure class="plate source-eq" id="fig-16"><img alt="图 16 · 样本独立假设把数据集的负对数似然拆成逐句求和" data-index="16" decoding="async" height="94" loading="lazy" src="/media/24bce5322042bcbed717.png" tabindex="0" width="762"/><figcaption><em>16</em> 样本独立假设把数据集的负对数似然拆成逐句求和</figcaption></figure>
+<p>对一句话 <span class="math inline unit">s=(x_1,\ldots,x_n)</span> 再用 chain rule。由于 log 将乘积变成加法，</p>
+<div class="math equation" data-narrow="\begin{aligned}
+&amp;-\log P_\theta(s)\\&amp;=-\log P_\theta(x_1)-\sum_{i=2}^n\log P_\theta(x_i\mid x_{&lt;i}).
+\end{aligned}">-\log P_\theta(s)=-\log P_\theta(x_1)-\sum_{i=2}^n\log P_\theta(x_i\mid x_{&lt;i}).</div>
+<figure class="plate" id="fig-17"><img alt="图 17 · 第一个损失项只依赖句子起始符" data-index="17" decoding="async" height="466" loading="lazy" src="/media/1b74230ce6e61216892e.webp" tabindex="0" width="1492"/><figcaption><em>17</em> 第一个损失项只依赖句子起始符</figcaption></figure>
+<p>按照下图的编号，令 <code>[SOS]</code>（Start of Sentence）作为第一个输入，更新得到 <span class="math inline unit">h_1</span>，再接 prediction head 预测 <span class="math inline unit">x_1</span>。</p>
+<figure class="plate" id="fig-18"><img alt="图 18 · 将 x 1 和 h 1 输入 RNN 得到 h 2，进而预测 x 2" data-index="18" decoding="async" height="478" loading="lazy" src="/media/3522c6b06391ca87d26c.png" tabindex="0" width="1491"/><figcaption><em>18</em> 将 <span class="math inline unit">x_1</span> 和 <span class="math inline unit">h_1</span> 输入 RNN 得到 <span class="math inline unit">h_2</span>，进而预测 <span class="math inline unit">x_2</span></figcaption></figure>
+<p>重复这一过程直到 <span class="math inline unit">x_n</span>，通常把 <code>[EOS]</code>（End of Sentence）也作为预测目标。训练实质是 <strong>next token prediction</strong>，对每个位置分别计算 loss，合并各项后通过反向传播和梯度下降更新 <span class="math inline unit">\theta</span>。</p>
+<figure class="plate" id="fig-19"><img alt="图 19 · 真实输入向右错开一个位置，与各步监督目标对齐" data-index="19" decoding="async" height="464" loading="lazy" src="/media/4d3e51712058d9014d7a.png" tabindex="0" width="1482"/><figcaption><em>19</em> 真实输入向右错开一个位置，与各步监督目标对齐</figcaption></figure>
+<p>RNN 可接受不同长度的句子，参数量固定，能进行高度非线性的变换。它的主要限制是每次更新都必须等到前一步的 hidden state 计算完毕，时间维度上需要串行计算。</p>
+<a class="continue" href="#causal">LM 训练 →</a></section><section aria-label="LM 训练" class="chapter" id="causal"><h2 class="part-label">LM 训练</h2><h2 data-outline="" id="LM-Training-Teacher-forcing">LM training · Teacher forcing</h2>
+<p>给定前文预测下一个词，这是 next token prediction 的目标。<strong>Teacher forcing</strong> 描述训练时前文的来源。Teacher 给出 ground truth，模型以真实的前序 tokens 为条件，依次预测下一个词。标准自回归语言模型的极大似然训练正是用这种方式实现下一词预测。推理时前文来自模型自己生成的序列。</p>
+<h2 data-outline="" id="LM-Training-Transformer">LM training · Transformer</h2>
+<p>首先对 <code>[SOS]</code> 和 <span class="math inline unit">x_1,\ldots,x_{n-1}</span> 做 embedding，组成长度为 <span class="math inline unit">n</span> 的输入矩阵。目标为 <span class="math inline unit">x_1,\ldots,x_n</span>。</p>
+<figure class="plate" id="fig-20"><img alt="图 20 · 预测目标与输入 embedding 相差一个时间步" data-index="20" decoding="async" height="450" loading="lazy" src="/media/a3ceabb05739b309d5ef.png" tabindex="0" width="1478"/><figcaption><em>20</em> 预测目标与输入 embedding 相差一个时间步</figcaption></figure>
+<p>输入 Transformer 后，Self-Attention 负责收集和组织上下文，FFN 在各个位置进一步加工信息。与 RNN 不同，同一层可以同时处理全部输入。</p>
+<figure class="plate" id="fig-21"><img alt="图 21 · 图中的 12 层 Transformer 同时计算所有位置的条件分布" data-index="21" decoding="async" height="425" loading="lazy" src="/media/381fc720caf11875454d.png" tabindex="0" width="1495"/><figcaption><em>21</em> 图中的 12 层 Transformer 同时计算所有位置的条件分布</figcaption></figure>
+<h3 data-outline="" id="section-19">Causal Attention Mask</h3>
+<p>训练时整句已知，<span class="math inline unit">x_i</span> 恰好是第 <span class="math inline unit">i+1</span> 行的输入。若直接计算 <span class="math inline unit">A=\softmax(QK^\top/\sqrt{d_k})</span>，第 <span class="math inline unit">i</span> 行也能把未来位置的 Value 加入自己的输出，其中包括预测目标本身。</p>
+<figure class="plate" id="fig-22"><img alt="图 22 · 未加约束的相关矩阵包含对未来词的打分" data-index="22" decoding="async" height="533" loading="lazy" src="/media/3b25011114a856094089.webp" tabindex="0" width="1445"/><figcaption><em>22</em> 未加约束的相关矩阵包含对未来词的打分</figcaption></figure>
+<p>在 Softmax <strong>之前</strong>加上 attention mask。对可见部分加 0，对需要屏蔽的部分加 <span class="math inline unit">-\infty</span>。由于 <span class="math inline unit">\exp(-\infty)=0</span>，该位置归一化后的权重严格为 0。</p>
+<div class="math equation" data-narrow="\begin{aligned}
+&amp;M_{ij}=\begin{cases}0&amp;j\le i,\\-\infty&amp;j&gt;i,\end{cases}\\&amp; A=\softmax_{\rm row}\left(\frac{QK^\top}{\sqrt{d_k}}+M\right).
+\end{aligned}">M_{ij}=\begin{cases}0&amp;j\le i,\\-\infty&amp;j&gt;i,\end{cases}\quad
+A=\softmax_{\rm row}\left(\frac{QK^\top}{\sqrt{d_k}}+M\right).</div>
+<figure class="plate" id="fig-23"><img alt="图 23 · 布尔 mask 用 masked_fill_ 写入负无穷，浮点 mask 则直接相加" data-index="23" decoding="async" height="520" loading="lazy" src="/media/259403c9abc8845d61c7.webp" tabindex="0" width="1485"/><figcaption><em>23</em> 布尔 mask 用 masked_fill_ 写入负无穷，浮点 mask 则直接相加</figcaption></figure>
+<details class="fold"><summary>PyTorch · attn_mask 的两种布尔约定</summary><div>
+<p>图 22、23 中的 <code>attn_output_weights</code> 尚未经过 Softmax。先算分数 <span class="math inline unit">E=QK^\top/\sqrt{d_k}</span>，再用 <code>attn_mask</code> 屏蔽未来位置。若传入浮点矩阵，直接把它加到 <span class="math inline unit">E</span> 上。<code>key_padding_mask</code> 则用于屏蔽各个样本中的填充位置，两个约束可以同时生效。</p>
+<p>传入布尔矩阵时，<a href="https://docs.pytorch.org/docs/stable/generated/torch.nn.MultiheadAttention.html">MultiheadAttention</a> 用 <code>True</code> 指定屏蔽位置，<a href="https://docs.pytorch.org/docs/stable/generated/torch.nn.functional.scaled_dot_product_attention">scaled_dot_product_attention</a> 用 <code>True</code> 指定保留位置。下面将各个投影设为单位矩阵，验证两种写法与讲义中的计算一致。</p>
+<pre><code class="language-python"><span class="line" style="--hanging:3ch"><span class="keyword">import</span> <span class="built_in">torch</span></span>
+<span class="line" style="--hanging:3ch"><span class="keyword">from</span> <span class="built_in">torch</span> <span class="keyword">import</span> <span class="built_in">nn</span></span>
+<span class="line" style="--hanging:3ch"><span class="keyword">from</span> <span class="built_in">torch</span>.<wbr/><span class="built_in">nn</span> <span class="keyword">import</span> functional <span class="keyword">as</span> <span class="type">F</span></span>
 
-<figure class="plate" id="fig-37"><img alt="图 37 · 训练时所有位置可同时得到各自的条件分布" data-index="37" decoding="async" height="422" loading="lazy" src="/media/b7d684cb5484e10b50fa.png" tabindex="0" width="1499"/><figcaption><em>37</em> 训练时所有位置可同时得到各自的条件分布</figcaption></figure>
-<fieldset class="quiz"><legend>预测第 4 个词时，模型能接收第 4 个词的真实编号吗？</legend><div><button data-answer="0">训练时可以</button><button data-answer="1">不能</button></div><p aria-live="polite" hidden>真实编号作为这一位置的监督标签。若它也在可读输入里，模型就可能学会复制。</p></fieldset>
-<div class="related"><a href="/post/9307eccf.html">论文 · Llama 2 ↗</a><a href="/post/18cfc8b1.html">生成模型基础 · 模型调试 ↗</a><a href="/post/e080db9.html">论文 · Llama 3 ↗</a></div>
-<a class="continue" href="#figures">图集 →</a></section><section class="chapter" id="figures" aria-label="图集"><h2 class="part-label">图集</h2><div class="mosaic"><figure class="plate" id="fig-1"><img alt="图 1 · 高维联合概率" data-index="1" decoding="async" height="463" loading="lazy" src="/media/5ed6596bca42f6062ce3.webp" tabindex="0" width="1498"/><figcaption><em>01</em> 高维联合概率</figcaption></figure><figure class="plate" id="fig-2"><img alt="图 2 · 表示规模" data-index="2" decoding="async" height="371" loading="lazy" src="/media/86ac18939d089db11f90.webp" tabindex="0" width="1492"/><figcaption><em>02</em> 表示规模</figcaption></figure><figure class="plate" id="fig-3"><img alt="图 3 · 条件分布" data-index="3" decoding="async" height="535" loading="lazy" src="/media/82c398193067a6f7cf44.png" tabindex="0" width="1504"/><figcaption><em>03</em> 条件分布</figcaption></figure><figure class="plate" id="fig-4"><img alt="图 4 · 不同排列" data-index="4" decoding="async" height="465" loading="lazy" src="/media/7a741145f008b848c1b6.webp" tabindex="0" width="1497"/><figcaption><em>04</em> 不同排列</figcaption></figure><figure class="plate" id="fig-5"><img alt="图 5 · 局部历史" data-index="5" decoding="async" height="245" loading="lazy" src="/media/a2fafae44b470cb489d4.webp" tabindex="0" width="1507"/><figcaption><em>05</em> 局部历史</figcaption></figure><figure class="plate" id="fig-6"><img alt="图 6 · 条件计数" data-index="6" decoding="async" height="409" loading="lazy" src="/media/c899776c3096ac819ce6.png" tabindex="0" width="1484"/><figcaption><em>06</em> 条件计数</figcaption></figure><figure class="plate" id="fig-7"><img alt="图 7 · 频率估计" data-index="7" decoding="async" height="93" loading="lazy" src="/media/44c6d05d79f60cfb7d4a.png" tabindex="0" width="1439"/><figcaption><em>07</em> 频率估计</figcaption></figure><figure class="plate" id="fig-8"><img alt="图 8 · N-gram 估计" data-index="8" decoding="async" height="382" loading="lazy" src="/media/a491ffa6df8b8dec6335.png" tabindex="0" width="1482"/><figcaption><em>08</em> N-gram 估计</figcaption></figure><figure class="plate" id="fig-9"><img alt="图 9 · 计数示例" data-index="9" decoding="async" height="490" loading="lazy" src="/media/942733637b11c2139f97.webp" tabindex="0" width="1499"/><figcaption><em>09</em> 计数示例</figcaption></figure><figure class="plate" id="fig-10"><img alt="图 10 · 稀疏性" data-index="10" decoding="async" height="523" loading="lazy" src="/media/7f9bbfeb399f73b3111c.webp" tabindex="0" width="1504"/><figcaption><em>10</em> 稀疏性</figcaption></figure><figure class="plate" id="fig-11"><img alt="图 11 · 固定窗口" data-index="11" decoding="async" height="408" loading="lazy" src="/media/91ab716a43cfa88c6f6f.png" tabindex="0" width="1494"/><figcaption><em>11</em> 固定窗口</figcaption></figure><figure class="plate" id="fig-12"><img alt="图 12 · 递归状态" data-index="12" decoding="async" height="587" loading="lazy" src="/media/8c2790c6d2428f621d47.webp" tabindex="0" width="1470"/><figcaption><em>12</em> 递归状态</figcaption></figure><figure class="plate" id="fig-13"><img alt="图 13 · 循环与窗口" data-index="13" decoding="async" height="587" loading="lazy" src="/media/84e6969d2f41e514a859.webp" tabindex="0" width="1500"/><figcaption><em>13</em> 循环与窗口</figcaption></figure><figure class="plate" id="fig-14"><img alt="图 14 · 循环网络结构" data-index="14" decoding="async" height="556" loading="lazy" src="/media/5fa48d36831b79975b20.webp" tabindex="0" width="1494"/><figcaption><em>14</em> 循环网络结构</figcaption></figure><figure class="plate" id="fig-15"><img alt="图 15 · 输出分布" data-index="15" decoding="async" height="574" loading="lazy" src="/media/8a9ee870fb8f976cc1ae.webp" tabindex="0" width="1461"/><figcaption><em>15</em> 输出分布</figcaption></figure><figure class="plate" id="fig-16"><img alt="图 16 · 单步目标" data-index="16" decoding="async" height="94" loading="lazy" src="/media/24bce5322042bcbed717.png" tabindex="0" width="762"/><figcaption><em>16</em> 单步目标</figcaption></figure><figure class="plate" id="fig-17"><img alt="图 17 · 序列目标" data-index="17" decoding="async" height="466" loading="lazy" src="/media/1b74230ce6e61216892e.webp" tabindex="0" width="1492"/><figcaption><em>17</em> 序列目标</figcaption></figure><figure class="plate" id="fig-18"><img alt="图 18 · 真实前缀" data-index="18" decoding="async" height="478" loading="lazy" src="/media/3522c6b06391ca87d26c.png" tabindex="0" width="1491"/><figcaption><em>18</em> 真实前缀</figcaption></figure><figure class="plate" id="fig-19"><img alt="图 19 · 训练时间轴" data-index="19" decoding="async" height="464" loading="lazy" src="/media/4d3e51712058d9014d7a.png" tabindex="0" width="1482"/><figcaption><em>19</em> 训练时间轴</figcaption></figure><figure class="plate" id="fig-20"><img alt="图 20 · Transformer 训练" data-index="20" decoding="async" height="450" loading="lazy" src="/media/a3ceabb05739b309d5ef.png" tabindex="0" width="1478"/><figcaption><em>20</em> Transformer 训练</figcaption></figure><figure class="plate" id="fig-21"><img alt="图 21 · 全序列输入" data-index="21" decoding="async" height="425" loading="lazy" src="/media/381fc720caf11875454d.png" tabindex="0" width="1495"/><figcaption><em>21</em> 全序列输入</figcaption></figure><figure class="plate" id="fig-22"><img alt="图 22 · 因果可见性" data-index="22" decoding="async" height="533" loading="lazy" src="/media/3b25011114a856094089.webp" tabindex="0" width="1445"/><figcaption><em>22</em> 因果可见性</figcaption></figure><figure class="plate" id="fig-23"><img alt="图 23 · 加性掩码" data-index="23" decoding="async" height="520" loading="lazy" src="/media/259403c9abc8845d61c7.webp" tabindex="0" width="1485"/><figcaption><em>23</em> 加性掩码</figcaption></figure><figure class="plate" id="fig-24"><img alt="图 24 · 并行预测" data-index="24" decoding="async" height="520" loading="lazy" src="/media/1d6b474a940dfe3be19f.webp" tabindex="0" width="1440"/><figcaption><em>24</em> 并行预测</figcaption></figure><figure class="plate" id="fig-26"><img alt="图 26 · 困惑度定义" data-index="26" decoding="async" height="93" loading="lazy" src="/media/1caed0cf2fd77b2350b1.png" tabindex="0" width="437"/><figcaption><em>26</em> 困惑度定义</figcaption></figure><figure class="plate" id="fig-27"><img alt="图 27 · 评价示意" data-index="27" decoding="async" height="62" loading="lazy" src="/media/ddd89eb3f2ab624c35bf.png" tabindex="0" width="422"/><figcaption><em>27</em> 评价示意</figcaption></figure><figure class="plate" id="fig-29"><img alt="图 29 · 随机采样" data-index="29" decoding="async" height="522" loading="lazy" src="/media/d95419f069c913b225eb.webp" tabindex="0" width="1510"/><figcaption><em>29</em> 随机采样</figcaption></figure><figure class="plate" id="fig-30"><img alt="图 30 · 贪心策略" data-index="30" decoding="async" height="467" loading="lazy" src="/media/33428260d4dbec673591.webp" tabindex="0" width="1506"/><figcaption><em>30</em> 贪心策略</figcaption></figure><figure class="plate" id="fig-31"><img alt="图 31 · 两种策略对照" data-index="31" decoding="async" height="290" loading="lazy" src="/media/f1d0e073dec7b452e9c9.png" tabindex="0" width="1505"/><figcaption><em>31</em> 两种策略对照</figcaption></figure><figure class="plate" id="fig-32"><img alt="图 32 · 线性映射" data-index="32" decoding="async" height="494" loading="lazy" src="/media/5251b00de84df9c96c17.webp" tabindex="0" width="1499"/><figcaption><em>32</em> 线性映射</figcaption></figure><figure class="plate" id="fig-33"><img alt="图 33 · 注意力开销，正文有维度校正" data-index="33" decoding="async" height="522" loading="lazy" src="/media/7360ca82fb1ad5b7c2b7.webp" tabindex="0" width="1496"/><figcaption><em>33</em> 注意力开销，正文有维度校正</figcaption></figure><figure class="plate" id="fig-34"><img alt="图 34 · 第一个时间步" data-index="34" decoding="async" height="479" loading="lazy" src="/media/f1cd82da5e3202c8abee.webp" tabindex="0" width="1483"/><figcaption><em>34</em> 第一个时间步</figcaption></figure><figure class="plate" id="fig-35"><img alt="图 35 · 循环解码" data-index="35" decoding="async" height="556" loading="lazy" src="/media/de92ec01ba07060c341f.webp" tabindex="0" width="1512"/><figcaption><em>35</em> 循环解码</figcaption></figure><figure class="plate" id="fig-36"><img alt="图 36 · 注意力解码" data-index="36" decoding="async" height="586" loading="lazy" src="/media/ca3d67b8857b6905102e.png" tabindex="0" width="1506"/><figcaption><em>36</em> 注意力解码</figcaption></figure><figure class="plate" id="fig-38"><img alt="图 38 · 循环训练" data-index="38" decoding="async" height="457" loading="lazy" src="/media/f48307c0c3f403e0cb6b.png" tabindex="0" width="1483"/><figcaption><em>38</em> 循环训练</figcaption></figure><figure class="plate" id="fig-39"><img alt="图 39 · 训练与推理比较" data-index="39" decoding="async" height="503" loading="lazy" src="/media/11e84c550d16dbcfc67c.webp" tabindex="0" width="1558"/><figcaption><em>39</em> 训练与推理比较</figcaption></figure></div></section></div></article><nav class="neighbours" aria-label="前后篇"><a href="/post/232f050.html">← Transformer 的注意力机制</a><a href="/post/18cfc8b1.html">模型调试 →</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
- <a class="up" href="#top" hidden aria-label="回到开头">↑</a>
- <dialog id="zoom" aria-label="查看插图"><div class="zoom-body"><img alt=""></div><div class="zoom-tools"><button data-move="-1" aria-label="上一张">←</button><span></span><button data-move="1" aria-label="下一张">→</button><button id="actual" aria-label="切换原尺寸">放大</button><button id="exit" aria-label="关闭插图">×</button></div></dialog></body></html>
+<span class="line" style="--hanging:3ch"><span class="comment"># 三个位置，单个 head，特征维度为 2</span></span>
+<span class="line" style="--hanging:3ch">x = <span class="built_in">torch</span>.<wbr/>tensor(<wbr/>[[[<span class="number">1.</span>,<wbr/> <span class="number">0.</span>],<wbr/> [<span class="number">0.</span>,<wbr/> <span class="number">1.</span>],<wbr/> [<span class="number">1.</span>,<wbr/> <span class="number">1.</span>]]])</span>
+<span class="line" style="--hanging:3ch">future = <span class="built_in">torch</span>.<wbr/>ones(<wbr/><span class="number">3</span>,<wbr/> <span class="number">3</span>,<wbr/> dtype=<span class="built_in">torch</span>.<wbr/>bool).<wbr/>triu(<wbr/><span class="number">1</span>)</span>
+<span class="line" style="--hanging:3ch"><span class="type">E</span> = x @ x.<wbr/>transpose(<wbr/>-<span class="number">1</span>,<wbr/> -<span class="number">2</span>) / x.<wbr/>size(<wbr/>-<span class="number">1</span>)**<span class="number">0.5</span></span>
+<span class="line" style="--hanging:3ch"><span class="type">A</span> = <span class="type">E</span>.<wbr/>masked_fill(<wbr/>future,<wbr/> -<span class="built_in">torch</span>.<wbr/>inf).<wbr/>softmax(<wbr/>dim=-<span class="number">1</span>)</span>
+<span class="line" style="--hanging:3ch"><span class="type">Z</span> = <span class="type">A</span> @ x</span>
+
+<span class="line" style="--hanging:3ch">mha = <span class="built_in">nn</span>.<wbr/><span class="type">MultiheadAttention</span>(<wbr/><span class="number">2</span>,<wbr/> <span class="number">1</span>,<wbr/> bias=<span class="keyword">False</span>,<wbr/> batch_first=<span class="keyword">True</span>)</span>
+<span class="line" style="--hanging:3ch"><span class="keyword">with</span> <span class="built_in">torch</span>.<wbr/>no_grad(<wbr/>):</span>
+<span class="line" style="--hanging:7ch">    mha.<wbr/>in_proj_weight.<wbr/>copy_(<wbr/><span class="built_in">torch</span>.<wbr/>eye(<wbr/><span class="number">2</span>).<wbr/>repeat(<wbr/><span class="number">3</span>,<wbr/> <span class="number">1</span>))</span>
+<span class="line" style="--hanging:7ch">    mha.<wbr/>out_proj.<wbr/>weight.<wbr/>copy_(<wbr/><span class="built_in">torch</span>.<wbr/>eye(<wbr/><span class="number">2</span>))</span>
+<span class="line" style="--hanging:7ch">    z1,<wbr/> weights = mha(<wbr/>x,<wbr/> x,<wbr/> x,<wbr/> attn_mask=future)</span>
+<span class="line" style="--hanging:7ch">    z2 = <span class="type">F</span>.<wbr/>scaled_dot_product_attention(<wbr/>x,<wbr/> x,<wbr/> x,<wbr/> attn_mask=~future)</span>
+
+<span class="line" style="--hanging:3ch"><span class="built_in">torch</span>.<wbr/>testing.<wbr/>assert_close(<wbr/>weights,<wbr/> <span class="type">A</span>)</span>
+<span class="line" style="--hanging:3ch"><span class="built_in">torch</span>.<wbr/>testing.<wbr/>assert_close(<wbr/>z1,<wbr/> <span class="type">Z</span>)</span>
+<span class="line" style="--hanging:3ch"><span class="built_in">torch</span>.<wbr/>testing.<wbr/>assert_close(<wbr/>z2,<wbr/> <span class="type">Z</span>)</span>
+<span class="line" style="--hanging:3ch"><span class="keyword">assert</span> <span class="built_in">torch</span>.<wbr/>count_nonzero(<wbr/><span class="type">A</span>.<wbr/>triu(<wbr/><span class="number">1</span>)) == <span class="number">0</span></span>
+</code></pre>
+</div></details>
+<h3 data-outline="" id="section-20">Decoder-only Attention</h3>
+<p>第一层的 <span class="math inline unit">X</span> 由输入词的 embedding 与位置信息构成，中间层的 <span class="math inline unit">X</span> 来自上一层输出。每层用当前 <span class="math inline unit">X</span> 分别计算 <span class="math inline unit">Q=XW^Q</span>、<span class="math inline unit">K=XW^K</span>、<span class="math inline unit">V=XW^V</span>，将 causal mask 加到相关矩阵，再逐行归一化，最后用 <span class="math inline unit">Z=AV</span> 输出。若在 Softmax 后才把未来位置清零，分母仍依赖未来的分数。</p>
+<figure class="plate" id="fig-24"><img alt="图 24 · 并行计算中加入因果约束的位置" data-index="24" decoding="async" height="520" loading="lazy" src="/media/1d6b474a940dfe3be19f.webp" tabindex="0" width="1440"/><figcaption><em>24</em> 并行计算中加入因果约束的位置</figcaption></figure>
+<div class="pair">
+<div class="text">
+<h3>对齐输入和监督目标</h3>
+<p>示例的输入为“起、我、爱、看、书”，目标为“我、爱、看、书、止”。第三行只能用“起、我、爱”预测“看”。勾号表示可读，叉号表示屏蔽。移除掩码后，橙色格标出当前目标在下一行输入中的位置。</p>
+</div>
+<div class="sketch" data-args="" data-demo="mask"></div>
+</div>
+<h2 data-outline="" id="Large-scale-LM-training-must-known-tips">Large-scale LM training</h2>
+<h3>Mixed precision training</h3>
+<p>FP32、FP16 和 BF16 具有不同的指数范围和尾数精度。支持 BF16 的硬件（如 A100）上可以采用混合精度。前向传播中的矩阵乘法常用低精度加速，LayerNorm 等涉及统计量归约、除法的运算通常以 FP32 累积，减小数值误差。</p>
+<h3>Optimizer 与 Large-batch training</h3>
+<p>小 minibatch 的梯度噪声较大，可能减缓优化。讲义中 production-level model 的训练语料规模示例为 3.4B 到 4T tokens，每次更新至少约 1M tokens。例如每句 512 tokens、每批 2048 句，共 <span class="math inline unit">512\times2048=1\,048\,576</span> tokens。这是该训练配置的量级，实际 batch size 还要结合模型和优化器选择。</p>
+<h3 data-outline="" id="section-25">Gradient accumulation</h3>
+<p>显存有限时，可以用时间换空间。将大 batch 切成多个 micro-batch，每次反向传播后保留梯度，暂不更新。达到目标 token 数后，执行一次 <code>optimizer.step()</code> 和学习率调度，再清空梯度。</p>
+<figure class="plate" id="fig-25"><img alt="图 25 · 两个等大小 micro-batch 的梯度累积" data-index="25" decoding="async" height="558" loading="lazy" src="/media/b2cb2ee45426e67e3f2f.webp" tabindex="0" width="677"/><figcaption><em>25</em> 两个等大小 micro-batch 的梯度累积</figcaption></figure>
+<details class="fold"><summary>PyTorch · 将讲义中的两次累积写成可运行的训练循环</summary><div>
+<p>各 micro-batch 的有效 token 数相等时，把每次的平均 loss 除以累积次数即可。若长度不同，按有效 token 数加权。下面先对有效位置求和，再除以该组有效位置总数，最后一组不足两个 batch 也会更新。</p>
+<pre><code class="language-python"><span class="line" style="--hanging:3ch"><span class="keyword">import</span> <span class="built_in">torch</span></span>
+<span class="line" style="--hanging:3ch"><span class="keyword">from</span> <span class="built_in">torch</span> <span class="keyword">import</span> <span class="built_in">nn</span></span>
+<span class="line" style="--hanging:3ch"><span class="keyword">from</span> <span class="built_in">torch</span>.<wbr/><span class="built_in">nn</span> <span class="keyword">import</span> functional <span class="keyword">as</span> <span class="type">F</span></span>
+
+<span class="line" style="--hanging:3ch">device = <span class="string">"cuda"</span> <span class="keyword">if</span> <span class="built_in">torch</span>.<wbr/>cuda.<wbr/>is_available(<wbr/>) <span class="keyword">else</span> <span class="string">"cpu"</span></span>
+<span class="line" style="--hanging:3ch">model = <span class="built_in">nn</span>.<wbr/><span class="type">Linear</span>(<wbr/><span class="number">8</span>,<wbr/> <span class="number">16</span>).<wbr/>to(<wbr/>device)</span>
+<span class="line" style="--hanging:3ch">optimizer = <span class="built_in">torch</span>.<wbr/>optim.<wbr/><span class="type">AdamW</span>(<wbr/>model.<wbr/>parameters(<wbr/>),<wbr/> lr=<span class="number">1e-3</span>)</span>
+<span class="line" style="--hanging:3ch">scheduler = <span class="built_in">torch</span>.<wbr/>optim.<wbr/>lr_scheduler.<wbr/><span class="type">StepLR</span>(<wbr/>optimizer,<wbr/> step_size=<span class="number">10</span>)</span>
+<span class="line" style="--hanging:3ch">training_dataloader = [(<wbr/><span class="built_in">torch</span>.<wbr/>randn(<wbr/>n,<wbr/> <span class="number">8</span>),<wbr/> <span class="built_in">torch</span>.<wbr/>randint(<wbr/><span class="number">16</span>,<wbr/> (<wbr/>n,<wbr/>)))</span>
+<span class="line" style="--hanging:14ch">                       <span class="keyword">for</span> n <span class="keyword">in</span> (<wbr/><span class="number">4</span>,<wbr/> <span class="number">4</span>,<wbr/> <span class="number">3</span>,<wbr/> <span class="number">2</span>,<wbr/> <span class="number">1</span>)]</span>
+<span class="line" style="--hanging:3ch">gradient_accumulation_steps = <span class="number">2</span></span>
+<span class="line" style="--hanging:3ch">optimizer.<wbr/>zero_grad(<wbr/>)</span>
+<span class="line" style="--hanging:3ch">updates = <span class="number">0</span></span>
+<span class="line" style="--hanging:3ch"><span class="keyword">for</span> start <span class="keyword">in</span> <span class="built_in">range</span>(<wbr/><span class="number">0</span>,<wbr/> <span class="built_in">len</span>(<wbr/>training_dataloader),<wbr/> gradient_accumulation_steps):</span>
+<span class="line" style="--hanging:7ch">    group = training_dataloader[start:start + gradient_accumulation_steps]</span>
+<span class="line" style="--hanging:7ch">    count = <span class="built_in">sum</span>(<wbr/>(<wbr/>y != -<span class="number">100</span>).<wbr/><span class="built_in">sum</span>(<wbr/>).<wbr/>item(<wbr/>) <span class="keyword">for</span> _,<wbr/> y <span class="keyword">in</span> group)</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">if</span> count == <span class="number">0</span>:</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">continue</span></span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">for</span> inputs,<wbr/> targets <span class="keyword">in</span> group:</span>
+<span class="line" style="--hanging:11ch">        outputs = model(<wbr/>inputs.<wbr/>to(<wbr/>device))</span>
+<span class="line" style="--hanging:11ch">        loss = <span class="type">F</span>.<wbr/>cross_entropy(<wbr/>outputs,<wbr/> targets.<wbr/>to(<wbr/>device),<wbr/> reduction=<span class="string">"sum"</span>)</span>
+<span class="line" style="--hanging:11ch">        (<wbr/>loss / count).<wbr/>backward(<wbr/>)</span>
+<span class="line" style="--hanging:7ch">    <span class="built_in">torch</span>.<wbr/><span class="built_in">nn</span>.<wbr/>utils.<wbr/>clip_grad_norm_(<wbr/>model.<wbr/>parameters(<wbr/>),<wbr/> <span class="number">1.0</span>)</span>
+<span class="line" style="--hanging:7ch">    optimizer.<wbr/>step(<wbr/>)</span>
+<span class="line" style="--hanging:7ch">    scheduler.<wbr/>step(<wbr/>)</span>
+<span class="line" style="--hanging:7ch">    optimizer.<wbr/>zero_grad(<wbr/>)</span>
+<span class="line" style="--hanging:7ch">    updates += <span class="number">1</span></span>
+<span class="line" style="--hanging:3ch"><span class="keyword">assert</span> updates == <span class="number">3</span></span>
+</code></pre>
+</div></details>
+<h3>Ways to stabilize training</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>方法</th>
+<th>主要作用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Small dropout</td>
+<td data-col="">训练时以较小概率随机屏蔽激活值，控制过拟合和扰动强度</td>
+</tr>
+<tr>
+<td>Learning rate warm-up</td>
+<td data-col="">逐渐提高学习率，限制训练初期的更新幅度</td>
+</tr>
+<tr>
+<td>Gradient clipping</td>
+<td data-col="">限制异常大的梯度范数。在累积完成并取消梯度缩放后进行</td>
+</tr>
+</tbody>
+</table></div>
+<a class="continue" href="#teacher">评估与采样 →</a></section><section aria-label="评估与采样" class="chapter" id="teacher"><h2 class="part-label">评估与采样</h2><h2 data-outline="" id="Evaluation-Perplexity">Evaluation · Perplexity</h2>
+<p>给定长度为 <span class="math inline unit">n</span> 的句子 <span class="math inline unit">s</span>，负对数似然为 <span class="math inline">\operatorname{NLL}(s;\theta)=-\log P_\theta(s)</span>。它随长度累积，长句往往有更大的 NLL，难以直接比较。先按有效 token 数求平均，得到 <strong>Per-word negative log-likelihood</strong>。</p>
+<div class="twin">
+<div class="text">
+<div class="math equation">\operatorname{WnLL}(s;\theta)=-\frac1n\log P_\theta(s)</div>
+<figure class="plate" id="fig-26"><img alt="图 26 · 每个 token 的平均负对数似然" data-index="26" decoding="async" height="93" loading="lazy" src="/media/1caed0cf2fd77b2350b1.png" tabindex="0" width="437"/><figcaption><em>26</em> 每个 token 的平均负对数似然</figcaption></figure>
+</div>
+<div class="text">
+<div class="math equation">\operatorname{PPL}(s;\theta)=\exp(\operatorname{WnLL}(s;\theta))</div>
+<figure class="plate" id="fig-27"><img alt="图 27 · 取指数得到 Perplexity" data-index="27" decoding="async" height="62" loading="lazy" src="/media/ddd89eb3f2ab624c35bf.png" tabindex="0" width="422"/><figcaption><em>27</em> 取指数得到 Perplexity</figcaption></figure>
+</div>
+</div>
+<p>因此 <span class="math inline">\operatorname{PPL}=P_\theta(s)^{-1/n}</span>，等于真实 token 条件概率的几何平均数的倒数。对整个语料库，先汇总 NLL 再除以有效 token 总数。比较模型时还需固定分词方式。</p>
+<section class="lab"><h4>单个条件概率对 Perplexity 的影响</h4><p>考虑三个实际出现的词元。模型对前两个词元给出的条件概率都是 0.5，拖动滑块改变第三个概率。</p>
+<label>第三项 p<input id="prob" max="100" min="1" type="range" value="50"/><b></b></label>
+<div aria-hidden="true" class="columns"><i></i><i></i><i></i></div><output id="perp"></output><p>三项都为 0.5 时，困惑度为 2。因为这里取的是概率的几何平均数的倒数，即使只有一个词被赋予极小概率，也会明显拉高结果。</p><a class="ref" href="https://d2l.ai/chapter_recurrent-neural-networks/language-model.html">延伸阅读 · Dive into Deep Learning ↗</a></section>
+<p>BLEU、ROUGE 等指标用来评价具体的文本生成任务，在自然语言处理（NLP）课程中进一步讨论。</p>
+<h2 data-outline="" id="What-will-happen-if-you-do-a-wrong-mask">Incorrect attention mask</h2>
+<p>忘记加 causal mask 时，训练集上的 loss 可能很快接近 0，因为模型可以学习直接复制下一个位置的输入。用同样的错误实现评估 test set 时，这一规律仍然成立，测试损失也会很低。</p>
+<figure class="plate" id="fig-28"><img alt="图 28 · 红色虚线表示下一位置的输入直接泄漏到预测中" data-index="28" decoding="async" height="413" loading="lazy" src="/media/01af3070aec7d81b94e3.png" tabindex="0" width="1467"/><figcaption><em>28</em> 红色虚线表示下一位置的输入直接泄漏到预测中</figcaption></figure>
+<p>实际 Inference 中下一个词尚未生成，复制目标的途径消失，续写质量可能接近随机。可以在评估模式中固定前缀，只改后缀。若前缀位置的 logits 随后缀改变，应检查 mask 方向和标签位移。</p>
+<h2 data-outline="" id="Inference">Inference</h2>
+<p>语言模型在推理时逐个生成词。给定当前前缀，先计算 <span class="math inline">P_\theta(X_{i+1}\mid x_1,\ldots,x_i)</span>，选择一个 token，再把它加入前缀。</p>
+<h3 data-outline="" id="Inference-stochastic-sampling">Stochastic sampling</h3>
+<p>按预测分布随机抽样可以得到不同的后续内容。例如图中 “Attention is all” 后依次采样到 “my” 和 “life”。若直接在整个词表上采样，长尾中概率很低的词也有机会被选中。</p>
+<figure class="plate" id="fig-29"><img alt="图 29 · 按预测概率抽样与截取 Top-k 候选的两种方式" data-index="29" decoding="async" height="522" loading="lazy" src="/media/d95419f069c913b225eb.webp" tabindex="0" width="1510"/><figcaption><em>29</em> 按预测概率抽样与截取 Top-k 候选的两种方式</figcaption></figure>
+<div class="twin">
+<aside class="case"><h3>Top-k sampling</h3>
+<p>保留概率最大的 <span class="math inline unit">k</span> 个候选。在候选内可以按讲义图示做均匀抽样，或按原概率重新归一化后抽样。下图采用后者。</p>
+</aside>
+<aside class="note"><h3>Top-p sampling</h3>
+<p>按概率从高到低排序，保留<strong>累积概率</strong>首次达到或超过 <span class="math inline unit">p</span> 的最小前缀，再重新归一化。这里的阈值针对总概率质量，单个候选的概率可以小于 <span class="math inline unit">p</span>。见 <a href="https://arxiv.org/abs/1904.09751">Nucleus Sampling</a>。</p>
+</aside>
+</div>
+<h3 data-outline="" id="Inference-greedy-search">Greedy search</h3>
+<p>总是选择 <span class="math inline">\argmax_w P_\theta(w\mid x_{\le i})</span>，相当于 <span class="math inline unit">k=1</span> 的 Top-k。图中的后续词依次选取当前分布的最大项。逐步局部最优不能保证整句概率最大。</p>
+<figure class="plate" id="fig-30"><img alt="图 30 · Greedy search 每次仅保留概率最高的候选" data-index="30" decoding="async" height="467" loading="lazy" src="/media/33428260d4dbec673591.webp" tabindex="0" width="1506"/><figcaption><em>30</em> Greedy search 每次仅保留概率最高的候选</figcaption></figure>
+<div class="pair">
+<div class="text">
+<h3>候选集与归一化</h3>
+<p>图中以 <span class="math inline unit">p_i^{1/T}/\sum_j p_j^{1/T}</span> 调整温度。在 <span class="math inline unit">T=1</span> 时，前 3 个词累积概率为 <span class="math inline unit">0.77</span>。若 Top-p 门槛为 <span class="math inline unit">0.8</span>，需再保留第 4 个词，使总概率达到 <span class="math inline unit">0.88</span>。此时第一个词的概率从 <span class="math inline unit">0.35</span> 变为 <span class="math inline unit">0.35/0.88</span>。</p>
+</div>
+<div class="sketch" data-args="" data-demo="nucleus"></div>
+</div>
+<h3 id="Comparison">Comparison</h3>
+<p>推理效率、多样性和准确率存在权衡。全分布采样的多样性高，Top-k 抑制低概率词，Greedy search 的结果确定。Beam search 同时保留多条高分前缀，搜索开销更大，有机会得到概率更高的完整序列。具体任务的准确率还取决于模型和评价指标。</p>
+<figure class="plate" id="fig-31"><img alt="图 31 · 四种解码策略在讲义中的定性比较" data-index="31" decoding="async" height="290" loading="lazy" src="/media/f1d0e073dec7b452e9c9.png" tabindex="0" width="1505"/><figcaption><em>31</em> 四种解码策略在讲义中的定性比较</figcaption></figure><a class="continue" href="#decoding">计算开销 →</a></section><section aria-label="计算开销" class="chapter" id="decoding"><h2 class="part-label">计算开销</h2><h2 data-outline="" id="Computational-cost-of-attention"><span class="group-anchor" id="Computational-cost"></span>Computational cost of attention</h2>
+<p>令输入 <span class="math inline unit">X\in\R^{n\times d}</span>。一个 <span class="math inline unit">m\times n</span> 矩阵和一个 <span class="math inline unit">n\times p</span> 矩阵相乘，常规计算约需 <span class="math inline unit">mnp</span> 次乘法。</p>
+<figure class="plate" id="fig-32"><img alt="图 32 · 按输入和投影矩阵的形状估算计算量" data-index="32" decoding="async" height="494" loading="lazy" src="/media/5251b00de84df9c96c17.webp" tabindex="0" width="1499"/><figcaption><em>32</em> 按输入和投影矩阵的形状估算计算量</figcaption></figure>
+<div class="table"><table>
+<thead>
+<tr>
+<th>操作</th>
+<th>输入形状</th>
+<th>时间复杂度</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>生成 <span class="math inline unit">Q,K,V</span></td>
+<td data-col="输入形状"><span class="math inline unit">(n,d)(d,d)</span></td>
+<td data-col="时间复杂度"><span class="math inline unit">O(nd^2)</span></td>
+</tr>
+<tr>
+<td>计算 <span class="math inline unit">QK^\top</span></td>
+<td data-col="输入形状"><span class="math inline unit">(n,d)(d,n)</span></td>
+<td data-col="时间复杂度"><span class="math inline unit">O(n^2d)</span></td>
+</tr>
+<tr>
+<td>逐行 Softmax</td>
+<td data-col="输入形状"><span class="math inline unit">(n,n)</span></td>
+<td data-col="时间复杂度"><span class="math inline unit">O(n^2)</span></td>
+</tr>
+<tr>
+<td>线性组合 <span class="math inline unit">AV</span></td>
+<td data-col="输入形状"><span class="math inline unit">(n,n)(n,d)</span></td>
+<td data-col="时间复杂度"><span class="math inline unit">O(n^2d)</span></td>
+</tr>
+</tbody>
+</table></div>
+<figure class="plate" id="fig-33"><img alt="图 33 · Self-Attention 的各项开销。最后一项按 AV 的矩阵维度应为 O(n^2d)" data-index="33" decoding="async" height="522" loading="lazy" src="/media/7360ca82fb1ad5b7c2b7.webp" tabindex="0" width="1496"/><figcaption><em>33</em> Self-Attention 的各项开销。最后一项按 <span class="math inline unit">AV</span> 的矩阵维度应为 <span class="math inline unit">O(n^2d)</span></figcaption></figure>
+<p>只比较序列长度 <span class="math inline unit">n</span> 的影响时，固定宽度 <span class="math inline unit">d</span> 可省略相应常数。矩阵可以并行计算，运算总量与串行步骤数需要分开考察。</p>
+<h2 data-outline="" id="Inference-cost">Inference cost</h2>
+<p>若将更新一次 hidden state 所需的时间记为 1，RNN 从 <code>[SOS]</code> 开始预测第一个词。在已有状态的基础上，每生成一个词只需要进行一次固定维度的更新。</p>
+<figure class="plate" id="fig-34"><img alt="图 34 · 第一个时间步由起始符和初始状态得到首个预测" data-index="34" decoding="async" height="479" loading="lazy" src="/media/f1cd82da5e3202c8abee.webp" tabindex="0" width="1483"/><figcaption><em>34</em> 第一个时间步由起始符和初始状态得到首个预测</figcaption></figure>
+<figure class="plate" id="fig-35"><img alt="图 35 · 保留上一步的 hidden state，生成 n 个词需 O(n) 次更新" data-index="35" decoding="async" height="556" loading="lazy" src="/media/de92ec01ba07060c341f.webp" tabindex="0" width="1512"/><figcaption><em>35</em> 保留上一步的 hidden state，生成 <span class="math inline unit">n</span> 个词需 <span class="math inline unit">O(n)</span> 次更新</figcaption></figure>
+<p>Transformer 即使使用 KV cache 保存历史的 Key 和 Value，第 <span class="math inline unit">t</span> 个 Query 仍要和全部 <span class="math inline unit">t</span> 个位置产生交互。生成 <span class="math inline unit">n</span> 个词时，注意力部分的工作量累积为</p>
+<div class="math equation">\sum_{t=1}^n O(td)=O(n^2d).</div>
+<figure class="plate" id="fig-36"><img alt="图 36 · 每增加一个位置，注意力都要访问已有前缀" data-index="36" decoding="async" height="586" loading="lazy" src="/media/ca3d67b8857b6905102e.png" tabindex="0" width="1506"/><figcaption><em>36</em> 每增加一个位置，注意力都要访问已有前缀</figcaption></figure>
+<p>因此，按讲义的固定宽度和单步成本假设，长序列解码时 RNN 的计算增长更慢。实际吞吐量还取决于硬件、批量与实现。</p>
+<h2 data-outline="" id="Training-cost">Training cost</h2>
+<div class="twin">
+<div class="text">
+<h3>Transformer</h3>
+<p>Dense Self-Attention 对序列长度的计算量为 <span class="math inline unit">O(n^2)</span>。Teacher forcing 已提供所有输入，同一层内各位置可以并行计算，能够充分利用矩阵运算。</p>
+<figure class="plate" id="fig-37"><img alt="图 37 · 一次前向传播给出所有位置的条件概率" data-index="37" decoding="async" height="422" loading="lazy" src="/media/b7d684cb5484e10b50fa.png" tabindex="0" width="1499"/><figcaption><em>37</em> 一次前向传播给出所有位置的条件概率</figcaption></figure>
+</div>
+<div class="text">
+<h3>RNN</h3>
+<p>依次更新 <span class="math inline unit">n</span> 次，计算量为 <span class="math inline unit">O(n)</span>。每一步依赖前一个 hidden state，同一条序列的时间维无法并行展开，训练可能较慢。</p>
+<figure class="plate" id="fig-38"><img alt="图 38 · 沿时间轴顺序传递状态" data-index="38" decoding="async" height="457" loading="lazy" src="/media/f48307c0c3f403e0cb6b.png" tabindex="0" width="1483"/><figcaption><em>38</em> 沿时间轴顺序传递状态</figcaption></figure>
+</div>
+</div>
+<figure class="plate" id="fig-39"><img alt="图 39 · RNN 与 Transformer 在训练并行性和推理计算量上的比较" data-index="39" decoding="async" height="503" loading="lazy" src="/media/11e84c550d16dbcfc67c.webp" tabindex="0" width="1558"/><figcaption><em>39</em> RNN 与 Transformer 在训练并行性和推理计算量上的比较</figcaption></figure>
+<div class="related"><a href="/post/232f050.html">生成模型基础 · Transformer Model ↗</a><a href="/post/18cfc8b1.html">生成模型基础 · 模型调试 ↗</a><a href="/post/ef41028b.html#page-3">期中复习 · 第 3–4 页 ↗</a></div></section></div></article><nav aria-label="前后篇" class="neighbours"><a href="/post/232f050.html">← 注意力机制与网络结构</a><a href="/post/18cfc8b1.html">模型调试 →</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
+<a aria-label="回到开头" class="up" hidden="" href="#top">↑</a>
+<dialog aria-label="查看插图" id="zoom"><div class="zoom-body"><img alt=""/></div><div class="zoom-tools"><button aria-label="上一张" data-move="-1">←</button><span></span><button aria-label="下一张" data-move="1">→</button><button aria-label="切换原尺寸" id="actual">放大</button><button aria-label="关闭插图" id="exit">×</button></div></dialog></body></html>

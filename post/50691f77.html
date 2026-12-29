@@ -1,128 +1,370 @@
-<!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!DOCTYPE html>
+
+<html lang="zh-CN"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
 <title>生成模型基础 08 Diffusion Model · w434</title>
-<meta name="theme-color" content="#fbf7ef"><link rel="icon" href="/favicon.svg">
-<link rel="stylesheet" href="/design.css?v=18fa3490e7"><script defer src="/site.js?v=57789d0f14"></script><link rel="stylesheet" href="/read.css?v=48001b0671"><link rel="stylesheet" href="/math/katex.min.css"><script defer src="/math/katex.min.js"></script><link rel="stylesheet" href="/labs.css?v=798d70f26b"><script defer src="/labs.js?v=1c53ee5ba0"></script><link rel="stylesheet" href="/sketches.css?v=e00c1d3fc5"><script defer src="/sketches.js?v=c9d94ef7d1"></script><script defer src="/read.js?v=ca457b8b08"></script></head>
-<body class="article-page learn"><nav id="top" aria-label="站点"><div><a class="brand" href="/"><svg viewBox="0 0 48 42" width="40" height="35" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"/><path fill="#bc744a" stroke="none" d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0"/></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a href="/notes/" aria-current="page">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a href="/notes/?search" aria-label="搜索笔记" class="find"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.9"/><path d="m16 16 5.2 5.2"/></svg></a></div></div></nav><main id="reader"><article><header class="mast"><div><div class="crumb"><a href="/notes/#generative">← 生成模型基础 · 08</a></div><h1>扩散模型 <em>Diffusion Model</em></h1><p class="question">训练时明明知道加了哪一份噪声，生成时没有原图，靠什么往回走？</p></div><i class="stamp" aria-hidden="true" style="--x:100%;--y:0%"></i></header><nav class="tabs" aria-label="本篇目录"><div><div class="tablinks"><a href="#schedule">加噪实验</a><a href="#reverse">反向一步</a><a href="#loss">训练目标</a><a href="#score">分数与 SDE</a><a href="#figures">图集</a></div><button class="spread" aria-pressed="false" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section class="chapter" id="schedule" aria-label="加噪实验"><h2 class="part-label">加噪实验</h2><div class="front">
-<div class="text"><div class="standfirst"><p>学习去噪的关键是一种条件平均。训练时的噪声是监督信号，给定一张带噪图却可能有许多原图与它相容。平方损失让网络学到<strong>在当前图像和时间下，噪声的条件期望</strong>。</p>
+<meta content="#fbf7ef" name="theme-color"/><link href="/favicon.svg" rel="icon"/>
+<link href="/design.css?v=18fa3490e7" rel="stylesheet"/><script defer="" src="/site.js?v=57789d0f14"></script><link href="/read.css?v=48001b0671" rel="stylesheet"/><link href="/math/katex.min.css" rel="stylesheet"/><script defer="" src="/math/katex.min.js"></script><link href="/labs.css?v=798d70f26b" rel="stylesheet"/><script defer="" src="/labs.js?v=1c53ee5ba0"></script><link href="/sketches.css?v=e00c1d3fc5" rel="stylesheet"/><script defer="" src="/generative.js?v=3fff45af02"></script><script defer="" src="/read.js?v=ca457b8b08"></script><link href="/lecture.css?v=2f2e0a0f9c" rel="stylesheet"/></head>
+<body class="article-page learn lectures"><nav aria-label="站点" id="top"><div><a class="brand" href="/"><svg aria-hidden="true" fill="none" height="35" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85" viewbox="0 0 48 42" width="40"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"></path><path d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0" fill="#bc744a" stroke="none"></path></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a aria-current="page" href="/notes/">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a aria-label="搜索笔记" class="find" href="/notes/?search"><svg aria-hidden="true" fill="none" height="21" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" viewbox="0 0 24 24" width="21"><circle cx="10.5" cy="10.5" r="6.9"></circle><path d="m16 16 5.2 5.2"></path></svg></a></div></div></nav><main id="reader"><article data-course="generative" data-slug="50691f77"><header class="mast"><div><div class="crumb"><a href="/notes/#generative">← 生成模型基础 · 08</a></div><h1 id="Difussion-Model">扩散模型 <em>Diffusion Model</em></h1></div><i aria-hidden="true" class="stamp" style="--x:100%;--y:0%"></i></header><nav aria-label="本篇目录" class="tabs"><div><div class="tablinks"><a href="#schedule">Forward</a><a href="#reverse">Reverse</a><a href="#loss">DDPM 与 ELBO</a><a href="#predict">噪声预测</a><a href="#score">Score</a><a href="#sde">SDE</a></div><button aria-pressed="false" class="spread" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section aria-label="Forward" class="chapter" id="schedule"><h2 class="part-label">Forward</h2><h2 data-outline="" id="Why-we-introduce-diffusion-in-generative-modeling">Why we introduce diffusion in generative modeling</h2>
+<p>图像 <span class="math inline unit">x</span> 的数据分布非常复杂，难以直接表达。通过“扩散”，不断加入小量噪声，可以将它逐步变成容易建模的简单分布 <span class="math inline unit">z\sim\mathcal N(0,I)</span>。如果能够逆转这一过程，就可以从噪声生成符合原数据分布的图像。</p>
+<figure class="plate" id="fig-1"><img alt="图 1 · 从墨水的空间分布到规则分布，再从规则分布生成可能的图像" data-index="1" decoding="async" height="552" loading="lazy" src="/media/fa548b04ed97ae050475.webp" tabindex="0" width="1702"/><figcaption id="figures"><em>01</em> 从墨水的空间分布到规则分布，再从规则分布生成可能的图像</figcaption></figure>
+<p>要建立扩散模型，需要依次说明高维图像的加噪过程、从噪声到图像的反向过程，以及反向模型的训练方法。</p>
+<h2 data-outline="" id="Forward-process">Forward process</h2>
+<figure class="plate" id="fig-2"><img alt="图 2 · Forward pass 从 x 0 开始，每一步加入少量噪声，经过 T 步得到 x T" data-index="2" decoding="async" height="352" loading="lazy" src="/media/e45a6b34c462a07520d5.webp" tabindex="0" width="1702"/><figcaption><em>02</em> Forward pass 从 <span class="math inline unit">x_0</span> 开始，每一步加入少量噪声，经过 <span class="math inline unit">T</span> 步得到 <span class="math inline unit">x_T</span></figcaption></figure>
+<p>用 <span class="math inline unit">x_0</span> 表示原始 image，<span class="math inline unit">q(x_0)</span> 表示真实数据的分布。若高斯分布写作 <span class="math inline unit">\mathcal N(x;\mu,\sigma^2 I)</span>，可以先取 <span class="math inline unit">\epsilon\sim\mathcal N(0,I)</span>，再用 <span class="math inline unit">x=\mu+\sigma\epsilon</span> 采样。</p>
+<p>前向过程把加噪分成 <span class="math inline unit">T</span> 次，每次只加一点。设第 <span class="math inline unit">t</span> 步的噪声方差为 <span class="math inline unit">\beta_t\in(0,1)</span>，各步采样的标准高斯噪声相互独立。</p>
+<h3>第一步与第二步</h3>
+<p>第一步的条件分布为</p>
+<div class="math equation">q(x_1\mid x_0)=\mathcal N(x_1;\sqrt{1-\beta_1}\,x_0,\beta_1I).</div>
+<figure class="plate" id="fig-3"><img alt="图 3 · 固定 x 0 后，第一步的均值由 x 0 缩放得到，方差由 beta 1 决定" data-index="3" decoding="async" height="502" loading="lazy" src="/media/1cd2da4bbce56dbc6e59.webp" tabindex="0" width="1700"/><figcaption><em>03</em> 固定 <span class="math inline unit">x_0</span> 后，第一步的均值由 <span class="math inline unit">x_0</span> 缩放得到，方差由 <span class="math inline unit">\beta_1</span> 决定</figcaption></figure>
+<p>从中 sample 出 <span class="math inline unit">x_1</span>，</p>
+<div class="math equation">x_1=\sqrt{1-\beta_1}\,x_0+\sqrt{\beta_1}\,\epsilon_1.</div>
+<div class="pair">
+<div class="text">
+<p>前一项减弱 <span class="math inline unit">x_0</span> 原有的信息，后一项加入噪声 <span class="math inline unit">\epsilon_1</span>。注意系数是标准差 <span class="math inline unit">\sqrt{\beta_1}</span>，而条件方差为 <span class="math inline unit">\beta_1</span>。</p>
 </div>
-<h2>一千步里，信号怎样衰减？</h2>
-<p>拖动时间，观察两条系数曲线。这里把每步噪声方差 <span class="math inline">\beta_t</span> 从 0.0001 线性增加到指定终值。绿色是原信号系数，赭色是合成噪声系数。</p>
-<p>两条线交叉时，信号和标准噪声的系数相同。二者平方和恒为 1，并不要求系数相加为 1。</p>
-
+<figure class="plate" id="fig-4"><img alt="图 4 · 单步的 Gaussian reparameterization" data-index="4" decoding="async" height="110" loading="lazy" src="/media/40f15c402cd7523c3a9b.png" tabindex="0" width="650"/><figcaption><em>04</em> 单步的 Gaussian reparameterization</figcaption></figure>
 </div>
-<div class="sketch" data-demo="ddpm" data-args=""></div>
-</div>
-<section class="lab"><h4>把同一幅图逐渐加噪</h4><p>固定一份高斯噪声 ε，改变保留的信号比例。观察轮廓从清晰到消失的过程。</p>
-<canvas width="320" height="152" id="diffusion" aria-label="扩散过程中的信号与噪声"></canvas>
-<label>信号 ᾱ<input id="signal" type="range" min="0" max="100" value="80"><b></b></label><output id="noise"></output><p>系数平方和为 1。这里的滑块直接控制累计信号系数 ᾱ，真实模型会通过噪声日程把时间步映射到这个系数。训练时已知采样的噪声，可用它监督网络。</p><a class="ref" href="https://arxiv.org/abs/2006.11239">DDPM 原论文 ↗</a></section>
-<h2>一次采到任意时刻</h2>
-<p>设 <span class="math inline">\alpha_t=1-\beta_t</span>，累积保留比例为 <span class="math inline">\bar\alpha_t=\prod_{s=1}^t\alpha_s</span>。每步加入独立标准高斯噪声。</p>
-<div class="math equation">x_t=\sqrt{\alpha_t}x_{t-1}+\sqrt{1-\alpha_t}\epsilon_t.</div>
-<details class="fold"><summary>展开两步，看看为什么方差可以合并</summary><div>
+<p>同理可以计算 <span class="math inline unit">q(x_2\mid x_1)</span>，用新的噪声 <span class="math inline unit">\epsilon_2</span> 采样出 <span class="math inline unit">x_2</span>，然后依次向后递推。</p>
+<figure class="plate" id="fig-5"><img alt="图 5 · 第二步用 x 1 构造均值" data-index="5" decoding="async" height="281" loading="lazy" src="/media/a4df6b963c2e88feb61c.webp" tabindex="0" width="779"/><figcaption><em>05</em> 第二步用 <span class="math inline unit">x_1</span> 构造均值</figcaption></figure>
+<h3 data-outline="" id="section-4">递推与独立高斯噪声的合并</h3>
+<p>记 <span class="math inline unit">a_t=1-\beta_t</span>，则从第 <span class="math inline unit">t</span> 步到第 <span class="math inline unit">t+1</span> 步有</p>
 <div class="math equation">\begin{aligned}
-x_2={}&amp;\sqrt{\alpha_2\alpha_1}\,x_0\\
-&amp;+\sqrt{\alpha_2(1-\alpha_1)}\,\epsilon_1\\
-&amp;+\sqrt{1-\alpha_2}\,\epsilon_2.
-\end{aligned}</div><p>两份噪声独立，方差之和为 <span class="math inline">\alpha_2(1-\alpha_1)+(1-\alpha_2)=1-\alpha_1\alpha_2</span>。继续归纳得到任意步的边缘条件分布。</p>
-
-</div></details>
-<div class="math equation">q(x_t\mid x_0)=\mathcal N\big(\sqrt{\bar\alpha_t}x_0,(1-\bar\alpha_t)I\big).</div><p>训练时选定 <span class="math inline">t</span> 就能直接构造 <span class="math inline">x_t</span>，无需跑完前面 <span class="math inline">t</span> 次采样。有限步的终点通常只是近似标准正态，仍有 <span class="math inline">\sqrt{\bar\alpha_T}</span> 倍的原始信号。</p>
-<a class="continue" href="#reverse">反向一步 →</a></section><section class="chapter" id="reverse" aria-label="反向一步"><h2 class="part-label">反向一步</h2><h2>哪些量在训练时才知道？</h2>
-<p>给定干净图像 <span class="math inline">x_0</span>，前向过程可以算出精确的单步后验。但生成时只能看见 <span class="math inline">x_t</span>，需要训练 <span class="math inline">p_\theta(x_{t-1}\mid x_t)</span> 近似反向转移。</p>
-
-<div class="choice">
-<section class="choice-pane" data-name="已知原图的后验"><h3>已知原图的后验</h3>
-<p>将 <span class="math inline">q(x_t\mid x_{t-1})</span> 和 <span class="math inline">q(x_{t-1}\mid x_0)</span> 相乘，对 <span class="math inline">x_{t-1}</span> 配方可得</p>
-<div class="math equation">\begin{aligned}
-\tilde\beta_t&amp;=\frac{1-\bar\alpha_{t-1}}{1-\bar\alpha_t}\beta_t,\\
-\tilde\mu_t&amp;=\frac{\sqrt{\bar\alpha_{t-1}}\beta_t}{1-\bar\alpha_t}x_0\\
-&amp;\quad+\frac{\sqrt{\alpha_t}(1-\bar\alpha_{t-1})}{1-\bar\alpha_t}x_t.
-\end{aligned}</div><p><span class="math inline">t=1</span> 时 <span class="math inline">\bar\alpha_0=1</span>。均值退化为已知的 <span class="math inline">x_0</span>，方差为零。变分目标会把最终重构单独处理。</p>
-
-</section>
-<section class="choice-pane" data-name="用噪声估计还原"><h3>用噪声估计还原</h3>
-<p>从闭式加噪式移项，</p>
-<div class="math equation">\hat x_0=\frac{x_t-\sqrt{1-\bar\alpha_t}\epsilon_\theta(x_t,t)}
-{\sqrt{\bar\alpha_t}}.</div><p>当 <span class="math inline">\bar\alpha_t</span> 很小时，分母很小，单次还原对预测误差敏感。逐步更新可以在每个新状态重新估计方向。</p>
-
-</section>
-<section class="choice-pane" data-name="实际采样"><h3>实际采样</h3>
-<p>把 <span class="math inline">\hat x_0</span> 代回后验均值并收集 <span class="math inline">x_t</span> 项，得到常见形式</p>
-<div class="math equation">\mu_\theta=\frac{1}{\sqrt{\alpha_t}}\left(
-x_t-\frac{\beta_t}{\sqrt{1-\bar\alpha_t}}\epsilon_\theta(x_t,t)
-\right).</div><p>从 <span class="math inline">x_T\sim\mathcal N(0,I)</span> 出发，按 <span class="math inline">x_{t-1}=\mu_\theta+\sigma_t z</span> 更新。其中 <span class="math inline">z</span> 是重新抽的噪声，最后一步通常不再加噪。方差可以采用固定日程，不能把训练时那份 <span class="math inline">\epsilon</span> 当作采样时已知的量。</p>
-
-</section>
+q(x_{t+1}\mid x_t)&amp;=\mathcal N(\sqrt{a_{t+1}}\,x_t,\beta_{t+1}I),\\
+x_{t+1}&amp;=\sqrt{a_{t+1}}\,x_t+\sqrt{\beta_{t+1}}\,\epsilon_{t+1}.
+\end{aligned}</div>
+<figure class="plate source-eq" id="fig-6"><img alt="图 6 · 任意一步的转移分布与采样式" data-index="6" decoding="async" height="165" loading="lazy" src="/media/9164e82f0faf1389cc7f.png" tabindex="0" width="765"/><figcaption><em>06</em> 任意一步的转移分布与采样式</figcaption></figure>
+<p>再向前展开一步，考察 <span class="math inline unit">x_{t+1}</span> 和 <span class="math inline unit">x_{t-1}</span> 的关系，</p>
+<div class="math equation" data-narrow="\begin{aligned} x_{t+1} &amp;=\sqrt{a_{t+1}}\left(\sqrt{a_t}\,x_{t-1}+\sqrt{\beta_t}\,\epsilon_t\right) \\&amp;\quad+\sqrt{\beta_{t+1}}\,\epsilon_{t+1}\\ &amp;=\sqrt{a_{t+1}a_t}\,x_{t-1}\\&amp;\quad+\underbrace{\sqrt{a_{t+1}\beta_t}\,\epsilon_t+\sqrt{\beta_{t+1}}\,\epsilon_{t+1}}_{\text{independent Gaussian terms}} . \end{aligned}">\begin{aligned}
+x_{t+1}
+&amp;=\sqrt{a_{t+1}}\left(\sqrt{a_t}\,x_{t-1}+\sqrt{\beta_t}\,\epsilon_t\right)
++\sqrt{\beta_{t+1}}\,\epsilon_{t+1}\\
+&amp;=\sqrt{a_{t+1}a_t}\,x_{t-1}+
+\underbrace{\sqrt{a_{t+1}\beta_t}\,\epsilon_t+\sqrt{\beta_{t+1}}\,\epsilon_{t+1}}_{\text{independent Gaussian terms}} .
+\end{aligned}</div><p>噪声项的均值是 0，协方差为 <span class="math inline">(a_{t+1}\beta_t+\beta_{t+1})I=(1-a_{t+1}a_t)I</span>。因此两个噪声项可以合并为一个同分布的高斯变量。</p>
+<figure class="plate source-eq" id="fig-7"><img alt="图 7 · 两步合并时，独立项的方差相加" data-index="7" decoding="async" height="302" loading="lazy" src="/media/7a2afd44479002f19b98.webp" tabindex="0" width="1429"/><figcaption><em>07</em> 两步合并时，独立项的方差相加</figcaption></figure>
+<h3>从 <span class="math inline unit">x_0</span> 直接采样 <span class="math inline unit">x_t</span></h3>
+<p>讲义将<strong>累计乘积</strong>记为 <span class="math inline unit">\alpha_t</span>。为与 <a href="https://arxiv.org/abs/2006.11239">DDPM 原文</a> 及下方曲线的符号对应，本文用 <span class="math inline unit">a_t</span> 表示单步系数，<span class="math inline unit">\bar\alpha_t</span> 表示讲义的 <span class="math inline unit">\alpha_t</span>。</p>
+<div class="math equation">\bar\alpha_0=1,\qquad
+\bar\alpha_t=\prod_{i=1}^t(1-\beta_i)=a_t\bar\alpha_{t-1}.</div><p>若第 <span class="math inline unit">t</span> 步满足 <span class="math inline">x_t=\sqrt{\bar\alpha_t}x_0+\sqrt{1-\bar\alpha_t}\,\epsilon</span>，代入下一步，噪声方差变为 <span class="math inline">a_{t+1}(1-\bar\alpha_t)+\beta_{t+1}=1-\bar\alpha_{t+1}</span>。由数学归纳法得到</p>
+<div class="math equation" data-narrow="\begin{aligned}
+x_{t+1}&amp;=\sqrt{\bar\alpha_{t+1}}\,x_0 +\sqrt{1-\bar\alpha_{t+1}}\,\epsilon',\\
+&amp;\epsilon'\sim\mathcal N(0,I).
+\end{aligned}">x_{t+1}=\sqrt{\bar\alpha_{t+1}}\,x_0
++\sqrt{1-\bar\alpha_{t+1}}\,\epsilon',\qquad \epsilon'\sim\mathcal N(0,I).</div>
+<figure class="plate source-eq" id="fig-8"><img alt="图 8 · 逐步合并独立高斯噪声，得到从初始图像到任意一步的关系" data-index="8" decoding="async" height="274" loading="lazy" src="/media/4c8e4cebeb156e832c71.png" tabindex="0" width="1542"/><figcaption><em>08</em> 逐步合并独立高斯噪声，得到从初始图像到任意一步的关系</figcaption></figure>
+<p>换成条件概率的形式，</p>
+<div class="math equation">q(x_t\mid x_0)=\mathcal N(x_t;\sqrt{\bar\alpha_t}\,x_0,(1-\bar\alpha_t)I).</div>
+<figure class="plate source-eq" id="fig-9"><img alt="图 9 · 累计系数越小，x t 中保留的原始信号越少" data-index="9" decoding="async" height="161" loading="lazy" src="/media/8fb5cf459baf3b47c8a8.png" tabindex="0" width="1194"/><figcaption><em>09</em> 累计系数越小，<span class="math inline unit">x_t</span> 中保留的原始信号越少</figcaption></figure>
+<p>当噪声日程使 <span class="math inline unit">\bar\alpha_T</span> 足够接近 0 时，<span class="math inline unit">x_T</span> 的分布接近 <span class="math inline unit">\mathcal N(0,I)</span>。训练时可以直接采样指定时刻的 <span class="math inline unit">x_t</span>，无需真的迭代 <span class="math inline unit">t</span> 次。</p>
+<div class="pair">
+<div class="text">
+<h3>Linear noise schedule</h3>
+<p>将 <span class="math inline unit">\beta_t</span> 在 1,000 步内从 <span class="math inline unit">10^{-4}</span> 线性增加到给定的末端值。图中的两个系数分别为 <span class="math inline unit">\sqrt{\bar\alpha_t}</span> 与 <span class="math inline unit">\sqrt{1-\bar\alpha_t}</span>。它们的平方和恒为 1，<span class="math inline unit">\bar\alpha_t</span> 本身则是逐步相乘的结果。</p>
 </div>
-<figure class="plate" id="fig-10"><img alt="图 10 · 反向链从近似标准高斯逐步走向数据分布" data-index="10" decoding="async" height="317" loading="lazy" src="/media/33919ccf9d846c8370a6.webp" tabindex="0" width="1709"/><figcaption><em>10</em> 反向链从近似标准高斯逐步走向数据分布</figcaption></figure>
-<div class="related"><a href="/post/ef41028b.html">生成模型基础 · 期中考试复习 ↗</a><a href="/post/b0093abe.html">生成模型基础 · 自编码器 ↗</a></div><a class="continue" href="#loss">训练目标 →</a></section><section class="chapter" id="loss" aria-label="训练目标"><h2 class="part-label">训练目标</h2><h2>负对数似然上界有三部分</h2>
+<div class="sketch" data-args="" data-demo="ddpm"></div>
+</div>
+<section class="lab"><h4>前向过程的信号与噪声</h4><p>固定一份高斯噪声 ε，改变保留的信号比例。观察轮廓从清晰到消失的过程。</p>
+<canvas aria-label="扩散过程中的信号与噪声" height="152" id="diffusion" width="320"></canvas>
+<label>信号 ᾱ<input id="signal" max="100" min="0" type="range" value="80"/><b></b></label><output id="noise"></output><p>系数平方和为 1。这里的滑块直接控制累计信号系数 ᾱ，真实模型会通过噪声日程把时间步映射到这个系数。训练时已知采样的噪声，可用它监督网络。</p><a class="ref" href="https://arxiv.org/abs/2006.11239">DDPM 原论文 ↗</a></section><a class="continue" href="#reverse">Reverse →</a></section><section aria-label="Reverse" class="chapter" id="reverse"><h2 class="part-label">Reverse</h2><h2 data-outline="" id="Backward-process-reverse-denoising">Backward process · Reverse denoising</h2>
+<p>回看前向过程，若已知 <span class="math inline unit">q_0(x_0)</span>，就能把所有可能的 <span class="math inline unit">x_0</span> 积掉，得到 <span class="math inline unit">q_1(x_1)</span>。对离散变量使用求和，对连续变量使用积分。</p>
+<div class="math equation" data-narrow="\begin{aligned}
+q_1(x_1)&amp;=\int q_0(x_0)q(x_1\mid x_0)\,dx_0,\\
+q_t(x_t)&amp;=\int q_{t-1}(x_{t-1})q(x_t\mid x_{t-1})\,dx_{t-1}.
+\end{aligned}">q_1(x_1)=\int q_0(x_0)q(x_1\mid x_0)\,dx_0,\qquad
+q_t(x_t)=\int q_{t-1}(x_{t-1})q(x_t\mid x_{t-1})\,dx_{t-1}.</div>
+<figure class="plate" id="fig-10"><img alt="图 10 · 由 q 0 逐步递推到 q T，中间每个时刻都有自己的边缘分布" data-index="10" decoding="async" height="317" loading="lazy" src="/media/33919ccf9d846c8370a6.webp" tabindex="0" width="1709"/><figcaption><em>10</em> 由 <span class="math inline unit">q_0</span> 逐步递推到 <span class="math inline unit">q_T</span>，中间每个时刻都有自己的边缘分布</figcaption></figure>
+<p>即使没有 <span class="math inline unit">q_0</span> 的显式表达，只要能取到真实图像 <span class="math inline unit">x_0\sim q_0</span>，就能按给定的转移分布采样整条轨迹。</p>
+<div class="math equation">q(x_{0:T})=q_0(x_0)\prod_{t=1}^Tq(x_t\mid x_{t-1}).</div>
+<figure class="plate" id="fig-11"><img alt="图 11 · 前向转移是已知高斯，经过足够多步后终点接近标准高斯" data-index="11" decoding="async" height="168" loading="lazy" src="/media/74a9d84ce8e0a5816b35.png" tabindex="0" width="765"/><figcaption><em>11</em> 前向转移是已知高斯，经过足够多步后终点接近标准高斯</figcaption></figure>
+<figure class="plate" id="fig-12"><img alt="图 12 · 反向从右端 p T 出发，每一步学习 p theta(x t-1mid x t)" data-index="12" decoding="async" height="543" loading="lazy" src="/media/2a7c5489c0623a8639a8.webp" tabindex="0" width="1698"/><figcaption><em>12</em> 反向从右端 <span class="math inline unit">p_T</span> 出发，每一步学习 <span class="math inline unit">p_\theta(x_{t-1}\mid x_t)</span></figcaption></figure>
+<h3>Reverse transition</h3>
+<p>反向去噪过程引入参数为 <span class="math inline unit">\theta</span> 的神经网络，概率密度用 <span class="math inline unit">p</span> 表示。模型将起始分布 <span class="math inline unit">p_T</span> <strong>设为</strong> <span class="math inline unit">\mathcal N(0,I)</span>，前向终点 <span class="math inline unit">q_T</span> 在有限步下一般只是近似等于它。</p>
+<div class="math equation">\begin{aligned}
+p_\theta(x_{t-1}\mid x_t)
+&amp;=\mathcal N(x_{t-1};\mu_\theta(x_t,t),\sigma_t^2I),\\
+p_\theta(x_{0:T})&amp;=p_T(x_T)\prod_{t=1}^T p_\theta(x_{t-1}\mid x_t).
+\end{aligned}</div><p>这里的 <span class="math inline unit">q_0</span> 是真实数据分布（data distribution），反向过程的终点 <span class="math inline unit">p_0(\cdot;\theta)</span> 是生成模型的数据分布。</p>
+<figure class="plate" id="fig-13"><img alt="图 13 · 对应时间步的 p t 与 q t。绿色箭头标出希望匹配的分布" data-index="13" decoding="async" height="419" loading="lazy" src="/media/f60e9fc8ad685eb95a15.png" tabindex="0" width="1684"/><figcaption><em>13</em> 对应时间步的 <span class="math inline unit">p_t</span> 与 <span class="math inline unit">q_t</span>。绿色箭头标出希望匹配的分布</figcaption></figure>
+<p>核心目标是让生成分布 <span class="math inline unit">p_0</span> 接近 <span class="math inline unit">q_0</span>，并利用每一个时间步的分布提供训练信号。在这里的 DDPM 设置中，forward process 已经固定，<span class="math inline unit">\beta_t</span> 与 <span class="math inline unit">\bar\alpha_t</span> 都不可学习。需要确定的是每一步反向去噪共用的网络参数 <span class="math inline unit">\theta</span>。</p>
+<a class="continue" href="#loss">DDPM 与 ELBO →</a></section><section aria-label="DDPM 与 ELBO" class="chapter" id="loss"><h2 class="part-label">DDPM 与 ELBO</h2><h2 data-outline="" id="DDPM">Denoising Diffusion Probabilistic Models</h2>
+<h3 id="Training">Training</h3>
+<p>真实分布 <span class="math inline unit">q_0(x_0)</span> 未知，但可以从数据集中采样。对于每个真实样本 <span class="math inline unit">x_0</span>，希望它在模型下有较大的似然。因此最大化 <span class="math inline unit">\E_{q_0}\log p_\theta(x_0)</span> 等价于最小化</p>
+<div class="math equation">\mathcal L_{\mathrm{NLL}}=\E_{x_0\sim q_0}[-\log p_\theta(x_0)].</div>
+<figure class="plate source-eq" id="fig-14"><img alt="图 14 · Maximum likelihood 与最小化期望负对数似然" data-index="14" decoding="async" height="162" loading="lazy" src="/media/4b8e9bff1388b6eccefd.png" tabindex="0" width="1316"/><figcaption><em>14</em> Maximum likelihood 与最小化期望负对数似然</figcaption></figure>
+<p>前向各步的条件分布已知。难点在于 <span class="math inline">p_\theta(x_0)=\int p_\theta(x_{0:T})\,dx_{1:T}</span>，直接计算必须对所有中间状态积分，而反向转移的均值由复杂的神经网络给出。</p>
+<h2 data-outline="" id="Training-objective-through-ELBO">Training objective through ELBO</h2>
+<p>把 <span class="math inline unit">x_1,\ldots,x_T</span> 简记为 <span class="math inline unit">z</span>，引入容易采样的前向分布 <span class="math inline unit">q(z\mid x_0)</span>。由于它对 <span class="math inline unit">z</span> 的积分是 1，</p>
+<div class="math equation" data-small="\begin{aligned}
+&amp;-\log p_\theta(x_0) \\&amp;=\E_{q(z\mid x_0)}[-\log p_\theta(x_0)]\\&amp;=\E_q\!\left[-\log\left( \frac{q(z\mid x_0)}{q(z\mid x_0)}p_\theta(x_0)\right)\right].
+\end{aligned}">\begin{aligned}
+-\log p_\theta(x_0)
+&amp;=\E_{q(z\mid x_0)}[-\log p_\theta(x_0)]\\
+&amp;=\E_q\!\left[-\log\left(
+\frac{q(z\mid x_0)}{q(z\mid x_0)}p_\theta(x_0)\right)\right].
+\end{aligned}</div>
+<figure class="plate source-eq" id="fig-15"><img alt="图 15 · 引入中间变量并乘除同一前向条件密度" data-index="15" decoding="async" height="306" loading="lazy" src="/media/0e19bf39c954accbe794.webp" tabindex="0" width="1376"/><figcaption><em>15</em> 引入中间变量并乘除同一前向条件密度</figcaption></figure>
+<p>利用 Bayes 公式 <span class="math inline">p_\theta(x_0)=p_\theta(x_0,z)/p_\theta(z\mid x_0)</span>。联合分布涉及 <span class="math inline unit">x_0</span> 和 <span class="math inline unit">z</span>，<span class="math inline unit">\theta</span> 是模型参数。整理后有</p>
+<div class="math equation">\begin{aligned}
+\log p_\theta(x_0)
+&amp;=\underbrace{\E_{q(z\mid x_0)}\!\left[\log\frac{p_\theta(x_0,z)}{q(z\mid x_0)}\right]}_{\operatorname{ELBO}(x_0)}\\
+&amp;\quad+\KL\!\left(q(z\mid x_0)\Vert p_\theta(z\mid x_0)\right).
+\end{aligned}</div>
+<figure class="plate source-eq" id="fig-16"><img alt="图 16 · 两个分布都定义在 z 上。图中以负对数似然书写，第一项对应负 ELBO，后面减去非负 KL" data-index="16" decoding="async" height="408" loading="lazy" src="/media/f55eab41a862a23defbf.webp" tabindex="0" width="1512"/><figcaption><em>16</em> 两个分布都定义在 <span class="math inline unit">z</span> 上。图中以负对数似然书写，第一项对应负 ELBO，后面减去非负 KL</figcaption></figure>
+<p>由于 KL 非负，ELBO 是 log-likelihood 的下界，负 ELBO 是 NLL 的上界。最小化这个可估计的上界，与 <a href="/post/b0093abe.html#elbo">VAE 的推导</a> 使用相同的变分原理。</p>
+<h2 data-outline="" id="Training-loss">Training loss</h2>
+<p>讲义将以下逐项展开标注为<strong>不考</strong>。从 <span class="math inline unit">q_0</span> 采样出 <span class="math inline unit">x_0</span>，按前向过程得到 <span class="math inline unit">x_1,\ldots,x_T</span>，将两个联合密度写成条件密度的乘积。利用</p>
+<div class="math equation">q(x_{t-1}\mid x_t,x_0)
+=\frac{q(x_t\mid x_{t-1})q(x_{t-1}\mid x_0)}{q(x_t\mid x_0)}</div><p>消去中间边缘项，对给定的 <span class="math inline unit">x_0</span> 得到</p>
+<div class="math equation" data-narrow="\begin{aligned}
+&amp;-\operatorname{ELBO}(x_0) \\&amp;=\KL(q(x_T\mid x_0)\Vert p_T(x_T))\\&amp;{}+\sum_{t=2}^T \E_{q(x_t\mid x_0)}\!\Big[\\&amp;\quad \KL\!\left(q(x_{t-1}\mid x_t,x_0)\Vert p_\theta(x_{t-1}\mid x_t)\right)\Big]\\&amp;{}+\E_{q(x_1\mid x_0)}[-\log p_\theta(x_0\mid x_1)].
+\end{aligned}">\begin{aligned}
+-\operatorname{ELBO}(x_0)
+&amp;=\KL(q(x_T\mid x_0)\Vert p_T(x_T))\\
+&amp;\quad+\sum_{t=2}^T \E_{q(x_t\mid x_0)}\!\left[
+\KL\!\left(q(x_{t-1}\mid x_t,x_0)\Vert p_\theta(x_{t-1}\mid x_t)\right)\right]\\
+&amp;\quad+\E_{q(x_1\mid x_0)}[-\log p_\theta(x_0\mid x_1)].
+\end{aligned}</div>
+<figure class="plate source-eq" id="fig-17"><img alt="图 17 · 固定先验与加噪日程后，终点 KL 与 theta 无关，图中只保留其余两类项" data-index="17" decoding="async" height="512" loading="lazy" src="/media/fb2c86920faf454079ed.webp" tabindex="0" width="1638"/><figcaption><em>17</em> 固定先验与加噪日程后，终点 KL 与 <span class="math inline unit">\theta</span> 无关，图中只保留其余两类项</figcaption></figure>
 <div class="table"><table>
 <thead>
 <tr>
 <th>项</th>
-<th>比较的对象</th>
-<th>直觉</th>
+<th>作用</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>起点匹配</td>
-<td><span class="math inline">q(x_T\mid x_0)</span> 与 <span class="math inline">p(x_T)</span> 的 KL</td>
-<td>末端是否接近采样起点</td>
+<td>Terminal KL</td>
+<td data-col="">约束前向终点接近先验，在固定日程下为常数。</td>
 </tr>
 <tr>
-<td>中间步骤</td>
-<td>已知 <span class="math inline">x_0</span> 的真实后验与模型反向转移的 KL</td>
-<td>训练每次怎样去掉一点噪声</td>
+<td>Denoising KL</td>
+<td data-col="">已知 <span class="math inline unit">x_0,x_t</span> 时，用前向后验监督由 <span class="math inline unit">x_t</span> 恢复 <span class="math inline unit">x_{t-1}</span> 的分布。取 <span class="math inline unit">t=T</span> 时即由 <span class="math inline unit">x_T</span> 恢复 <span class="math inline unit">x_{T-1}</span>。</td>
 </tr>
 <tr>
-<td>图像重构</td>
-<td><span class="math inline">-\log p_\theta(x_0\mid x_1)</span></td>
-<td>收尾能否解释原始观测</td>
+<td>Reconstruction</td>
+<td data-col="">由只加了一次噪声的 <span class="math inline unit">x_1</span> 还原原始 <span class="math inline unit">x_0</span>，是单独的重构项。</td>
 </tr>
 </tbody>
 </table></div>
-<p>前向日程固定时第一项与网络参数无关。固定反向方差并代入噪声参数化，中间 KL 可以写成带时间权重的平方误差。<a href="https://arxiv.org/abs/2006.11239">DDPM 原文</a> 又给出常用的简化训练目标，移除了不同时间步的那组权重。</p>
-<div class="math equation">\mathcal L_{\rm simple}=
-\E_{x_0,t,\epsilon}\left\Vert 
-\epsilon-\epsilon_\theta\big(
-\sqrt{\bar\alpha_t}x_0+\sqrt{1-\bar\alpha_t}\epsilon,t
-\big)\right\Vert ^2.</div>
+<p>虽然真实数据的联合密度难以显式计算，训练所需的前向轨迹都能通过采样获得。</p>
+<h3 data-outline="" id="section-13">Forward posterior</h3>
+<p>给定 <span class="math inline unit">x_t</span> 和原图 <span class="math inline unit">x_0</span>，<span class="math inline unit">t\ge2</span> 时前向后验是可显式求出的高斯分布，</p>
+<div class="math equation" data-narrow="\begin{aligned}
+&amp;q(x_{t-1}\mid x_t,x_0)=\mathcal N(\tilde\mu_t(x_t,x_0),\tilde\beta_t I),\\&amp;\tilde\mu_t=\frac{\sqrt{\bar\alpha_{t-1}}\beta_t}{1-\bar\alpha_t}x_0\\&amp;\quad+\frac{\sqrt{a_t}(1-\bar\alpha_{t-1})}{1-\bar\alpha_t}x_t,\\&amp;\tilde\beta_t=\frac{1-\bar\alpha_{t-1}}{1-\bar\alpha_t}\beta_t .
+\end{aligned}">\begin{aligned}
+q(x_{t-1}\mid x_t,x_0)&amp;=\mathcal N(\tilde\mu_t(x_t,x_0),\tilde\beta_t I),\\
+\tilde\mu_t&amp;=\frac{\sqrt{\bar\alpha_{t-1}}\beta_t}{1-\bar\alpha_t}x_0
++\frac{\sqrt{a_t}(1-\bar\alpha_{t-1})}{1-\bar\alpha_t}x_t,\\
+\tilde\beta_t&amp;=\frac{1-\bar\alpha_{t-1}}{1-\bar\alpha_t}\beta_t .
+\end{aligned}</div>
+<figure class="plate source-eq" id="fig-18"><img alt="图 18 · 关键在于额外给定 x 0，此时可以解析地计算后验均值和方差" data-index="18" decoding="async" height="575" loading="lazy" src="/media/6ee70293b17068b1c506.webp" tabindex="0" width="1620"/><figcaption><em>18</em> 关键在于额外给定 <span class="math inline unit">x_0</span>，此时可以解析地计算后验均值和方差</figcaption></figure>
+<details class="fold"><summary>通过配方得到 <span class="math inline unit">\tilde\mu_t</span> 与 <span class="math inline unit">\tilde\beta_t</span></summary><div>
+<p>令 <span class="math inline unit">u=x_{t-1}</span>。在给定 <span class="math inline unit">x_0,x_t</span> 后，前述 Bayes 公式的分母与 <span class="math inline unit">u</span> 无关，分子是两个高斯密度之积。负对数中与 <span class="math inline unit">u</span> 有关的项为</p>
+<div class="math equation">\frac{\Vert x_t-\sqrt{a_t}u\Vert ^2}{2\beta_t}
++\frac{\Vert u-\sqrt{\bar\alpha_{t-1}}x_0\Vert ^2}{2(1-\bar\alpha_{t-1})}.</div><p>展开成 <span class="math inline">\tfrac12 A\Vert u\Vert ^2-b^\top u+C</span>，其中</p>
+<div class="math equation" data-narrow="\begin{aligned}
+A&amp;=\frac{a_t}{\beta_t}+\frac1{1-\bar\alpha_{t-1}} =\frac{1-\bar\alpha_t}{\beta_t(1-\bar\alpha_{t-1})}, \\
+b&amp;=\frac{\sqrt{a_t}}{\beta_t}x_t+ \frac{\sqrt{\bar\alpha_{t-1}}}{1-\bar\alpha_{t-1}}x_0 .
+\end{aligned}">A=\frac{a_t}{\beta_t}+\frac1{1-\bar\alpha_{t-1}}
+=\frac{1-\bar\alpha_t}{\beta_t(1-\bar\alpha_{t-1})},
+\quad
+b=\frac{\sqrt{a_t}}{\beta_t}x_t+
+\frac{\sqrt{\bar\alpha_{t-1}}}{1-\bar\alpha_{t-1}}x_0 .</div><p>配成 <span class="math inline unit">\tfrac12 A\Vert u-b/A\Vert ^2+C'</span>，即得方差 <span class="math inline unit">1/A</span> 和均值 <span class="math inline unit">b/A</span>。</p>
+</div></details>
+<p>设 <span class="math inline unit">P=\mathcal N(m_p,\Sigma_p)</span>，<span class="math inline unit">Q=\mathcal N(m_q,\Sigma_q)</span>，维数为 <span class="math inline unit">d</span>。两个高斯之间的 KL 为</p>
+<div class="math equation" data-small="\begin{aligned}
+&amp;\KL(P\Vert Q)\\&amp;=\frac12\Big[ \log\frac{\det\Sigma_q}{\det\Sigma_p}-d +\operatorname{tr}(\Sigma_q^{-1}\Sigma_p)\\&amp;+(m_p-m_q)^\top\Sigma_q^{-1}(m_p-m_q)\Big].
+\end{aligned}">\begin{aligned}
+\KL(P\Vert Q)=\frac12\Big[
+&amp;\log\frac{\det\Sigma_q}{\det\Sigma_p}-d
++\operatorname{tr}(\Sigma_q^{-1}\Sigma_p)\\
+&amp;+(m_p-m_q)^\top\Sigma_q^{-1}(m_p-m_q)\Big].
+\end{aligned}</div>
+<figure class="plate source-eq" id="fig-19"><img alt="图 19 · 代入前向后验与反向转移的均值、协方差" data-index="19" decoding="async" height="640" loading="lazy" src="/media/0a07720affd0446ca1d9.webp" tabindex="0" width="1604"/><figcaption><em>19</em> 代入前向后验与反向转移的均值、协方差</figcaption></figure>
+<h3 data-outline="" id="section-14">DDPM loss</h3>
+<p>当 <span class="math inline unit">\sigma_t^2</span> 固定时，高斯 KL 中的 log-determinant、维数和 trace 项都与网络参数无关。保留均值的二次型，对每一个中间时间步得到</p>
+<div class="math equation">\frac1{2\sigma_t^2}
+\Vert \tilde\mu_t(x_t,x_0)-\mu_\theta(x_t,t)\Vert _2^2.</div>
+<figure class="plate source-eq" id="fig-20"><img alt="图 20 · 比较计算得到的后验均值与网络预测的反向均值" data-index="20" decoding="async" height="522" loading="lazy" src="/media/14b4c08d5f6f6790f7c9.webp" tabindex="0" width="1619"/><figcaption><em>20</em> 比较计算得到的后验均值与网络预测的反向均值</figcaption></figure>
+<p>训练时已知 <span class="math inline unit">x_0</span>，所以能求出监督目标 <span class="math inline unit">\tilde\mu_t(x_t,x_0)</span>。网络 <span class="math inline unit">\mu_\theta</span> 只接收带噪图像 <span class="math inline unit">x_t</span> 与时间 <span class="math inline unit">t</span>，使得生成时也能调用。<strong>DDPM loss 的本质</strong>是借助已知的前向条件后验，逐步训练反向去噪分布。</p>
+<figure class="plate" id="fig-21"><img alt="图 21 · 局部转移的匹配为整条生成链提供监督" data-index="21" decoding="async" height="555" loading="lazy" src="/media/7932750293300405ec3f.png" tabindex="0" width="1660"/><figcaption><em>21</em> 局部转移的匹配为整条生成链提供监督</figcaption></figure><a class="continue" href="#predict">噪声预测 →</a></section><section aria-label="噪声预测" class="chapter" id="predict"><h2 class="part-label">噪声预测</h2><h2 data-outline="" id="Reparameterization">Reparameterization</h2>
+<p>上一步将目标化成两个均值之差的平方范数。真实后验均值依赖 <span class="math inline unit">x_t,x_0,t</span>，预测均值只依赖 <span class="math inline unit">x_t,t</span>。利用前向关系，可以消去目标表达式中的 <span class="math inline unit">x_0</span>。</p>
+<figure class="plate source-eq" id="fig-22"><img alt="图 22 · 后验均值的两项系数与前向加噪公式" data-index="22" decoding="async" height="368" loading="lazy" src="/media/c7a68da9180a833267c1.webp" tabindex="0" width="1618"/><figcaption><em>22</em> 后验均值的两项系数与前向加噪公式</figcaption></figure>
+<div class="math equation" data-narrow="\begin{aligned}
+&amp;x_t=\sqrt{\bar\alpha_t}\,x_0+\sqrt{1-\bar\alpha_t}\,\epsilon\\&amp;\Longrightarrow x_0=\frac{x_t-\sqrt{1-\bar\alpha_t}\,\epsilon}{\sqrt{\bar\alpha_t}}.
+\end{aligned}">x_t=\sqrt{\bar\alpha_t}\,x_0+\sqrt{1-\bar\alpha_t}\,\epsilon
+\quad\Longrightarrow\quad
+x_0=\frac{x_t-\sqrt{1-\bar\alpha_t}\,\epsilon}{\sqrt{\bar\alpha_t}}.</div><p>代入 <span class="math inline unit">\tilde\mu_t</span>，利用 <span class="math inline unit">\bar\alpha_t=a_t\bar\alpha_{t-1}</span> 和 <span class="math inline">\beta_t+a_t(1-\bar\alpha_{t-1})=1-\bar\alpha_t</span>，合并 <span class="math inline unit">x_t</span> 的系数，得到</p>
+<div class="math equation">\tilde\mu_t(x_t,x_0)=\frac1{\sqrt{a_t}}
+\left(x_t-\frac{\beta_t}{\sqrt{1-\bar\alpha_t}}\epsilon\right).</div>
+<figure class="plate source-eq" id="fig-23"><img alt="图 23 · 把依赖 x 0 的目标改写成含有真实噪声 epsilon 的形式" data-index="23" decoding="async" height="314" loading="lazy" src="/media/618eef57292c91241ab1.png" tabindex="0" width="788"/><figcaption><em>23</em> 把依赖 <span class="math inline unit">x_0</span> 的目标改写成含有真实噪声 <span class="math inline unit">\epsilon</span> 的形式</figcaption></figure>
+<p>让模型的均值也采用相同的形式，只有 <span class="math inline unit">\epsilon</span> 需要用神经网络学习，</p>
+<div class="math equation" data-small="\begin{aligned}
+&amp;\mu_\theta(x_t,t)\\&amp;=\frac1{\sqrt{a_t}} \left(x_t-\frac{\beta_t}{\sqrt{1-\bar\alpha_t}}\epsilon_\theta(x_t,t)\right).
+\end{aligned}">\mu_\theta(x_t,t)=\frac1{\sqrt{a_t}}
+\left(x_t-\frac{\beta_t}{\sqrt{1-\bar\alpha_t}}\epsilon_\theta(x_t,t)\right).</div>
+<figure class="plate source-eq" id="fig-24"><img alt="图 24 · 真实均值和参数化均值共用相同的系数" data-index="24" decoding="async" height="275" loading="lazy" src="/media/9d950148bace8a04ef57.png" tabindex="0" width="794"/><figcaption><em>24</em> 真实均值和参数化均值共用相同的系数</figcaption></figure>
+<p>二式相减时 <span class="math inline unit">x_t</span> 抵消，故</p>
+<div class="math equation" data-small="\begin{aligned}
+&amp;\frac{\Vert \tilde\mu_t-\mu_\theta\Vert _2^2}{2\sigma_t^2}\\&amp;=\frac{\beta_t^2}{2\sigma_t^2 a_t(1-\bar\alpha_t)} \Vert \epsilon-\epsilon_\theta(x_t,t)\Vert _2^2 .
+\end{aligned}">\frac{\Vert \tilde\mu_t-\mu_\theta\Vert _2^2}{2\sigma_t^2}
+=\frac{\beta_t^2}{2\sigma_t^2 a_t(1-\bar\alpha_t)}
+\Vert \epsilon-\epsilon_\theta(x_t,t)\Vert _2^2 .</div>
+<figure class="plate source-eq" id="fig-25"><img alt="图 25 · 中间 KL 项转化为按时间步加权的噪声预测误差" data-index="25" decoding="async" height="280" loading="lazy" src="/media/433648330114821fab43.webp" tabindex="0" width="846"/><figcaption><em>25</em> 中间 KL 项转化为按时间步加权的噪声预测误差</figcaption></figure>
+<h3 data-outline="" id="section-16">Training algorithm</h3>
+<p>去噪可以直接重建干净 image，也可以先预测加进去的 noise，再按系数扣除预测的噪声。这里采用第二种方法。DDPM 常用的简化目标去掉了随时间变化的权重，</p>
+<div class="math equation" data-narrow="\begin{aligned}
+&amp;\mathcal L_{\mathrm{simple}}\\&amp;= \E_{x_0,t,\epsilon}\big[ \Vert \epsilon-\epsilon_\theta(\sqrt{\bar\alpha_t}x_0+ \sqrt{1-\bar\alpha_t}\epsilon,t)\Vert _2^2\big].
+\end{aligned}">\mathcal L_{\mathrm{simple}}=
+\E_{x_0,t,\epsilon}\big[
+\Vert \epsilon-\epsilon_\theta(\sqrt{\bar\alpha_t}x_0+
+\sqrt{1-\bar\alpha_t}\epsilon,t)\Vert _2^2\big].</div>
 <div class="pair">
-<figure class="plate" id="fig-27"><img alt="图 27 · 网络需要同时读入噪声图和时间条件" data-index="27" decoding="async" height="365" loading="lazy" src="/media/b6e4d26b8c5b18c7a27c.webp" tabindex="0" width="1554"/><figcaption><em>27</em> 网络需要同时读入噪声图和时间条件</figcaption></figure>
 <div class="text">
-<h3>为什么要告诉网络时间？</h3>
-<p>同一个像素值在早期可能仍代表物体颜色，晚期却更像随机噪声。常见实现把时间编码送进 U-Net 的多尺度残差块，或作为 Transformer 的条件。输出噪声与输入图像形状相同。</p>
-
+<p>从训练集抽取 <span class="math inline unit">x_0</span>，均匀采样 <span class="math inline unit">t\in\{1,\ldots,T\}</span>，再采样 <span class="math inline unit">\epsilon\sim\mathcal N(0,I)</span>。直接构造 <span class="math inline unit">x_t</span>，计算网络预测与实际所加噪声的均方误差，对 <span class="math inline unit">\theta</span> 做一次梯度更新。</p>
+<p>训练目标中的 <span class="math inline unit">t</span> 决定了加噪强度，网络需要同时读取 <span class="math inline unit">x_t</span> 和 <span class="math inline unit">t</span>。</p>
 </div>
+<figure class="plate" id="fig-26"><img alt="图 26 · DDPM Algorithm 1 只需抽取一个时间步" data-index="26" decoding="async" height="483" loading="lazy" src="/media/029eb886b600fe3e1b3b.webp" tabindex="0" width="1103"/><figcaption><em>26</em> DDPM Algorithm 1 只需抽取一个时间步</figcaption></figure>
 </div>
-<details class="fold"><summary>平方误差的最优解为什么是条件平均？</summary><div>
-<p>令 <span class="math inline">Y=(x_t,t)</span>、<span class="math inline">m(Y)=\E[\epsilon\mid Y]</span>。给定 <span class="math inline">Y</span> 后，<span class="math inline">\epsilon-m</span> 的期望为零。展开平方，交叉项消失，于是</p>
-<div class="math equation">\E[\Vert \epsilon-a\Vert ^2\mid Y]=
-\E[\Vert \epsilon-m\Vert ^2\mid Y]+\Vert m-a\Vert ^2.</div><p>第一项不受预测 <span class="math inline">a</span> 影响，第二项在 <span class="math inline">a=m</span> 时最小。由此也能理解单个样本的真实噪声为什么可以给网络当训练标签。</p>
+<details class="fold"><summary>Sampling · 预测噪声后的一步反向更新</summary><div>
+<p>从 <span class="math inline unit">x_T\sim\mathcal N(0,I)</span> 开始，令 <span class="math inline unit">t=T,T-1,\ldots,1</span>。用预测噪声计算均值，再按反向方差采样，</p>
+<div class="math equation" data-small="\begin{aligned}
+&amp;x_{t-1}\\&amp;=\frac1{\sqrt{a_t}}\left( x_t-\frac{\beta_t}{\sqrt{1-\bar\alpha_t}}\epsilon_\theta(x_t,t) \right)+\sigma_t z .
+\end{aligned}">x_{t-1}=\frac1{\sqrt{a_t}}\left(
+x_t-\frac{\beta_t}{\sqrt{1-\bar\alpha_t}}\epsilon_\theta(x_t,t)
+\right)+\sigma_t z .</div><p>当 <span class="math inline unit">t&gt;1</span> 时，<span class="math inline unit">z\sim\mathcal N(0,I)</span> 为新采样的噪声。最后一步令 <span class="math inline unit">z=0</span>。这里预测的 <span class="math inline unit">\epsilon</span> 指从 <span class="math inline unit">x_0</span> 到 <span class="math inline unit">x_t</span> 的合成噪声，不能直接从 <span class="math inline unit">x_t</span> 中减掉未经缩放的预测值。</p>
+</div></details>
+<h2 data-outline="" id="Implementation-consideration——architecture">Implementation consideration · Architecture</h2>
+<p>输入是加噪后的 image <span class="math inline unit">x_t</span>，输出是与图像同形状的噪声估计。可使用带 residual blocks 或 attention layers 的 U-Net，也可以使用 Transformer。</p>
+<figure class="plate" id="fig-27"><img alt="图 27 · 由 U-Net 预测 epsilon theta(x t,t)" data-index="27" decoding="async" height="365" loading="lazy" src="/media/b6e4d26b8c5b18c7a27c.webp" tabindex="0" width="1554"/><figcaption><em>27</em> 由 U-Net 预测 <span class="math inline unit">\epsilon_\theta(x_t,t)</span></figcaption></figure>
+<h3 data-outline="" id="section-18">Time embedding</h3>
+<p>图像特征是高维的，而 <span class="math inline unit">t</span> 是标量。可以用一组不同频率的 <span class="math inline unit">\sin</span>、<span class="math inline unit">\cos</span> 将时间映射到高维空间，再通过全连接层把时间信息注入各层特征。</p>
+<div class="math equation">e(t)_{2i}=\sin(\omega_i t),\qquad e(t)_{2i+1}=\cos(\omega_i t).</div>
+<figure class="plate" id="fig-28"><img alt="图 28 · 将时间向量映射成 scale 与 shift，广播到各空间位置" data-index="28" decoding="async" height="526" loading="lazy" src="/media/be127b98e9705f56e224.webp" tabindex="0" width="1520"/><figcaption><em>28</em> 将时间向量映射成 scale 与 shift，广播到各空间位置</figcaption></figure>
+<details class="fold"><summary>PyTorch · 图中时间条件残差块的计算过程</summary><div>
+<p>先把 <code>time_emb</code> 变换成两组通道参数并扩充空间维度，第一层使用这组参数做缩放和平移，第二层处理特征，最后与残差分支相加。</p>
+<pre><code class="language-python"><span class="line" style="--hanging:3ch"><span class="keyword">import</span> <span class="built_in">torch</span></span>
+<span class="line" style="--hanging:3ch"><span class="keyword">from</span> <span class="built_in">torch</span> <span class="keyword">import</span> <span class="built_in">nn</span></span>
 
-</div></details><a class="continue" href="#score">分数与 SDE →</a></section><section class="chapter" id="score" aria-label="分数与 SDE"><h2 class="part-label">分数与 SDE</h2><h2>从条件噪声到密度梯度</h2>
-<p>分数函数指对样本位置求梯度的 <span class="math inline">\nabla_x\log q_t(x)</span>。给定原图，高斯条件分数可以直接算。</p>
-<div class="math equation">\nabla_{x_t}\log q(x_t\mid x_0)
-=-\frac{x_t-\sqrt{\bar\alpha_t}x_0}{1-\bar\alpha_t}
-=-\frac{\epsilon}{\sqrt{1-\bar\alpha_t}}.</div><p>把 <span class="math inline">x_0</span> 积分掉，在可以交换微分和积分的条件下，边缘分数是条件分数给定 <span class="math inline">x_t</span> 的期望。因此 <span class="math inline">s_\theta(x_t,t)=-\epsilon_\theta(x_t,t)/\sqrt{1-\bar\alpha_t}</span> 近似的是当下噪声水平的分数。</p>
+<span class="line" style="--hanging:3ch"><span class="keyword">class</span> <span class="type">TimeBlock</span>(<wbr/><span class="built_in">nn</span>.<wbr/><span class="type">Module</span>):</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">def</span> <span class="type">__init__</span>(<wbr/><span class="built_in">self</span>,<wbr/> channels,<wbr/> time_dim):</span>
+<span class="line" style="--hanging:11ch">        <span class="built_in">super</span>(<wbr/>).<wbr/>__init__(<wbr/>)</span>
+<span class="line" style="--hanging:11ch">        <span class="built_in">self</span>.<wbr/>mlp = <span class="built_in">nn</span>.<wbr/><span class="type">Sequential</span>(<wbr/><span class="built_in">nn</span>.<wbr/><span class="type">SiLU</span>(<wbr/>),<wbr/> <span class="built_in">nn</span>.<wbr/><span class="type">Linear</span>(<wbr/>time_dim,<wbr/> channels * <span class="number">2</span>))</span>
+<span class="line" style="--hanging:11ch">        <span class="built_in">self</span>.<wbr/>block1 = <span class="built_in">nn</span>.<wbr/><span class="type">Sequential</span>(<wbr/><span class="built_in">nn</span>.<wbr/><span class="type">Conv2d</span>(<wbr/>channels,<wbr/> channels,<wbr/> <span class="number">3</span>,<wbr/> padding=<span class="number">1</span>),<wbr/></span>
+<span class="line" style="--hanging:14ch">                                    <span class="built_in">nn</span>.<wbr/><span class="type">GroupNorm</span>(<wbr/><span class="number">1</span>,<wbr/> channels))</span>
+<span class="line" style="--hanging:11ch">        <span class="built_in">self</span>.<wbr/>block2 = <span class="built_in">nn</span>.<wbr/><span class="type">Sequential</span>(<wbr/><span class="built_in">nn</span>.<wbr/><span class="type">SiLU</span>(<wbr/>),<wbr/></span>
+<span class="line" style="--hanging:14ch">                                    <span class="built_in">nn</span>.<wbr/><span class="type">Conv2d</span>(<wbr/>channels,<wbr/> channels,<wbr/> <span class="number">3</span>,<wbr/> padding=<span class="number">1</span>))</span>
+<span class="line" style="--hanging:11ch">        <span class="built_in">self</span>.<wbr/>res_conv = <span class="built_in">nn</span>.<wbr/><span class="type">Identity</span>(<wbr/>)</span>
 
-<div class="twin">
-<aside class="case"><h3>连续前向过程</h3>
-<p>对很小的 <span class="math inline">\beta(t)dt</span> 使用 <span class="math inline">\sqrt{1-u}\approx1-u/2</span>，得到方差保持型随机微分方程。</p>
-<div class="math equation">dx=-\tfrac12\beta(t)x\,dt+\sqrt{\beta(t)}\,dW_t.</div><p>漂移把样本往原点拉，扩散项向各方向加入随机扰动。</p>
+<span class="line" style="--hanging:7ch">    <span class="keyword">def</span> <span class="type">forward</span>(<wbr/><span class="built_in">self</span>,<wbr/> x,<wbr/> time_emb=<span class="keyword">None</span>):</span>
+<span class="line" style="--hanging:11ch">        h = <span class="built_in">self</span>.<wbr/>block1(<wbr/>x)</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">if</span> time_emb <span class="keyword">is</span> <span class="keyword">not</span> <span class="keyword">None</span>:</span>
+<span class="line" style="--hanging:14ch">            cond = <span class="built_in">self</span>.<wbr/>mlp(<wbr/>time_emb)[:,<wbr/> :,<wbr/> <span class="keyword">None</span>,<wbr/> <span class="keyword">None</span>]</span>
+<span class="line" style="--hanging:14ch">            scale,<wbr/> shift = cond.<wbr/>chunk(<wbr/><span class="number">2</span>,<wbr/> dim=<span class="number">1</span>)</span>
+<span class="line" style="--hanging:14ch">            h = h * (<wbr/><span class="number">1</span> + scale) + shift</span>
+<span class="line" style="--hanging:11ch">        h = <span class="built_in">self</span>.<wbr/>block2(<wbr/>h)</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">return</span> h + <span class="built_in">self</span>.<wbr/>res_conv(<wbr/>x)</span>
 
-</aside>
-<aside class="note"><h3>反向时间</h3>
-<p>若前向写作 <span class="math inline">dx=f\,dt+g(t)dW</span>，从 <span class="math inline">T</span> 向 0 积分，<span class="math inline">dt&lt;0</span>。反向过程为</p>
-<div class="math equation">dx=(f-g^2\nabla_x\log q_t)\,dt+g\,d\bar W.</div><p>分数项修正概率流向。只把前向噪声的符号取反无法恢复原来的概率分布。</p>
-
-</aside>
+<span class="line" style="--hanging:3ch">x = <span class="built_in">torch</span>.<wbr/>randn(<wbr/><span class="number">2</span>,<wbr/> <span class="number">8</span>,<wbr/> <span class="number">16</span>,<wbr/> <span class="number">16</span>)</span>
+<span class="line" style="--hanging:3ch">time_emb = <span class="built_in">torch</span>.<wbr/>randn(<wbr/><span class="number">2</span>,<wbr/> <span class="number">32</span>)</span>
+<span class="line" style="--hanging:3ch"><span class="keyword">assert</span> <span class="type">TimeBlock</span>(<wbr/><span class="number">8</span>,<wbr/> <span class="number">32</span>)(<wbr/>x,<wbr/> time_emb).<wbr/>shape == x.<wbr/>shape</span>
+</code></pre>
+</div></details>
+<h3>Summary of DDPM</h3>
+<p>前向过程按既定日程逐步加噪，反向过程由网络参数化每一步的高斯均值。训练时用已知噪声监督模型预测，最小化二者的平方误差。</p>
+<figure class="plate" id="fig-29"><img alt="图 29 · Forward process、Backward process 与训练目标的对应关系" data-index="29" decoding="async" height="552" loading="lazy" src="/media/d48f56d0057accc7106d.png" tabindex="0" width="1605"/><figcaption><em>29</em> Forward process、Backward process 与训练目标的对应关系</figcaption></figure><a class="continue" href="#score">Score →</a></section><section aria-label="Score" class="chapter" id="score"><h2 class="part-label">Score</h2><h2 data-outline="" id="Connection-between-DDPM-and-score-function">Connection between DDPM and score function</h2>
+<p>Score function 的定义是先对概率密度取对数，再对关心的变量求梯度。这里固定 <span class="math inline unit">t</span>，对带噪观测 <span class="math inline unit">x_t</span> 求导。给定 <span class="math inline unit">x_0</span> 时，<span class="math inline unit">d</span> 维高斯的 log-density 为</p>
+<div class="math equation" data-narrow="\begin{aligned}
+&amp;\log q_t(x_t\mid x_0)= -\frac d2\log[2\pi(1-\bar\alpha_t)]\\&amp;\quad{}-\frac{\Vert x_t-\sqrt{\bar\alpha_t}x_0\Vert _2^2}{2(1-\bar\alpha_t)} .
+\end{aligned}">\log q_t(x_t\mid x_0)=
+-\frac d2\log[2\pi(1-\bar\alpha_t)]
+-\frac{\Vert x_t-\sqrt{\bar\alpha_t}x_0\Vert _2^2}{2(1-\bar\alpha_t)} .</div><p>第一项与 <span class="math inline unit">x_t</span> 无关，第二项求导后代入加噪公式，</p>
+<div class="math equation">\begin{aligned}
+\nabla_{x_t}\log q_t(x_t\mid x_0)
+&amp;=-\frac{x_t-\sqrt{\bar\alpha_t}x_0}{1-\bar\alpha_t}\\
+&amp;=-\frac{\epsilon}{\sqrt{1-\bar\alpha_t}}.
+\end{aligned}</div>
+<figure class="plate source-eq" id="fig-30"><img alt="图 30 · 高斯指数中的负号在求导后保留，条件 score 与噪声方向相反" data-index="30" decoding="async" height="533" loading="lazy" src="/media/2c56a7a55900822340eb.webp" tabindex="0" width="1627"/><figcaption><em>30</em> 高斯指数中的负号在求导后保留，条件 score 与噪声方向相反</figcaption></figure>
+<p>网络学习的是 forward process 任意时刻的 score。监督信号可以用给定 <span class="math inline unit">x_0</span> 的<strong>条件 score</strong> 构造，网络实际只看到 <span class="math inline unit">x_t,t</span>。平方误差下的最优预测是条件期望 <span class="math inline unit">\E[\epsilon\mid x_t,t]</span>，对应<strong>边缘 score</strong></p>
+<div class="math equation">s_\theta(x_t,t)=-\frac{\epsilon_\theta(x_t,t)}{\sqrt{1-\bar\alpha_t}}
+\ \approx\ \nabla_{x_t}\log q_t(x_t).</div>
+<figure class="plate" id="fig-31"><img alt="图 31 · 对各时间步进行去噪分数匹配，目标随噪声强度变化" data-index="31" decoding="async" height="497" loading="lazy" src="/media/35b535ceb9f0190a91ce.webp" tabindex="0" width="1654"/><figcaption><em>31</em> 对各时间步进行去噪分数匹配，目标随噪声强度变化</figcaption></figure>
+<div class="pair">
+<div class="text">
+<h3>条件密度与边缘密度</h3>
+<p>令干净信号 <span class="math inline unit">X_0</span> 等概率取 <span class="math inline unit">-1</span> 和 <span class="math inline unit">+1</span>。加噪后得到两个均值为 <span class="math inline unit">\pm\sqrt{\bar\alpha_t}</span>、方差均为 <span class="math inline unit">1-\bar\alpha_t</span> 的高斯分布。虚线给出两项加权密度，实线为边缘密度。</p>
+<p>固定观测 <span class="math inline unit">x</span>，可以读出后验 <span class="math inline unit">P(X_0=1\mid x)</span>，进而求 <span class="math inline unit">\hat x_0=\E[X_0\mid x]</span>。此时</p>
+<div class="math equation">s(x,t)=\frac{\sqrt{\bar\alpha_t}\,\hat x_0-x}{1-\bar\alpha_t}.</div>
 </div>
-<p>另有一条保持相同边缘分布的概率流 ODE，漂移里的分数系数为 <span class="math inline">-\tfrac12 g^2</span>，不再有随机扩散项。边缘分布相同不代表每条轨迹相同。可对照 <a href="https://arxiv.org/abs/2011.13456">Song 等关于分数模型与随机微分方程的论文</a>。</p>
-
-<fieldset class="quiz"><legend>若 <span class="math inline">\bar\alpha_t=0.36</span>，原图和噪声分别乘什么？</legend><div><button data-answer="0">0.36 与 0.64</button><button data-answer="1">0.6 与 0.8</button><button data-answer="0">0.36 与 0.8</button></div><p aria-live="polite" hidden>开方得到振幅系数，平方后才是方差分配。</p></fieldset>
-<a class="continue" href="#figures">图集 →</a></section><section class="chapter" id="figures" aria-label="图集"><h2 class="part-label">图集</h2><div class="mosaic"><figure class="plate" id="fig-1"><img alt="图 1 · 动机" data-index="1" decoding="async" height="552" loading="lazy" src="/media/fa548b04ed97ae050475.webp" tabindex="0" width="1702"/><figcaption><em>01</em> 动机</figcaption></figure><figure class="plate" id="fig-2"><img alt="图 2 · 前向加噪" data-index="2" decoding="async" height="352" loading="lazy" src="/media/e45a6b34c462a07520d5.webp" tabindex="0" width="1702"/><figcaption><em>02</em> 前向加噪</figcaption></figure><figure class="plate" id="fig-3"><img alt="图 3 · 单步转移" data-index="3" decoding="async" height="502" loading="lazy" src="/media/1cd2da4bbce56dbc6e59.webp" tabindex="0" width="1700"/><figcaption><em>03</em> 单步转移</figcaption></figure><figure class="plate" id="fig-4"><img alt="图 4 · 两步展开" data-index="4" decoding="async" height="110" loading="lazy" src="/media/40f15c402cd7523c3a9b.png" tabindex="0" width="650"/><figcaption><em>04</em> 两步展开</figcaption></figure><figure class="plate" id="fig-5"><img alt="图 5 · 高斯噪声合并" data-index="5" decoding="async" height="281" loading="lazy" src="/media/a4df6b963c2e88feb61c.webp" tabindex="0" width="779"/><figcaption><em>05</em> 高斯噪声合并</figcaption></figure><figure class="plate" id="fig-6"><img alt="图 6 · 边缘条件分布" data-index="6" decoding="async" height="165" loading="lazy" src="/media/9164e82f0faf1389cc7f.png" tabindex="0" width="765"/><figcaption><em>06</em> 边缘条件分布</figcaption></figure><figure class="plate" id="fig-7"><img alt="图 7 · 累计系数" data-index="7" decoding="async" height="302" loading="lazy" src="/media/7a2afd44479002f19b98.webp" tabindex="0" width="1429"/><figcaption><em>07</em> 累计系数</figcaption></figure><figure class="plate" id="fig-8"><img alt="图 8 · 信号变化" data-index="8" decoding="async" height="274" loading="lazy" src="/media/4c8e4cebeb156e832c71.png" tabindex="0" width="1542"/><figcaption><em>08</em> 信号变化</figcaption></figure><figure class="plate" id="fig-9"><img alt="图 9 · 终点分布" data-index="9" decoding="async" height="161" loading="lazy" src="/media/8fb5cf459baf3b47c8a8.png" tabindex="0" width="1194"/><figcaption><em>09</em> 终点分布</figcaption></figure><figure class="plate" id="fig-11"><img alt="图 11 · 联合分布" data-index="11" decoding="async" height="168" loading="lazy" src="/media/74a9d84ce8e0a5816b35.png" tabindex="0" width="765"/><figcaption><em>11</em> 联合分布</figcaption></figure><figure class="plate" id="fig-12"><img alt="图 12 · 去噪目标" data-index="12" decoding="async" height="543" loading="lazy" src="/media/2a7c5489c0623a8639a8.webp" tabindex="0" width="1698"/><figcaption><em>12</em> 去噪目标</figcaption></figure><figure class="plate" id="fig-13"><img alt="图 13 · 训练与采样" data-index="13" decoding="async" height="419" loading="lazy" src="/media/f60e9fc8ad685eb95a15.png" tabindex="0" width="1684"/><figcaption><em>13</em> 训练与采样</figcaption></figure><figure class="plate" id="fig-14"><img alt="图 14 · 训练过程" data-index="14" decoding="async" height="162" loading="lazy" src="/media/4b8e9bff1388b6eccefd.png" tabindex="0" width="1316"/><figcaption><em>14</em> 训练过程</figcaption></figure><figure class="plate" id="fig-15"><img alt="图 15 · 变分下界" data-index="15" decoding="async" height="306" loading="lazy" src="/media/0e19bf39c954accbe794.webp" tabindex="0" width="1376"/><figcaption><em>15</em> 变分下界</figcaption></figure><figure class="plate" id="fig-16"><img alt="图 16 · 分步 KL" data-index="16" decoding="async" height="408" loading="lazy" src="/media/f55eab41a862a23defbf.webp" tabindex="0" width="1512"/><figcaption><em>16</em> 分步 KL</figcaption></figure><figure class="plate" id="fig-17"><img alt="图 17 · 重构项" data-index="17" decoding="async" height="512" loading="lazy" src="/media/fb2c86920faf454079ed.webp" tabindex="0" width="1638"/><figcaption><em>17</em> 重构项</figcaption></figure><figure class="plate" id="fig-18"><img alt="图 18 · 条件后验" data-index="18" decoding="async" height="575" loading="lazy" src="/media/6ee70293b17068b1c506.webp" tabindex="0" width="1620"/><figcaption><em>18</em> 条件后验</figcaption></figure><figure class="plate" id="fig-19"><img alt="图 19 · 后验方差" data-index="19" decoding="async" height="640" loading="lazy" src="/media/0a07720affd0446ca1d9.webp" tabindex="0" width="1604"/><figcaption><em>19</em> 后验方差</figcaption></figure><figure class="plate" id="fig-20"><img alt="图 20 · 均值参数化" data-index="20" decoding="async" height="522" loading="lazy" src="/media/14b4c08d5f6f6790f7c9.webp" tabindex="0" width="1619"/><figcaption><em>20</em> 均值参数化</figcaption></figure><figure class="plate" id="fig-21"><img alt="图 21 · 损失分解" data-index="21" decoding="async" height="555" loading="lazy" src="/media/7932750293300405ec3f.png" tabindex="0" width="1660"/><figcaption><em>21</em> 损失分解</figcaption></figure><figure class="plate" id="fig-22"><img alt="图 22 · 重参数化" data-index="22" decoding="async" height="368" loading="lazy" src="/media/c7a68da9180a833267c1.webp" tabindex="0" width="1618"/><figcaption><em>22</em> 重参数化</figcaption></figure><figure class="plate" id="fig-23"><img alt="图 23 · 还原原图" data-index="23" decoding="async" height="314" loading="lazy" src="/media/618eef57292c91241ab1.png" tabindex="0" width="788"/><figcaption><em>23</em> 还原原图</figcaption></figure><figure class="plate" id="fig-24"><img alt="图 24 · 预测噪声" data-index="24" decoding="async" height="275" loading="lazy" src="/media/9d950148bace8a04ef57.png" tabindex="0" width="794"/><figcaption><em>24</em> 预测噪声</figcaption></figure><figure class="plate" id="fig-25"><img alt="图 25 · 噪声均方误差" data-index="25" decoding="async" height="280" loading="lazy" src="/media/433648330114821fab43.webp" tabindex="0" width="846"/><figcaption><em>25</em> 噪声均方误差</figcaption></figure><figure class="plate" id="fig-26"><img alt="图 26 · 训练简化" data-index="26" decoding="async" height="483" loading="lazy" src="/media/029eb886b600fe3e1b3b.webp" tabindex="0" width="1103"/><figcaption><em>26</em> 训练简化</figcaption></figure><figure class="plate" id="fig-28"><img alt="图 28 · 时间嵌入" data-index="28" decoding="async" height="526" loading="lazy" src="/media/be127b98e9705f56e224.webp" tabindex="0" width="1520"/><figcaption><em>28</em> 时间嵌入</figcaption></figure><figure class="plate" id="fig-29"><img alt="图 29 · 预测网络" data-index="29" decoding="async" height="552" loading="lazy" src="/media/d48f56d0057accc7106d.png" tabindex="0" width="1605"/><figcaption><em>29</em> 预测网络</figcaption></figure><figure class="plate" id="fig-30"><img alt="图 30 · 分数定义" data-index="30" decoding="async" height="533" loading="lazy" src="/media/2c56a7a55900822340eb.webp" tabindex="0" width="1627"/><figcaption><em>30</em> 分数定义</figcaption></figure><figure class="plate" id="fig-31"><img alt="图 31 · 噪声与分数" data-index="31" decoding="async" height="497" loading="lazy" src="/media/35b535ceb9f0190a91ce.webp" tabindex="0" width="1654"/><figcaption><em>31</em> 噪声与分数</figcaption></figure><figure class="plate" id="fig-32"><img alt="图 32 · 连续时间" data-index="32" decoding="async" height="514" loading="lazy" src="/media/14a9bd13b84853a118a0.webp" tabindex="0" width="1693"/><figcaption><em>32</em> 连续时间</figcaption></figure><figure class="plate" id="fig-33"><img alt="图 33 · 离散到连续" data-index="33" decoding="async" height="496" loading="lazy" src="/media/29f5a36284f3931732c6.png" tabindex="0" width="1505"/><figcaption><em>33</em> 离散到连续</figcaption></figure><figure class="plate" id="fig-34"><img alt="图 34 · 小量展开" data-index="34" decoding="async" height="189" loading="lazy" src="/media/0a078cc78ea6625c099f.png" tabindex="0" width="1376"/><figcaption><em>34</em> 小量展开</figcaption></figure><figure class="plate" id="fig-35"><img alt="图 35 · 前向随机微分方程" data-index="35" decoding="async" height="458" loading="lazy" src="/media/42a6b5db5362de53eacc.png" tabindex="0" width="1635"/><figcaption><em>35</em> 前向随机微分方程</figcaption></figure><figure class="plate" id="fig-36"><img alt="图 36 · 逆向过程" data-index="36" decoding="async" height="640" loading="lazy" src="/media/3b67b670c0dd9e7e5298.png" tabindex="0" width="1701"/><figcaption><em>36</em> 逆向过程</figcaption></figure><figure class="plate" id="fig-37"><img alt="图 37 · 分数估计" data-index="37" decoding="async" height="575" loading="lazy" src="/media/0739d183b438de48e6f4.webp" tabindex="0" width="1697"/><figcaption><em>37</em> 分数估计</figcaption></figure><figure class="plate" id="fig-38"><img alt="图 38 · 去噪分数匹配" data-index="38" decoding="async" height="403" loading="lazy" src="/media/58dc3508cfd693870909.png" tabindex="0" width="1717"/><figcaption><em>38</em> 去噪分数匹配</figcaption></figure><figure class="plate" id="fig-39"><img alt="图 39 · 训练目标" data-index="39" decoding="async" height="646" loading="lazy" src="/media/daed48bc3545735f0ebd.webp" tabindex="0" width="1469"/><figcaption><em>39</em> 训练目标</figcaption></figure></div></section></div></article><nav class="neighbours" aria-label="前后篇"><a href="/post/f256404c.html">← 归一化流</a><a href="/post/ef41028b.html">期中考试复习 →</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
- <a class="up" href="#top" hidden aria-label="回到开头">↑</a>
- <dialog id="zoom" aria-label="查看插图"><div class="zoom-body"><img alt=""></div><div class="zoom-tools"><button data-move="-1" aria-label="上一张">←</button><span></span><button data-move="1" aria-label="下一张">→</button><button id="actual" aria-label="切换原尺寸">放大</button><button id="exit" aria-label="关闭插图">×</button></div></dialog></body></html>
+<div class="sketch" data-args="" data-demo="scoreMixture"></div>
+</div><a class="continue" href="#sde">SDE →</a></section><section aria-label="SDE" class="chapter" id="sde"><h2 class="part-label">SDE</h2><h2 data-outline="" id="Understand-DDPM-through-stochastic-differential-equation-随机微分方程">Understand DDPM through stochastic differential equations</h2>
+<p>先看确定性的常微分方程 <span class="math inline unit">dx/dt=f(x,t)</span>。给定 <span class="math inline unit">x(0)</span>，积分形式与一阶 Euler 近似为</p>
+<div class="math equation">\begin{aligned}
+x(t)&amp;=x(0)+\int_0^t f(x(s),s)\,ds,\\
+x(t+\Delta t)&amp;\approx x(t)+f(x(t),t)\Delta t .
+\end{aligned}</div>
+<figure class="plate" id="fig-32"><img alt="图 32 · 连续时间方程的积分形式与离散数值解" data-index="32" decoding="async" height="514" loading="lazy" src="/media/14a9bd13b84853a118a0.webp" tabindex="0" width="1693"/><figcaption><em>32</em> 连续时间方程的积分形式与离散数值解</figcaption></figure>
+<h2 data-outline="" id="Infinite-step-DDPM">Infinite-step DDPM</h2>
+<p>离散加噪过程每次只加很小的噪声。取很大的 <span class="math inline unit">T</span>，把离散下标 <span class="math inline unit">k</span> 映射为 <span class="math inline unit">t=k/T\in[0,1]</span>，令 <span class="math inline unit">x(k/T)=x_k</span>，<span class="math inline unit">\beta(k/T)=T\beta_k</span>。这里归一化的是<strong>时间轴</strong>，图像向量仍然可以取 <span class="math inline unit">\R^d</span> 中的值。</p>
+<div class="math equation" data-narrow="\begin{aligned}
+&amp;x\!\left(\frac{k+1}{T}\right)= \sqrt{1-\frac{\beta((k+1)/T)}{T}}\,x\!\left(\frac kT\right)\\&amp;\quad{}+\sqrt{\frac{\beta((k+1)/T)}{T}}\,\epsilon .
+\end{aligned}">x\!\left(\frac{k+1}{T}\right)=
+\sqrt{1-\frac{\beta((k+1)/T)}{T}}\,x\!\left(\frac kT\right)
++\sqrt{\frac{\beta((k+1)/T)}{T}}\,\epsilon .</div>
+<figure class="plate source-eq" id="fig-33"><img alt="图 33 · 把一步的时间间隔改为 1/T，单步噪声方差相应缩小" data-index="33" decoding="async" height="496" loading="lazy" src="/media/29f5a36284f3931732c6.png" tabindex="0" width="1505"/><figcaption><em>33</em> 把一步的时间间隔改为 <span class="math inline unit">1/T</span>，单步噪声方差相应缩小</figcaption></figure>
+<p>取 <span class="math inline unit">\Delta t=1/T</span>，则</p>
+<div class="math equation" data-narrow="\begin{aligned}
+&amp;x(t+\Delta t)=\sqrt{1-\beta(t+\Delta t)\Delta t}\,x(t)\\&amp;\quad{}+\sqrt{\beta(t+\Delta t)\Delta t}\,\epsilon.
+\end{aligned}">x(t+\Delta t)=\sqrt{1-\beta(t+\Delta t)\Delta t}\,x(t)
++\sqrt{\beta(t+\Delta t)\Delta t}\,\epsilon.</div>
+<figure class="plate source-eq" id="fig-34"><img alt="图 34 · 以连续时间变量改写一步转移" data-index="34" decoding="async" height="189" loading="lazy" src="/media/0a078cc78ea6625c099f.png" tabindex="0" width="1376"/><figcaption><em>34</em> 以连续时间变量改写一步转移</figcaption></figure>
+<p>利用 Taylor 展开 <span class="math inline unit">\sqrt{1-u}=1-u/2+O(u^2)</span>，令 <span class="math inline">\Delta W_t=\sqrt{\Delta t}\,\epsilon</span>。在光滑的 <span class="math inline unit">\beta(t)</span> 下忽略高阶项，</p>
+<div class="math equation" data-narrow="\begin{aligned}
+&amp;x(t+\Delta t)-x(t)\\&amp;\approx -\tfrac12\beta(t)x(t)\Delta t+\sqrt{\beta(t)}\Delta W_t.
+\end{aligned}">x(t+\Delta t)-x(t)\approx
+-\tfrac12\beta(t)x(t)\Delta t+\sqrt{\beta(t)}\Delta W_t.</div><p>令步长趋于 0，得到前向随机微分方程（SDE），</p>
+<div class="math equation">dx=-\tfrac12\beta(t)x\,dt+\sqrt{\beta(t)}\,dW_t .</div>
+<figure class="plate source-eq" id="fig-35"><img alt="图 35 · 连续时间 Markov 过程。第一项是 drift，第二项是 diffusion，W t 为标准 Brownian motion" data-index="35" decoding="async" height="458" loading="lazy" src="/media/42a6b5db5362de53eacc.png" tabindex="0" width="1635"/><figcaption><em>35</em> 连续时间 Markov 过程。第一项是 drift，第二项是 diffusion，<span class="math inline unit">W_t</span> 为标准 Brownian motion</figcaption></figure>
+<h2 data-outline="" id="The-generative-reverse-stochastic-differential-equation">The generative reverse stochastic differential equation</h2>
+<p>以上操作只涉及 forward pass，生成却要从终点向前求解。对给定 <span class="math inline unit">t_0</span> 初始条件的一阶 ODE，取 <span class="math inline unit">t&gt;t_0</span> 可以向前求解，取 <span class="math inline unit">t&lt;t_0</span> 可以向后求解，积分时改用负时间步。对于带有随机扩散项的过程，反向时间还会改变漂移项。</p>
+<h3 data-outline="" id="Reverse-SDE">Reverse SDE</h3>
+<p>按原来的时间坐标从 <span class="math inline unit">t=1</span> 向 <span class="math inline unit">t=0</span> 积分，此时 <span class="math inline unit">dt&lt;0</span>。扩散系数不变，漂移项多出与当前边缘 score 有关的一项，</p>
+<div class="math equation" data-narrow="\begin{aligned}
+&amp;dx=\left[-\tfrac12\beta(t)x-\beta(t)\nabla_x\log q_t(x)\right]dt\\&amp;\quad{}+\sqrt{\beta(t)}\,d\bar W_t.
+\end{aligned}">dx=\left[-\tfrac12\beta(t)x-\beta(t)\nabla_x\log q_t(x)\right]dt
++\sqrt{\beta(t)}\,d\bar W_t.</div>
+<figure class="plate source-eq" id="fig-36"><img alt="图 36 · 逆时间 Brownian 增量的协方差为 lvert dtrvert I，红色部分是新增的 score 项" data-index="36" decoding="async" height="640" loading="lazy" src="/media/3b67b670c0dd9e7e5298.png" tabindex="0" width="1701"/><figcaption><em>36</em> 逆时间 Brownian 增量的协方差为 <span class="math inline unit">\lvert dt\rvert I</span>，红色部分是新增的 score 项</figcaption></figure>
+<details class="fold"><summary>与 Probability Flow ODE 的关系</summary><div>
+<p>在使用精确 score 的条件下，下式给出相同的单时刻边缘分布，</p>
+<div class="math equation">dx=\left[-\tfrac12\beta(t)x-\tfrac12\beta(t)\nabla_x\log q_t(x)\right]dt.</div><p>它没有随机扩散项，score 的系数变为一半。相同的边缘分布不要求样本轨迹相同。</p>
+</div></details>
+<h2 data-outline="" id="Learning-model-by-score-matching">Learning model by score matching</h2>
+<p>边缘密度 <span class="math inline unit">q_t(x_t)</span> 通常无法直接计算。用 <span class="math inline unit">s_\theta(x_t,t)</span>（图中记为 <span class="math inline unit">\mu(x_t;\theta)</span>）估计 score，理想目标与实际可计算的目标分别是</p>
+<div class="math equation" data-small="\begin{aligned}
+&amp;L_{\rm SM} =\E_{t,x_t}\Vert s_\theta-\nabla_{x_t}\log q_t(x_t)\Vert _2^2,\\&amp;L_{\rm DSM} =\E_{t,x_0,x_t\mid x_0}\Vert s_\theta-\nabla_{x_t}\log q_t(x_t\mid x_0)\Vert _2^2 .
+\end{aligned}">\begin{aligned}
+L_{\rm SM}
+&amp;=\E_{t,x_t}\Vert s_\theta-\nabla_{x_t}\log q_t(x_t)\Vert _2^2,\\
+L_{\rm DSM}
+&amp;=\E_{t,x_0,x_t\mid x_0}\Vert s_\theta-\nabla_{x_t}\log q_t(x_t\mid x_0)\Vert _2^2 .
+\end{aligned}</div>
+<figure class="plate source-eq" id="fig-37"><img alt="图 37 · 由不可直接计算的边缘 score 转向已知高斯条件密度的 score" data-index="37" decoding="async" height="575" loading="lazy" src="/media/0739d183b438de48e6f4.webp" tabindex="0" width="1697"/><figcaption><em>37</em> 由不可直接计算的边缘 score 转向已知高斯条件密度的 score</figcaption></figure>
+<h3>两个优化目标具有相同的参数梯度</h3>
+<p>展开平方项。两边的 <span class="math inline unit">\E\Vert s_\theta\Vert ^2</span> 相等，纯 score 的平方项都与 <span class="math inline unit">\theta</span> 无关。只要证明交叉项相等，两目标就只差与网络无关的常数。</p>
+<figure class="plate source-eq" id="fig-38"><img alt="图 38 · 比较两个期望中的交叉项" data-index="38" decoding="async" height="403" loading="lazy" src="/media/58dc3508cfd693870909.png" tabindex="0" width="1717"/><figcaption><em>38</em> 比较两个期望中的交叉项</figcaption></figure>
+<p>固定 <span class="math inline unit">t</span> 并简记 <span class="math inline unit">x=x_t</span>、<span class="math inline unit">s=s_\theta(x,t)</span>，在允许交换微分与积分的条件下，</p>
+<div class="math equation">\begin{aligned}
+&amp;\E_{x_0}\E_{x\mid x_0}[s^\top\nabla_x\log q_t(x\mid x_0)]\\
+&amp;=\E_{x_0}\int q_t(x\mid x_0)s^\top\nabla_x\log q_t(x\mid x_0)\,dx\\
+&amp;=\E_{x_0}\int s^\top\nabla_x q_t(x\mid x_0)\,dx\\
+&amp;=\int s^\top\nabla_x\E_{x_0}[q_t(x\mid x_0)]\,dx\\
+&amp;=\int s^\top\nabla_x q_t(x)\,dx\\
+&amp;=\int q_t(x)s^\top\nabla_x\log q_t(x)\,dx\\
+&amp;=\E_{x\sim q_t}[s^\top\nabla_x\log q_t(x)].
+\end{aligned}</div>
+<figure class="plate source-eq" id="fig-39"><img alt="图 39 · 用 qnablalog q=nabla q 消去条件密度，再对 x 0 边缘化" data-index="39" decoding="async" height="646" loading="lazy" src="/media/daed48bc3545735f0ebd.webp" tabindex="0" width="1469"/><figcaption><em>39</em> 用 <span class="math inline unit">q\nabla\log q=\nabla q</span> 消去条件密度，再对 <span class="math inline unit">x_0</span> 边缘化</figcaption></figure>
+<p>因此训练时可以利用已知的条件 score，生成时使用网络估计的边缘 score。连续时间推导参阅 <a href="https://arxiv.org/abs/2011.13456">Song et al., Score-Based Generative Modeling through Stochastic Differential Equations</a>。</p>
+<div class="related"><a href="/post/ef41028b.html#page-10">期中复习 · 第 10–12 页 ↗</a><a href="/post/b0093abe.html">生成模型基础 · 自编码器 ↗</a></div></section></div></article><nav aria-label="前后篇" class="neighbours"><a href="/post/f256404c.html">← 归一化流</a><a href="/post/ef41028b.html">期中考试复习 →</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
+<a aria-label="回到开头" class="up" hidden="" href="#top">↑</a>
+<dialog aria-label="查看插图" id="zoom"><div class="zoom-body"><img alt=""/></div><div class="zoom-tools"><button aria-label="上一张" data-move="-1">←</button><span></span><button aria-label="下一张" data-move="1">→</button><button aria-label="切换原尺寸" id="actual">放大</button><button aria-label="关闭插图" id="exit">×</button></div></dialog></body></html>

@@ -1,93 +1,132 @@
-<!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!DOCTYPE html>
+
+<html lang="zh-CN"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
 <title>生成模型基础 05 Debugging · w434</title>
-<meta name="theme-color" content="#fbf7ef"><link rel="icon" href="/favicon.svg">
-<link rel="stylesheet" href="/design.css?v=18fa3490e7"><script defer src="/site.js?v=57789d0f14"></script><link rel="stylesheet" href="/read.css?v=48001b0671"><link rel="stylesheet" href="/math/katex.min.css"><script defer src="/math/katex.min.js"></script><link rel="stylesheet" href="/sketches.css?v=e00c1d3fc5"><script defer src="/sketches.js?v=c9d94ef7d1"></script><script defer src="/read.js?v=ca457b8b08"></script></head>
-<body class="article-page learn"><nav id="top" aria-label="站点"><div><a class="brand" href="/"><svg viewBox="0 0 48 42" width="40" height="35" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"/><path fill="#bc744a" stroke="none" d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0"/></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a href="/notes/" aria-current="page">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a href="/notes/?search" aria-label="搜索笔记" class="find"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.9"/><path d="m16 16 5.2 5.2"/></svg></a></div></div></nav><main id="reader"><article><header class="mast"><div><div class="crumb"><a href="/notes/#generative">← 生成模型基础 · 05</a></div><h1>模型调试 <em>Debugging</em></h1><p class="question">同样是损失下不去，第一步应该改代码、查数据，还是调学习率？</p></div><i class="stamp" aria-hidden="true" style="--x:100%;--y:0%"></i></header><nav class="tabs" aria-label="本篇目录"><div><div class="tablinks"><a href="#symptom">看曲线</a><a href="#validation">验证异常</a><a href="#checklist">最小实验</a><a href="#figures">图集</a></div><button class="spread" aria-pressed="false" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section class="chapter" id="symptom" aria-label="看曲线"><h2 class="part-label">看曲线</h2><div class="front">
-<div class="text"><div class="standfirst"><p>先对照两条曲线，找到<strong>最早出现异常的位置</strong>。每次只改变一件事，并写下预期。如果结果和预期相反，就能排除一个解释。</p>
-</div>
-<h2>从七种走势选一种</h2>
-<p>绿色是训练损失，赭色是验证损失。前四种只看训练曲线。后面三种把两条曲线放在一起。</p>
-<p>这些曲线是根据原笔记重绘的示意，每一条都可能有多种原因。切换症状后，先试图下面的第一项检查，再展开对应的排查路径。</p>
-
-</div>
-<div class="sketch" data-demo="debug" data-args=""></div>
-</div>
-<details class="fold"><summary>突然跳高 · 返回前一个正常检查点</summary><div>
-<p>记录出错批次的样本编号、随机状态、学习率、梯度范数和输入范围。重放同一个批次，依次检查前向输出、损失、反向梯度和参数更新后的有限性。若输入已坏，查读取、归一化与缺失值。若先在反向出现，比较关闭混合精度的结果。若第一次异常发生在参数更新后，再降低步长。</p>
-<p>零方差只有在缺少稳定项、稳定项过小或计算溢出等情况下才会造成问题。先查分母，再改归一化层。</p>
-
-</div></details>
-<details class="fold"><summary>从不下降 · 先让一个小批次被记住</summary><div>
-<p>固定十条干净样本，关掉随机增强和较强正则，重复训练同一批。检查预测与标签有没有错位、类别编号是否连续、标签类型与损失是否匹配。确认参数需要梯度、优化器确实持有这些参数，并比较更新前后一个权重的数值。</p>
-<p>若小批次能拟合，优化链路至少能处理这一批。恢复完整训练时逐次打开增强、打乱与正则，定位问题重新出现的环节。</p>
-
-</div></details>
-<details class="fold"><summary>周期振荡 · 把横轴换成批次号</summary><div>
-<p>若波动按每轮训练重复，检查数据是否按类别或难度排序，记录各批标签直方图。若峰值与学习率周期或梯度累积边界一致，检查调度器调用频率和尾批处理。最后再做一次只降低学习率的对照。</p>
-
-</div></details>
-<details class="fold"><summary>过早变平 · 区分学不动和装不下</summary><div>
-<p>同时画学习率、梯度范数和训练准确率。步长过小、参数误冻结、激活饱和与模型容量不足都可能表现为平台。先对照小批次上限，再做短程学习率扫描。只有优化链路正常，才考虑增加模型宽度或深度。</p>
-
-</div></details><a class="continue" href="#validation">验证异常 →</a></section><section class="chapter" id="validation" aria-label="验证异常"><h2 class="part-label">验证异常</h2><div class="pair">
-<figure class="plate" id="fig-5"><img alt="图 5 · 两条损失都下降，差距却持续存在" data-index="5" decoding="async" height="769" loading="lazy" src="/media/d955817d5fd4d1434282.webp" tabindex="0" width="1847"/><figcaption><em>05</em> 两条损失都下降，差距却持续存在</figcaption></figure>
+<meta content="#fbf7ef" name="theme-color"/><link href="/favicon.svg" rel="icon"/>
+<link href="/design.css?v=18fa3490e7" rel="stylesheet"/><script defer="" src="/site.js?v=57789d0f14"></script><link href="/read.css?v=48001b0671" rel="stylesheet"/><link href="/math/katex.min.css" rel="stylesheet"/><script defer="" src="/math/katex.min.js"></script><link href="/sketches.css?v=e00c1d3fc5" rel="stylesheet"/><script defer="" src="/generative.js?v=3fff45af02"></script><script defer="" src="/read.js?v=ca457b8b08"></script><link href="/lecture.css?v=2f2e0a0f9c" rel="stylesheet"/></head>
+<body class="article-page learn lectures"><nav aria-label="站点" id="top"><div><a class="brand" href="/"><svg aria-hidden="true" fill="none" height="35" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85" viewbox="0 0 48 42" width="40"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"></path><path d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0" fill="#bc744a" stroke="none"></path></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a aria-current="page" href="/notes/">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a aria-label="搜索笔记" class="find" href="/notes/?search"><svg aria-hidden="true" fill="none" height="21" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" viewbox="0 0 24 24" width="21"><circle cx="10.5" cy="10.5" r="6.9"></circle><path d="m16 16 5.2 5.2"></path></svg></a></div></div></nav><main id="reader"><article data-course="generative" data-slug="18cfc8b1"><header class="mast"><div><div class="crumb"><a href="/notes/#generative">← 生成模型基础 · 05</a></div><h1 id="Debugging">模型调试 <em>Debugging</em></h1></div><i aria-hidden="true" class="stamp" style="--x:100%;--y:0%"></i></header><nav aria-label="本篇目录" class="tabs"><div><div class="tablinks"><a href="#symptom">训练诊断</a><a href="#validation">测试诊断</a><a href="#checklist">单批次检查</a></div><button aria-pressed="false" class="spread" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section aria-label="训练诊断" class="chapter" id="symptom"><h2 class="part-label">训练诊断</h2><div class="exhibit">
 <div class="text">
-<h2>训练好，验证差</h2>
-<p>在同一评估模式下重新计算训练集与验证集的损失。如果训练时包含增强或 dropout，两条曲线可能原本就不可直接比较。再检查切分方式与重复样本，特别是同一个人的照片或同一段视频的邻帧。</p>
-<p>确认过拟合后，比较较早检查点、减小容量、数据增强、权重衰减、dropout 或标签平滑。每组实验固定其余设置。小批量的噪声有时有益，不保证总能改善泛化。</p>
-
+<h2 data-outline="" id="Debug通常是一件比较麻烦的事情">Debugging</h2>
+<p>深度神经网络结构复杂，中间表示难以直接解释。模型结构、网络层数和宽度、学习率、batch size、优化器、dropout 都会影响训练。一般的非凸优化问题没有全局最优的收敛保证。</p>
+<p>观察 <strong>loss 随 steps 的变化</strong>，先判断训练误差能否降低，再结合测试误差定位问题。记录第一次异常对应的样本、学习率和梯度范数，每次只改变一个条件。</p>
 </div>
+<div class="sketch" data-args="" data-demo="debug"></div>
+</div>
+<h2 data-outline="" id="如何debug训练问题-——-训练">如何 debug 训练问题</h2>
+<h3 data-outline="" id="diagnosis-1">01 · 训练损失突然上升</h3>
+<p>训练误差在初期正常下降，一度降到较低水平，说明模型已经找到输入和输出之间的关联。此时可以初步判断任务、数据处理、优化器和网络结构能够正常配合。若在某次迭代后 loss 急剧上升，优先重放这一批数据。</p>
+<figure class="plate" id="fig-1"><img alt="图 1 · 训练误差先正常下降，在某一步突增并持续波动" data-index="1" decoding="async" height="724" loading="lazy" src="/media/40c71169a69f48f52a9d.webp" tabindex="0" width="1847"/><figcaption id="figures"><em>01</em> 训练误差先正常下降，在某一步突增并持续波动</figcaption></figure>
+<div class="table"><table>
+<thead>
+<tr>
+<th>首次出现异常的位置</th>
+<th>检查方法</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>输入数值溢出</td>
+<td data-col="">核对数据读取、缺失值、归一化分母及取值范围。</td>
+</tr>
+<tr>
+<td>网络前向传播溢出</td>
+<td data-col="">逐层检查激活值与 loss。以 LayerNorm 为例，方差为 0 且缺少有效的 <span class="math inline unit">\epsilon</span> 时可能发生除零。标准实现中的稳定项可以避免这一情况。</td>
+</tr>
+<tr>
+<td>反向传播梯度溢出</td>
+<td data-col="">检查输入、模型和梯度的有限性，记录梯度范数，用 FP32 复测。</td>
+</tr>
+<tr>
+<td>参数更新步长过大</td>
+<td data-col="">可能从一个局部极小值附近跳到损失较高的区域。回到前一个 checkpoint，降低学习率后重放。</td>
+</tr>
+</tbody>
+</table></div>
+<div class="pair">
+<div class="text">
+<h3 data-outline="" id="diagnosis-2">02 · 全程振荡，误差没有下降</h3>
+<p>核对数据处理代码和标签对应关系。不同优化器适用的 learning rate 不同，先降低学习率做对照。若梯度方差过大，可以增大 batch size。</p>
+<p>再用简单模型排除结构问题。选择 10 个确信能够拟合的样本反复训练，把任务难度与训练代码问题分开。</p>
+</div>
+<figure class="plate" id="fig-2"><img alt="图 2 · 从训练开始到结束，loss 没有明显下降趋势" data-index="2" decoding="async" height="729" loading="lazy" src="/media/201a80000979a77ae8e2.webp" tabindex="0" width="1857"/><figcaption><em>02</em> 从训练开始到结束，loss 没有明显下降趋势</figcaption></figure>
 </div>
 <div class="pair">
 <div class="text">
-<h2>验证曲线几乎不动</h2>
-<p>把一小批训练数据交给验证函数，检查它能否复现同一批的训练后预测。若不行，核对模型权重版本、类别映射、归一化、采样方式和指标分母。</p>
-<p>若替换后恢复正常，检查验证数据来源和标签质量。可以在训练集内部另切一份诊断集，用它区分分布变化与代码错误。最终测试集留到方案确定以后。</p>
-
+<h3 data-outline="" id="diagnosis-3">03 · 降低后出现周期性波动</h3>
+<p>训练初期下降正常，后期保持较低水平且没有整体回升，表明任务、参数更新和基本模型结构初步可行。此时关注周期的来源。</p>
+<p>若每个 epoch 的相同批次都出现波动，检查数据是否按类别或难度排列，启用 shuffle。若波动与过大的更新步长相关，降低学习率并比较。</p>
 </div>
-<figure class="plate" id="fig-6"><img alt="图 6 · 验证偏高或偏低但长期不变，都要核对评估路径" data-index="6" decoding="async" height="814" loading="lazy" src="/media/dc7fab330d3362335c98.webp" tabindex="0" width="1853"/><figcaption><em>06</em> 验证偏高或偏低但长期不变，都要核对评估路径</figcaption></figure>
+<figure class="plate" id="fig-3"><img alt="图 3 · 局部振荡有周期，与损失整体回升的曲线不同" data-index="3" decoding="async" height="703" loading="lazy" src="/media/a91301c19fe2473e01ad.webp" tabindex="0" width="1838"/><figcaption><em>03</em> 局部振荡有周期，与损失整体回升的曲线不同</figcaption></figure>
 </div>
 <div class="pair">
-<figure class="plate" id="fig-7"><img alt="图 7 · 验证曲线随样本构成起伏，训练曲线比较平稳" data-index="7" decoding="async" height="684" loading="lazy" src="/media/2e705902046cd50696c2.webp" tabindex="0" width="1840"/><figcaption><em>07</em> 验证曲线随样本构成起伏，训练曲线比较平稳</figcaption></figure>
 <div class="text">
-<h2>验证曲线特别抖</h2>
-<p>固定同一个检查点，重复评估两次。若结果不同，先查随机增强、抽样、dropout 和状态更新。若相同，检查验证集是否太小或罕见类别太少。</p>
-<p>以独立二分类样本的准确率为例，标准误约为 <span class="math inline">\sqrt{\hat p(1-\hat p)/n}</span>。当 <span class="math inline">\hat p=0.8</span>、<span class="math inline">n=100</span> 时约为 4 个百分点。一次上下波动两个点不能直接当成改进。</p>
-
+<h3 data-outline="" id="diagnosis-4">04 · 过早进入平台期</h3>
+<p>整体曲线平滑，损失却停在较高位置。先固定同一 batch 反复训练，检查优化器、超参数与参数是否真的更新。</p>
+<p>学习率太低时增大步长，太高时降低步长。若怀疑结构设计有误，先减少参数，用浅层模型定位异常。若训练过程正常而模型容量不足，再增加深度或宽度。</p>
 </div>
-</div><a class="continue" href="#checklist">最小实验 →</a></section><section class="chapter" id="checklist" aria-label="最小实验"><h2 class="part-label">最小实验</h2><h2>从一个批次到完整训练</h2>
-
-<ol class="route"><li>原始样本</li><li>实际张量</li><li>前向与反向</li><li>一次更新</li><li>固定集复测</li></ol>
-<pre><code class="language-python">import torch
-from torch.nn import functional as F
-
-def probe_step(model, optimizer, x, y):
-    model.train()
-    optimizer.zero_grad(set_to_none=True)
-    assert torch.isfinite(x).all()
-    logits = model(x)
-    assert torch.isfinite(logits).all()
-    loss = F.cross_entropy(logits, y)
-    assert torch.isfinite(loss)
-    loss.backward()
-    live = [p for p in model.parameters() if p.grad is not None]
-    assert live, &quot;no gradients&quot;
-    assert all(torch.isfinite(p.grad).all() for p in live)
-    p = max(live, key=lambda v: v.grad.norm().item())
-    before = p.detach().clone()
-    optimizer.step()
-    delta = (p.detach() - before).norm().item()
-    return loss.item(), delta
-</code></pre>
-<p>这个探针会真正执行一次参数更新，适合在独立的小实验里使用。它面向普通多类分类，返回损失和一组参数的变化量。某一步变化为零还可能因为步长为零、梯度极小或精度不足。</p>
-
-<aside class="hint"><h3>只微调一部分权重时</h3>
-<p>LoRA 将权重改动写成 <span class="math inline">\Delta W=BA</span>，其中中间维度 <span class="math inline">r</span> 很小。可训练参数约为 <span class="math inline">r(d_{\rm in}+d_{\rm out})</span>。先查优化器是否拿到了这两组新参数，再比较是否需要更大的秩。低秩适配减少参数量，不能修好错位的标签。参见 <a href="https://arxiv.org/abs/2106.09685">LoRA</a> 和 <a href="https://karpathy.github.io/2019/04/25/recipe/">Karpathy 的训练检查方法</a>。</p>
-
+<figure class="plate" id="fig-4"><img alt="图 4 · 训练稳定但误差没有降到预期水平" data-index="4" decoding="async" height="754" loading="lazy" src="/media/f3ff51ab04bae83021b7.webp" tabindex="0" width="1855"/><figcaption><em>04</em> 训练稳定但误差没有降到预期水平</figcaption></figure>
+</div><a class="continue" href="#validation">测试诊断 →</a></section><section aria-label="测试诊断" class="chapter" id="validation"><h2 class="part-label">测试诊断</h2><h2 data-outline="" id="如何debug训练问题-——-测试">如何 debug 测试问题</h2>
+<p>以下沿用讲义的“测试”曲线。实际调参时应使用 validation set，方案确定后再在独立 test set 上做最终评估。</p>
+<div class="pair">
+<div class="text">
+<h3 data-outline="" id="diagnosis-5">05 · 训练和测试存在较大的泛化差距</h3>
+<p>测试损失也在稳定下降，说明模型学到了一部分可以泛化的规律。若两条曲线相差较大，先在相同的评估模式下比较，排除 dropout、数据增强和 loss 统计方式造成的差异。</p>
+<p>确认过拟合后，可以减少模型参数、加入适当的正则项、提高 dropout 比例，或尝试 label smoothing。还可降低 batch size，比较预训练模型与从头训练的结果。</p>
+</div>
+<figure class="plate" id="fig-5"><img alt="图 5 · 两条曲线都下降，测试误差始终明显高于训练误差" data-index="5" decoding="async" height="769" loading="lazy" src="/media/d955817d5fd4d1434282.webp" tabindex="0" width="1847"/><figcaption><em>05</em> 两条曲线都下降，测试误差始终明显高于训练误差</figcaption></figure>
+</div>
+<aside class="note"><h3>Low-Rank Adaptation · LoRA</h3>
+<p>微调时可冻结原始权重 <span class="math inline unit">W</span>，只更新低秩分解 <span class="math inline unit">\Delta W=BA</span>。取 <span class="math inline unit">B\in\R^{d_{\rm out}\times r}</span>、<span class="math inline unit">A\in\R^{r\times d_{\rm in}}</span>，可训练参数量由 <span class="math inline unit">d_{\rm out}d_{\rm in}</span> 减为 <span class="math inline unit">r(d_{\rm in}+d_{\rm out})</span>。当 <span class="math inline unit">r</span> 很小时，能显著减少需要更新的参数。参阅 <a href="https://arxiv.org/abs/2106.09685">LoRA</a>。</p>
 </aside>
-<fieldset class="quiz"><legend>固定检查点、固定验证数据，同一批重复跑结果却不同，先做哪一步？</legend><div><button data-answer="0">扩大模型</button><button data-answer="1">核对评估模式和随机变换</button><button data-answer="0">延长训练</button></div><p aria-live="polite" hidden>权重没有变化，先解释评估自身的随机性，才能解释训练曲线。</p></fieldset>
-<div class="related"><a href="/post/660339e0.html">PyTorch 自学笔记 · 一小时入门 PyTorch ↗</a><a href="/post/afe31b5e.html">计算机视觉 · 优化方法 ↗</a></div>
-<a class="continue" href="#figures">图集 →</a></section><section class="chapter" id="figures" aria-label="图集"><h2 class="part-label">图集</h2><div class="mosaic"><figure class="plate" id="fig-1"><img alt="图 1 · 训练损失突然跳高" data-index="1" decoding="async" height="724" loading="lazy" src="/media/40c71169a69f48f52a9d.webp" tabindex="0" width="1847"/><figcaption><em>01</em> 训练损失突然跳高</figcaption></figure><figure class="plate" id="fig-2"><img alt="图 2 · 没有下降趋势" data-index="2" decoding="async" height="729" loading="lazy" src="/media/201a80000979a77ae8e2.webp" tabindex="0" width="1857"/><figcaption><em>02</em> 没有下降趋势</figcaption></figure><figure class="plate" id="fig-3"><img alt="图 3 · 周期性波动" data-index="3" decoding="async" height="703" loading="lazy" src="/media/a91301c19fe2473e01ad.webp" tabindex="0" width="1838"/><figcaption><em>03</em> 周期性波动</figcaption></figure><figure class="plate" id="fig-4"><img alt="图 4 · 过早进入平台" data-index="4" decoding="async" height="754" loading="lazy" src="/media/f3ff51ab04bae83021b7.webp" tabindex="0" width="1855"/><figcaption><em>04</em> 过早进入平台</figcaption></figure></div></section></div></article><nav class="neighbours" aria-label="前后篇"><a href="/post/68bc60d9.html">← 自回归模型</a><a href="/post/c7f70a00.html">生成对抗网络 →</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
- <a class="up" href="#top" hidden aria-label="回到开头">↑</a>
- <dialog id="zoom" aria-label="查看插图"><div class="zoom-body"><img alt=""></div><div class="zoom-tools"><button data-move="-1" aria-label="上一张">←</button><span></span><button data-move="1" aria-label="下一张">→</button><button id="actual" aria-label="切换原尺寸">放大</button><button id="exit" aria-label="关闭插图">×</button></div></dialog></body></html>
+<div class="pair">
+<div class="text">
+<h3 data-outline="" id="diagnosis-6">06 · 测试损失基本不变</h3>
+<p>测试曲线可能始终偏高，也可能始终偏低。先将同一批训练样本送入测试函数，比较两条代码路径的预测，检查权重加载、标签映射、预处理和指标分母。</p>
+<p>若在训练样本上正常，可以从训练数据中随机划出一小部分作为独立的诊断集。比较诊断集和原评估集上的结果，检查分布或标注的差别。</p>
+</div>
+<figure class="plate" id="fig-6"><img alt="图 6 · 训练损失持续下降，测试损失接近水平线的两种位置" data-index="6" decoding="async" height="814" loading="lazy" src="/media/dc7fab330d3362335c98.webp" tabindex="0" width="1853"/><figcaption><em>06</em> 训练损失持续下降，测试损失接近水平线的两种位置</figcaption></figure>
+</div>
+<div class="pair">
+<div class="text">
+<h3 data-outline="" id="diagnosis-7">07 · 测试损失下降但不稳定</h3>
+<p>训练曲线平滑、测试曲线抖动时，检查测试集的数据量是否过小。固定模型参数和评估样本，排除随机数据增强、随机抽样或未关闭 dropout 的影响。</p>
+<p>以独立样本的平均 loss 为例，若单个样本的损失标准差为 <span class="math inline unit">\sigma</span>，平均值的标准误为 <span class="math inline unit">\sigma/\sqrt{n}</span>。少数高损失样本对小测试集的影响更大。</p>
+</div>
+<figure class="plate" id="fig-7"><img alt="图 7 · 测试损失的总体趋势与局部波动" data-index="7" decoding="async" height="684" loading="lazy" src="/media/2e705902046cd50696c2.webp" tabindex="0" width="1840"/><figcaption><em>07</em> 测试损失的总体趋势与局部波动</figcaption></figure>
+</div><a class="continue" href="#checklist">单批次检查 →</a></section><section aria-label="单批次检查" class="chapter" id="checklist"><h2 class="part-label">单批次检查</h2><h2 data-outline="" id="section-11">固定一个 batch 检查参数更新</h2>
+<ol class="route"><li>原始样本</li><li>实际张量</li><li>前向与反向</li><li>一次更新</li><li>固定集复测</li></ol>
+<p>在单独的分类实验中，验证每步数值是否有限，确认优化器持有需要更新的参数。下面的函数会实际执行一次参数更新，返回 loss 和一个参数张量的更新量。更新量为零时，进一步检查冻结状态、学习率、梯度和数值精度。</p>
+<pre><code class="language-python"><span class="line" style="--hanging:3ch"><span class="keyword">import</span> <span class="built_in">torch</span></span>
+<span class="line" style="--hanging:3ch"><span class="keyword">from</span> <span class="built_in">torch</span>.<wbr/><span class="built_in">nn</span> <span class="keyword">import</span> functional <span class="keyword">as</span> <span class="type">F</span></span>
+
+<span class="line" style="--hanging:3ch"><span class="keyword">def</span> <span class="type">probe_step</span>(<wbr/>model,<wbr/> optimizer,<wbr/> x,<wbr/> y):</span>
+<span class="line" style="--hanging:7ch">    model.<wbr/>train(<wbr/>)</span>
+<span class="line" style="--hanging:7ch">    optimizer.<wbr/>zero_grad(<wbr/>set_to_none=<span class="keyword">True</span>)</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">assert</span> <span class="built_in">torch</span>.<wbr/>isfinite(<wbr/>x).<wbr/>all(<wbr/>)</span>
+<span class="line" style="--hanging:7ch">    logits = model(<wbr/>x)</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">assert</span> <span class="built_in">torch</span>.<wbr/>isfinite(<wbr/>logits).<wbr/>all(<wbr/>)</span>
+<span class="line" style="--hanging:7ch">    loss = <span class="type">F</span>.<wbr/>cross_entropy(<wbr/>logits,<wbr/> y)</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">assert</span> <span class="built_in">torch</span>.<wbr/>isfinite(<wbr/>loss)</span>
+<span class="line" style="--hanging:7ch">    loss.<wbr/>backward(<wbr/>)</span>
+<span class="line" style="--hanging:7ch">    live = [p <span class="keyword">for</span> p <span class="keyword">in</span> model.<wbr/>parameters(<wbr/>) <span class="keyword">if</span> p.<wbr/>grad <span class="keyword">is</span> <span class="keyword">not</span> <span class="keyword">None</span>]</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">assert</span> live,<wbr/> <span class="string">"no gradients"</span></span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">assert</span> all(<wbr/><span class="built_in">torch</span>.<wbr/>isfinite(<wbr/>p.<wbr/>grad).<wbr/>all(<wbr/>) <span class="keyword">for</span> p <span class="keyword">in</span> live)</span>
+<span class="line" style="--hanging:7ch">    p = <span class="built_in">max</span>(<wbr/>live,<wbr/> key=<span class="keyword">lambda</span> v: v.<wbr/>grad.<wbr/>norm(<wbr/>).<wbr/>item(<wbr/>))</span>
+<span class="line" style="--hanging:7ch">    before = p.<wbr/>detach(<wbr/>).<wbr/>clone(<wbr/>)</span>
+<span class="line" style="--hanging:7ch">    optimizer.<wbr/>step(<wbr/>)</span>
+<span class="line" style="--hanging:7ch">    delta = (<wbr/>p.<wbr/>detach(<wbr/>) - before).<wbr/>norm(<wbr/>).<wbr/>item(<wbr/>)</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">return</span> loss.<wbr/>item(<wbr/>),<wbr/> delta</span>
+
+<span class="line" style="--hanging:3ch"><span class="built_in">torch</span>.<wbr/>manual_seed(<wbr/><span class="number">5</span>)</span>
+<span class="line" style="--hanging:3ch">classifier = <span class="built_in">torch</span>.<wbr/><span class="built_in">nn</span>.<wbr/><span class="type">Linear</span>(<wbr/><span class="number">4</span>,<wbr/> <span class="number">3</span>)</span>
+<span class="line" style="--hanging:3ch">opt = <span class="built_in">torch</span>.<wbr/>optim.<wbr/><span class="type">SGD</span>(<wbr/>classifier.<wbr/>parameters(<wbr/>),<wbr/> lr=<span class="number">0.1</span>)</span>
+<span class="line" style="--hanging:3ch">inputs = <span class="built_in">torch</span>.<wbr/>randn(<wbr/><span class="number">10</span>,<wbr/> <span class="number">4</span>)</span>
+<span class="line" style="--hanging:3ch">targets = <span class="built_in">torch</span>.<wbr/>arange(<wbr/><span class="number">10</span>) % <span class="number">3</span></span>
+<span class="line" style="--hanging:3ch">loss,<wbr/> delta = probe_step(<wbr/>classifier,<wbr/> opt,<wbr/> inputs,<wbr/> targets)</span>
+<span class="line" style="--hanging:3ch"><span class="keyword">assert</span> delta &gt; <span class="number">0</span></span>
+<span class="line" style="--hanging:3ch"><span class="built_in">print</span>(<wbr/>loss,<wbr/> delta)</span>
+</code></pre>
+<p>小样本拟合的检查方法可参阅 <a href="https://karpathy.github.io/2019/04/25/recipe/">A Recipe for Training Neural Networks</a>。</p>
+<div class="related"><a href="/post/68bc60d9.html">生成模型基础 · 自回归模型 ↗</a><a href="/post/c7f70a00.html">生成模型基础 · 生成对抗网络 ↗</a></div></section></div></article><nav aria-label="前后篇" class="neighbours"><a href="/post/68bc60d9.html">← 自回归模型</a><a href="/post/c7f70a00.html">生成对抗网络 →</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
+<a aria-label="回到开头" class="up" hidden="" href="#top">↑</a>
+<dialog aria-label="查看插图" id="zoom"><div class="zoom-body"><img alt=""/></div><div class="zoom-tools"><button aria-label="上一张" data-move="-1">←</button><span></span><button aria-label="下一张" data-move="1">→</button><button aria-label="切换原尺寸" id="actual">放大</button><button aria-label="关闭插图" id="exit">×</button></div></dialog></body></html>
