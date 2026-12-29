@@ -1,8 +1,219 @@
-<!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!DOCTYPE html>
+
+<html lang="zh-CN"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
 <title>算法设计与分析 0506 回溯与分支限界&amp;线性规划 · w434</title>
-<meta name="theme-color" content="#fbf7ef"><link rel="icon" href="/favicon.svg">
-<link rel="stylesheet" href="/design.css?v=18fa3490e7"><script defer src="/site.js?v=57789d0f14"></script><link rel="stylesheet" href="/read.css?v=48001b0671"><script defer src="/read.js?v=ca457b8b08"></script></head>
-<body class="article-page bound"><nav id="top" aria-label="站点"><div><a class="brand" href="/"><svg viewBox="0 0 48 42" width="40" height="35" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"/><path fill="#bc744a" stroke="none" d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0"/></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a href="/notes/" aria-current="page">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a href="/notes/?search" aria-label="搜索笔记" class="find"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.9"/><path d="m16 16 5.2 5.2"/></svg></a></div></div></nav><main id="reader"><article class="compendium"><h1>算法设计与分析 0506 回溯与分支限界&amp;线性规划</h1><details class="toc"><summary>目录</summary><a href="#page-1">1　分支限界</a><a href="#page-2">2　线性规划与松弛变量</a></details><section id="page-1"><h2>分支限界</h2><span class="proof"><span class="equation">最大化问题中，若节点上界 ≤ 当前最优可行值，则剪枝</span>上界即使乐观估计也无法改善已有解时，可以跳过整棵子树。上界必须覆盖该节点下所有可能的可行值。</span></section><section id="page-2"><h2>线性规划与松弛变量</h2><span class="proof"><span class="equation">Ax ≤ b　→　Ax + s = b，s ≥ 0</span>松弛变量表示约束剩余的容量。将不等式改写成等式后，可以用基变量描述基本可行解。</span></section></article><nav class="neighbours" aria-label="前后篇"><a href="/post/a104c3db.html">← 贪心法</a><a href="/notes/#algorithms">算法设计与分析目录</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
- <a class="up" href="#top" hidden aria-label="回到开头">↑</a>
- <dialog id="zoom" aria-label="查看插图"><div class="zoom-body"><img alt=""></div><div class="zoom-tools"><button data-move="-1" aria-label="上一张">←</button><span></span><button data-move="1" aria-label="下一张">→</button><button id="actual" aria-label="切换原尺寸">放大</button><button id="exit" aria-label="关闭插图">×</button></div></dialog></body></html>
+<meta content="#fbf7ef" name="theme-color"/><link href="/favicon.svg" rel="icon"/>
+<link href="/design.css?v=18fa3490e7" rel="stylesheet"/><script defer="" src="/site.js?v=57789d0f14"></script><link href="/read.css?v=48001b0671" rel="stylesheet"/><link href="/math/katex.min.css" rel="stylesheet"/><script defer="" src="/math/katex.min.js"></script><link href="/sketches.css?v=e00c1d3fc5" rel="stylesheet"/><script defer="" src="/draw-algorithms.js?v=ed3b201b29"></script><script defer="" src="/notebook.js?v=78896fb0fb"></script><script defer="" src="/read.js?v=ca457b8b08"></script><link href="/lecture.css?v=2f2e0a0f9c" rel="stylesheet"/><link href="/volumes.css?v=e4a6028856" rel="stylesheet"/></head>
+<body class="article-page learn lectures"><nav aria-label="站点" id="top"><div><a class="brand" href="/"><svg aria-hidden="true" fill="none" height="35" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85" viewbox="0 0 48 42" width="40"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"></path><path d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0" fill="#bc744a" stroke="none"></path></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a aria-current="page" href="/notes/">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a aria-label="搜索笔记" class="find" href="/notes/?search"><svg aria-hidden="true" fill="none" height="21" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" viewbox="0 0 24 24" width="21"><circle cx="10.5" cy="10.5" r="6.9"></circle><path d="m16 16 5.2 5.2"></path></svg></a></div></div></nav><main id="reader"><article data-course="algorithms" data-slug="56c5a7fe"><header class="mast"><div><div class="crumb"><a href="/notes/#algorithms">← 算法设计与分析 · 05–06</a></div><h1>回溯、分支限界与线性规划</h1></div><i aria-hidden="true" class="stamp" style="--x:100%;--y:75%"></i></header><nav aria-label="本篇目录" class="tabs"><div><div class="tablinks"><a href="#bounds">搜索与剪枝</a><a href="#simplex">线性规划与对偶</a></div><button aria-pressed="false" class="spread" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section aria-label="搜索与剪枝" class="chapter" id="bounds"><h2 class="part-label">搜索与剪枝</h2><section class="topic" data-num="01" id="page-1"><h2 data-num="01" id="section-1"><span>回溯、分支限界与线性规划的一般形</span></h2>
+<h3 class="subheading" id="section-2">第五章 · Backtracking 与 Branch and Bound</h3>
+<h3 id="section-3">第一步 · 建模</h3>
+<p>先明确解向量 <span class="math inline unit">x=(x_1,\ldots,x_n)</span> 的形式、各分量的取值集合、约束和优化目标。解空间树的第 <span class="math inline unit">k</span> 层表示已经确定前 <span class="math inline unit">k</span> 个分量。选择下一个分量的取值相当于沿一条边向下搜索。</p>
+<h3 id="section-4">第二步 · 多米诺性质</h3>
+<p>令 <span class="math inline unit">P(x_1,\ldots,x_k)</span> 表示这个前缀满足当前必须满足的条件。原稿中的性质为</p>
+<div class="math equation">P(x_1,\ldots,x_{k+1})\ \Rightarrow\ P(x_1,\ldots,x_k).</div><p>取逆否命题可知，若当前前缀已经不满足条件，则继续填充也无法补救。这是约束剪枝的依据。注意只可用必要条件剪枝，例如正重量物品已经超重后再加物品不会恢复可行性。</p>
+<h3 id="section-5">第三步 · 选择搜索策略</h3>
+<p>回溯通常按深度优先搜索，试探一条分支，失败后撤销选择。分支限界可以用队列或优先队列保存仍可能改进答案的结点。按最有希望的界优先扩展能较早获得较好的可行解，同时仍须保留其他有希望的分支。</p>
+<h3 id="section-6">第四步 · 设置代价函数和界</h3>
+<p>为每个结点估计其子树中可行解的上界或下界。已经找到的最好可行值称为当前最优值（Incumbent）。两者比较决定是否继续搜索。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>目标</th>
+<th>结点的乐观估计</th>
+<th>已有可行值</th>
+<th>只求一个最优解时可剪枝</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>最大化</td>
+<td data-col="结点的乐观估计">上界 <span class="math inline unit">U</span></td>
+<td data-col="已有可行值">当前最大值 <span class="math inline unit">L^\ast</span></td>
+<td data-col="只求一个最优解时可剪枝"><span class="math inline unit">U\le L^\ast</span></td>
+</tr>
+<tr>
+<td>最小化</td>
+<td data-col="结点的乐观估计">下界 <span class="math inline unit">L</span></td>
+<td data-col="已有可行值">当前最小值 <span class="math inline unit">U^\ast</span></td>
+<td data-col="只求一个最优解时可剪枝"><span class="math inline unit">L\ge U^\ast</span></td>
+</tr>
+</tbody>
+</table></div>
+<p>若下层的估计因放松方式不同而变宽，最大化时可取父上界与子上界中较小者，最小化时可取两个下界中较大者。这样沿路径上界不增、下界不减。若还需枚举所有并列最优解，只能在严格不可能达到当前最优值时剪掉该子树。</p>
+<h3 id="section-7">第五步 · 更新界并找出最优解</h3>
+<p>遇到完整可行解时更新当前最优值并保存对应向量。待所有活结点都已处理或其界不足以改进答案，当前记录的可行解即为最优解。</p>
+<h3 class="subheading" id="section-8">四种代价函数</h3>
+<h3 id="section-9">0–1 背包 · 单位价值上界</h3>
+<p>按单位价值 <span class="math inline unit">v_i/w_i\ge v_{i+1}/w_{i+1}</span> 排序。容量为 <span class="math inline unit">b</span>，已经决定前 <span class="math inline unit">k</span> 个物品，累计价值与剩余容量为</p>
+<div class="math equation" data-narrow="\begin{gathered}V_k=\sum_{i=1}^{k}v_i x_i,\\R_k=b-\sum_{i=1}^{k}w_i x_i.\end{gathered}">V_k=\sum_{i=1}^{k}v_i x_i,\qquad R_k=b-\sum_{i=1}^{k}w_i x_i.</div><p>若 <span class="math inline unit">R_k&lt;0</span> 则直接剪枝。否则设想剩余容量都能按当前最高的单位价值填满，对于 <span class="math inline unit">k&lt;n</span>，原讲义的上界为</p>
+<div class="math equation">U_k=V_k+R_k\frac{v_{k+1}}{w_{k+1}}.</div><p>因为后续任何选法的单位价值都不会更高，即使下一件物品的数量不够，这个乐观估计仍然有效。到叶子 <span class="math inline unit">k=n</span> 时直接使用 <span class="math inline unit">V_k</span>。</p>
+<p>图中的初始可行值按单位价值从高到低扫描，能装下就选入。这个贪心解可提供基准，但未必最优。例如容量为 <span class="math inline unit">4</span> 时，贪心先取重量为 <span class="math inline unit">3</span> 的物品，价值为 <span class="math inline unit">18</span>。跳过它而选择重量为 <span class="math inline unit">4</span> 的物品则可得到 <span class="math inline unit">20</span>。</p>
+<div class="sketch" data-args="" data-panel="algBound"></div>
+<h3 id="section-10">最大团 · 未检查顶点数</h3>
+<p>已确定前 <span class="math inline unit">k</span> 个顶点的取舍，当前团有 <span class="math inline unit">C_n</span> 个顶点。即使余下的 <span class="math inline unit">n-k</span> 个顶点全部可以加入，最终团的大小也至多为</p>
+<div class="math equation">F=C_n+n-k.</div><p>若某个新顶点与当前团内任一顶点不相邻，包含它的分支已经不可行。再把候选限制为当前团的公共邻居，可进一步缩紧上界。</p>
+<h3 id="section-11">货郎问题 · 剩余出边的下界</h3>
+<p>从城市 <span class="math inline unit">1</span> 出发，已访问集合为 <span class="math inline unit">B</span>，当前位于 <span class="math inline unit">i_k</span>，还需经过所有未访问城市并回到 <span class="math inline unit">1</span>。设已走边的代价合计为 <span class="math inline unit">g=\sum_j c_j</span>，<span class="math inline unit">f_u</span> 是从城市 <span class="math inline unit">u</span> 出发的最短允许出边长度。用手稿的记号，估计式为</p>
+<div class="math equation">L=g+f_{i_k}+\sum_{j\notin B}f_j.</div><p>因为当前城市和每个未访问城市在补全路线时都要各用一条出边。对它们分别取最小值，即使这些边不能同时组成合法回路，合计也不会高于任何实际补全方案的代价。</p>
+<h3 id="section-12">圆排列 · 用最小半径放松</h3>
+<p>半径分别为 <span class="math inline unit">r_i,r_j</span> 的两个圆均与同一直线相切。它们相切时，圆心纵向间隔为 <span class="math inline unit">|r_i-r_j|</span>，横向的最小间隔为</p>
+<div class="math equation">\Delta x=\sqrt{(r_i+r_j)^2-(r_i-r_j)^2}=2\sqrt{r_i r_j}.</div><p>固定前缀后，将尚未排列的圆都替换成剩余最小半径的圆。所有横向间距要求只会减弱，各圆的左右伸出量也不会增加。因此在放松问题中所需的最小总长度是原分支的下界。</p>
+<div class="sketch" data-args="" data-panel="algCircles"></div>
+<h3 class="subheading" id="section-13">第六章 · 线性规划的一般形</h3>
+<p>线性规划（Linear Programming）有线性目标和线性约束。一般形式允许最大化或最小化，</p>
+<div class="math equation" data-narrow="\begin{gathered}z=\sum_{j=1}^n c_jx_j,\\\sum_{j=1}^n a_{ij}x_j\ \{\le,=,\ge\}\ b_i.\end{gathered}">z=\sum_{j=1}^n c_jx_j,\qquad
+\sum_{j=1}^n a_{ij}x_j\ \{\le,=,\ge\}\ b_i.</div><p>每一行选择一种关系。变量可要求 <span class="math inline unit">x_j\ge0</span>，也可声明为自由变量 <span class="math inline unit">x_j\in\mathbb R</span>。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>可能的结果</th>
+<th>几何含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>唯一最优解</td>
+<td data-col="">目标等值线在唯一一点达到极值</td>
+</tr>
+<tr>
+<td>无穷多个最优解</td>
+<td data-col="">最优等值面与可行域相交得到一条线段或更高维的面</td>
+</tr>
+<tr>
+<td>有可行解但无有限最优值</td>
+<td data-col="">目标沿可行方向无限改进</td>
+</tr>
+<tr>
+<td>无可行解</td>
+<td data-col="">约束没有公共解</td>
+</tr>
+</tbody>
+</table></div>
+<p>可行域是凸多面体，二维有界时是凸多边形。对于非空有界多面体，线性目标一定可在某个顶点达到最优值。若存在多个最优解，也可能有一整条边上的点都最优。</p>
+<h3 class="subheading" id="section-14">化为标准形</h3>
+<p>沿用笔记中的最小化约定，</p>
+<div class="math equation" data-narrow="\begin{gathered}\min z=c^\mathsf T x,\\Ax=b,\\b\ge0,\\x\ge0.\end{gathered}">\min z=c^\mathsf T x,\qquad Ax=b,\quad b\ge0,\quad x\ge0.</div><p>最大化 <span class="math inline unit">z</span> 可改为最小化 <span class="math inline unit">-z</span>，即所有目标系数变号。若右端 <span class="math inline unit">b_i&lt;0</span>，整行同乘 <span class="math inline unit">-1</span> 并翻转不等号。对 <span class="math inline unit">\sum_j a_{ij}x_j\le b_i</span>，增加非负松弛变量 <span class="math inline unit">s_i</span>，</p>
+<div class="math equation" data-narrow="\begin{gathered}\sum_j a_{ij}x_j+s_i=b_i,\\s_i\ge0.\end{gathered}">\sum_j a_{ij}x_j+s_i=b_i,\qquad s_i\ge0.</div>
+</section><a class="continue" href="#simplex">线性规划与对偶 →</a></section><section aria-label="线性规划与对偶" class="chapter" id="simplex"><h2 class="part-label">线性规划与对偶</h2><section class="topic" data-num="02" id="page-2"><h2 data-num="02" id="section-15"><span>标准形、基本可行解、单纯形法与对偶性</span></h2>
+<h3 class="subheading" id="section-16">剩余变量与自由变量</h3>
+<p>对 <span class="math inline unit">\sum_j a_{ij}x_j\ge b_i</span>，减去一个非负的剩余变量，</p>
+<div class="math equation" data-narrow="\begin{gathered}\sum_j a_{ij}x_j-s_i=b_i,\\s_i\ge0.\end{gathered}">\sum_j a_{ij}x_j-s_i=b_i,\quad s_i\ge0.</div><p>对没有符号限制的自由变量，用两个非负变量的差来表示，</p>
+<div class="math equation" data-narrow="\begin{gathered}x_j=x_j'-x_j'',\\x_j',x_j''\ge0.\end{gathered}">x_j=x_j'-x_j'',\qquad x_j',x_j''\ge0.</div><h3 id="section-17">例一 · 逐项化为标准形</h3>
+<p>原问题为</p>
+<div class="math equation">\begin{aligned}
+\max\ z&amp;=3x_1-2x_2+x_3,\\
+x_1+3x_2-3x_3&amp;\le10,\\
+4x_1-x_2-5x_3&amp;\le-30,\\
+x_1,x_2&amp;\ge0,\quad x_3\in\mathbb R.
+\end{aligned}</div><p>将第二条约束两边变号，代入 <span class="math inline unit">x_3=x'_3-x''_3</span>。第一行加松弛变量 <span class="math inline unit">x_4</span>，第二行减剩余变量 <span class="math inline unit">x_5</span>。</p>
+<div class="math equation">\begin{aligned}
+\min\ z'&amp;=-3x_1+2x_2-x'_3+x''_3,\\
+10&amp;=x_1+3x_2-3x'_3+3x''_3+x_4,\\
+30&amp;=-4x_1+x_2+5x'_3-5x''_3-x_5.
+\end{aligned}</div><p>新变量全部非负。按 <span class="math inline unit">(x_1,x_2,x'_3,x''_3,x_4,x_5)</span> 排列，系数矩阵为</p>
+<div class="math equation">A=\begin{bmatrix}
+1&amp;3&amp;-3&amp;3&amp;1&amp;0\\
+-4&amp;1&amp;5&amp;-5&amp;0&amp;-1
+\end{bmatrix}.</div><p>手稿简写中两行的末项写在同一列。这里 <span class="math inline unit">x_4,x_5</span> 是独立的变量，必须各占一列，未出现的位置补零。</p>
+<h3 class="subheading" id="section-18">基与基本可行解</h3>
+<p>当 <span class="math inline unit">A</span> 有 <span class="math inline unit">m</span> 行且 <span class="math inline unit">\operatorname{rank}(A)=m</span>，选择 <span class="math inline unit">m</span> 个线性无关的列向量组成可逆矩阵 <span class="math inline unit">B=(P_{i_1},\ldots,P_{i_m})</span>，称为一个基。与这些列对应的变量是基变量，其他是非基变量。</p>
+<p>令非基变量 <span class="math inline unit">x_N=0</span>，解 <span class="math inline unit">Bx_B=b</span>，得到基本解 <span class="math inline unit">x_B=B^{-1}b</span>。若所有分量非负，就是基本可行解（Basic Feasible Solution）。</p>
+<h3 id="section-19">例二 · 从指定的基求解</h3>
+<div class="math equation">\begin{aligned}
+\min\ z&amp;=-12x_1-15x_2,\\
+0.25x_1+0.50x_2+x_3&amp;=120,\\
+0.5x_1+0.5x_2+x_4&amp;=150,\\
+0.25x_1+x_5&amp;=50,\quad x_i\ge0.
+\end{aligned}</div><p>其系数矩阵为</p>
+<div class="math equation" data-narrow="\begin{gathered}A=\begin{bmatrix}
+0.25&amp;0.5&amp;1&amp;0&amp;0\\
+0.5&amp;0.5&amp;0&amp;1&amp;0\\
+0.25&amp;0&amp;0&amp;0&amp;1
+\end{bmatrix},\\\operatorname{rank}A=3.\end{gathered}">A=\begin{bmatrix}
+0.25&amp;0.5&amp;1&amp;0&amp;0\\
+0.5&amp;0.5&amp;0&amp;1&amp;0\\
+0.25&amp;0&amp;0&amp;0&amp;1
+\end{bmatrix},\qquad \operatorname{rank}A=3.</div><p>取 <span class="math inline unit">B_1=(P_1,P_2,P_3)</span>，令 <span class="math inline unit">x_4=x_5=0</span>。由第三行得到 <span class="math inline unit">x_1=200</span>，第二行给出 <span class="math inline unit">x_2=100</span>，第一行再得 <span class="math inline unit">x_3=20</span>。因此</p>
+<div class="math equation">x^{(1)}=(200,100,20,0,0)^\mathsf T</div><p>是一个基本可行解，目标值 <span class="math inline unit">z=-3900</span>。</p>
+<aside class="note"><h3>线性规划的基本性质</h3>
+<p>若标准形有可行解，就存在基本可行解。若存在有限最优解，则至少有一个基本可行解是最优解。对应到可行域，它是一个顶点。仅验证各变量非负还不能保证达到最优。</p>
+</aside>
+<h3 class="subheading" id="section-20">单纯形法 · Simplex Method</h3>
+<p>给定一个可行基 <span class="math inline unit">B</span>，记</p>
+<div class="math equation">\begin{aligned}
+\alpha&amp;=B^{-1}A,\qquad \beta=B^{-1}b,\\
+\lambda^\mathsf T&amp;=c^\mathsf T-c_B^\mathsf T B^{-1}A.
+\end{aligned}</div><p><span class="math inline unit">\lambda_j</span> 为变量 <span class="math inline unit">x_j</span> 的检验数（Reduced Cost）。因为 <span class="math inline unit">x_B=\beta-B^{-1}A_Nx_N</span>，代入原目标后有</p>
+<div class="math equation">z=c_B^\mathsf T\beta+\sum_{j\in N}\lambda_jx_j.</div><p><strong>最优性。</strong> 若所有 <span class="math inline unit">\lambda_j\ge0</span>，非基变量从零开始增加不能降低目标，当前基本可行解最优。</p>
+<p><strong>无界性。</strong> 若有 <span class="math inline unit">\lambda_k&lt;0</span>，且该列对所有 <span class="math inline unit">i</span> 均有 <span class="math inline unit">\alpha_{ik}\le0</span>，可以让 <span class="math inline unit">x_k</span> 无限增加而不导致任何基变量为负，故最小化问题向下无界。</p>
+<p><strong>换基。</strong> 若 <span class="math inline unit">\lambda_k&lt;0</span> 且存在正的列系数，令 <span class="math inline unit">x_k</span> 入基。为保持 <span class="math inline unit">\beta_i-\alpha_{ik}x_k\ge0</span>，步长不超过</p>
+<div class="math equation">\theta=\min_{i:\alpha_{ik}&gt;0}\frac{\beta_i}{\alpha_{ik}}.</div><p>达到这一上限时至少一个基变量变为零，可令它离基。对新基重复计算。</p>
+<h3 id="section-21">沿例二再换一次基</h3>
+<p>以 <span class="math inline unit">x_4,x_5</span> 为非基变量，从原约束反解出</p>
+<div class="math equation">\begin{aligned}
+x_1&amp;=200-4x_5,\\
+x_2&amp;=100-2x_4+4x_5,\\
+x_3&amp;=20+x_4-x_5,\\
+z&amp;=-3900+30x_4-12x_5.
+\end{aligned}</div>
+<div class="pair">
+<div class="text">
+<p>仅增加 <span class="math inline unit">x_5</span> 时，<span class="math inline unit">x_1</span> 给出上限 <span class="math inline unit">50</span>，<span class="math inline unit">x_3</span> 给出上限 <span class="math inline unit">20</span>。故让 <span class="math inline unit">x_5</span> 进入、<span class="math inline unit">x_3</span> 离开。新顶点为 <span class="math inline unit">(120,180,0,0,20)</span>。</p>
+<p>由 <span class="math inline unit">x_5=20+x_4-x_3</span> 代回目标，</p>
+<div class="math equation">z=-4140+12x_3+18x_4.</div><p>两个新检验数均为正，故最优值是 <span class="math inline unit">-4140</span>。</p>
+</div>
+<div class="sketch" data-args="" data-panel="algSimplex"></div>
+</div>
+<p><a href="https://people.orie.cornell.edu/dpw/orie6300/fall2008/Lectures/lec11.pdf#page=1">Cornell ORIE 6300 · Simplex Method</a></p>
+<h3 class="subheading" id="section-22">对偶性 · Duality</h3>
+<p>原问题有 <span class="math inline unit">m</span> 条约束、<span class="math inline unit">n</span> 个变量，对偶问题便有 <span class="math inline unit">m</span> 个变量、<span class="math inline unit">n</span> 条约束。系数矩阵转置，目标系数 <span class="math inline unit">c</span> 与右端常量 <span class="math inline unit">b</span> 交换位置。以下沿用原稿底部从最大化出发的约定。</p>
+<div class="twin">
+<div class="text">
+<p><strong>Primal</strong></p>
+<div class="math equation">\begin{aligned}
+\max\quad &amp;\sum_{j=1}^n c_jx_j\\
+\mathrm{s.t.}\quad &amp;\sum_{j=1}^n a_{ij}x_j\le b_i,\\
+&amp;x_j\ge0.
+\end{aligned}</div>
+</div>
+<div class="text">
+<p><strong>Dual</strong></p>
+<div class="math equation">\begin{aligned}
+\min\quad &amp;\sum_{i=1}^m b_iy_i\\
+\mathrm{s.t.}\quad &amp;\sum_{i=1}^m a_{ij}y_i\ge c_j,\\
+&amp;y_i\ge0.
+\end{aligned}</div>
+</div>
+</div>
+<div class="table"><table>
+<thead>
+<tr>
+<th>原最大化问题</th>
+<th>对偶最小化问题</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>第 <span class="math inline unit">i</span> 行为 <span class="math inline unit">\le b_i</span></td>
+<td data-col=""><span class="math inline unit">y_i\ge0</span></td>
+</tr>
+<tr>
+<td>第 <span class="math inline unit">i</span> 行为 <span class="math inline unit">=b_i</span></td>
+<td data-col=""><span class="math inline unit">y_i</span> 为自由变量</td>
+</tr>
+<tr>
+<td><span class="math inline unit">x_j\ge0</span></td>
+<td data-col="">第 <span class="math inline unit">j</span> 条约束为 <span class="math inline unit">(A^\mathsf Ty)_j\ge c_j</span></td>
+</tr>
+<tr>
+<td><span class="math inline unit">x_j</span> 自由</td>
+<td data-col="">第 <span class="math inline unit">j</span> 条约束为 <span class="math inline unit">(A^\mathsf Ty)_j=c_j</span></td>
+</tr>
+</tbody>
+</table></div>
+<p>由非负性和两侧的约束，对任意一对可行解有弱对偶不等式</p>
+<div class="math equation">c^\mathsf T x\le y^\mathsf T Ax\le b^\mathsf T y.</div><p>将例二改写成最大化 <span class="math inline unit">12x_1+15x_2</span>，恢复三个 <span class="math inline unit">\le</span> 约束。取 <span class="math inline unit">y=(12,18,0)</span>，两条对偶约束的左端分别为 <span class="math inline unit">12</span> 和 <span class="math inline unit">15</span>，对偶可行。此时</p>
+<div class="math equation">120\cdot12+150\cdot18+50\cdot0=4140,</div><p>与原问题在 <span class="math inline unit">(120,180)</span> 的目标值相等。由弱对偶即可再次证明该解最优。</p>
+</section></section></div></article><nav aria-label="前后篇" class="neighbours"><a href="/post/a104c3db.html">← 贪心法</a><a href="/notes/#algorithms">算法设计与分析目录</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
+<a aria-label="回到开头" class="up" hidden="" href="#top">↑</a>
+<dialog aria-label="查看插图" id="zoom"><div class="zoom-body"><img alt=""/></div><div class="zoom-tools"><button aria-label="上一张" data-move="-1">←</button><span></span><button aria-label="下一张" data-move="1">→</button><button aria-label="切换原尺寸" id="actual">放大</button><button aria-label="关闭插图" id="exit">×</button></div></dialog></body></html>
