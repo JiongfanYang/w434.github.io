@@ -1,163 +1,280 @@
-<!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!DOCTYPE html>
+
+<html lang="zh-CN"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
 <title>自然语言处理 lec4-3 nlm · w434</title>
-<meta name="theme-color" content="#fbf7ef"><link rel="icon" href="/favicon.svg">
-<link rel="stylesheet" href="/design.css?v=18fa3490e7"><script defer src="/site.js?v=57789d0f14"></script><link rel="stylesheet" href="/read.css?v=48001b0671"><link rel="stylesheet" href="/math/katex.min.css"><script defer src="/math/katex.min.js"></script><link rel="stylesheet" href="/sketches.css?v=e00c1d3fc5"><script defer src="/sketches.js?v=c9d94ef7d1"></script><script defer src="/read.js?v=ca457b8b08"></script></head>
-<body class="article-page learn"><nav id="top" aria-label="站点"><div><a class="brand" href="/"><svg viewBox="0 0 48 42" width="40" height="35" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"/><path fill="#bc744a" stroke="none" d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0"/></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a href="/notes/" aria-current="page">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a href="/notes/?search" aria-label="搜索笔记" class="find"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.9"/><path d="m16 16 5.2 5.2"/></svg></a></div></div></nav><main id="reader"><article><header class="mast"><div><div class="crumb"><a href="/notes/#nlp">← 自然语言处理 · 4-3</a></div><h1>神经语言模型 <em>Neural Language Models</em></h1><p class="question">“猫追狗”和“狗追猫”，平均词向量看得出区别吗？</p></div><i class="stamp" aria-hidden="true" style="--x:75%;--y:0%"></i></header><nav class="tabs" aria-label="本篇目录"><div><div class="tablinks"><a href="#word-order">词序小实验</a><a href="#embedding">查表与参数</a><a href="#convolution">移动的短语</a><a href="#recurrent">记忆有几条路</a><a href="#context">同一个词的两种读法</a><a href="#figures">图集</a></div><button class="spread" aria-pressed="false" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section class="chapter" id="word-order" aria-label="词序小实验"><h2 class="part-label">词序小实验</h2><div class="standfirst"><p>玩个接龙。先说一个动作，下一声必须模仿发起动作的动物。猫追狗就接“喵”，狗追猫就接“汪”。词一个没换，正确答案变了。模型在哪一步还记得谁在前面？</p>
+<meta content="#fbf7ef" name="theme-color"/><link href="/favicon.svg" rel="icon"/>
+<link href="/design.css?v=18fa3490e7" rel="stylesheet"/><script defer="" src="/site.js?v=57789d0f14"></script><link href="/read.css?v=48001b0671" rel="stylesheet"/><link href="/math/katex.min.css" rel="stylesheet"/><script defer="" src="/math/katex.min.js"></script><link href="/sketches.css?v=e00c1d3fc5" rel="stylesheet"/><script defer="" src="/illustrations.js?v=f54aba39a2"></script><script defer="" src="/notebook.js?v=78896fb0fb"></script><script defer="" src="/read.js?v=ca457b8b08"></script><link href="/lecture.css?v=2f2e0a0f9c" rel="stylesheet"/><link href="/volumes.css?v=e4a6028856" rel="stylesheet"/></head>
+<body class="article-page learn lectures"><nav aria-label="站点" id="top"><div><a class="brand" href="/"><svg aria-hidden="true" fill="none" height="35" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85" viewbox="0 0 48 42" width="40"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"></path><path d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0" fill="#bc744a" stroke="none"></path></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a aria-current="page" href="/notes/">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a aria-label="搜索笔记" class="find" href="/notes/?search"><svg aria-hidden="true" fill="none" height="21" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" viewbox="0 0 24 24" width="21"><circle cx="10.5" cy="10.5" r="6.9"></circle><path d="m16 16 5.2 5.2"></path></svg></a></div></div></nav><main id="reader"><article data-course="nlp" data-slug="b3dcc626"><header class="mast"><div><div class="crumb"><a href="/notes/#nlp">← 自然语言处理 · 4-3</a></div><h1>神经语言模型 <em>Neural Language Models</em></h1></div><i aria-hidden="true" class="stamp" style="--x:75%;--y:0%"></i></header><nav aria-label="本篇目录" class="tabs"><div><div class="tablinks"><a href="#classify">语言模型与分类</a><a href="#neuron">神经网络单元</a><a href="#embedding">固定窗口与词向量</a><a href="#convolution">序列卷积</a><a href="#recurrent">循环语言模型</a><a href="#context">上下文化表示</a></div><button aria-pressed="false" class="spread" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section aria-label="语言模型与分类" class="chapter" id="classify"><h2 class="part-label">语言模型与分类</h2><h2 data-outline="" id="Language-Modelling-as-Classification"><span class="group-anchor" id="word-order"></span>Language Modelling as Classification</h2>
+<p>从分类器的角度看，语言模型的输入是预测位置之前的历史 <span class="math inline unit">h_{1:i-1}=(w_1,\ldots,w_{i-1})</span>，类别集合是整个输出词表。目标是在每个位置计算</p>
+<div class="math equation">p(w_i\mid w_1,\ldots,w_{i-1})=p(w_i\mid h_{1:i-1}).</div>
+<figure class="plate source-eq" id="fig-1"><img alt="图 1 · 历史作为条件，下一个词作为标签" data-index="1" decoding="async" height="323" loading="lazy" src="/media/5eb4ae95bec642809913.png" tabindex="0" width="1626"/><figcaption id="figures"><em>01</em> 历史作为条件，下一个词作为标签</figcaption></figure>
+<h2 data-outline="" id="A-Log-linear-based-Language-Model">A Log-linear Based Language Model</h2>
+<p>用一组特征模板 <span class="math inline unit">f_j(x,y)</span> 描述文本 <span class="math inline unit">x</span> 与候选标签 <span class="math inline unit">y</span> 的关系。<span class="math inline unit">y</span> 可以是给定词的义项、书的类别或餐厅评论的正负情感。先将特征加权相加，再用 Softmax 对所有类别归一化，</p>
+<div class="math equation" data-narrow="\begin{gathered}s(x,y)=\sum_j\lambda_j f_j(x,y),\\p(y\mid x)=\frac{\exp s(x,y)}{\sum_{y'}\exp s(x,y')}.\end{gathered}">s(x,y)=\sum_j\lambda_j f_j(x,y),\qquad
+p(y\mid x)=\frac{\exp s(x,y)}{\sum_{y'}\exp s(x,y')}.</div>
+<figure class="plate source-eq" id="fig-2"><img alt="图 2 · Log-linear Model 的参数向量与特征向量的内积决定各类别分数" data-index="2" decoding="async" height="188" loading="lazy" src="/media/8aa062993c2f80597410.png" tabindex="0" width="1764"/><figcaption><em>02</em> Log-linear Model 的参数向量与特征向量的内积决定各类别分数</figcaption></figure>
+<h2 data-outline="" id="An-Intuitive-Idea-N-ew-LM-0">N(ew)LM-0</h2>
+<p>将分类器应用到下一词预测。给定词的历史，提取特征，对每个可能的词 <span class="math inline unit">w</span> 计算条件概率，再选得分最高的词 <span class="math inline unit">w_i^*</span>。</p>
+<ol class="route"><li>历史 <span class="math inline unit">h_{1:i-1}</span></li><li>特征 <span class="math inline unit">f(h,w)</span></li><li>词表上的 Softmax</li><li><span class="math inline unit">w_i^*=\arg\max_w p(w\mid h)</span></li></ol>
+<h3 id="section-4">Maximum Entropy Language Models</h3>
+<p>有限分数经 Softmax 后，词表内每个候选都得到正概率，模型也可以使用局部频数以外的特征。训练常用 Stochastic Gradient Descent 最大化条件对数似然。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>困难</th>
+<th>具体来源</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>特征维度高</td>
+<td data-col="">词和位置的离散组合随历史长度迅速增加</td>
+</tr>
+<tr>
+<td>可变长度</td>
+<td data-col="">同一搭配到预测位置的相对距离可能改变</td>
+</tr>
+<tr>
+<td>Label Set 大</td>
+<td data-col="">归一化需要比较整个词表上的候选</td>
+</tr>
+<tr>
+<td>优化与泛化</td>
+<td data-col="">大量稀疏参数需要估计，相似词之间缺少可学习的共享表示</td>
+</tr>
+</tbody>
+</table></div>
+<a class="continue" href="#neuron">神经网络单元 →</a></section><section aria-label="神经网络单元" class="chapter" id="neuron"><h2 class="part-label">神经网络单元</h2><h2 data-outline="" id="Neural-Networks">Neural Networks</h2>
+<p>一个基本单元先做仿射计算，再引入非线性。输入为 <span class="math inline unit">x_i</span>，权重为 <span class="math inline unit">w_i</span>，偏置为 <span class="math inline unit">b</span>。</p>
+<div class="pair">
+<div class="text">
+<div class="math equation">z=\sum_iw_ix_i+b.</div>
+<figure class="plate source-eq" id="fig-3"><img alt="图 3 · 带偏置的线性加权，即 Affine Transformation" data-index="3" decoding="async" height="613" loading="lazy" src="/media/e4feda30327ae6a91d09.webp" tabindex="0" width="1632"/><figcaption><em>03</em> 带偏置的线性加权，即 Affine Transformation</figcaption></figure>
 </div>
+<div class="text">
+<div class="math equation">y=f(z)=f\left(\sum_iw_ix_i+b\right).</div>
+<figure class="plate source-eq" id="fig-4"><img alt="图 4 · 在加权和上施加激活函数" data-index="4" decoding="async" height="142" loading="lazy" src="/media/e2366dae66954507b600.png" tabindex="0" width="1700"/><figcaption><em>04</em> 在加权和上施加激活函数</figcaption></figure>
+</div>
+</div>
+<h3 id="Non-Linear-Activation-Function">Non-linear Activation Functions</h3>
+<p>为便于反向传播，激活函数通常可微或几乎处处可微。Sigmoid 与 Tanh 都把整个实轴映射到较窄的有界区间。</p>
+<div class="triptych">
+<figure class="plate" id="fig-5"><img alt="图 5 · Sigmoid，输出在 (0,1)" data-index="5" decoding="async" height="951" loading="lazy" src="/media/b3bd850dfb62fddb13f6.webp" tabindex="0" width="1751"/><figcaption><em>05</em> Sigmoid，输出在 <span class="math inline unit">(0,1)</span></figcaption></figure>
+<figure class="plate" id="fig-6"><img alt="图 6 · Tanh，逐元素双曲正切，输出在 (-1,1)" data-index="6" decoding="async" height="1031" loading="lazy" src="/media/687e0e56de6f7641fd1c.webp" tabindex="0" width="1760"/><figcaption><em>06</em> Tanh，逐元素双曲正切，输出在 <span class="math inline unit">(-1,1)</span></figcaption></figure>
+<figure class="plate" id="fig-7"><img alt="图 7 · Rectified Linear Unit，正半轴不饱和" data-index="7" decoding="async" height="959" loading="lazy" src="/media/9c119f8c2571a5d0ce03.webp" tabindex="0" width="1762"/><figcaption><em>07</em> Rectified Linear Unit，正半轴不饱和</figcaption></figure>
+</div>
+<div class="pair">
+<div class="text">
+<div class="math equation">\begin{aligned}
+\sigma(z)&amp;=1/(1+e^{-z}),\\
+\tanh z&amp;=\frac{e^z-e^{-z}}{e^z+e^{-z}},\\
+\mathrm{ReLU}(z)&amp;=\max(0,z).
+\end{aligned}</div><p>前两者导数为 <span class="math inline unit">\sigma(z)(1-\sigma(z))</span> 和 <span class="math inline unit">1-\tanh^2z</span>，两端趋近于零。ReLU 在正半轴导数为 1，负半轴为 0，折点处由实现选定反传值。</p>
+</div>
+<div class="sketch" data-args="" data-demo="activations"></div>
+</div>
+<p>连续仿射层可以合并为一个仿射层。交替堆叠 Linear 与 Non-linear 层能表示更复杂的函数，有助于拟合训练数据。增加独立层也会增加参数量和计算量，并不自动保证测试表现提高。</p>
+<a class="continue" href="#embedding">固定窗口与词向量 →</a></section><section aria-label="固定窗口与词向量" class="chapter" id="embedding"><h2 class="part-label">固定窗口与词向量</h2><h2 data-outline="" id="Neural-Language-Models"><span class="group-anchor" id="Neural-Language-Model-1"></span>Neural Language Model 1</h2>
+<p>给定 <span class="math inline unit">m=n-1</span> 个历史词，取词表大小 <span class="math inline unit">V</span>、隐层大小 <span class="math inline unit">H</span>。先考虑 One-hot 列向量 <span class="math inline unit">x_j\in\mathbb R^V</span>。用列向量形式把讲义中的 Linear、Non-linear、Linear、Non-linear 四步展开，</p>
+<div class="math equation">\begin{aligned}
+a&amp;=u+\sum_{j=1}^mT_j x_j,&amp;h&amp;=\tanh a,\\
+z&amp;=b+\sum_{j=1}^m A_j x_j+Wh,&amp;p&amp;=\mathrm{softmax}(z).
+\end{aligned}</div>
+<figure class="plate source-eq" id="fig-8"><img alt="图 8 · 位置相关的输入经过隐层，同时可以直接连到输出" data-index="8" decoding="async" height="214" loading="lazy" src="/media/80ae40a2a54e4fb3b912.png" tabindex="0" width="1758"/><figcaption><em>08</em> 位置相关的输入经过隐层，同时可以直接连到输出</figcaption></figure>
+<p><span class="math inline unit">u\in\mathbb R^H</span>、<span class="math inline unit">b\in\mathbb R^V</span> 为偏置，<span class="math inline unit">W\in\mathbb R^{V\times H}</span> 将隐层映射到各词。<span class="math inline unit">T_j,A_j</span> 按位置分别学习，输入维数为 <span class="math inline unit">V</span> 时，每个位置的两块矩阵为 <span class="math inline unit">H\times V</span> 与 <span class="math inline unit">V\times V</span>。</p>
+<h3 id="Representing-Words">Representing Words</h3>
+<p>Bag-of-Words 忽略词序，One-hot 能区分单词但维数大、极稀疏，不同词向量两两正交。将每个词压缩成 <span class="math inline unit">d\ll V</span> 维的稠密向量，所有词组成可学习的 Embedding Matrix <span class="math inline unit">M\in\mathbb R^{V\times d}</span>。词表中第 <span class="math inline unit">i</span> 个词的表示为</p>
+<div class="math equation">m_i^\top=e_i^\top M=M_{i,:}.</div><p>实现时按词号直接读出一行。用 <span class="math inline unit">m_{w_j}</span> 替换 <span class="math inline unit">x_j</span>，其余结构保持不变。</p>
+<figure class="plate source-eq" id="fig-9"><img alt="图 9 · 用低维 Word Embeddings 替换 One-hot 输入" data-index="9" decoding="async" height="167" loading="lazy" src="/media/855b6d474fa707023aff.png" tabindex="0" width="1532"/><figcaption><em>09</em> 用低维 Word Embeddings 替换 One-hot 输入</figcaption></figure>
+<p>词嵌入可以和语言模型一起训练，无需预先构造特征或额外的标注数据。在足够多的语料上，经常出现在相似环境中的词会获得类似的梯度信号，学到的关系可超出词号本身。</p>
+<div class="front">
+<div class="text">
+<h3 id="section-9">位置与参数共享</h3>
+<p><a href="https://jmlr.org/papers/v3/bengio03a.html">Bengio 等的 Neural Probabilistic Language Model</a> 对每个位置查同一张表，然后按位置把词向量送入隐层。图中的虚线表示可选的直连。<span class="math inline unit">T_j,A_j</span> 仍带有下标，每类矩阵都需要 <span class="math inline unit">n-1</span> 份，历史窗口也仍然固定。</p>
+</div>
+<figure class="plate" id="fig-10"><img alt="图 10 · 查表、拼接、Tanh 隐层与 Softmax 输出，梯度沿两条通路回传" data-index="10" decoding="async" height="960" loading="lazy" src="/media/852f67435aabdb91b1a3.webp" tabindex="0" width="1541"/><figcaption><em>10</em> 查表、拼接、Tanh 隐层与 Softmax 输出，梯度沿两条通路回传</figcaption></figure>
+</div>
+<p>大词表上的矩阵乘法在早期缺少 GPU 加速的环境中开销很大。和手工特征相比，单个参数也很难对应一个独立、可命名的含义。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>参数</th>
+<th>列向量约定下的大小</th>
+<th>份数</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><span class="math inline unit">M</span></td>
+<td data-col="列向量约定下的大小"><span class="math inline unit">V\times d</span></td>
+<td data-col="份数">1</td>
+</tr>
+<tr>
+<td><span class="math inline unit">T_j,A_j</span></td>
+<td data-col="列向量约定下的大小"><span class="math inline unit">H\times d,\ V\times d</span></td>
+<td data-col="份数">各 <span class="math inline unit">m</span></td>
+</tr>
+<tr>
+<td><span class="math inline unit">W</span></td>
+<td data-col="列向量约定下的大小"><span class="math inline unit">V\times H</span></td>
+<td data-col="份数">1</td>
+</tr>
+<tr>
+<td><span class="math inline unit">u,b</span></td>
+<td data-col="列向量约定下的大小"><span class="math inline unit">H,\ V</span></td>
+<td data-col="份数">各 1</td>
+</tr>
+</tbody>
+</table></div>
+<figure class="plate" id="fig-11"><img alt="图 11 · 讲义用行向量写输入矩阵。示例为 Vapprox18000，d=30 或 60，H=50 或 100" data-index="11" decoding="async" height="576" loading="lazy" src="/media/56f582f67af696f0a98a.webp" tabindex="0" width="1712"/><figcaption><em>11</em> 讲义用行向量写输入矩阵。示例为 <span class="math inline unit">V\approx18000</span>，<span class="math inline unit">d=30</span> 或 60，<span class="math inline unit">H=50</span> 或 100</figcaption></figure>
+<div class="pair">
+<div class="text">
+<p>总参数量为</p>
+<div class="math equation">Vd+mHd+mVd+VH+H+V.</div><p>取 <span class="math inline unit">V=18000,d=60,H=100,m=3</span>，共 6,156,100 个参数。去掉直连可少 3,240,000 个。</p>
+</div>
+<div class="sketch" data-args="" data-demo="lmParams"></div>
+</div>
+<h3 id="section-10">压缩参数量</h3>
+<p>令 <span class="math inline unit">A_j=0</span> 可省去直连。讲义记录的实验中效果稍好、训练收敛较慢，参数量与所需迭代数是两个不同的量。进一步令各位置共用 <span class="math inline unit">T</span>，则 <span class="math inline unit">\sum_j Tm_{w_j}=T\sum_jm_{w_j}</span>。若也去掉位置相关的直连，或直接取词向量均值，就得到 Continuous Bag-of-Words 式汇总。它失去了词序，在以邻近词为线索的词义消歧中仍然有用。</p>
+<figure class="plate" id="fig-12"><img alt="图 12 · 所有位置查同一张可训练的 Lookup Table，历史窗口的长度仍受限制" data-index="12" decoding="async" height="904" loading="lazy" src="/media/e78d6f6efff195cd3b99.webp" tabindex="0" width="1711"/><figcaption><em>12</em> 所有位置查同一张可训练的 Lookup Table，历史窗口的长度仍受限制</figcaption></figure>
 <div class="tour">
-<div class="sketch" data-demo="orderWords" data-args=""></div>
+<div class="sketch" data-args="" data-demo="orderWords"></div>
 <div class="stops">
-<details class="stop" data-act="猫追狗" data-values=""><summary><span>一条故意偏心的规则</span></summary><div>
-<p>设“猫”和“狗”分别指向二维平面两根轴，“追”给两项相同的值。三个位置的权重取 <span class="math inline">1,0.5,0</span>。得到 <span class="math inline">h=[1.1,0.1]</span>。对 <span class="math inline">3h</span> 做 softmax，“喵”的概率约为 95.3%。</p>
-
+<details class="stop" data-act="猫追狗" data-values=""><summary><span>位置加权</span></summary><div>
+<p>以施事的类别决定下一项。设“猫”“狗”分别为两个基向量，“追”为 <span class="math inline unit">(0.2,0.2)</span>。三个位置的权重为 <span class="math inline unit">1,0.5,0</span>，得到 <span class="math inline unit">h=(1.1,0.1)</span>。对 <span class="math inline unit">3h</span> 做 Softmax，第一个类别的概率约为 95.3%。</p>
 </div></details>
-<details class="stop" data-act="狗追猫" data-values=""><summary><span>词向量完全不动</span></summary><div>
-<p>只把两只动物调换位置。模型仍按同一套位置权重汇总，答案转向“汪”。这里的数字是为了演示而指定的，训练的目的正是从样本中学出有用的偏好。</p>
-
+<details class="stop" data-act="狗追猫" data-values=""><summary><span>交换两个名词</span></summary><div>
+<p>保持词嵌入和位置权重不变，交换前后名词后 <span class="math inline unit">h=(0.1,1.1)</span>，预测随施事改变。参数是为演示指定的。</p>
 </div></details>
-<details class="stop" data-act="平均 · 猫追狗" data-values=""><summary><span>把每个位置一视同仁</span></summary><div>
-<p>平均后两项都是 0.4。再点「平均 · 狗追猫」，结果仍一样。下游分类器无论有多深，都无法从两个完全相同的输入恢复顺序。问题出在汇总这一步。</p>
-
+<details class="stop" data-act="平均 · 猫追狗" data-values=""><summary><span>平均池化的置换不变性</span></summary><div>
+<p>两个顺序都得到 <span class="math inline unit">(0.4,0.4)</span>。下游分类器接收完全相同的输入，无法恢复已在汇总中丢失的顺序。</p>
 </div></details>
 </div>
 </div>
-<h2>下一词预测也是分类</h2>
-<p>给定历史 <span class="math inline">h=w_{1:t-1}</span>，整个词表都是候选标签。先把每个候选 <span class="math inline">v</span> 和历史配成一组，计算分数 <span class="math inline">s_v=\theta^\top f(h,v)</span>，再归一化。</p>
-<div class="math equation">p(v\mid h)=\frac{\exp s_v}{\sum_{u\in V}\exp s_u},\qquad \hat w_t=\argmax_v s_v.</div><p>这和预测某个词的义项或餐厅评价的情感用的是同一种规则。不同的是，一个大词表可能有几万个标签。有限分数的 softmax 给词表内的候选都留下正概率，但手工搭配特征仍然稀疏，变长历史和位置也不容易编码。</p>
-<a class="continue" href="#embedding">查表与参数 →</a></section><section class="chapter" id="embedding" aria-label="查表与参数"><h2 class="part-label">查表与参数</h2><div class="pair">
+<h3 id="Training">Training</h3>
+<p>用极大似然估计和随机梯度下降训练。每个位置的损失是 <span class="math inline">\mathcal L_t=-\log p(w_t\mid w_{&lt;t})</span>，对第 <span class="math inline unit">v</span> 个输出分数的导数为</p>
+<div class="math equation">\frac{\partial\mathcal L_t}{\partial z_v}=p_v-\mathbf1\{v=w_t\}.</div><p>梯度经过直连、隐层写回本次读出的嵌入行。同一词多次出现时累加各位置贡献。完整输出层仍需要为全部候选计算分数，训练速度受词表规模影响。</p>
+<a class="continue" href="#convolution">序列卷积 →</a></section><section aria-label="序列卷积" class="chapter" id="convolution"><h2 class="part-label">序列卷积</h2><h2 data-outline="" id="Characterizing-Sequences">Characterizing Sequences</h2>
+<div class="front">
 <div class="text">
-<h2>独热向量只用来选一行</h2>
-<p>令词表大小为 <span class="math inline">V</span>，词向量长度为 <span class="math inline">d</span>，嵌入表 <span class="math inline">M\in\R^{V\times d}</span>。取第 <span class="math inline">i</span> 个词，相当于计算 <span class="math inline">e_i^\top M=M_{i,:}</span>。实现中直接按编号读行即可。</p>
-<p>词向量和分类器一起训练。只要两个词经常出现在相似上下文里，它们就可能受到相似的梯度。相似性来自任务与数据，单个维度未必刚好对应一个可命名的含义。</p>
-
+<p>预测 <code>PKU</code> 时，<code>I love</code> 中的 <code>love</code> 离目标只有一位。插入 <code>the old</code> 或 <code>the new</code> 后，距离变为三位。词嵌入仍来自同一行，但固定位置上的矩阵变了。卷积让同一个局部检测器在不同位置共享参数。</p>
 </div>
-<figure class="plate" id="fig-12"><img alt="图 12 · 每个词共享同一张表，取出的行按位置送入隐层" data-index="12" decoding="async" height="904" loading="lazy" src="/media/e78d6f6efff195cd3b99.webp" tabindex="0" width="1711"/><figcaption><em>12</em> 每个词共享同一张表，取出的行按位置送入隐层</figcaption></figure>
+<figure class="plate" id="fig-13"><img alt="图 13 · 修饰成分改变了 I、love 相对于 PKU 的位置" data-index="13" decoding="async" height="462" loading="lazy" src="/media/9481c64d2b88ef6eb152.webp" tabindex="0" width="1709"/><figcaption><em>13</em> 修饰成分改变了 I、love 相对于 PKU 的位置</figcaption></figure>
 </div>
-<div class="choice">
-<section class="choice-pane" data-name="一次前向传播"><h3>一次前向传播</h3>
-<p>取 <span class="math inline">m</span> 个历史位置，把每个词嵌入写成列向量 <span class="math inline">e_j\in\R^d</span>。</p>
-<div class="math equation">h=\tanh\left(u+\sum_{j=1}^m T_j e_j\right),\qquad
-z=b+Wh+\sum_{j=1}^m A_j e_j.</div><p>最后对 <span class="math inline">z</span> 做 softmax。第一路汇总各位置再通过非线性，第二路把输入直连到输出。连续的仿射层可以合并，非线性使“几个特征同时出现”的效果更容易表达。</p>
-
-<figure class="plate" id="fig-10"><img alt="图 10 · 固定历史窗口的神经概率语言模型。虚线为可选直连" data-index="10" decoding="async" height="960" loading="lazy" src="/media/852f67435aabdb91b1a3.webp" tabindex="0" width="1541"/><figcaption><em>10</em> 固定历史窗口的神经概率语言模型。虚线为可选直连</figcaption></figure>
-</section>
-<section class="choice-pane" data-name="激活值和反传"><h3>激活值和反传</h3>
-<p>单元先求 <span class="math inline">u=w^\top x+b</span>，再输出 <span class="math inline">f(u)</span>。sigmoid 和 tanh 的两端会趋于平坦。ReLU 在正半轴线性、负半轴为 0，折点由实现规定反传值。加深网络能增加表达能力，也会增加计算和训练难度。</p>
-
-<div class="sketch" data-demo="activations" data-args=""></div>
-</section>
-<section class="choice-pane" data-name="训练时谁会改变"><h3>训练时谁会改变</h3>
-<p>每个预测位置对正确词的损失为 <span class="math inline">-\log p(w_t\mid w_{&lt;t})</span>。把它们相加或平均，用随机小批量更新。对分数的梯度为 <span class="math inline">p(v\mid h)-\mathbf1\{v=w_t\}</span>。梯度经过输出层和隐层，最终写回本次查到的嵌入行。重复出现的词要累加来自不同位置的贡献。</p>
-
-</section>
-</div>
+<h2 data-outline="" id="Neural-Language-Models-2">Neural Language Models 2</h2>
+<h3 id="Convolutional-Networks">Convolutional Networks</h3>
+<p>历史可以很短也可以很长，不必预先把所有句子截取到相同的 N-gram 窗口。将词向量作为矩阵 <span class="math inline unit">X^{(0)}</span> 的列。使用宽度 <span class="math inline unit">k</span> 的窗口，滤波器 <span class="math inline unit">C^{(q)}</span> 在位置 <span class="math inline unit">m</span> 输出一个通道，</p>
+<div class="math equation">X^{(1)}_{q,m}=f\left(b_q+\sum_{i=1}^d\sum_{j=1}^k C^{(q)}_{ij} X^{(0)}_{i,m+j-1}\right).</div>
 <div class="pair">
-<div class="sketch" data-demo="lmParams" data-args=""></div>
-<div class="text">
-<h2>最大的一块矩阵在哪</h2>
-<p>若隐层宽度为 <span class="math inline">H</span>，<span class="math inline">T_j</span> 为 <span class="math inline">H\times d</span>，<span class="math inline">A_j</span> 为 <span class="math inline">V\times d</span>，<span class="math inline">W</span> 为 <span class="math inline">V\times H</span>。算上嵌入和偏置，总量为</p>
-<div class="math equation">Vd+mVd+mHd+VH+V+H.</div><p>用讲义中的量级 <span class="math inline">V=18000,d=60,H=100</span>，历史取 3 个词，共 6,156,100 个参数。只去掉直连就少 3,240,000 个。再让所有位置共用同一个 <span class="math inline">T</span>，参数更少，也回到了开头那种会丢失顺序的加和。参见 <a href="https://jmlr.org/papers/v3/bengio03a.html">Bengio 等的神经概率语言模型</a>。</p>
-
+<figure class="plate source-eq" id="fig-14"><img alt="图 14 · 卷积仍是局部仿射运算后接非线性" data-index="14" decoding="async" height="559" loading="lazy" src="/media/6437ee7d01df5cdcb9b3.webp" tabindex="0" width="1717"/><figcaption><em>14</em> 卷积仍是局部仿射运算后接非线性</figcaption></figure>
+<figure class="plate" id="fig-15"><img alt="图 15 · 同一个窗口用不同滤波器得到一列输出" data-index="15" decoding="async" height="677" loading="lazy" src="/media/6e2524510d858ed2f78e.webp" tabindex="0" width="1711"/><figcaption><em>15</em> 同一个窗口用不同滤波器得到一列输出</figcaption></figure>
 </div>
-</div><a class="continue" href="#convolution">移动的短语 →</a></section><section class="chapter" id="convolution" aria-label="移动的短语"><h2 class="part-label">移动的短语</h2><div class="tour">
-<div class="sketch" data-demo="phraseFilter" data-args=""></div>
+<p>滤波器和偏置由数据学习。网络层数、激活函数、窗口宽度和每层滤波器个数是超参数。</p>
+<h3 id="section-15">多层特征与 Pooling</h3>
+<p>在所有位置滑动得到 <span class="math inline unit">X^{(1)}</span>，再用下一组滤波器生成 <span class="math inline unit">X^{(2)}</span>，逐层组合不同尺度的模式。<span class="math inline unit">X^{(\ell)}_{:,m}</span> 是第 <span class="math inline unit">\ell</span> 层位置 <span class="math inline unit">m</span> 的 Hidden Vector。步幅 1、无膨胀时，<span class="math inline unit">L</span> 层的单个位置最多直接覆盖 <span class="math inline unit">1+L(k-1)</span> 个输入。</p>
+<div class="pair">
+<figure class="plate" id="fig-16"><img alt="图 16 · 卷积沿序列移动，池化压缩长度维" data-index="16" decoding="async" height="1008" loading="lazy" src="/media/5662ec02aa52bef3c451.webp" tabindex="0" width="1702"/><figcaption><em>16</em> 卷积沿序列移动，池化压缩长度维</figcaption></figure>
+<figure class="plate source-eq" id="fig-17"><img alt="图 17 · 分别沿每个通道取最大值或均值" data-index="17" decoding="async" height="654" loading="lazy" src="/media/648d0bfe51fd2a5340b4.webp" tabindex="0" width="1711"/><figcaption><em>17</em> 分别沿每个通道取最大值或均值</figcaption></figure>
+</div>
+<p>若保持序列长度，最终特征的形状为 <span class="math inline unit">d_L\times(t-1)</span>。一般记输出长度为 <span class="math inline unit">T</span>。为了对变长前缀分类，可沿长度维计算</p>
+<div class="math equation" data-narrow="\begin{gathered}z_i^{\max}=\max_j X^{(L)}_{ij},\\z_i^{\rm avg}=\frac1T\sum_{j=1}^T X^{(L)}_{ij}.\end{gathered}">z_i^{\max}=\max_j X^{(L)}_{ij},\qquad z_i^{\rm avg}=\frac1T\sum_{j=1}^T X^{(L)}_{ij}.</div><p>再将定长向量映射到词表并归一化。短文本或高度依赖局部关键词的分类适合用 CNN。逐词预测需要使用因果卷积，或只汇总允许看到的前缀。</p>
+<div class="tour">
+<div class="sketch" data-args="" data-demo="phraseFilter"></div>
 <div class="stops">
-<details class="stop" data-act="喜欢" data-values=""><summary><span>让一个核只找“喜欢”</span></summary><div>
-<p>把“喜”写为 <span class="math inline">[1,0]</span>，“欢”写为 <span class="math inline">[0,1]</span>，其余为零。从相邻两个字符中，取第一个的第一维和第二个的第二维，相加减 1，再过 ReLU。只有顺序正确，才会输出 1。</p>
-
+<details class="stop" data-act="喜欢" data-values=""><summary><span>双字符滤波器</span></summary><div>
+<p>将“喜”写为 <span class="math inline unit">(1,0)</span>，“欢”写为 <span class="math inline unit">(0,1)</span>，其余为零。取窗口左字的第一维加右字的第二维，减 1 后通过 ReLU。仅按顺序出现的“喜欢”得到 1。</p>
 </div></details>
-<details class="stop" data-act="插入一个字" data-values=""><summary><span>多加一个“很”</span></summary><div>
-<p>短语从第二、三位移到第三、四位。共享的核仍会找到它。最大池化结果不变，平均池化却从 <span class="math inline">1/5</span> 变成 <span class="math inline">1/6</span>，因为窗口总数变了。</p>
-
+<details class="stop" data-act="插入一个字" data-values=""><summary><span>平移与池化</span></summary><div>
+<p>插入“很”后，短语向右移动一位。最大池化结果保持不变，平均池化由 <span class="math inline unit">1/5</span> 降为 <span class="math inline unit">1/6</span>，因为窗口总数增加。</p>
 </div></details>
-<details class="stop" data-act="再放入欢喜" data-values=""><summary><span>“欢喜”不是同一个局部模式</span></summary><div>
-<p>把窗口挪到“欢喜”上，响应变为 0。全句最大值仍为 1，因为前面出现过“喜欢”。池化擅长回答是否出现过，却没有告诉我们出现在哪里。</p>
-
+<details class="stop" data-act="再放入欢喜" data-values=""><summary><span>窗口内的词序</span></summary><div>
+<p>在“欢喜”处响应为 0。全句的最大值仍为 1，来自前面的“喜欢”。最大池化能保留局部模式是否出现，却丢失其位置。</p>
 </div></details>
 </div>
+</div><a class="continue" href="#recurrent">循环语言模型 →</a></section><section aria-label="循环语言模型" class="chapter" id="recurrent"><h2 class="part-label">循环语言模型</h2><h2 data-outline="" id="Neural-Language-Models-3">Neural Language Models 3</h2>
+<h3 id="Recurrent-Neural-Network">Recurrent Neural Network</h3>
+<p>在每个位置维护定长的 Hidden State。历史由上一步的状态传入，与当前嵌入 <span class="math inline unit">x_t=m_{w_t}</span> 一起决定新状态。令 <span class="math inline unit">h_0=0</span>，按讲义用 Sigmoid 更新，也常用 Tanh。</p>
+<div class="math equation">\begin{aligned}
+h_t&amp;=\phi(Ux_t+Wh_{t-1}+b),\\
+p(w_{t+1}\mid w_{1:t})&amp;=\mathrm{softmax}(Ah_t+c)_{w_{t+1}}.
+\end{aligned}</div>
+<div class="pair">
+<figure class="plate source-eq" id="fig-18"><img alt="图 18 · 讲义将 Hidden State 记为 s i，使用行向量" data-index="18" decoding="async" height="320" loading="lazy" src="/media/7ad01bb10aade2b8ac21.png" tabindex="0" width="1708"/><figcaption><em>18</em> 讲义将 Hidden State 记为 <span class="math inline unit">s_i</span>，使用行向量</figcaption></figure>
+<figure class="plate" id="fig-19"><img alt="图 19 · 按时间展开后，每读入一个词就预测下一个词，各步共享参数" data-index="19" decoding="async" height="586" loading="lazy" src="/media/8b87b17e8d5296892285.webp" tabindex="0" width="1711"/><figcaption><em>19</em> 按时间展开后，每读入一个词就预测下一个词，各步共享参数</figcaption></figure>
 </div>
+<p>整句的似然是条件概率的乘积，取负对数后成为各位置的 Cross Entropy 之和，</p>
+<div class="math equation">\mathcal L=-\sum_i \log p(w_i\mid w_{1:i-1}).</div><h3 id="Issues-with-RNN">Issues with RNN</h3>
 <div class="pair">
 <div class="text">
-<h2>共享位置，不必共享词序</h2>
-<p>对 <span class="math inline">d</span> 维词向量排成的矩阵，窗口宽度 <span class="math inline">k</span>，每个滤波器输出一个通道。</p>
-<div class="math equation">X^{(1)}_{q,t}=f\left(b_q+\sum_{j=0}^{k-1}\sum_{i=1}^d C_{q,i,j}X^{(0)}_{i,t+j}\right).</div><p>步幅 1、无膨胀时，叠 <span class="math inline">L</span> 层后一个位置能接触 <span class="math inline">1+L(k-1)</span> 个输入位置。文本分类可在整句上池化。逐词预测只能看前缀，要用因果卷积或对可见历史做汇总。</p>
-
+<p>长序列的前向计算必须等待前一步状态，难以按时间并行。反向传播时，若 <span class="math inline unit">a_t=Ux_t+Wh_{t-1}+b</span>，则</p>
+<div class="math equation">J_t=\frac{\partial h_t}{\partial h_{t-1}}=\mathrm{diag}(\phi'(a_t))W.</div><p>跨 <span class="math inline unit">k</span> 步的导数包含 <span class="math inline unit">J_t\cdots J_{t-k+1}</span>。若沿某一路径每步乘 <span class="math inline unit">0.9</span>，20 步后只剩约 <span class="math inline unit">0.122</span>，乘 <span class="math inline unit">0.99</span> 则还剩约 <span class="math inline unit">0.818</span>。反复相乘也可能造成梯度爆炸。</p>
 </div>
-<figure class="plate" id="fig-16"><img alt="图 16 · 多层滑窗逐渐组合局部模式，池化再把变长维度压缩" data-index="16" decoding="async" height="1008" loading="lazy" src="/media/5662ec02aa52bef3c451.webp" tabindex="0" width="1702"/><figcaption><em>16</em> 多层滑窗逐渐组合局部模式，池化再把变长维度压缩</figcaption></figure>
+<div class="sketch" data-args="" data-demo="forget"></div>
 </div>
-<p>英语里的 <code>I love PKU</code> 变成 <code>I love the old PKU</code>，预测位置到 <code>love</code> 的距离变了。把特征固定在倒数第几个词就容易落空。卷积能在不同位置找到相同片段，有限的感受野仍限制了它能直接比较的距离。</p>
-<a class="continue" href="#recurrent">记忆有几条路 →</a></section><section class="chapter" id="recurrent" aria-label="记忆有几条路"><h2 class="part-label">记忆有几条路</h2><div class="pair">
-<figure class="plate" id="fig-19"><img alt="图 19 · 同一个递归单元在不同时间反复使用，每一步都预测后面的词" data-index="19" decoding="async" height="586" loading="lazy" src="/media/8b87b17e8d5296892285.webp" tabindex="0" width="1711"/><figcaption><em>19</em> 同一个递归单元在不同时间反复使用，每一步都预测后面的词</figcaption></figure>
-<div class="text">
-<h2>先试试只带一个状态</h2>
-<div class="math equation">h_t=\tanh(Ue_t+Wh_{t-1}+b),\qquad
-p(w_{t+1}\mid w_{1:t})=\softmax(Ah_t+c).</div><p>从 <span class="math inline">h_0=0</span> 开始。序列可以很长，状态大小固定。好处是每走一步都可复用旧计算，难处是 <span class="math inline">h_t</span> 要等 <span class="math inline">h_{t-1}</span>。反传到很久以前，还要沿途连乘许多雅可比矩阵。</p>
-
-</div>
-</div>
-<div class="choice">
-<section class="choice-pane" data-name="旧信息怎样衰减"><h3>旧信息怎样衰减</h3>
-<p>把一条信息通路简化成每步乘上 <span class="math inline">f</span>。若 <span class="math inline">f=0.9</span>，过 20 步只剩 <span class="math inline">0.9^{20}\approx0.122</span>。换成 0.99 后还有约 0.818。真实梯度还经过其他矩阵与门，可能衰减也可能爆炸。</p>
-
-<div class="sketch" data-demo="forget" data-args=""></div>
-</section>
-<section class="choice-pane" data-name="LSTM 的三道门"><h3>LSTM 的三道门</h3>
+<h3 id="Improvements">Improvements</h3>
+<p>朴素更新只用一组仿射变换与激活。可以堆叠多层增加状态变换的表达能力。若任务能看到完整输入，例如文本分类，还可拼接从左到右和从右到左的状态。自回归预测不能使用尚未出现的真实后文。为改善长期依赖，LSTM 和 GRU 另外引入带门的加性连接。</p>
+<h2 data-outline="" id="Long-Short-Term-Memory">Long Short-Term Memory</h2>
+<p>Cell State <span class="math inline unit">c_t</span> 专门携带跨时间的记忆，Hidden State <span class="math inline unit">h_t</span> 是对外输出。把 <span class="math inline unit">a_t=[h_{t-1};x_t]</span> 送入不同的仿射层。遗忘门、输入门、输出门分别确定保留、写入和读出的比例，</p>
+<div class="math equation">\begin{aligned}
+f_t&amp;=\sigma(W_f a_t+b_f),\\
+i_t&amp;=\sigma(W_i a_t+b_i),\\
+o_t&amp;=\sigma(W_o a_t+b_o),\\
+g_t&amp;=\tanh(W_g a_t+b_g).
+\end{aligned}</div>
+<figure class="plate" id="fig-20"><img alt="图 20 · LSTM 顶部横线是 Cell State 的直接通路，下方计算三个门和候选内容" data-index="20" decoding="async" height="815" loading="lazy" src="/media/2d92e16a63206f79432d.webp" tabindex="0" width="1707"/><figcaption><em>20</em> LSTM 顶部横线是 Cell State 的直接通路，下方计算三个门和候选内容</figcaption></figure>
 <div class="pair">
 <div class="text">
-<p>把 <span class="math inline">[h_{t-1},e_t]</span> 分别送入三组 sigmoid 得到遗忘门 <span class="math inline">f_t</span>、输入门 <span class="math inline">i_t</span>、输出门 <span class="math inline">o_t</span>，另一组 tanh 给候选 <span class="math inline">g_t</span>。</p>
-<div class="math equation">c_t=f_t\odot c_{t-1}+i_t\odot g_t,</div><div class="math equation">h_t=o_t\odot\tanh c_t.</div><p>试着点“藏起来”。输出为零时，内部记忆仍能保留。再选“相抵”，两个非零贡献正好互相抵消。这两次对外输出相同，下一步能读回的内容却不同。</p>
-
+<p>候选 <span class="math inline unit">g_t</span> 乘输入门后，与保留下来的旧记忆相加。对新记忆做 Tanh 再经输出门得到隐藏状态。</p>
+<div class="math equation">\begin{aligned}
+c_t&amp;=f_t\odot c_{t-1}+i_t\odot g_t,\\
+h_t&amp;=o_t\odot\tanh c_t.
+\end{aligned}</div><p>在固定其他支路时，直接通路的导数是 <span class="math inline unit">\mathrm{diag}(f_t)</span>。若 <span class="math inline unit">f_t</span> 接近 1，信息能在多步之间保留。输出门关闭也不会清空记忆。图中“关闭输出”与“相抵”的输出相同，内部状态不同。</p>
 </div>
-<div class="sketch" data-demo="gates" data-args=""></div>
+<div class="sketch" data-args="" data-demo="gates"></div>
 </div>
-<figure class="plate" id="fig-20"><img alt="图 20 · 原讲义的 LSTM 完整线路。上方横线负责逐步携带记忆" data-index="20" decoding="async" height="815" loading="lazy" src="/media/2d92e16a63206f79432d.webp" tabindex="0" width="1707"/><figcaption><em>20</em> 原讲义的 LSTM 完整线路。上方横线负责逐步携带记忆</figcaption></figure>
-</section>
-<section class="choice-pane" data-name="GRU 的两个问题"><h3>GRU 的两个问题</h3>
+<h2 data-outline="" id="Gated-Recurrent-Units">Gated Recurrent Units</h2>
+<p><a href="https://arxiv.org/abs/1406.1078">Cho 等的 GRU</a> 合并记忆与输出。Reset Gate 控制旧状态如何进入候选，Update Gate 控制新旧状态的混合。以下约定 <span class="math inline unit">z_t</span> 表示保留旧值的比例。</p>
+<figure class="plate" id="fig-21"><img alt="图 21 · GRU 的重置门与更新门。也有教材令 z t 表示写入新值的比例" data-index="21" decoding="async" height="803" loading="lazy" src="/media/170bb6d079733f6dfbf4.webp" tabindex="0" width="1711"/><figcaption><em>21</em> GRU 的重置门与更新门。也有教材令 <span class="math inline unit">z_t</span> 表示写入新值的比例</figcaption></figure>
 <div class="pair">
 <div class="text">
-<p>重置门 <span class="math inline">r</span> 控制旧信息参与候选计算的程度。这里约定更新门 <span class="math inline">z</span> 表示保留旧值的比例。</p>
-<div class="math equation">\tilde h=\tanh(Ue+W(r\odot h_{\rm old})+b),</div><div class="math equation">h=z\odot h_{\rm old}+(1-z)\odot\tilde h.</div><p>把重置门拉到零，旧值仍能从上面的直连通路到达输出。“候选不读旧值”和“最终抛弃旧值”是两个操作。<a href="https://arxiv.org/abs/1406.1078">Cho 等的 GRU</a></p>
-
+<div class="math equation">\begin{aligned}
+r_t&amp;=\sigma(W_r a_t+b_r),\\
+z_t&amp;=\sigma(W_z a_t+b_z),\\
+\tilde h_t&amp;=\tanh(Ux_t+W(r_t\odot h_{t-1})+b),\\
+h_t&amp;=z_t\odot h_{t-1}+(1-z_t)\odot\tilde h_t .
+\end{aligned}</div><p>即使 <span class="math inline unit">r_t=0</span>，旧状态也可以经由 <span class="math inline unit">z_t</span> 的加性通路传递到输出。两个门作用在不同位置。</p>
 </div>
-<div class="sketch" data-demo="gruCell" data-args=""></div>
+<div class="sketch" data-args="" data-demo="gruCell"></div>
+</div><a class="continue" href="#context">上下文化表示 →</a></section><section aria-label="上下文化表示" class="chapter" id="context"><h2 class="part-label">上下文化表示</h2><h2 data-outline="" id="Contextual-Representations">Contextual Representations</h2>
+<p>同一个词可以有多个义项。“切开苹果”和“苹果发布新机”中的“苹果”查表得到同一行。上下文化表示让输出同时依赖词的身份和它在句中所处的环境。</p>
+<h3 id="section-23">Go Deeper · ELMo</h3>
+<div class="pair">
+<figure class="plate" id="fig-22"><img alt="图 22 · 同一位置的底层词表示与不同深度的 BiLSTM 表示按权重组合" data-index="22" decoding="async" height="670" loading="lazy" src="/media/7d19f76fe309c23bb5da.webp" tabindex="0" width="1707"/><figcaption><em>22</em> 同一位置的底层词表示与不同深度的 BiLSTM 表示按权重组合</figcaption></figure>
+<figure class="plate" id="fig-23"><img alt="图 23 · Left-to-Right 和 Right-to-Left 两个方向各自训练语言模型" data-index="23" decoding="async" height="879" loading="lazy" src="/media/7eda27184d7015e8549d.webp" tabindex="0" width="1717"/><figcaption><em>23</em> Left-to-Right 和 Right-to-Left 两个方向各自训练语言模型</figcaption></figure>
 </div>
-<figure class="plate" id="fig-21"><img alt="图 21 · GRU 用一个状态保存并输出信息。对照公式时先核对更新门的记号" data-index="21" decoding="async" height="803" loading="lazy" src="/media/170bb6d079733f6dfbf4.webp" tabindex="0" width="1711"/><figcaption><em>21</em> GRU 用一个状态保存并输出信息。对照公式时先核对更新门的记号</figcaption></figure>
-</section>
-</div><a class="continue" href="#context">同一个词的两种读法 →</a></section><section class="chapter" id="context" aria-label="同一个词的两种读法"><h2 class="part-label">同一个词的两种读法</h2><h2>“苹果”后面接的是果园，还是发布会？</h2>
-<p>静态嵌入在两句中读出同一行。上下文化表示会让“切开苹果”和“苹果发布新机”里的同一个词产生不同状态。如何让信息流到这个位置，取决于预测时允许看到什么。</p>
-
-<div class="choice">
-<section class="choice-pane" data-name="ELMo"><h3>ELMo</h3>
+<p><a href="https://arxiv.org/abs/1802.05365">ELMo</a> 分别从左右两侧建模，正向预测时只看左侧，反向只看右侧。下游任务可以把同一层两个方向的状态拼接为 <span class="math inline unit">h_{t,\ell}</span>，再学习层权重 <span class="math inline unit">s_\ell</span> 与整体尺度 <span class="math inline unit">\gamma</span>，</p>
+<div class="math equation" data-narrow="\begin{gathered}\mathrm{ELMo}_t=\gamma\sum_{\ell=0}^{L}s_\ell h_{t,\ell},\\s=\mathrm{softmax}(\alpha).\end{gathered}">\mathrm{ELMo}_t=\gamma\sum_{\ell=0}^{L}s_\ell h_{t,\ell},\qquad s=\mathrm{softmax}(\alpha).</div>
+<div class="front">
+<div class="text">
+<h3 id="section-24">Left-to-Right · GPT</h3>
+<p>BERT 适用于利用前后文补全中间位置。对从左到右的生成任务，每个词只能使用已给定的前缀。GPT 的因果掩码让各位置在训练时可以并行计算，生成时则逐步追加新的词元。</p>
+</div>
+<figure class="plate" id="fig-24"><img alt="图 24 · 自回归 Transformer 中指向各位置的连接受因果方向约束" data-index="24" decoding="async" height="897" loading="lazy" src="/media/61e3ce85209d5bd12a7b.webp" tabindex="0" width="1534"/><figcaption><em>24</em> 自回归 Transformer 中指向各位置的连接受因果方向约束</figcaption></figure>
+</div>
+<h3 id="section-25">Transfer to Other Tasks · BERT</h3>
+<figure class="plate" id="fig-25"><img alt="图 25 · 左侧为预训练，右侧为在分类、序列标注和阅读理解数据上微调" data-index="25" decoding="async" height="690" loading="lazy" src="/media/4ac98706f4993ffe677f.webp" tabindex="0" width="1528"/><figcaption><em>25</em> 左侧为预训练，右侧为在分类、序列标注和阅读理解数据上微调</figcaption></figure>
 <div class="pair">
 <div class="text">
-<p><a href="https://arxiv.org/abs/1802.05365">ELMo</a> 分别训练正向和反向语言模型。每一个方向预测时只使用自己一侧的上下文。下游任务可以在同一位置拼接两个方向，再学习如何组合不同深度的表示。</p>
-
+<h4 id="section-26">Masked Language Modelling</h4>
+<p>遮住一部分词，让模型利用两侧上下文恢复原词。课堂用 30% 说明抽样比例可以设置。<a href="https://arxiv.org/abs/1810.04805">原始 BERT</a> 选择约 15% 的词元作为目标，其中 80% 换为掩码、10% 换为随机词、10% 保留原词。</p>
 </div>
-<figure class="plate" id="fig-22"><img alt="图 22 · 同一个位置的多个层级可以用不同权重合成" data-index="22" decoding="async" height="670" loading="lazy" src="/media/7d19f76fe309c23bb5da.webp" tabindex="0" width="1707"/><figcaption><em>22</em> 同一个位置的多个层级可以用不同权重合成</figcaption></figure>
-</div>
-</section>
-<section class="choice-pane" data-name="GPT"><h3>GPT</h3>
-<div class="pair">
 <div class="text">
-<p>因果模型逐词预测右侧的内容，当前查询只访问已经出现的词。训练时可以用掩码并行计算多个位置的损失。生成时还不知道下一项，只能把新选择的词追加到历史里。</p>
-
+<h4 id="section-27">Next Sentence Prediction</h4>
+<p>给定 A、B 两段，判断 B 是否为 A 的真实后续，负例由随机配对得到。这与交换两句的顺序再判别有所区别。该辅助目标意在学习句间关系。在更充分的预训练中收益取决于数据和训练方案，<a href="https://arxiv.org/abs/1907.11692">RoBERTa</a> 研究了去掉 NSP 的设置。</p>
 </div>
-<figure class="plate" id="fig-24"><img alt="图 24 · 从左到右的 Transformer 语言建模" data-index="24" decoding="async" height="897" loading="lazy" src="/media/61e3ce85209d5bd12a7b.webp" tabindex="0" width="1534"/><figcaption><em>24</em> 从左到右的 Transformer 语言建模</figcaption></figure>
 </div>
-</section>
-<section class="choice-pane" data-name="BERT"><h3>BERT</h3>
-<div class="pair">
-<div class="text">
-<p><a href="https://arxiv.org/abs/1810.04805">原始 BERT</a> 随机选约 15% 的词元位置预测，其中 80% 改为掩码，10% 换成随机词，10% 保留原状。下一句预测任务区分真实后续与随机配对。后来的 <a href="https://arxiv.org/abs/1907.11692">RoBERTa</a> 也研究了移除这一目标的训练方案。</p>
-
-</div>
-<figure class="plate" id="fig-25"><img alt="图 25 · 预训练后接入分类、问答等下游目标" data-index="25" decoding="async" height="690" loading="lazy" src="/media/4ac98706f4993ffe677f.webp" tabindex="0" width="1528"/><figcaption><em>25</em> 预训练后接入分类、问答等下游目标</figcaption></figure>
-</div>
-</section>
-</div>
-<div class="sketch" data-demo="context" data-args=""></div>
-<fieldset class="quiz"><legend>想在输入法里预测用户下一个尚未键入的词，哪种训练信息会造成泄漏？</legend><div><button data-answer="0">先前键入的词</button><button data-answer="1">该位置右边的真实接续</button><button data-answer="0">已经输入的标点</button></div><p aria-live="polite" hidden>双向上下文适合分析给定文本，真实的未来接续在预测时尚未出现。</p></fieldset>
-<div class="related"><a href="/post/64857d47.html">自然语言处理 · 统计语言模型 ↗</a><a href="/post/3b6aa2ce.html">计算机视觉 · 循环网络与 Transformer ↗</a><a href="/post/232f050.html">生成模型基础 · Transformer 的注意力机制 ↗</a></div><a class="continue" href="#figures">图集 →</a></section><section class="chapter" id="figures" aria-label="图集"><h2 class="part-label">图集</h2><div class="mosaic"><figure class="plate" id="fig-1"><img alt="图 1 · 给定历史预测一个词" data-index="1" decoding="async" height="323" loading="lazy" src="/media/5eb4ae95bec642809913.png" tabindex="0" width="1626"/><figcaption><em>01</em> 给定历史预测一个词</figcaption></figure><figure class="plate" id="fig-2"><img alt="图 2 · 对数线性模型逐类归一化" data-index="2" decoding="async" height="188" loading="lazy" src="/media/8aa062993c2f80597410.png" tabindex="0" width="1764"/><figcaption><em>02</em> 对数线性模型逐类归一化</figcaption></figure><figure class="plate" id="fig-3"><img alt="图 3 · 神经元的仿射计算" data-index="3" decoding="async" height="613" loading="lazy" src="/media/e4feda30327ae6a91d09.webp" tabindex="0" width="1632"/><figcaption><em>03</em> 神经元的仿射计算</figcaption></figure><figure class="plate" id="fig-4"><img alt="图 4 · 引入非线性激活" data-index="4" decoding="async" height="142" loading="lazy" src="/media/e2366dae66954507b600.png" tabindex="0" width="1700"/><figcaption><em>04</em> 引入非线性激活</figcaption></figure><figure class="plate" id="fig-5"><img alt="图 5 · Sigmoid 曲线" data-index="5" decoding="async" height="951" loading="lazy" src="/media/b3bd850dfb62fddb13f6.webp" tabindex="0" width="1751"/><figcaption><em>05</em> Sigmoid 曲线</figcaption></figure><figure class="plate" id="fig-6"><img alt="图 6 · Tanh 曲线" data-index="6" decoding="async" height="1031" loading="lazy" src="/media/687e0e56de6f7641fd1c.webp" tabindex="0" width="1760"/><figcaption><em>06</em> Tanh 曲线</figcaption></figure><figure class="plate" id="fig-7"><img alt="图 7 · ReLU 曲线" data-index="7" decoding="async" height="959" loading="lazy" src="/media/9c119f8c2571a5d0ce03.webp" tabindex="0" width="1762"/><figcaption><em>07</em> ReLU 曲线</figcaption></figure><figure class="plate" id="fig-8"><img alt="图 8 · 独热输入的固定窗口模型" data-index="8" decoding="async" height="214" loading="lazy" src="/media/80ae40a2a54e4fb3b912.png" tabindex="0" width="1758"/><figcaption><em>08</em> 独热输入的固定窗口模型</figcaption></figure><figure class="plate" id="fig-9"><img alt="图 9 · 用稠密词向量替换独热表示" data-index="9" decoding="async" height="167" loading="lazy" src="/media/855b6d474fa707023aff.png" tabindex="0" width="1532"/><figcaption><em>09</em> 用稠密词向量替换独热表示</figcaption></figure><figure class="plate" id="fig-11"><img alt="图 11 · 词表与隐层维度" data-index="11" decoding="async" height="576" loading="lazy" src="/media/56f582f67af696f0a98a.webp" tabindex="0" width="1712"/><figcaption><em>11</em> 词表与隐层维度</figcaption></figure><figure class="plate" id="fig-13"><img alt="图 13 · 插入修饰语改变了关键词相对位置" data-index="13" decoding="async" height="462" loading="lazy" src="/media/9481c64d2b88ef6eb152.webp" tabindex="0" width="1709"/><figcaption><em>13</em> 插入修饰语改变了关键词相对位置</figcaption></figure><figure class="plate" id="fig-14"><img alt="图 14 · 对嵌入序列做局部卷积" data-index="14" decoding="async" height="559" loading="lazy" src="/media/6437ee7d01df5cdcb9b3.webp" tabindex="0" width="1717"/><figcaption><em>14</em> 对嵌入序列做局部卷积</figcaption></figure><figure class="plate" id="fig-15"><img alt="图 15 · 一个窗口的多个滤波器" data-index="15" decoding="async" height="677" loading="lazy" src="/media/6e2524510d858ed2f78e.webp" tabindex="0" width="1711"/><figcaption><em>15</em> 一个窗口的多个滤波器</figcaption></figure><figure class="plate" id="fig-17"><img alt="图 17 · 逐通道最大和平均池化" data-index="17" decoding="async" height="654" loading="lazy" src="/media/648d0bfe51fd2a5340b4.webp" tabindex="0" width="1711"/><figcaption><em>17</em> 逐通道最大和平均池化</figcaption></figure><figure class="plate" id="fig-18"><img alt="图 18 · 基础 RNN 的状态递推" data-index="18" decoding="async" height="320" loading="lazy" src="/media/7ad01bb10aade2b8ac21.png" tabindex="0" width="1708"/><figcaption><em>18</em> 基础 RNN 的状态递推</figcaption></figure><figure class="plate" id="fig-23"><img alt="图 23 · 前向与后向语言模型" data-index="23" decoding="async" height="879" loading="lazy" src="/media/7eda27184d7015e8549d.webp" tabindex="0" width="1717"/><figcaption><em>23</em> 前向与后向语言模型</figcaption></figure></div></section></div></article><nav class="neighbours" aria-label="前后篇"><a href="/post/64857d47.html">← 统计语言模型</a><a href="/post/7ae0a239.html">隐马尔可夫模型 →</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
- <a class="up" href="#top" hidden aria-label="回到开头">↑</a>
- <dialog id="zoom" aria-label="查看插图"><div class="zoom-body"><img alt=""></div><div class="zoom-tools"><button data-move="-1" aria-label="上一张">←</button><span></span><button data-move="1" aria-label="下一张">→</button><button id="actual" aria-label="切换原尺寸">放大</button><button id="exit" aria-label="关闭插图">×</button></div></dialog></body></html>
+<p>大规模预训练可使表示包含一部分语义、篇章关系与常识性关联。监督式 Fine-Tuning 再用下游标注数据更新任务头和模型参数。下图对比同一个词在不同语境和可见范围下能够接收的信息。</p>
+<div class="sketch" data-args="" data-demo="context"></div>
+<div class="related"><a href="/post/64857d47.html">自然语言处理 · 统计语言模型 ↗</a><a href="/post/3b6aa2ce.html">计算机视觉 · 循环网络与 Transformer ↗</a><a href="/post/232f050.html">生成模型基础 · Transformer Model ↗</a></div></section></div></article><nav aria-label="前后篇" class="neighbours"><a href="/post/64857d47.html">← 统计语言模型</a><a href="/post/7ae0a239.html">隐马尔可夫模型 →</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
+<a aria-label="回到开头" class="up" hidden="" href="#top">↑</a>
+<dialog aria-label="查看插图" id="zoom"><div class="zoom-body"><img alt=""/></div><div class="zoom-tools"><button aria-label="上一张" data-move="-1">←</button><span></span><button aria-label="下一张" data-move="1">→</button><button aria-label="切换原尺寸" id="actual">放大</button><button aria-label="关闭插图" id="exit">×</button></div></dialog></body></html>

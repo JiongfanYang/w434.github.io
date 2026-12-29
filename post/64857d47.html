@@ -1,141 +1,235 @@
-<!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!DOCTYPE html>
+
+<html lang="zh-CN"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
 <title>自然语言处理 lec4-2 Language Modelling · w434</title>
-<meta name="theme-color" content="#fbf7ef"><link rel="icon" href="/favicon.svg">
-<link rel="stylesheet" href="/design.css?v=18fa3490e7"><script defer src="/site.js?v=57789d0f14"></script><link rel="stylesheet" href="/read.css?v=48001b0671"><link rel="stylesheet" href="/math/katex.min.css"><script defer src="/math/katex.min.js"></script><link rel="stylesheet" href="/labs.css?v=798d70f26b"><script defer src="/labs.js?v=1c53ee5ba0"></script><link rel="stylesheet" href="/sketches.css?v=e00c1d3fc5"><script defer src="/sketches.js?v=c9d94ef7d1"></script><script defer src="/read.js?v=ca457b8b08"></script></head>
-<body class="article-page learn"><nav id="top" aria-label="站点"><div><a class="brand" href="/"><svg viewBox="0 0 48 42" width="40" height="35" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"/><path fill="#bc744a" stroke="none" d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0"/></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a href="/notes/" aria-current="page">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a href="/notes/?search" aria-label="搜索笔记" class="find"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.9"/><path d="m16 16 5.2 5.2"/></svg></a></div></div></nav><main id="reader"><article><header class="mast"><div><div class="crumb"><a href="/notes/#nlp">← 自然语言处理 · 4-2</a></div><h1>统计语言模型 <em>Language Modelling</em></h1><p class="question">四句话都读懂了，怎么连「you like pku」都不许说？</p></div><i class="stamp" aria-hidden="true" style="--x:75%;--y:0%"></i></header><nav class="tabs" aria-label="本篇目录"><div><div class="tablinks"><a href="#count">四句话的语料库</a><a href="#order">历史看多远</a><a href="#perplexity">困惑度</a><a href="#interpolate">三个模型一起猜</a><a href="#smooth">概率分给谁</a><a href="#figures">图集</a></div><button class="spread" aria-pressed="false" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section class="chapter" id="count" aria-label="四句话的语料库"><h2 class="part-label">四句话的语料库</h2><div class="standfirst"><p>词都见过，搭配却没见过。一个没有平滑的二元模型会给这句英语零概率。顺着这个零，可以看清语言模型到底在数什么、长上下文为什么昂贵，以及该把多少概率留给未见过的词。</p>
+<meta content="#fbf7ef" name="theme-color"/><link href="/favicon.svg" rel="icon"/>
+<link href="/design.css?v=18fa3490e7" rel="stylesheet"/><script defer="" src="/site.js?v=57789d0f14"></script><link href="/read.css?v=48001b0671" rel="stylesheet"/><link href="/math/katex.min.css" rel="stylesheet"/><script defer="" src="/math/katex.min.js"></script><link href="/labs.css?v=798d70f26b" rel="stylesheet"/><script defer="" src="/labs.js?v=1c53ee5ba0"></script><link href="/sketches.css?v=e00c1d3fc5" rel="stylesheet"/><script defer="" src="/illustrations.js?v=f54aba39a2"></script><script defer="" src="/notebook.js?v=78896fb0fb"></script><script defer="" src="/read.js?v=ca457b8b08"></script><link href="/lecture.css?v=2f2e0a0f9c" rel="stylesheet"/><link href="/volumes.css?v=e4a6028856" rel="stylesheet"/></head>
+<body class="article-page learn lectures"><nav aria-label="站点" id="top"><div><a class="brand" href="/"><svg aria-hidden="true" fill="none" height="35" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85" viewbox="0 0 48 42" width="40"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"></path><path d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0" fill="#bc744a" stroke="none"></path></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a aria-current="page" href="/notes/">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a aria-label="搜索笔记" class="find" href="/notes/?search"><svg aria-hidden="true" fill="none" height="21" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" viewbox="0 0 24 24" width="21"><circle cx="10.5" cy="10.5" r="6.9"></circle><path d="m16 16 5.2 5.2"></path></svg></a></div></div></nav><main id="reader"><article data-course="nlp" data-slug="64857d47"><header class="mast"><div><div class="crumb"><a href="/notes/#nlp">← 自然语言处理 · 4-2</a></div><h1>统计语言模型 <em>Language Modelling</em></h1></div><i aria-hidden="true" class="stamp" style="--x:75%;--y:0%"></i></header><nav aria-label="本篇目录" class="tabs"><div><div class="tablinks"><a href="#order">N-gram Language Models</a><a href="#mle">参数估计</a><a href="#perplexity">模型评估</a><a href="#unseen">未见事件</a><a href="#interpolate">插值与回退</a><a href="#smooth">概率平滑</a></div><button aria-pressed="false" class="spread" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section aria-label="N-gram Language Models" class="chapter" id="order"><h2 class="part-label">N-gram Language Models</h2><h2 data-outline="" id="section-1">从整句频率到词序列</h2>
+<p>若每个句子 <span class="math inline unit">s</span> 都是样本空间中的一个点，最直接的做法是在语料 <span class="math inline unit">S</span> 中统计完整句子出现的次数，</p>
+<div class="math equation">\hat p(s)=\frac{\operatorname{count}_S(s)}{|S|}.</div>
+<figure class="plate source-eq" id="fig-1"><img alt="图 1 · 分母为语料中句子的总出现次数，包括重复的句子" data-index="1" decoding="async" height="476" loading="lazy" src="/media/af2748783a8aed3f79ea.webp" tabindex="0" width="2168"/><figcaption id="figures"><em>01</em> 分母为语料中句子的总出现次数，包括重复的句子</figcaption></figure>
+<p>可能的句子数随长度迅速增长。相同的长句很难反复出现，有限语料无法为所有合理句子提供稳定的频率估计。
+将句子分解为随机变量序列 <span class="math inline unit">X_1,\ldots,X_n</span>，其取值为 <span class="math inline unit">w_1,\ldots,w_n</span>。相同的词按不同顺序排列会得到不同的事件。约定 <span class="math inline unit">w_n=\mathrm{STOP}</span>，表示在这个位置结束句子，还可以在句首补条件标记 START。</p>
+<h3 id="section-2">Chain Rule</h3>
+<div class="math equation">\begin{aligned}
+p(s)&amp;=P(X_1=w_1,\ldots,X_n=\mathrm{STOP})\\
+&amp;=p(w_1)\prod_{i=2}^n p(w_i\mid w_1,\ldots,w_{i-1}).
+\end{aligned}</div>
+<figure class="plate source-eq" id="fig-2"><img alt="图 2 · 从完整序列的联合概率到每一步的条件概率" data-index="2" decoding="async" height="387" loading="lazy" src="/media/d03aa8fd139d46c036b4.webp" tabindex="0" width="2334"/><figcaption><em>02</em> 从完整序列的联合概率到每一步的条件概率</figcaption></figure>
+<p>该分解是恒等式。历史 <span class="math inline unit">w_{1:i-1}</span> 较长时，仍很难反复观察到同一个前缀，因而需要进一步限制历史的范围。</p>
+<h2 data-outline="" id="Markov-Assumptions">Markov Assumptions</h2>
+<p>第一个词对句末词的作用可能比紧邻的几个词小。若假设给定最近的词后，更远的历史不再提供额外信息，就可以让许多不同的句子共享一次条件概率估计。</p>
+<div class="exhibit">
+<div class="text">
+<h3 id="section-4">First-order Markov assumption</h3>
+<p>只保留前一个词，得到 Bigram LM。</p>
+<div class="math equation">p(w_i\mid w_{1:i-1})\approx p(w_i\mid w_{i-1}).</div>
+</div>
+<figure class="plate source-eq" id="fig-3"><img alt="图 3 · 一阶 Markov 近似" data-index="3" decoding="async" height="97" loading="lazy" src="/media/2d26d95668f5b8134f5b.png" tabindex="0" width="1544"/><figcaption><em>03</em> 一阶 Markov 近似</figcaption></figure>
+</div>
+<div class="exhibit">
+<div class="text">
+<h3 id="N-gram-Language-Models"><span class="group-anchor" id="Evaluating-Language-Models"></span><span class="group-anchor" id="How-do-We-Evaluate-a-Language-Model"></span><span class="group-anchor" id="N-gram-Language-Models-1"></span>Unigram Language Model</h3>
+<p>零阶模型完全忽略历史，<span class="math inline unit">\hat p(w_i)=c(w_i)/\sum_v c(v)</span>。这和朴素贝叶斯文本分类中给定类别后的 Bag-of-Words 假设相似。仅凭边际频率，冠词等高频词在每一位置都占优势，同一组词的不同排列得到相同乘积。</p>
+</div>
+<figure class="plate source-eq" id="fig-4"><img alt="图 4 · Unigram 的 Maximum Likelihood Estimate" data-index="4" decoding="async" height="272" loading="lazy" src="/media/653674d2c33a8e5d6340.webp" tabindex="0" width="1855"/><figcaption><em>04</em> Unigram 的 Maximum Likelihood Estimate</figcaption></figure>
+</div>
+<div class="exhibit">
+<div class="text">
+<h3 id="section-6">Second-order Markov assumption</h3>
+<p>保留前两个词，得到 Trigram LM。</p>
+<div class="math equation">p(w_i\mid w_{1:i-1})\approx p(w_i\mid w_{i-2},w_{i-1}).</div>
+</div>
+<figure class="plate source-eq" id="fig-5"><img alt="图 5 · 二阶近似用两个历史词预测一个目标词" data-index="5" decoding="async" height="207" loading="lazy" src="/media/fcbb43a9d617e0082f99.png" tabindex="0" width="1692"/><figcaption><em>05</em> 二阶近似用两个历史词预测一个目标词</figcaption></figure>
+</div>
+<h2 data-outline="" id="section-7">N-gram 与模型阶数</h2>
+<p><span class="math inline unit">n</span> 阶 Markov 模型涉及 <span class="math inline unit">n+1</span> 个词。Unigram、Bigram、Trigram 分别对应零、一、二阶。还可以使用 4-gram、5-gram 等，但窗口越大，存储和概率估计代价越高，讲义中讨论的传统计数模型一般不超过 7-gram。</p>
+<p>设 <span class="math inline unit">\mathcal V</span> 为有限词表，三元模型的参数为 <span class="math inline unit">p(a\mid b,c)</span>，其中 <span class="math inline">a\in\mathcal V\cup\{\mathrm{STOP}\}</span>，<span class="math inline unit">b,c</span> 为词表中的词或句首标记。固定 <span class="math inline unit">b,c</span> 后，对所有可能的 <span class="math inline unit">a</span> 求和为 1。</p>
+<div class="pair">
+<figure class="plate source-eq" id="fig-6"><img alt="图 6 · 每一步仅依赖最近两个位置" data-index="6" decoding="async" height="207" loading="lazy" src="/media/fcbb43a9d617e0082f99.png" tabindex="0" width="1692"/><figcaption><em>06</em> 每一步仅依赖最近两个位置</figcaption></figure>
+<figure class="plate source-eq" id="fig-7"><img alt="图 7 · the cat laughs . STOP 的三元分解，句点也作为一个词" data-index="7" decoding="async" height="690" loading="lazy" src="/media/0621630029f7d8ae6005.png" tabindex="0" width="1748"/><figcaption><em>07</em> the cat laughs . STOP 的三元分解，句点也作为一个词</figcaption></figure>
+</div>
+<p>略去句首标记，写出所有因子，</p>
+<div class="math equation">\begin{aligned}
+p(s)={}&amp;p(\text{the})\,p(\text{cat}\mid\text{the})\\
+&amp;\cdot p(\text{laughs}\mid\text{the, cat})\\
+&amp;\cdot p(\text{.}\mid\text{cat, laughs})\\
+&amp;\cdot p(\mathrm{STOP}\mid\text{laughs, .}).
+\end{aligned}</div><a class="continue" href="#mle">参数估计 →</a></section><section aria-label="参数估计" class="chapter" id="mle"><h2 class="part-label">参数估计</h2><h2 data-outline="" id="Parameter-Estimations">Parameter Estimation</h2>
+<p>长句的概率是大量小数的乘积。训练时用大型语料统计局部窗口，计算时把条件概率取对数相加。对给定历史 <span class="math inline unit">h</span>，记 <span class="math inline unit">C(h)=\sum_v c(h,v)</span>，即该历史后有可预测目标的总次数。</p>
+<div class="pair">
+<div class="text">
+<h3 id="section-9">Maximum Likelihood Estimation</h3>
+<p>固定 <span class="math inline unit">h</span>，让 <span class="math inline unit">\sum_w c(h,w)\log p(w\mid h)</span> 最大，约束为 <span class="math inline unit">\sum_w p(w\mid h)=1</span>。对正计数的项，令导数为零得 <span class="math inline unit">c(h,w)/p(w\mid h)=\mu</span>。归一化后 <span class="math inline unit">\mu=C(h)</span>。</p>
+</div>
+<figure class="plate source-eq" id="fig-8"><img alt="图 8 · 分别统计二元、三元搭配的次数，除以相应历史的次数" data-index="8" decoding="async" height="418" loading="lazy" src="/media/72e5d7eb298421ac478b.png" tabindex="0" width="1736"/><figcaption><em>08</em> 分别统计二元、三元搭配的次数，除以相应历史的次数</figcaption></figure>
+</div>
+<div class="math equation">\begin{aligned}
+\hat p(w_i\mid w_{i-1})&amp;=\frac{c(w_{i-1},w_i)}{C(w_{i-1})},\\
+\hat p(w_i\mid w_{i-2},w_{i-1})&amp;=\frac{c(w_{i-2},w_{i-1},w_i)}{C(w_{i-2},w_{i-1})}.
+\end{aligned}</div><h3 id="section-10">Sparsity</h3>
+<figure class="bars"><figcaption>指定语料中的概率条目数（万）</figcaption><div class="band"><span>一元</span><div><i class="" style="--w:3.1161130434782605%"></i></div><b>71.6706</b></div><div class="band"><span>二元</span><div><i class="" style="--w:54.51197826086957%"></i></div><b>1253.7755</b></div><div class="band"><span>三元</span><div><i class="on" style="--w:96.41079565217392%"></i></div><b>2217.4483</b></div></figure>
+<p>讲义统计的三个模型分别存储 716,706、12,537,755 和 22,174,483 条概率。以一元项为词表量级，可能的二元组合已经超过 <span class="math inline unit">5\times10^{11}</span>，实际只观察到很小的一部分。增加同分布训练数据通常能改善估计，但无法消除所有空缺。</p>
+<a class="continue" href="#perplexity">模型评估 →</a></section><section aria-label="模型评估" class="chapter" id="perplexity"><h2 class="part-label">模型评估</h2><h2 data-outline="" id="Evaluation">Evaluation</h2>
+<p>一个好的语言模型应给真实、自然的句子较高概率。对同一个句子 <span class="math inline unit">s</span>，可以比较不同模型给 <span class="math inline unit">p(w_1,\ldots,w_n)</span> 的分数。为了评价对未知文本的预测能力，在独立测试集 <span class="math inline unit">D</span> 上计算总体表现。</p>
+<div class="exhibit">
+<div class="text">
+<h3 id="section-12">语料似然</h3>
+<p>每个句子从句首重新开始，按独立样本计算全部测试句同时出现的概率，</p>
+<div class="math equation">L(D)=\prod_{s\in D}p(s).</div>
+</div>
+<figure class="plate source-eq" id="fig-9"><img alt="图 9 · 整份测试语料的似然" data-index="9" decoding="async" height="79" loading="lazy" src="/media/b6aadae22b8a15ed828a.png" tabindex="0" width="1026"/><figcaption><em>09</em> 整份测试语料的似然</figcaption></figure>
+</div>
+<div class="exhibit">
+<div class="text">
+<h3 id="section-13">按预测位置归一化</h3>
+<p>设测试集一共预测 <span class="math inline unit">M</span> 次，包括约定要预测的 STOP。用 <span class="math inline unit">L(D)^{1/M}</span> 得到逐词的几何平均概率。<span class="math inline unit">M</span> 是实际出现的目标总数，与词表大小不同。</p>
+</div>
+<figure class="plate source-eq" id="fig-10"><img alt="图 10 · 对乘积开 M 次方" data-index="10" decoding="async" height="84" loading="lazy" src="/media/5b049df686830ab3bd44.png" tabindex="0" width="850"/><figcaption><em>10</em> 对乘积开 M 次方</figcaption></figure>
+</div>
+<div class="exhibit">
+<div class="text">
+<h3 id="section-14">Cross Entropy</h3>
+<p>取以 2 为底的对数，得到平均对数概率。再取负号，得到测试语料相对于模型的经验交叉熵，</p>
+<div class="math equation">H_D=-\frac1M\sum_{s\in D}\log_2 p(s).</div>
+</div>
+<figure class="plate source-eq" id="fig-11"><img alt="图 11 · 由每词的平均对数概率得到每词的平均信息量" data-index="11" decoding="async" height="154" loading="lazy" src="/media/128428f0516fe8aaadf3.webp" tabindex="0" width="1619"/><figcaption><em>11</em> 由每词的平均对数概率得到每词的平均信息量</figcaption></figure>
+</div>
+<div class="exhibit">
+<div class="text">
+<h3 id="Perplexity">Perplexity</h3>
+<p>困惑度也称混淆度、歧义度，等于上述几何平均概率的倒数。</p>
+<div class="math equation">\mathrm{PPL}(D)=2^{H_D}=L(D)^{-1/M}.</div>
+</div>
+<figure class="plate source-eq" id="fig-12"><img alt="图 12 · 用二进制交叉熵表示困惑度" data-index="12" decoding="async" height="106" loading="lazy" src="/media/fe1f56ce69c944854126.png" tabindex="0" width="1725"/><figcaption><em>12</em> 用二进制交叉熵表示困惑度</figcaption></figure>
 </div>
 <div class="pair">
 <div class="text">
-<h2>不妨先用手指着数</h2>
+<p>把每一步分配给真实目标的概率记为 <span class="math inline unit">p_i</span>。三个位置若依次为 <span class="math inline unit">1/2,1/4,1/8</span>，平均信息量为 <span class="math inline unit">(1+2+3)/3=2</span> bit，PPL 为 4。若改用自然对数，则最后用 <span class="math inline unit">\exp</span> 还原。</p>
+</div>
+<section class="lab"><h4 id="section-16">单个条件概率对 Perplexity 的影响</h4><p>考虑三个实际出现的词元。模型对前两个词元给出的条件概率都是 0.5，拖动滑块改变第三个概率。</p>
+<label>第三项 p<input id="prob" max="100" min="1" type="range" value="50"/><b></b></label>
+<div aria-hidden="true" class="columns"><i></i><i></i><i></i></div><output id="perp"></output><p>三项都为 0.5 时，困惑度为 2。因为这里取的是概率的几何平均数的倒数，即使只有一个词被赋予极小概率，也会明显拉高结果。</p><a class="ref" href="https://d2l.ai/chapter_recurrent-neural-networks/language-model.html">延伸阅读 · Dive into Deep Learning ↗</a></section>
+</div>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Trigram 的分布</th>
+<th>逐词概率</th>
+<th>Perplexity</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>均匀分给全部词与 STOP</td>
+<td data-col="逐词概率"><span class="math inline unit">1/(\lvert\mathcal V\rvert+1)</span></td>
+<td data-col="Perplexity"><span class="math inline unit">\lvert\mathcal V\rvert+1</span></td>
+</tr>
+<tr>
+<td>理想预测</td>
+<td data-col="逐词概率">每个真实目标概率为 1</td>
+<td data-col="Perplexity">1</td>
+</tr>
+<tr>
+<td>有未见的接续</td>
+<td data-col="逐词概率">至少一处为 0</td>
+<td data-col="Perplexity"><span class="math inline unit">\infty</span></td>
+</tr>
+</tbody>
+</table></div>
+<p>各词概率十分接近时，模型区分候选的能力有限。用训练集估计 N-gram，在<strong>相同测试文本、词表、切分与边界约定</strong>下，PPL 越低，真实词得到的平均对数概率越高。</p>
+<p>用同一参考模型评价不同领域的语料，PPL 较高可能表示预测任务较难，也可能反映领域不匹配。翻译、识别等下游任务仍要分别评估。参见 <a href="https://web.stanford.edu/~jurafsky/slp3/3.pdf">Jurafsky 与 Martin 的 N-gram 章节</a>。</p>
+<div class="front">
+<div class="text">
+<h2 data-outline="" id="Unigram-v-s-Bigram-v-s-Trigram-…-Language-Modelling-Research">Unigram vs. Bigram vs. Trigram</h2>
+<p>增大 <span class="math inline unit">n</span> 能利用更多上下文，往往能更好地拟合训练集，也会增加计算开销和稀疏性。测试集表现取决于训练数据量、容量及模型的归纳偏置。更低的测试困惑度能否改善具体应用，还需要实验验证。</p>
+</div>
+<figure class="plate" id="fig-13"><img alt="图 13 · Language Modelling Research 中模型容量、训练数据与泛化的关系" data-index="13" decoding="async" height="909" loading="lazy" src="/media/eb738ac4b5b5e1e77aa6.webp" tabindex="0" width="1756"/><figcaption><em>13</em> Language Modelling Research 中模型容量、训练数据与泛化的关系</figcaption></figure>
+</div><a class="continue" href="#unseen">未见事件 →</a></section><section aria-label="未见事件" class="chapter" id="unseen"><h2 class="part-label">未见事件</h2><h2 data-outline="" id="Deal-with-Unseen-Events">Deal with Unseen Events</h2>
+<p>Zero-event 有两类。一类是词本身没有见过，另一类是每个词都出现过，但它们之间的搭配未出现。</p>
+<div class="pair">
+<div class="text">
+<h3 id="section-19">Bigram 计数</h3>
 <div class="table"><table>
 <thead>
 <tr>
 <th>编号</th>
-<th>训练句</th>
+<th>Training Set</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>1</td>
-<td><code>i love pku .</code></td>
+<td data-col=""><code>i love pku .</code></td>
 </tr>
 <tr>
 <td>2</td>
-<td><code>i like thu .</code></td>
+<td data-col=""><code>i like thu .</code></td>
 </tr>
 <tr>
 <td>3</td>
-<td><code>you love pku .</code></td>
+<td data-col=""><code>you love pku .</code></td>
 </tr>
 <tr>
 <td>4</td>
-<td><code>you do not like thu .</code></td>
+<td data-col=""><code>you do not like thu .</code></td>
 </tr>
 </tbody>
 </table></div>
-<p>跟在 <code>i</code> 后面的词，一次是 <code>love</code>，一次是 <code>like</code>。跟在 <code>like</code> 之后的倒是两次都一样。因此</p>
-<div class="math equation">p(\text{like}\mid\text{i})=\tfrac12,\qquad p(\text{thu}\mid\text{like})=1.</div>
-</div>
-<figure class="plate" id="fig-14"><img alt="图 14 · 原题。把句点当作单独的词，另加一个停止标记" data-index="14" decoding="async" height="1120" loading="lazy" src="/media/5e16e6896ee6853d54f3.webp" tabindex="0" width="1763"/><figcaption><em>14</em> 原题。把句点当作单独的词，另加一个停止标记</figcaption></figure>
-</div>
-<div class="tour">
-<div class="sketch" data-demo="gramWindow" data-args=""></div>
-<div class="stops">
-<details class="stop" data-act="i like thu" data-values="2,2,0"><summary><span>先重放训练句</span></summary><div>
-<p>点击任一词，绿色是用来计数的历史，橙色是这一刻要猜的词。S 代表开始，STOP 也要预测。五项依次为 <span class="math inline">1/2,1/2,1,1,1</span>。整句概率为 <span class="math inline">1/4</span>。</p>
-
-</div></details>
-<details class="stop" data-act="you like pku" data-values="2,2,0"><summary><span>词都认识，概率为零</span></summary><div>
-<p>跟在 <code>you</code> 后面的只有 <code>love</code> 和 <code>do</code>。从未见过 <code>you like</code>，也没见过 <code>like pku</code>。把阶数从 2 降到 1，所有词都有了非零概率，代价是模型连词序也不再看了。</p>
-
-</div></details>
-<details class="stop" data-act="i hate thu" data-values="2,2,0.1"><summary><span>新搭配与新词不同</span></summary><div>
-<p><code>hate</code> 连单词本身都未见过，按事先约定映射为 UNK。词表共 11 项，包含句点、UNK 与 STOP，不含只用于条件的 S。加入小的正计数后，未见的历史也有分布了。调回零可观察分母为零的情形。</p>
-
-</div></details>
-</div>
-</div><a class="continue" href="#order">历史看多远 →</a></section><section class="chapter" id="order" aria-label="历史看多远"><h2 class="part-label">历史看多远</h2><h2>唯一必然成立的是链式法则</h2>
-<p>把完整句子当一个类别，频率估计 <span class="math inline">c(s)/N</span> 几乎不给新句子机会。把它写成含结束符的序列 <span class="math inline">w_1,\ldots,w_T</span>，无需任何独立性假设就能得到</p>
-<div class="math equation">p(w_{1:T})=\prod_{t=1}^T p(w_t\mid w_{1:t-1}).</div><p>真正的近似发生在只保留最后 <span class="math inline">n-1</span> 个词时。<span class="math inline">n</span> 指包含目标在内的窗口大小，所以三元模型是二阶马尔可夫模型。</p>
-
-<div class="choice">
-<section class="choice-pane" data-name="一元"><h3>一元</h3>
-<p>每个位置共享 <span class="math inline">p(w)=c(w)/\sum_vc(v)</span>。交换两个词不会改变整句概率。这种袋状表示也出现在词袋分类里，但单纯的词频模型没有类别这一条件。</p>
-
-</section>
-<section class="choice-pane" data-name="二元"><h3>二元</h3>
-<div class="math equation">p(w\mid v)=\frac{c(v,w)}{\sum_u c(v,u)}.</div><p>在句首用 S 作前词，每句末尾再预测 STOP。窗口边界不能跨到下一篇文章。</p>
-
-</section>
-<section class="choice-pane" data-name="三元"><h3>三元</h3>
-<p>给 <code>the cat laughs</code> 补两个 S 和一个 STOP，按步看是</p>
+<p><code>i</code> 后面分别见过一次 <code>love</code> 和一次 <code>like</code>，<code>like</code> 后面两次都是 <code>thu</code>。因此</p>
 <div class="math equation">\begin{aligned}
-&amp;p(\text{the}\mid S,S)\\
-&amp;\cdot p(\text{cat}\mid S,\text{the})\\
-&amp;\cdot p(\text{laughs}\mid\text{the},\text{cat})\\
-&amp;\cdot p(\text{STOP}\mid\text{cat},\text{laughs}).
-\end{aligned}</div><p>其中每个条件概率都由 <span class="math inline">c(u,v,w)/\sum_zc(u,v,z)</span> 估计。开始标记的重复是边界约定，换成逐步增长的短历史也可以。</p>
-
-</section>
+p(\text{like}\mid\text{i})&amp;=1/2,\\
+p(\text{thu}\mid\text{like})&amp;=2/2=1.
+\end{aligned}</div>
 </div>
-<div class="pair">
-<div class="text">
-<h2>多看一个词，会多出多少格子？</h2>
-<p>若有 <span class="math inline">V</span> 个词，一个稠密三元表的规模约是 <span class="math inline">V^3</span>。真实语料只有少量组合出现，通常只存见过的条目。右图是讲义里的某次语料统计，长度从一元涨到三元，实际保存的条目也已经相差约 31 倍。</p>
-
+<figure class="plate" id="fig-14"><img alt="图 14 · 原题的训练集与测试集，句点和 STOP 分别预测" data-index="14" decoding="async" height="1120" loading="lazy" src="/media/5e16e6896ee6853d54f3.webp" tabindex="0" width="1763"/><figcaption><span class="group-anchor" id="count"></span><em>14</em> 原题的训练集与测试集，句点和 STOP 分别预测</figcaption></figure>
 </div>
-<figure class="bars"><figcaption>指定语料中的概率条目数（万）</figcaption><div class="band"><span>一元</span><div><i style="--w:3.1161130434782605%" class=""></i></div><b>71.6706</b></div><div class="band"><span>二元</span><div><i style="--w:54.51197826086957%" class=""></i></div><b>1253.7755</b></div><div class="band"><span>三元</span><div><i style="--w:96.41079565217392%" class="on"></i></div><b>2217.4483</b></div></figure>
-</div>
-<p>更多数据能缓解稀疏，但历史变长也让每个具体上下文更罕见。<span class="math inline">n</span> 取多大需要结合验证表现、内存和推理预算决定。</p>
-<a class="continue" href="#perplexity">困惑度 →</a></section><section class="chapter" id="perplexity" aria-label="困惑度"><h2 class="part-label">困惑度</h2><div class="pair">
-<div class="text">
-<h2>把一次意外摊到每个词</h2>
-<p>测试集的 <span class="math inline">M</span> 个预测位置，实际出现的词分别得到 <span class="math inline">p_1,\ldots,p_M</span>。长句的乘积天然小，先取对数再平均，得到每个词平均花费的比特。</p>
-<div class="math equation">H=-\frac1M\sum_{i=1}^M\log_2p_i,</div><div class="math equation">\mathrm{PPL}=2^H=\left(\prod_{i=1}^Mp_i\right)^{-1/M}.</div><p>这里的 <span class="math inline">M</span> 是<strong>实际预测次数</strong>。换用自然对数后取指数，结果相同。</p>
-
-</div>
-<section class="lab"><h4>一个难猜的词，会怎样改变困惑度？</h4><p>考虑三个实际出现的词元。模型对前两个词元给出的条件概率都是 0.5，拖动滑块改变第三个概率。</p>
-<label>第三项 p<input type="range" id="prob" min="1" max="100" value="50"><b></b></label>
-<div class="columns" aria-hidden="true"><i></i><i></i><i></i></div><output id="perp"></output><p>三项都为 0.5 时，困惑度为 2。因为这里取的是概率的几何平均数的倒数，即使只有一个词被赋予极小概率，也会明显拉高结果。</p><a class="ref" href="https://d2l.ai/chapter_recurrent-neural-networks/language-model.html">延伸阅读 · Dive into Deep Learning ↗</a></section>
-</div>
-<div class="triptych">
-<aside class="case"><h3>总能猜中</h3>
-<p>每个目标都得到概率 1，平均意外度为 0，困惑度就是 1。</p>
-
-</aside>
-<aside class="note"><h3>均匀分配</h3>
-<p>有 <span class="math inline">K</span> 个可能输出，均分概率时 PPL 为 <span class="math inline">K</span>。若原词表有 <span class="math inline">V</span> 个词，还能输出 STOP，则 <span class="math inline">K=V+1</span>。</p>
-
-</aside>
-<aside class="pitfall"><h3>一个零</h3>
-<p>测试语料只要有一个目标在模型下不可能，整句的概率就是 0，对应无限大的困惑度。</p>
-
-</aside>
-</div>
-<p>在相同测试文本、切分、词表和边界规则下，困惑度越低，说明模型给真实接续的平均对数概率越高。把字符模型和词模型的数直接放在一起，单位已经变了。用于翻译或识别，还要另外看任务表现。参见 <a href="https://web.stanford.edu/~jurafsky/slp3/3.pdf">Jurafsky 与 Martin 的 N-gram 章节</a>。</p>
-<a class="continue" href="#interpolate">三个模型一起猜 →</a></section><section class="chapter" id="interpolate" aria-label="三个模型一起猜"><h2 class="part-label">三个模型一起猜</h2><h2>插值始终混合，回退按需启用</h2>
-<p>用长历史抓固定搭配，用短历史给偶尔发生的接续留位置。设三元、二元、一元模型依次给出 <span class="math inline">p_1,p_2,p_3</span>，权重非负且和为 1。</p>
-<div class="math equation">p_\lambda(w\mid u,v)=\lambda_1p_1(w\mid u,v)+\lambda_2p_2(w\mid v)+\lambda_3p_3(w).</div>
 <div class="tour">
-<div class="sketch" data-demo="mixLM" data-args=""></div>
+<div class="sketch" data-args="" data-demo="gramWindow"></div>
 <div class="stops">
-<details class="stop" data-act="等权" data-values=""><summary><span>先平分，再看谁出了力</span></summary><div>
-<p>图中六行是六个验证位置。每个位置都有三个模型给真实词的概率。色条表示混合概率中各模型贡献的占比。第四行只有一元模型认得这个接续，整条都是金色。</p>
-
+<details class="stop" data-act="i like thu" data-values="2,2,0"><summary><span>训练集中的句子</span></summary><div>
+<p>依次选择各个词。绿色标出历史，橙色标出预测目标。S 代表句首，五个因子依次为 <span class="math inline unit">1/2,1/2,1,1,1</span>，整句概率为 <span class="math inline unit">1/4</span>。</p>
 </div></details>
-<details class="stop" data-act="第一轮" data-values=""><summary><span>把责任再平均</span></summary><div>
-<p>把每个模型分到的六份责任相加，再除以 6，就得到新权重。第一轮约为 <span class="math inline">(0.320,0.368,0.312)</span>。这些数来自验证集，基础模型的词频仍只来自训练集。</p>
-
+<details class="stop" data-act="you like pku" data-values="2,2,0"><summary><span>未见搭配</span></summary><div>
+<p><code>you</code> 后只见过 <code>love</code> 与 <code>do</code>。<code>you like</code> 和 <code>like pku</code> 均为零计数，整句概率为 0。改用 Unigram 后，每个词都有非零概率，同时也丢失了词序信息。</p>
 </div></details>
-<details class="stop" data-act="三十轮" data-values=""><summary><span>观察收敛</span></summary><div>
-<p>对数似然从约 <span class="math inline">-6.428</span> 上升到 <span class="math inline">-6.327</span>。混合权重反映的是这组验证接续，不能拿去断定二元模型在任何文本里都最好。</p>
-
+<details class="stop" data-act="i hate thu" data-values="2,2,0.1"><summary><span>词表之外的词</span></summary><div>
+<p><code>hate</code> 在训练集中从未出现，事先约定映射为 UNK。预测词表共 11 项，包含句点、UNK 和 STOP，不含 S。正的伪计数也为未见的历史定义了分布，将增量调回零可检查分母为零的情形。</p>
 </div></details>
 </div>
 </div>
-<details class="fold"><summary>验证数据、目标函数与更新式</summary><div>
-<p>下表用位置模拟不同频率的搭配，数字代表给实际词分配的概率，所以一行不必加到 1。</p>
+<p>原始 MLE 使两个测试句的困惑度都为无穷大。零计数可能来自不合理的组合，也可能只是语料有限。给未见事件分配正概率会减少已见事件的总概率质量。常用做法包括退到较短的历史、引入少量伪计数，或按频率和上下文多样性重新分配概率。</p>
+<a class="continue" href="#interpolate">插值与回退 →</a></section><section aria-label="插值与回退" class="chapter" id="interpolate"><h2 class="part-label">插值与回退</h2><h2 data-outline="" id="Linear-Interpolation">Linear Interpolation</h2>
+<p>把 Trigram、Bigram 和 Unigram 的估计分别记作 <span class="math inline unit">p_1,p_2,p_3</span>。模型同时参考各阶估计，</p>
+<div class="math equation">\begin{aligned}
+p_\lambda(w\mid u,v)={}&amp;\lambda_1p_1(w\mid u,v)\\
+&amp;+\lambda_2p_2(w\mid v)+\lambda_3p_3(w).
+\end{aligned}</div>
+<figure class="plate source-eq" id="fig-15"><img alt="图 15 · 约束为 lambda ige0 且 sum ilambda i=1" data-index="15" decoding="async" height="337" loading="lazy" src="/media/e793555c2c34d86ecbe5.png" tabindex="0" width="1757"/><figcaption><em>15</em> 约束为 <span class="math inline unit">\lambda_i\ge0</span> 且 <span class="math inline unit">\sum_i\lambda_i=1</span></figcaption></figure>
+<p>固定用训练集拟合的三个模型，另留出开发集学习权重。记 <span class="math inline unit">t=(u,v,w)</span>，<span class="math inline unit">c_d(t)</span> 是开发集计数，<span class="math inline unit">p_i(t)</span> 表示第 <span class="math inline unit">i</span> 个模型给最后一个词的条件概率。最大化</p>
+<div class="math equation">\ell(\lambda)=\sum_t c_d(t)\log\left(\sum_i\lambda_i p_i(t)\right).</div>
+<figure class="plate source-eq" id="fig-16"><img alt="图 16 · Held-out Set 上的对数似然" data-index="16" decoding="async" height="274" loading="lazy" src="/media/8df50ca61e9abe067621.png" tabindex="0" width="1721"/><figcaption><em>16</em> Held-out Set 上的对数似然</figcaption></figure>
+<h3 id="section-21">权重的迭代估计</h3>
+<p>随机初始化三个正权重并归一化。对每个三元组，把混合概率按贡献比例分给各阶模型。第 <span class="math inline unit">i</span> 路的责任与有效计数为</p>
+<div class="math equation" data-narrow="\begin{gathered}r_{ti}=\frac{\lambda_i p_i(t)}{\sum_j\lambda_jp_j(t)},\\c_i=\sum_t c_d(t)r_{ti}.\end{gathered}">r_{ti}=\frac{\lambda_i p_i(t)}{\sum_j\lambda_jp_j(t)},\qquad c_i=\sum_t c_d(t)r_{ti}.</div>
+<figure class="plate source-eq" id="fig-17"><img alt="图 17 · 三路责任的展开。原图最后一式左侧应为 c 3" data-index="17" decoding="async" height="740" loading="lazy" src="/media/d5f09b282a07b73af11d.png" tabindex="0" width="1769"/><figcaption><em>17</em> 三路责任的展开。原图最后一式左侧应为 <span class="math inline unit">c_3</span></figcaption></figure>
+<p>重估 <span class="math inline unit">\lambda_i'=c_i/(c_1+c_2+c_3)</span>。若 <span class="math inline">\max_i|\lambda_i'-\lambda_i|&gt;\theta</span>，用新权重重新分配责任，直到收敛。每个位置的责任之和为 1，所以分母就是验证位置总数。三路同时为零时，需要先解决词表或低阶平滑问题。</p>
+<div class="tour">
+<div class="sketch" data-args="" data-demo="mixLM"></div>
+<div class="stops">
+<details class="stop" data-act="等权" data-values=""><summary><span>等权初始化</span></summary><div>
+<p>图中的六行对应六个验证位置。色条表示各模型的责任。第四个位置仅一元模型给真实词分配了正概率，所以该行责任全部归它。</p>
+</div></details>
+<details class="stop" data-act="第一轮" data-values=""><summary><span>第一次更新</span></summary><div>
+<p>每路责任求和再除以 6，得到权重约为 <span class="math inline unit">(0.320,0.368,0.312)</span>。改变的是混合权重，训练集的计数保持不变。</p>
+</div></details>
+<details class="stop" data-act="三十轮" data-values=""><summary><span>迭代收敛</span></summary><div>
+<p>六个位置的对数似然由约 <span class="math inline unit">-6.428</span> 提升至 <span class="math inline unit">-6.327</span>。这组权重只反映当前验证数据中的接续情况。</p>
+</div></details>
+</div>
+</div>
+<details class="fold"><summary>验证位置与三个模型给真实词的概率</summary><div>
+<p>三列分别属于不同分布，同一行的数值无需相加为 1。</p>
 <div class="table"><table>
 <thead>
 <tr>
@@ -148,89 +242,92 @@
 <tbody>
 <tr>
 <td>1</td>
-<td>0.84</td>
-<td>0.68</td>
-<td>0.25</td>
+<td data-col="三元">0.84</td>
+<td data-col="二元">0.68</td>
+<td data-col="一元">0.25</td>
 </tr>
 <tr>
 <td>2</td>
-<td>0.75</td>
-<td>0.54</td>
-<td>0.25</td>
+<td data-col="三元">0.75</td>
+<td data-col="二元">0.54</td>
+<td data-col="一元">0.25</td>
 </tr>
 <tr>
 <td>3</td>
-<td>0</td>
-<td>0.49</td>
-<td>0.15</td>
+<td data-col="三元">0</td>
+<td data-col="二元">0.49</td>
+<td data-col="一元">0.15</td>
 </tr>
 <tr>
 <td>4</td>
-<td>0</td>
-<td>0</td>
-<td>0.24</td>
+<td data-col="三元">0</td>
+<td data-col="二元">0</td>
+<td data-col="一元">0.24</td>
 </tr>
 <tr>
 <td>5</td>
-<td>0.72</td>
-<td>0.51</td>
-<td>0.35</td>
+<td data-col="三元">0.72</td>
+<td data-col="二元">0.51</td>
+<td data-col="一元">0.35</td>
 </tr>
 <tr>
 <td>6</td>
-<td>0.89</td>
-<td>0.69</td>
-<td>0.20</td>
+<td data-col="三元">0.89</td>
+<td data-col="二元">0.69</td>
+<td data-col="一元">0.20</td>
 </tr>
 </tbody>
 </table></div>
-<p>记 <span class="math inline">u</span> 是一个观察到的三元组，<span class="math inline">c_d(u)</span> 是它在验证集的频次。要最大化</p>
-<div class="math equation">\sum_u c_d(u)\log\sum_i\lambda_i p_i(u).</div><p>这里 <span class="math inline">p_i(u)</span> 表示对应历史下最后一个词的条件概率。用正值初始化三路权重，然后反复计算</p>
-<div class="math equation">r_{ui}=\frac{\lambda_i p_i(u)}{\sum_j\lambda_jp_j(u)},\qquad
-c_i=\sum_u c_d(u)r_{ui},\quad\lambda_i\gets\frac{c_i}{\sum_j c_j}.</div><p>直到权重变化很小。若三路对同一项全为零，需先解决词表或底层平滑问题。</p>
-
 </div></details>
-<aside class="note"><h3>在检索中只要排序</h3>
-<p><a href="https://aclanthology.org/D07-1090/">Brants 等人的 Stupid Backoff</a> 在高阶事件出现过时使用相对频率，否则去掉最远历史，乘一个约定的折扣（常用 0.4）继续查。它给出便于排序的分数，不保证整行之和为 1，不能直接代入标准困惑度。</p>
-
-</aside><a class="continue" href="#smooth">概率分给谁 →</a></section><section class="chapter" id="smooth" aria-label="概率分给谁"><h2 class="part-label">概率分给谁</h2><div class="pair">
-<div class="text">
-<h2>加一为什么会太慷慨</h2>
-<p>历史 <span class="math inline">h</span> 后面一共出现过 <span class="math inline">C(h)</span> 次，词表大小为 <span class="math inline">V</span>。每个候选加 <span class="math inline">\delta</span>，分母就要加 <span class="math inline">V\delta</span>。</p>
-<div class="math equation">p_\delta(w\mid h)=\frac{c(h,w)+\delta}{C(h)+V\delta}.</div><p>设 the 后只见过一次 horse 和一次 cat，<span class="math inline">V=12</span>。加一后每个已见词 <span class="math inline">2/14</span>，未见词各 <span class="math inline">1/14</span>，十个未见词总共分去 <span class="math inline">10/14</span>。再把增量改成 0.1 看看。</p>
-
-</div>
-<div class="sketch" data-demo="smooth" data-args=""></div>
-</div>
-<details class="fold"><summary>检查原讲义里的数字</summary><div>
-<p>原图列出 12 个候选，两个已见词各约 0.18，其余各约 0.09。总和为 <span class="math inline">2\times0.18+10\times0.09=1.26</span>。即使考虑两位小数舍入也无法归一。这里明确采用两个词各见一次的假设重算。关键是分母必须包含全部候选的新增计数。</p>
-
-</div></details>
-<div class="choice">
-<section class="choice-pane" data-name="Good–Turing"><h3>Good–Turing</h3>
-<p>定义 <span class="math inline">N_r</span> 为恰好观察到 <span class="math inline">r</span> 次的事件种类数，总观测数 <span class="math inline">N=\sum_r rN_r</span>。将原始计数换成</p>
-<div class="math equation">r^*=(r+1)\frac{N_{r+1}}{N_r}.</div><p>未见事件整体得到的概率估计为 <span class="math inline">N_1/N</span>。在高计数区，频次的频次本身也稀疏，常需平滑、拟合或设置截断。不能断言每个调整值都比原值小。</p>
-
-</section>
-<section class="choice-pane" data-name="绝对折扣"><h3>绝对折扣</h3>
-<p>对每个见过的后继扣去 <span class="math inline">0&lt;d&lt;1</span>，若出现过 <span class="math inline">T(h)</span> 种不同后继，总共空出 <span class="math inline">dT(h)/C(h)</span> 的概率。插值版本把它按一个低阶分布重新分配。</p>
-<div class="math equation">p(w\mid h)=\frac{\max(c(h,w)-d,0)}{C(h)}+\frac{dT(h)}{C(h)}p_{\rm low}(w).</div><p>若 <span class="math inline">C(h)=0</span>，直接用低阶模型。固定折扣是另一种设计，和 Good–Turing 的频次比不能画等号。</p>
-
-</section>
-<section class="choice-pane" data-name="Kneser–Ney"><h3>Kneser–Ney</h3>
-<p>低阶模型要回答容不容易在一个<strong>新</strong>上下文中遇到这个词。二元模型用接续概率</p>
-<div class="math equation">p_{\rm cont}(w)=\frac{|\{u:c(u,w)&gt;0\}|}{|\{(u,v):c(u,v)&gt;0\}|}.</div><p>把它作为绝对折扣公式的低阶项，再向更长上下文递归。平滑方法之间的系统比较可见 <a href="https://aclanthology.org/P96-1041/">Chen 与 Goodman</a>。</p>
-
-</section>
-</div>
+<h3 id="Stupid-Back-off">Stupid Backoff</h3>
+<p>另一种利用低阶信息的方法是按条件回退。对 Web 规模的固定词表，假设已见 N-gram 的频率足够可靠，命中时直接使用高阶相对频率。没有命中时才缩短历史，并乘以 <span class="math inline unit">0.4</span>。</p>
+<div class="math equation" data-small="\footnotesize s(w\mid u,v)=\begin{cases}
+c(u,v,w)/C(u,v),&amp; c(u,v,w)&gt;0,\\
+0.4\,s(w\mid v),&amp;\text{otherwise}.
+\end{cases}">s(w\mid u,v)=\begin{cases}
+c(u,v,w)/C(u,v),&amp; c(u,v,w)&gt;0,\\
+0.4\,s(w\mid v),&amp;\text{otherwise}.
+\end{cases}</div>
+<figure class="plate source-eq" id="fig-18"><img alt="图 18 · 递归到一元模型时使用词的相对频率" data-index="18" decoding="async" height="222" loading="lazy" src="/media/80d76f9eedd9bce07fd2.webp" tabindex="0" width="1760"/><figcaption><em>18</em> 递归到一元模型时使用词的相对频率</figcaption></figure>
+<p><strong>Stupid Backoff 给出排序分数。</strong> 对已见项沿用完整 MLE 质量，再给未见项加分，对所有候选求和一般不为 1，不能直接按概率计算 PPL。</p>
+<a class="continue" href="#smooth">概率平滑 →</a></section><section aria-label="概率平滑" class="chapter" id="smooth"><h2 class="part-label">概率平滑</h2><h2 data-outline="" id="Smoothing"><span class="group-anchor" id="More-in-LM"></span><span class="group-anchor" id="A-Basic-Smoothing-Solution"></span>Smoothing</h2>
+<h3 id="section-24">Add-One Smoothing</h3>
+<p>对每个可能的候选加 1，即 Laplace Smoothing。若所有位置加相同增量 <span class="math inline unit">\delta&gt;0</span>，预测词表大小为 <span class="math inline unit">V</span>，则</p>
+<div class="math equation">p_\delta(w\mid h)=\frac{c(h,w)+\delta}{C(h)+V\delta}.</div>
+<figure class="plate source-eq" id="fig-19"><img alt="图 19 · 取 delta=1。分子增加 1，分母必须增加整个词表的大小" data-index="19" decoding="async" height="242" loading="lazy" src="/media/ea85758ce146e903ac91.png" tabindex="0" width="1691"/><figcaption><em>19</em> 取 <span class="math inline unit">\delta=1</span>。分子增加 1，分母必须增加整个词表的大小</figcaption></figure>
+<p>优点是对所有候选都给出非零概率。代价是极不合理的搭配也得到相同的伪计数。当 <span class="math inline unit">C(h)\gg V</span> 时，加一对频率的影响较小。小语料或稀有历史下，未见项太多，伪计数甚至可能超过真实观测数。</p>
 <div class="pair">
-<div class="sketch" data-demo="kn" data-args=""></div>
+<figure class="plate" id="fig-20"><img alt="图 20 · 讲义中的 the 后接 horse、cat、dog、donkey 等候选词的算例" data-index="20" decoding="async" height="499" loading="lazy" src="/media/0bae2672e69c7e41b2b2.png" tabindex="0" width="1694"/><figcaption><em>20</em> 讲义中的 the 后接 horse、cat、dog、donkey 等候选词的算例</figcaption></figure>
+<div class="sketch" data-args="" data-demo="smooth"></div>
+</div>
+<h3 id="section-25">核对词表与概率质量</h3>
+<p>原例中 <span class="math inline">p(\mathrm{horse}\mid\mathrm{the})=p(\mathrm{cat}\mid\mathrm{the})=0.5</span>。图上加一后已见词各约 <span class="math inline unit">0.18</span>，未见词各约 <span class="math inline unit">0.09</span>，笔记记录的已见总质量从 1 降至 0.36，未见总质量从 0 升至 0.64。</p>
+<p>若两个词各见一次，这组近似数对应 <span class="math inline unit">V=9</span>，即 <span class="math inline unit">4/11</span> 与 <span class="math inline unit">7/11</span>。按原图标出的 <span class="math inline unit">V=12</span> 和同样的计数重算，两个已见词合计 <span class="math inline unit">4/14</span>，十个未见词合计 <span class="math inline unit">10/14</span>。图中采用后一组设定，可对照 <span class="math inline unit">\delta=0.1</span> 的变化。</p>
+<h2 data-outline="" id="Good-Turing-Discounting">Good–Turing Discounting</h2>
+<p>极少出现的事件提供了估计未见事件的信息。令 <span class="math inline unit">N_r</span> 表示恰好出现 <span class="math inline unit">r</span> 次的事件种类数，<span class="math inline unit">N=\sum_r rN_r</span>。将原始次数 <span class="math inline unit">r</span> 换成调整后的计数</p>
+<div class="math equation">r^*=(r+1)\frac{N_{r+1}}{N_r}.</div>
+<figure class="plate source-eq" id="fig-21"><img alt="图 21 · Good–Turing 使用相邻频次的事件种类数" data-index="21" decoding="async" height="152" loading="lazy" src="/media/6162c006517f63a1c179.png" tabindex="0" width="1755"/><figcaption><em>21</em> Good–Turing 使用相邻频次的事件种类数</figcaption></figure>
+<p>令 <span class="math inline unit">r=0</span>，得到 <span class="math inline unit">0^*=N_1/N_0</span>。所有未见事件合计的概率为 <span class="math inline unit">N_0\,0^*/N=N_1/N</span>，即仅出现一次的事件数占全部观察的比例。高频区相邻的 <span class="math inline unit">N_r</span> 常为零，直接取比值不稳定，实际可用曲线拟合、对数线性回归或截断。</p>
+<h3 id="section-27">Absolute Discounting</h3>
+<p>低频区的调整在一些语料上近似于 <span class="math inline unit">r^*\approx r-0.75</span>。固定折扣将这个经验简化为对每个正计数扣去 <span class="math inline unit">0&lt;d&lt;1</span>，也可对计数 1、2 等分段选择不同折扣。Good–Turing 的比值本身并不保证每项都减少固定值。</p>
+<p>记 <span class="math inline unit">T(h)=|\{w:c(h,w)&gt;0\}|</span>。固定折扣共腾出 <span class="math inline unit">dT(h)</span> 次计数，插值权重为 <span class="math inline unit">\lambda(h)=dT(h)/C(h)</span>，</p>
+<div class="math equation">\begin{aligned}
+p(w\mid h)={}&amp;\frac{\max(c(h,w)-d,0)}{C(h)}\\
+&amp;+\lambda(h)p_{\rm low}(w).
+\end{aligned}</div>
+<figure class="plate source-eq" id="fig-22"><img alt="图 22 · 已见后继的折扣项与低阶分布相加。历史从未出现时直接使用低阶模型" data-index="22" decoding="async" height="338" loading="lazy" src="/media/5b0002dff4843d446008.png" tabindex="0" width="1610"/><figcaption><em>22</em> 已见后继的折扣项与低阶分布相加。历史从未出现时直接使用低阶模型</figcaption></figure>
+<h2 data-outline="" id="Kneser-Ney-Smoothing">Kneser–Ney Smoothing</h2>
+<p>结合绝对折扣、上下文多样性与插值。高阶模型中不同后继的数目决定留给低阶模型的质量，低阶模型中不同前驱的数目决定一个词在新历史下的接续概率。以二元模型为例，令</p>
+<div class="math equation">p_{\rm cont}(w)=\frac{|\{u:c(u,w)&gt;0\}|}{|\{(u,v):c(u,v)&gt;0\}|}.</div><p>把 <span class="math inline unit">p_{\rm cont}</span> 代入上式中的 <span class="math inline unit">p_{\rm low}</span>。分子统计能接到 <span class="math inline unit">w</span> 的不同前词数，分母统计所有不同二元组数。</p>
+<div class="pair">
+<div class="sketch" data-args="" data-demo="kn"></div>
 <div class="text">
-<h2>圣后面常接什么</h2>
-<p>在这张虚构的小表中，“弗朗西斯科”全都出现在“圣”之后。把这一对从 6 次改成 60 次，它的词频激增，前词种类始终只有 1。反过来，“咖啡”曾出现在四种前词之后，换到没见过的历史里，接续模型反而给它更多机会。</p>
-
+<h3 id="section-29">Token Frequency 与 Continuation Probability</h3>
+<p>“弗朗西斯科”全部出现在“圣”之后。即使这一搭配从 6 次增到 60 次，前词种类始终只有 1。“咖啡”曾接在四种前词之后，因此在低阶接续分布中得到的概率是前者的四倍。平滑方法的系统比较见 <a href="https://aclanthology.org/P96-1041/">Chen 与 Goodman</a>。</p>
 </div>
 </div>
-<div class="related"><a href="/post/53eacd1.html">自然语言处理 · 分类评估与语言模型初步 ↗</a><a href="/post/b3dcc626.html">自然语言处理 · 神经语言模型 ↗</a><a href="/post/68bc60d9.html">生成模型基础 · 自回归模型 ↗</a></div><a class="continue" href="#figures">图集 →</a></section><section class="chapter" id="figures" aria-label="图集"><h2 class="part-label">图集</h2><div class="mosaic"><figure class="plate" id="fig-1"><img alt="图 1 · 完整句子的经验频率" data-index="1" decoding="async" height="476" loading="lazy" src="/media/af2748783a8aed3f79ea.webp" tabindex="0" width="2168"/><figcaption><em>01</em> 完整句子的经验频率</figcaption></figure><figure class="plate" id="fig-2"><img alt="图 2 · 从联合概率到链式法则" data-index="2" decoding="async" height="387" loading="lazy" src="/media/d03aa8fd139d46c036b4.webp" tabindex="0" width="2334"/><figcaption><em>02</em> 从联合概率到链式法则</figcaption></figure><figure class="plate" id="fig-3"><img alt="图 3 · 一阶马尔可夫近似" data-index="3" decoding="async" height="97" loading="lazy" src="/media/2d26d95668f5b8134f5b.png" tabindex="0" width="1544"/><figcaption><em>03</em> 一阶马尔可夫近似</figcaption></figure><figure class="plate" id="fig-4"><img alt="图 4 · 一元模型的频率估计" data-index="4" decoding="async" height="272" loading="lazy" src="/media/653674d2c33a8e5d6340.webp" tabindex="0" width="1855"/><figcaption><em>04</em> 一元模型的频率估计</figcaption></figure><figure class="plate" id="fig-5"><img alt="图 5 · 二阶近似与三元窗口" data-index="5" decoding="async" height="207" loading="lazy" src="/media/fcbb43a9d617e0082f99.png" tabindex="0" width="1692"/><figcaption><em>05</em> 二阶近似与三元窗口</figcaption></figure><figure class="plate" id="fig-6"><img alt="图 6 · the cat laughs 的三元分解" data-index="6" decoding="async" height="207" loading="lazy" src="/media/fcbb43a9d617e0082f99.png" tabindex="0" width="1692"/><figcaption><em>06</em> the cat laughs 的三元分解</figcaption></figure><figure class="plate" id="fig-7"><img alt="图 7 · 两个词的局部依赖" data-index="7" decoding="async" height="690" loading="lazy" src="/media/0621630029f7d8ae6005.png" tabindex="0" width="1748"/><figcaption><em>07</em> 两个词的局部依赖</figcaption></figure><figure class="plate" id="fig-8"><img alt="图 8 · 用三元与二元频次估计条件概率" data-index="8" decoding="async" height="418" loading="lazy" src="/media/72e5d7eb298421ac478b.png" tabindex="0" width="1736"/><figcaption><em>08</em> 用三元与二元频次估计条件概率</figcaption></figure><figure class="plate" id="fig-9"><img alt="图 9 · 整份测试语料的似然" data-index="9" decoding="async" height="79" loading="lazy" src="/media/b6aadae22b8a15ed828a.png" tabindex="0" width="1026"/><figcaption><em>09</em> 整份测试语料的似然</figcaption></figure><figure class="plate" id="fig-10"><img alt="图 10 · 按预测总数取几何平均" data-index="10" decoding="async" height="84" loading="lazy" src="/media/5b049df686830ab3bd44.png" tabindex="0" width="850"/><figcaption><em>10</em> 按预测总数取几何平均</figcaption></figure><figure class="plate" id="fig-11"><img alt="图 11 · 平均对数概率" data-index="11" decoding="async" height="154" loading="lazy" src="/media/128428f0516fe8aaadf3.webp" tabindex="0" width="1619"/><figcaption><em>11</em> 平均对数概率</figcaption></figure><figure class="plate" id="fig-12"><img alt="图 12 · 困惑度的二进制表示" data-index="12" decoding="async" height="106" loading="lazy" src="/media/fe1f56ce69c944854126.png" tabindex="0" width="1725"/><figcaption><em>12</em> 困惑度的二进制表示</figcaption></figure><figure class="plate" id="fig-13"><img alt="图 13 · 数据、容量和泛化" data-index="13" decoding="async" height="909" loading="lazy" src="/media/eb738ac4b5b5e1e77aa6.webp" tabindex="0" width="1756"/><figcaption><em>13</em> 数据、容量和泛化</figcaption></figure><figure class="plate" id="fig-15"><img alt="图 15 · 三种上下文的混合" data-index="15" decoding="async" height="337" loading="lazy" src="/media/e793555c2c34d86ecbe5.png" tabindex="0" width="1757"/><figcaption><em>15</em> 三种上下文的混合</figcaption></figure><figure class="plate" id="fig-16"><img alt="图 16 · 在验证集选择权重" data-index="16" decoding="async" height="274" loading="lazy" src="/media/8df50ca61e9abe067621.png" tabindex="0" width="1721"/><figcaption><em>16</em> 在验证集选择权重</figcaption></figure><figure class="plate" id="fig-17"><img alt="图 17 · 三路责任的重估，最后一式左侧应为 c₃" data-index="17" decoding="async" height="740" loading="lazy" src="/media/d5f09b282a07b73af11d.png" tabindex="0" width="1769"/><figcaption><em>17</em> 三路责任的重估，最后一式左侧应为 c₃</figcaption></figure><figure class="plate" id="fig-18"><img alt="图 18 · Stupid Backoff 的递归分数" data-index="18" decoding="async" height="222" loading="lazy" src="/media/80d76f9eedd9bce07fd2.webp" tabindex="0" width="1760"/><figcaption><em>18</em> Stupid Backoff 的递归分数</figcaption></figure><figure class="plate" id="fig-19"><img alt="图 19 · 加一平滑的分母" data-index="19" decoding="async" height="242" loading="lazy" src="/media/ea85758ce146e903ac91.png" tabindex="0" width="1691"/><figcaption><em>19</em> 加一平滑的分母</figcaption></figure><figure class="plate" id="fig-20"><img alt="图 20 · 原讲义的加一算例，词表大小和示例概率不相容，见「概率分给谁」" data-index="20" decoding="async" height="499" loading="lazy" src="/media/0bae2672e69c7e41b2b2.png" tabindex="0" width="1694"/><figcaption><em>20</em> 原讲义的加一算例，词表大小和示例概率不相容，见「概率分给谁」</figcaption></figure><figure class="plate" id="fig-21"><img alt="图 21 · Good–Turing 的调整计数" data-index="21" decoding="async" height="152" loading="lazy" src="/media/6162c006517f63a1c179.png" tabindex="0" width="1755"/><figcaption><em>21</em> Good–Turing 的调整计数</figcaption></figure><figure class="plate" id="fig-22"><img alt="图 22 · 绝对折扣和插值" data-index="22" decoding="async" height="338" loading="lazy" src="/media/5b0002dff4843d446008.png" tabindex="0" width="1610"/><figcaption><em>22</em> 绝对折扣和插值</figcaption></figure></div></section></div></article><nav class="neighbours" aria-label="前后篇"><a href="/post/53eacd1.html">← 分类评估与语言模型初步</a><a href="/post/b3dcc626.html">神经语言模型 →</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
- <a class="up" href="#top" hidden aria-label="回到开头">↑</a>
- <dialog id="zoom" aria-label="查看插图"><div class="zoom-body"><img alt=""></div><div class="zoom-tools"><button data-move="-1" aria-label="上一张">←</button><span></span><button data-move="1" aria-label="下一张">→</button><button id="actual" aria-label="切换原尺寸">放大</button><button id="exit" aria-label="关闭插图">×</button></div></dialog></body></html>
+<h2 data-outline="" id="Beyond-N-gram-Language-Models">Beyond N-gram Language Models</h2>
+<p>计数模型易于构建，可以直接参与下游候选的排序。固定窗口限制了可利用的上下文，稀疏性又限制了窗口长度。即使两个词语义接近，它们的计数也不会自然共享。下一节通过分布式词表示和神经网络来学习这种共享关系。</p>
+<div class="related"><a href="/post/53eacd1.html">自然语言处理 · 分类评估与语言模型初步 ↗</a><a href="/post/b3dcc626.html">自然语言处理 · 神经语言模型 ↗</a><a href="/post/68bc60d9.html">生成模型基础 · 自回归模型 ↗</a></div></section></div></article><nav aria-label="前后篇" class="neighbours"><a href="/post/53eacd1.html">← 分类评估与语言模型初步</a><a href="/post/b3dcc626.html">神经语言模型 →</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
+<a aria-label="回到开头" class="up" hidden="" href="#top">↑</a>
+<dialog aria-label="查看插图" id="zoom"><div class="zoom-body"><img alt=""/></div><div class="zoom-tools"><button aria-label="上一张" data-move="-1">←</button><span></span><button aria-label="下一张" data-move="1">→</button><button aria-label="切换原尺寸" id="actual">放大</button><button aria-label="关闭插图" id="exit">×</button></div></dialog></body></html>
