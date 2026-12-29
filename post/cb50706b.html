@@ -1,257 +1,280 @@
-<!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!DOCTYPE html>
+
+<html lang="zh-CN"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
 <title>智能机器人概论 07 运动控制 · w434</title>
-<meta name="theme-color" content="#fbf7ef"><link rel="icon" href="/favicon.svg">
-<link rel="stylesheet" href="/design.css?v=18fa3490e7"><script defer src="/site.js?v=57789d0f14"></script><link rel="stylesheet" href="/read.css?v=48001b0671"><script defer src="/read.js?v=ca457b8b08"></script></head>
-<body class="article-page bound"><nav id="top" aria-label="站点"><div><a class="brand" href="/"><svg viewBox="0 0 48 42" width="40" height="35" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"/><path fill="#bc744a" stroke="none" d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0"/></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a href="/notes/" aria-current="page">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a href="/notes/?search" aria-label="搜索笔记" class="find"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.9"/><path d="m16 16 5.2 5.2"/></svg></a></div></div></nav><main id="reader"><article class="study"><h1>智能机器人概论 07 运动控制</h1><details class="toc"><summary>目录</summary><a class="main" href="#运动控制-Motion-Control">运动控制 Motion Control</a><a class="sub" href="#基本概念">基本概念</a><a class="sub" href="#黑箱控制-Black-box-Control–-PID-Control">黑箱控制 Black-box Control– PID Control</a><a class="sub" href="#运动学模型-Kinematics-Model-Car-like-Robot">运动学模型 Kinematics Model (Car-like Robot)</a><a class="sub" href="#几何控制-Geometric-Control-–-Pure-Pursuit-Control">几何控制 Geometric Control – Pure Pursuit Control</a><a class="sub" href="#优化控制-Optimal-Control-–-MPC-Control">优化控制 Optimal Control – MPC Control</a><a class="sub" href="#基于学习的控制-Learning-based-Control-–End-to-end-Control">基于学习的控制 Learning-based Control –End-to-end Control</a></details><h2 id="运动控制-Motion-Control">运动控制 Motion Control</h2><h3 id="基本概念">基本概念</h3><ul>
-<li>开环控制–Open-Loop Control</li>
-</ul>
-<p><img alt="智能机器人概论 07 运动控制 · 1" decoding="async" height="676" loading="lazy" src="/media/3792a802b74af59507e2.webp" tabindex="0" width="1856"/><span class="scan" hidden="">自动识别，公式以原图为准
-reference
-Control
-command
-Controller
-Robot
-问题描述
-Controlled
-variable</span></p>
-<ul>
-<li>闭环控制–Close-Loop Control，也称为反馈控制(Feed-back Control)</li>
-</ul>
-<p><img alt="智能机器人概论 07 运动控制 · 2" decoding="async" height="671" loading="lazy" src="/media/83ccd4c5a04c92a2fad9.webp" tabindex="0" width="1843"/><span class="scan" hidden="">自动识别，公式以原图为准
-reference
-Control
-command
-Controller
-Robot
-Sensor
-Measurement
-问题描述
-Controlled
-variable</span></p>
-<ul>
-<li>运动控制方法分类：<ol>
-<li>黑箱控制Black-box Control：PID Control</li>
-<li>几何控制Geometric Control：Pure Pursuit Control</li>
-<li>优化控制Optimal Control：MPC Control</li>
-<li>基于学习的控制Learning-based Control：End-to-end Control</li>
-</ol>
-</li>
-</ul>
-<hr/>
-<h3 id="黑箱控制-Black-box-Control–-PID-Control">黑箱控制 Black-box Control– PID Control</h3><p><img alt="智能机器人概论 07 运动控制 · 3" decoding="async" height="757" loading="lazy" src="/media/d91418ec688e19f56514.webp" tabindex="0" width="1852"/><span class="scan" hidden="">自动识别，公式以原图为准
-Controller
-控制输入：e（t）=y（t）-p（t）</span></p>
-<ul>
-<li><p>u(t) 是控制量，e(t) 是误差，积分项是过去误差的累积，微分项是误差变化的趋势</p>
-</li>
-<li><p>问题：需要微调Kp、Ki、Kd</p>
-</li>
-</ul>
-<h4 id="P控制–比例-Proportion">P控制–比例(Proportion)</h4><p><img alt="智能机器人概论 07 运动控制 · 4" decoding="async" height="637" loading="lazy" src="/media/b7258b5715c1dce21a5c.webp" tabindex="0" width="1854"/><span class="scan" hidden="">自动识别，公式以原图为准
-reference
-Measurement
-Control
-command
-Sensor
-Robot
-variable</span></p>
-<ul>
-<li>比例控制局限性：u低于机器人驱动敏感区间的下界є后,机器人与目标保持et而不可达。误差小的时候不敏感</li>
-</ul>
-<p><img alt="智能机器人概论 07 运动控制 · 5" decoding="async" height="668" loading="lazy" src="/media/7a4a7be1f1fe142d8c73.webp" tabindex="0" width="1848"/><span class="scan" hidden="">自动识别，公式以原图为准
-无人机无法升空
-无人机30米停下来
-无人机40米停下来</span></p>
-<ul>
-<li>解决方法：加入误差累积，使得e(t)累积进入敏感状态</li>
-</ul>
-<h4 id="PI控制–积分-Integration">PI控制–积分(Integration)</h4><p><img alt="智能机器人概论 07 运动控制 · 6" decoding="async" height="732" loading="lazy" src="/media/30ccc057c5833d141c49.webp" tabindex="0" width="1849"/><span class="scan" hidden="">自动识别，公式以原图为准
-past
-present
-利用历史信息，消除稳态误差</span></p>
-<ul>
-<li>积分控制的局限性：到达目标的过程中会发生超调，震荡严重(overshoot)</li>
-</ul>
-<p><img alt="智能机器人概论 07 运动控制 · 7" decoding="async" height="535" loading="lazy" src="/media/23946a548bc3e313bc5a.webp" tabindex="0" width="1852"/><span class="scan" hidden="">自动识别，公式以原图为准
-altitude
-overshoot
-无人机在目标高度附近震荡
-time
-超调后积分误差I=Je减少，带来控制量u（t）减少
-弱调后积分误差I=「e增加，带来控制量u（t）增加</span></p>
-<ul>
-<li>解决方法：为了减少震荡，控制器不仅需要看到过去(I)和现在(P)，还需要看到将来(D)，具有预测能力</li>
-</ul>
-<h4 id="PID控制–微分-Derivative">PID控制–微分(Derivative)</h4><p><img alt="智能机器人概论 07 运动控制 · 8" decoding="async" height="656" loading="lazy" src="/media/a25e1dd6d283f830a71a.webp" tabindex="0" width="1858"/><span class="scan" hidden="">自动识别，公式以原图为准
-Proportion
-（Past）
-（Future）
-Controller</span></p>
-<ul>
-<li><p>黑盒控制：无需知道过程的知识</p>
-</li>
-<li><p>方法简单实用：P、I、D的线性组合，依赖调参：KP、KI、KD极大地影响着算法性能</p>
-</li>
-</ul>
-<hr/>
-<h3 id="运动学模型-Kinematics-Model-Car-like-Robot">运动学模型 Kinematics Model (Car-like Robot)</h3><h4 id="类车机器人的运动学-Kinematics-of-a-Car-like-Robot">类车机器人的运动学 Kinematics of a Car-like Robot</h4><p><img alt="智能机器人概论 07 运动控制 · 9" decoding="async" height="671" loading="lazy" src="/media/885fac5dc21ce60c2fd9.webp" tabindex="0" width="1850"/><span class="scan" hidden="">自动识别，公式以原图为准
-汽车底盘
-差速驱动、适用于低速行驶</span></p>
-<h4 id="阿克曼转向模型-Ackerman-Steering-Model">阿克曼转向模型 Ackerman Steering Model</h4><ul>
-<li>基本思想：车体上所有店都是围绕一个共同的圆心运动，这种状态是最稳定的控制状态</li>
-</ul>
-<p><img alt="智能机器人概论 07 运动控制 · 10" decoding="async" height="530" loading="lazy" src="/media/bf405d2c215be9fd6e89.webp" tabindex="0" width="1844"/></p>
-<ul>
-<li>通过轮中心点围绕共同圆心运动可得Bicycle Model自行车模型：</li>
-</ul>
-<p><img alt="智能机器人概论 07 运动控制 · 11" decoding="async" height="678" loading="lazy" src="/media/b827b8bc87af1014f2b0.webp" tabindex="0" width="1853"/><span class="scan" hidden="">自动识别，公式以原图为准
-Bicycle Model
-自行车模型</span></p>
-<ul>
-<li>正运动学：</li>
-</ul>
-<p><img alt="智能机器人概论 07 运动控制 · 12" decoding="async" height="657" loading="lazy" src="/media/39d5462aa693d58fe8bb.webp" tabindex="0" width="1852"/><span class="scan" hidden="">自动识别，公式以原图为准
-Simplified Geometry</span></p>
-<ul>
-<li>逆运动学：</li>
-</ul>
-<p><img alt="智能机器人概论 07 运动控制 · 13" decoding="async" height="689" loading="lazy" src="/media/e99365fd807e2fd1b2ff.webp" tabindex="0" width="1848"/><span class="scan" hidden="">自动识别，公式以原图为准
-Goal State</span></p>
-<h4 id="控制集-Control-Set">控制集 Control Set</h4><ul>
-<li><p>在有限时间窗口T执行控制命令u完成一次运动，获得轨迹Pu，称为控制基元Control Primitive</p>
-</li>
-<li><p>在控制命令空间中进行采样，获得的轨迹集合{Pu}为控制集</p>
-</li>
-<li><p>控制集描述了机器人在时间窗口T内可完成的所有运动及可到达的所有状态</p>
-</li>
-<li><p>控制集可以离线生成，标定控制集是准确控制的基础</p>
-</li>
-</ul>
-<p><img alt="智能机器人概论 07 运动控制 · 14" decoding="async" height="442" loading="lazy" src="/media/11ac43b1aa043da491b9.webp" tabindex="0" width="746"/></p>
-<hr/>
-<h3 id="几何控制-Geometric-Control-–-Pure-Pursuit-Control">几何控制 Geometric Control – Pure Pursuit Control</h3><p><img alt="智能机器人概论 07 运动控制 · 15" decoding="async" height="688" loading="lazy" src="/media/27a1b666a2130191e6ec.webp" tabindex="0" width="1855"/><span class="scan" hidden="">自动识别，公式以原图为准
-Goal：
-between vehicle and path, track target point at
-Solution：
-following circular trajectory
-Rotation
-Center
-Path
-Lookahead
-Distance
-Target
-Crosstrack
-Error
-Trajectory</span></p>
-<h4 id="Pure-Pursuit-Control-cont">Pure Pursuit Control (cont.)</h4><ul>
-<li>根据车速确定目标点后，转向角δ采用基于横向跟踪误差的比例控制器进行调节</li>
-</ul>
-<p><img alt="智能机器人概论 07 运动控制 · 16" decoding="async" height="522" loading="lazy" src="/media/0ec8cde0637e5fa91ee7.webp" tabindex="0" width="1854"/><span class="scan" hidden="">自动识别，公式以原图为准
-Center
-Path
-Lookahead
-Distance
-Target
-Point
-Trajectory
-Crosstrack</span></p>
-<ul>
-<li>好处：系数常数可以通过模型计算</li>
-</ul>
-<h4 id="Stanley-Control">Stanley Control</h4><ul>
-<li>Stanly Control 属于几何控制，是 Pure Pursuit Control 的变种</li>
-</ul>
-<p><img alt="智能机器人概论 07 运动控制 · 17" decoding="async" height="628" loading="lazy" src="/media/836dd2fd64f9c7144d04.webp" tabindex="0" width="1845"/><span class="scan" hidden="">自动识别，公式以原图为准
-Geometric controller
-Crosstrack
-Error</span></p>
-<hr/>
-<h3 id="优化控制-Optimal-Control-–-MPC-Control">优化控制 Optimal Control – MPC Control</h3><ul>
-<li>前几种控制的问题：没有有效的前瞻性，缺乏长窗口的预见能力</li>
-</ul>
-<p><img alt="智能机器人概论 07 运动控制 · 18" decoding="async" height="849" loading="lazy" src="/media/c73a792d063587b9a420.webp" tabindex="0" width="1853"/><span class="scan" hidden="">自动识别，公式以原图为准
-reference
-Model
-Control
-command
-Controlled
-variable
-Controller
-Sensor
-问题描述</span></p>
-<ul>
-<li><p>基于模型，将控制序列转换为轨迹序列，使得控制优化具有长时间窗口的预见能力</p>
-</li>
-<li><p>u1 -&gt; p1;u2 -&gt; p2;u3 -&gt; p3，从而预测选择u2</p>
-</li>
-</ul>
-<p><img alt="智能机器人概论 07 运动控制 · 19" decoding="async" height="592" loading="lazy" src="/media/533b8866c95e0a5afe6a.webp" tabindex="0" width="1848"/><span class="scan" hidden="">自动识别，公式以原图为准
-Model</span></p>
-<ul>
-<li>优化的loss选择综合考量误差和控制幅度，对于每一组 u ，选择argmin</li>
-</ul>
-<p><img alt="智能机器人概论 07 运动控制 · 20" decoding="async" height="618" loading="lazy" src="/media/2b267cd1756fd22ee077.webp" tabindex="0" width="1858"/><span class="scan" hidden="">自动识别，公式以原图为准
-Model：
-Optimizer：
-Reference Path</span></p>
-<ul>
-<li><p>好处：将控制序列转换为轨迹序列，方法具有预测能力；坏处：依赖模型M的精度、优化时间代价高、简单模型会带来性能损失</p>
-</li>
-<li><p>控制算法的需求：</p>
-<ol>
-<li>具有长时间窗口的预见能力</li>
-<li>低时间代价</li>
-<li>降低模型复杂度，提高模型精度</li>
-</ol>
-</li>
-<li><p>改进思路：</p>
-<ol>
-<li>从Model的角度考虑</li>
-<li>从Optimizer的角度考虑</li>
-<li>从系统的角度考虑</li>
-</ol>
-</li>
-</ul>
-<hr/>
-<h3 id="基于学习的控制-Learning-based-Control-–End-to-end-Control">基于学习的控制 Learning-based Control –End-to-end Control</h3><ul>
-<li><p>MCP 方法的局限性：</p>
-<ol>
-<li>基于精确模型的控制优化，时间代价高</li>
-<li>控制精度依赖于模型精度</li>
-</ol>
-</li>
-<li><p>因而可以通过神经网络解决时间代价高的问题。深度模型可以描述复杂、高维、非线性过程</p>
-</li>
-</ul>
-<p><img alt="智能机器人概论 07 运动控制 · 21" decoding="async" height="362" loading="lazy" src="/media/06eaa1137e1043740b77.webp" tabindex="0" width="1379"/><span class="scan" hidden="">自动识别，公式以原图为准
-Model
-Deep Model</span></p>
-<ul>
-<li><p>基于神经网络，实现从感知到控制的直接映射；依赖数据驱动，常采用强化学习或模仿学习</p>
-</li>
-<li><p>优点是整体性强，但可解释性较差</p>
-</li>
-</ul>
-<p><img alt="智能机器人概论 07 运动控制 · 22" decoding="async" height="559" loading="lazy" src="/media/70ec1e214dac1ad459fb.webp" tabindex="0" width="1566"/><span class="scan" hidden="">自动识别，公式以原图为准
-传感器
-Sensor
-执行器
-Actuator</span></p>
-<h4 id="E2E-Driving-via-Imitation-Learning">E2E Driving via Imitation Learning</h4><ul>
-<li>学习模仿专家策略</li>
-</ul>
-<p><img alt="智能机器人概论 07 运动控制 · 23" decoding="async" height="427" loading="lazy" src="/media/8c52c283195b746e8d77.webp" tabindex="0" width="1794"/><span class="scan" hidden="">自动识别，公式以原图为准
-Data
-Model
-ground truth
-distance</span></p>
-<p><img alt="智能机器人概论 07 运动控制 · 24" decoding="async" height="722" loading="lazy" src="/media/fb81d5a9f5c3c7f3d5c4.webp" tabindex="0" width="1856"/><span class="scan" hidden="">自动识别，公式以原图为准
-Observation
-Conditional Imitation Learning （CIL）
-Control Action
-Loss</span></p>
-<hr/>
-</article><nav class="neighbours" aria-label="前后篇"><a href="/post/d21bb118.html">← 激光雷达</a><a href="/notes/#robotics">智能机器人概论目录</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
- <a class="up" href="#top" hidden aria-label="回到开头">↑</a>
- <dialog id="zoom" aria-label="查看插图"><div class="zoom-body"><img alt=""></div><div class="zoom-tools"><button data-move="-1" aria-label="上一张">←</button><span></span><button data-move="1" aria-label="下一张">→</button><button id="actual" aria-label="切换原尺寸">放大</button><button id="exit" aria-label="关闭插图">×</button></div></dialog></body></html>
+<meta content="#fbf7ef" name="theme-color"/><link href="/favicon.svg" rel="icon"/>
+<link href="/design.css?v=18fa3490e7" rel="stylesheet"/><script defer="" src="/site.js?v=57789d0f14"></script><link href="/read.css?v=48001b0671" rel="stylesheet"/><link href="/math/katex.min.css" rel="stylesheet"/><script defer="" src="/math/katex.min.js"></script><link href="/sketches.css?v=e00c1d3fc5" rel="stylesheet"/><script defer="" src="/draw-robotics.js?v=65c7242947"></script><script defer="" src="/notebook.js?v=78896fb0fb"></script><script defer="" src="/read.js?v=ca457b8b08"></script><link href="/lecture.css?v=2f2e0a0f9c" rel="stylesheet"/><link href="/volumes.css?v=e4a6028856" rel="stylesheet"/></head>
+<body class="article-page learn lectures"><nav aria-label="站点" id="top"><div><a class="brand" href="/"><svg aria-hidden="true" fill="none" height="35" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85" viewbox="0 0 48 42" width="40"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"></path><path d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0" fill="#bc744a" stroke="none"></path></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a aria-current="page" href="/notes/">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a aria-label="搜索笔记" class="find" href="/notes/?search"><svg aria-hidden="true" fill="none" height="21" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" viewbox="0 0 24 24" width="21"><circle cx="10.5" cy="10.5" r="6.9"></circle><path d="m16 16 5.2 5.2"></path></svg></a></div></div></nav><main id="reader"><article data-course="robotics" data-slug="cb50706b"><header class="mast"><div><div class="crumb"><a href="/notes/#robotics">← 智能机器人概论 · 07</a></div><h1>运动控制</h1></div><i aria-hidden="true" class="stamp" style="--x:50%;--y:75%"></i></header><nav aria-label="本篇目录" class="tabs"><div><div class="tablinks"><a href="#control">运动控制</a><a href="#pid">PID Control</a><a href="#kinematics">类车运动学</a><a href="#geometry">几何控制</a><a href="#mpc">预测与优化</a><a href="#learning">学习控制</a></div><button aria-pressed="false" class="spread" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section aria-label="运动控制" class="chapter" id="control"><h2 class="part-label">运动控制</h2><h2 data-outline="" id="运动控制-Motion-Control"><span class="group-anchor" id="基本概念"></span>基本概念</h2>
+<p>运动控制（Motion Control）的目标是求控制命令 <span class="math inline unit">u</span>，使机器人的被控量 <span class="math inline unit">p</span> 跟随给定目标 <span class="math inline unit">y</span>。沿用讲义停车的例子，<span class="math inline unit">y</span> 为目标位置，控制器输出驱动命令，车身运动后位置发生变化。</p>
+<div class="twin">
+<div class="text">
+<h3 id="section-2">开环控制 · Open-Loop Control</h3>
+<p>已知参考量 <span class="math inline unit">y</span>，预先计算 <span class="math inline unit">u</span>，使 <span class="math inline unit">p\to y</span>。执行过程中控制器没有收到实际输出的反馈。若起始位置、路面阻力或执行器响应与预期不同，原命令不会自动纠偏。</p>
+<figure class="plate" id="fig-1"><img alt="图 1 · 控制器接收目标并输出命令，机器人产生位移。" data-index="1" decoding="async" height="676" loading="lazy" src="/media/3792a802b74af59507e2.webp" tabindex="0" width="1856"/><figcaption id="figures"><em>01</em> 控制器接收目标并输出命令，机器人产生位移。</figcaption></figure>
+</div>
+<div class="text">
+<h3 id="section-3">闭环控制 · Closed-Loop Control</h3>
+<p>也称反馈控制（Feedback Control）。传感器把机器人实际输出 <span class="math inline unit">p'</span> 转换为测量值 <span class="math inline unit">p</span>，控制器根据当前误差 <span class="math inline unit">e=y-p</span> 计算 <span class="math inline unit">u</span>，使 <span class="math inline unit">e\to0</span>。传感器本身有偏差时，测量误差与真实跟踪误差可能不同。</p>
+<figure class="plate" id="fig-2"><img alt="图 2 · 比较环节将目标减去测量值，形成负反馈。" data-index="2" decoding="async" height="671" loading="lazy" src="/media/83ccd4c5a04c92a2fad9.webp" tabindex="0" width="1843"/><figcaption><em>02</em> 比较环节将目标减去测量值，形成负反馈。</figcaption></figure>
+</div>
+</div>
+<h3 id="section-4">运动控制方法分类</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>课程中的分类</th>
+<th>典型方法</th>
+<th>确定命令的依据</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>黑箱控制 Black-box Control</td>
+<td data-col="典型方法">PID</td>
+<td data-col="确定命令的依据">误差、历史累积与变化率</td>
+</tr>
+<tr>
+<td>几何控制 Geometric Control</td>
+<td data-col="典型方法">Pure Pursuit</td>
+<td data-col="确定命令的依据">车体与路径上目标点的几何关系</td>
+</tr>
+<tr>
+<td>优化控制 Optimal Control</td>
+<td data-col="典型方法">MPC</td>
+<td data-col="确定命令的依据">给定模型、有限预测窗口与代价函数</td>
+</tr>
+<tr>
+<td>基于学习的控制 Learning-based Control</td>
+<td data-col="典型方法">End-to-end Control</td>
+<td data-col="确定命令的依据">示范数据或环境回报中学得的策略</td>
+</tr>
+</tbody>
+</table></div>
+<a class="continue" href="#pid">PID Control →</a></section><section aria-label="PID Control" class="chapter" id="pid"><h2 class="part-label">PID Control</h2><h2 data-outline="" id="黑箱控制-Black-box-Control–-PID-Control">黑箱控制 · PID</h2>
+<p>令输入误差为 <span class="math inline unit">e(t)=y(t)-p(t)</span>。控制输出 <span class="math inline unit">u(t)</span> 是比例项、积分项和微分项的线性组合。</p>
+<div class="math equation">\begin{aligned}
+u(t)&amp;=K_P e(t)+K_I\int_0^t e(\tau)\,d\tau\\
+&amp;\quad+K_D\frac{de(t)}{dt}.
+\end{aligned}</div>
+<figure class="plate" id="fig-3"><img alt="图 3 · 三条支路接收同一误差，控制器将它们的输出相加。" data-index="3" decoding="async" height="757" loading="lazy" src="/media/d91418ec688e19f56514.webp" tabindex="0" width="1852"/><figcaption><em>03</em> 三条支路接收同一误差，控制器将它们的输出相加。</figcaption></figure>
+<p>比例项反映当前误差，积分项保留过去误差的累积，微分项反映误差变化趋势。该结构无需先建立详细的过程模型就可以实施，性能强烈依赖 <span class="math inline unit">K_P,K_I,K_D</span> 的选择。</p>
+<h2 data-outline="" id="P控制–比例-Proportion">P 控制 · Proportional</h2>
+<p>在离散采样时刻，用上一帧的位置测量值计算 <span class="math inline unit">e_t=y_t-p_{t-1}</span>，输出 <span class="math inline unit">u_t=K_Pe_t</span>。误差大时控制作用强，误差减小时输出也减小。</p>
+<figure class="plate" id="fig-4"><img alt="图 4 · 车与目标位置之间的距离给出当前跟踪误差，比例增益将误差转换为驱动命令。" data-index="4" decoding="async" height="637" loading="lazy" src="/media/b7258b5715c1dce21a5c.webp" tabindex="0" width="1854"/><figcaption><em>04</em> 车与目标位置之间的距离给出当前跟踪误差，比例增益将误差转换为驱动命令。</figcaption></figure>
+<h3 id="section-7">驱动死区与稳态误差</h3>
+<p>若执行器在 <span class="math inline unit">|u|&lt;\varepsilon</span> 时不动作，比例输出降至敏感区间下界以内就可能停住。此时即使目标仍未达到，<span class="math inline unit">|e|&lt;\varepsilon/K_P</span> 也不足以再次驱动。另一种产生稳态误差的原因是平衡外部负载时必须保持非零控制量。</p>
+<figure class="plate" id="fig-5"><img alt="图 5 · 原例以 50 米为目标高度，假设维持高度需要 100 个单位的控制量。三种比例增益留下不同的稳态误差。" data-index="5" decoding="async" height="668" loading="lazy" src="/media/7a4a7be1f1fe142d8c73.webp" tabindex="0" width="1848"/><figcaption><em>05</em> 原例以 50 米为目标高度，假设维持高度需要 100 个单位的控制量。三种比例增益留下不同的稳态误差。</figcaption></figure>
+<p>令悬停平衡所需的控制量为 <span class="math inline unit">u_h=100</span>。在没有前馈补偿、闭环稳定且忽略饱和的模型中，悬停时 <span class="math inline unit">K_Pe_\infty=u_h</span>，从而</p>
+<div class="math equation" data-narrow="\begin{gathered}e_\infty=\frac{100}{K_P},\\p_\infty=50-\frac{100}{K_P}.\end{gathered}">e_\infty=\frac{100}{K_P},\qquad p_\infty=50-\frac{100}{K_P}.</div><div class="table"><table>
+<thead>
+<tr>
+<th><span class="math inline unit">K_P</span></th>
+<th>剩余误差</th>
+<th>平衡高度</th>
+<th>平衡控制量</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><span class="math inline unit">2</span></td>
+<td data-col="剩余误差"><span class="math inline unit">50\,\mathrm m</span></td>
+<td data-col="平衡高度"><span class="math inline unit">0\,\mathrm m</span>，初始驱动恰好平衡负载</td>
+<td data-col="平衡控制量"><span class="math inline unit">2\times50=100</span></td>
+</tr>
+<tr>
+<td><span class="math inline unit">5</span></td>
+<td data-col="剩余误差"><span class="math inline unit">20\,\mathrm m</span></td>
+<td data-col="平衡高度"><span class="math inline unit">30\,\mathrm m</span></td>
+<td data-col="平衡控制量"><span class="math inline unit">5\times20=100</span></td>
+</tr>
+<tr>
+<td><span class="math inline unit">10</span></td>
+<td data-col="剩余误差"><span class="math inline unit">10\,\mathrm m</span></td>
+<td data-col="平衡高度"><span class="math inline unit">40\,\mathrm m</span></td>
+<td data-col="平衡控制量"><span class="math inline unit">10\times10=100</span></td>
+</tr>
+</tbody>
+</table></div>
+<p>在这个例子里，提高有限的比例增益会减小误差，仍需一段非零误差来维持输出。把误差累积起来，则小误差也可逐渐产生足够的控制作用。</p>
+<h2 data-outline="" id="PI控制–积分-Integration">PI 控制 · Integral</h2>
+<div class="math equation">u(t)=K_P e(t)+K_I\int_0^t e(\tau)\,d\tau.</div>
+<figure class="plate" id="fig-6"><img alt="图 6 · 比例支路使用当前误差，积分支路使用历史信息。" data-index="6" decoding="async" height="732" loading="lazy" src="/media/30ccc057c5833d141c49.webp" tabindex="0" width="1849"/><figcaption><em>06</em> 比例支路使用当前误差，积分支路使用历史信息。</figcaption></figure>
+<p>记积分状态 <span class="math inline unit">I(t)=\int_0^t e(\tau)\,d\tau</span>，则 <span class="math inline unit">\dot I=e</span>。若系统能到达稳定平衡，<span class="math inline unit">\dot I=0</span> 意味着 <span class="math inline unit">e_\infty=0</span>，而 <span class="math inline unit">I_\infty</span> 可以保持非零值。以悬停例为例，这时由 <span class="math inline unit">K_II_\infty=100</span> 平衡负载。</p>
+<figure class="plate" id="fig-7"><img alt="图 7 · 超过目标时误差变负，图中的红色区域使积分减少。随后低于目标时误差变正，蓝色区域使积分增大。" data-index="7" decoding="async" height="535" loading="lazy" src="/media/23946a548bc3e313bc5a.webp" tabindex="0" width="1852"/><figcaption><em>07</em> 超过目标时误差变负，图中的红色区域使积分减少。随后低于目标时误差变正，蓝色区域使积分增大。</figcaption></figure>
+<p><strong>超调（Overshoot）与振荡。</strong> 接近目标时，即使瞬时误差已经很小，先前积累的积分输出仍可能使 <span class="math inline unit">u</span> 超过图中标作 <span class="math inline unit">100\,\mathrm{rpm}</span> 的平衡值。高度超过目标后，负误差逐渐抵消先前积累的正误差，控制量回落。若回落过多又会出现欠调，随后误差转正。引入误差变化率有助于在接近目标的过程中提前减弱控制。</p>
+<h2 data-outline="" id="PID控制–微分-Derivative">PID 控制 · Derivative</h2>
+<p>若目标为常数，则 <span class="math inline unit">\dot e=-\dot p</span>。当机器人快速接近目标时，控制量中的 <span class="math inline unit">K_D\dot e</span> 与运动方向相反，相当于增加阻尼。讲义用 Present、Past、Future 区分三项。Future 表示根据局部变化率外推短时趋势，例如 <span class="math inline">e(t+\Delta t)\approx e(t)+\dot e(t)\Delta t</span>。</p>
+<figure class="plate" id="fig-8"><img alt="图 8 · PID 的三个增益分别加权当前误差、累积误差和误差变化率。微分支路可能放大传感器的高频噪声。" data-index="8" decoding="async" height="656" loading="lazy" src="/media/a25e1dd6d283f830a71a.webp" tabindex="0" width="1858"/><figcaption><em>08</em> PID 的三个增益分别加权当前误差、累积误差和误差变化率。微分支路可能放大传感器的高频噪声。</figcaption></figure>
+<h3 id="section-10">对照同一个被控对象</h3>
+<p>为把三种控制器放在同一个尺度下比较，取演示模型 <span class="math inline unit">\ddot p+\dot p=0.1(u-100)</span>，初始高度、速度、积分均为零，目标为 <span class="math inline unit">50</span>。下图使用固定参考量，采用 <span class="math inline unit">\dot e=-\dot p</span>，避免起始参考阶跃对微分支路产生冲击。参数仅用于分析这个线性模型。</p>
+<div class="sketch" data-args="" data-panel="rbPID"></div>
+<details class="fold"><summary>从控制器到闭环特征多项式</summary><div>
+<p>令 <span class="math inline unit">e=50-p</span>，代入控制方程，得到</p>
+<div class="math equation">\begin{aligned}
+\ddot e+(1+0.1K_D)\dot e&amp;+0.1K_Pe\\
+&amp;+0.1K_II=10.
+\end{aligned}</div><p>当 <span class="math inline unit">K_I&gt;0</span> 时，两侧对时间求导并使用 <span class="math inline unit">\dot I=e</span>，得齐次方程。其特征多项式为</p>
+<div class="math equation">\begin{aligned}
+P(s)&amp;=s^3+(1+0.1K_D)s^2\\
+&amp;\quad+0.1K_Ps+0.1K_I .
+\end{aligned}</div><p>对正增益，这个三阶系统的 Routh–Hurwitz 条件给出 <span class="math inline unit">(1+0.1K_D)K_P&gt;K_I</span>。若积分支路关闭，回到原来的二阶方程分析。实际的限幅、延迟与采样会改变这一结论的适用范围。</p>
+</div></details><a class="continue" href="#kinematics">类车运动学 →</a></section><section aria-label="类车运动学" class="chapter" id="kinematics"><h2 class="part-label">类车运动学</h2><h2 data-outline="" id="运动学模型-Kinematics-Model-Car-like-Robot"><span class="group-anchor" id="类车机器人的运动学-Kinematics-of-a-Car-like-Robot"></span>Kinematics of a Car-like Robot</h2>
+<p>类车底盘通过前轮转向改变行驶方向。差速驱动底盘则依赖左右轮速度差，常见于低速移动机器人。建立类车运动学模型时，先假设低速、刚性车身、车轮纯滚动且无侧滑。</p>
+<figure class="plate" id="fig-9"><img alt="图 9 · 汽车转向连杆与典型差速驱动底盘。两类底盘直接可控的变量不同。" data-index="9" decoding="async" height="671" loading="lazy" src="/media/885fac5dc21ce60c2fd9.webp" tabindex="0" width="1850"/><figcaption><em>09</em> 汽车转向连杆与典型差速驱动底盘。两类底盘直接可控的变量不同。</figcaption></figure>
+<h2 data-outline="" id="阿克曼转向模型-Ackerman-Steering-Model">阿克曼转向 · Ackermann Steering</h2>
+<p>在一个瞬间，车体各点绕同一个瞬时转动中心（Instantaneous Center of Rotation, ICR）运动。各轮中心的速度应与其滚动方向一致，连接轮心与瞬心的半径则与该速度垂直。若前轮仅转过相同的角度，内外轮一般无法同时满足这一条件。</p>
+<figure class="plate" id="fig-10"><img alt="图 10 · 直行与左转。转弯时前轮法线与后轴延长线交于共同圆心，内侧前轮的转角更大。" data-index="10" decoding="async" height="530" loading="lazy" src="/media/bf405d2c215be9fd6e89.webp" tabindex="0" width="1844"/><figcaption><em>10</em> 直行与左转。转弯时前轮法线与后轴延长线交于共同圆心，内侧前轮的转角更大。</figcaption></figure>
+<p>设轴距为 <span class="math inline unit">L</span>、左右轮距为 <span class="math inline unit">B</span>，后轴中心到瞬心的距离为 <span class="math inline unit">R&gt;B/2</span>。由两个直角三角形得到内外前轮的转角大小。</p>
+<div class="math equation">\begin{aligned}
+\tan\phi_{\rm in}&amp;=\frac{L}{R-B/2},\\
+\tan\phi_{\rm out}&amp;=\frac{L}{R+B/2}.
+\end{aligned}</div><p>对两式取倒数后相减，得到阿克曼条件 <span class="math inline">\cot\phi_{\rm out}-\cot\phi_{\rm in}=B/L</span>。</p>
+<div class="sketch" data-args="" data-panel="rbAck"></div>
+<h3 id="section-13">Bicycle Model · 自行车模型</h3>
+<p>把前后两对轮分别等效到各自车轴的中心，后轮中心为 <span class="math inline unit">(x,y)</span>，车身朝向为 <span class="math inline unit">\theta</span>，等效前轮转角为 <span class="math inline unit">\phi</span>。讲义的轴距记为 <span class="math inline unit">l</span>，以下统一记为 <span class="math inline unit">L</span>，转弯半径记为带符号的 <span class="math inline unit">r</span>。由几何关系得到</p>
+<div class="math equation">c=\frac{1}{r}=\frac{\tan\phi}{L}.</div>
+<figure class="plate" id="fig-11"><img alt="图 11 · 四轮模型与简化几何。状态可以写为 (x,y,theta,phi)^top，也可把转角换成曲率，写作 (x,y,theta,c)^top。" data-index="11" decoding="async" height="678" loading="lazy" src="/media/b827b8bc87af1014f2b0.webp" tabindex="0" width="1853"/><figcaption><em>11</em> 四轮模型与简化几何。状态可以写为 <span class="math inline unit">(x,y,\theta,\phi)^\top</span>，也可把转角换成曲率，写作 <span class="math inline unit">(x,y,\theta,c)^\top</span>。</figcaption></figure>
+<h3 id="section-14">正运动学 · Forward Kinematics</h3>
+<p>控制输入为 <span class="math inline unit">\mathbf u=(v_1,v_2)</span>。<span class="math inline unit">v_1</span> 是后轴中心的纵向速度，<span class="math inline unit">v_2</span> 是转向角速度 <span class="math inline unit">\dot\phi</span>。后轮无侧滑，故速度方向与车身方向相同。沿圆弧运动时 <span class="math inline unit">v_1=r\dot\theta</span>，得到</p>
+<div class="math equation">\begin{bmatrix}\dot x\\\dot y\\\dot\theta\\\dot\phi\end{bmatrix}
+=\begin{bmatrix}
+\cos\theta\\ \sin\theta\\ \tan\phi/L\\0
+\end{bmatrix}v_1+
+\begin{bmatrix}0\\0\\0\\1\end{bmatrix}v_2.</div>
+<figure class="plate source-eq" id="fig-12"><img alt="图 12 · v 1 同时影响平移和航向变化，v 2 直接改变前轮转角。转向角速度和车身角速度是两个不同的量。" data-index="12" decoding="async" height="657" loading="lazy" src="/media/39d5462aa693d58fe8bb.webp" tabindex="0" width="1852"/><figcaption><em>12</em> <span class="math inline unit">v_1</span> 同时影响平移和航向变化，<span class="math inline unit">v_2</span> 直接改变前轮转角。转向角速度和车身角速度是两个不同的量。</figcaption></figure>
+<h3 id="section-15">逆运动学 · Inverse Kinematics</h3>
+<p>给定初始状态 <span class="math inline unit">\mathbf x_i=(x,y,\theta,c)_i^\top</span> 与终止状态 <span class="math inline unit">\mathbf x_f=(x,y,\theta,c)_f^\top</span>，需找到一串控制量，使车体从 <span class="math inline unit">\mathbf x_i</span> 连续运动到 <span class="math inline unit">\mathbf x_f</span>，全过程满足运动学方程。</p>
+<figure class="plate" id="fig-13"><img alt="图 13 · 点线表示起点与目标状态之间的一条候选轨迹。位置之外，端点还规定朝向和曲率。" data-index="13" decoding="async" height="689" loading="lazy" src="/media/e99365fd807e2fd1b2ff.webp" tabindex="0" width="1848"/><figcaption><em>13</em> 点线表示起点与目标状态之间的一条候选轨迹。位置之外，端点还规定朝向和曲率。</figcaption></figure>
+<p>当一条可行的光滑参考轨迹已知时，可由其导数反求输入。用车身方向投影得到带符号速度，再由曲率求转角。若 <span class="math inline unit">v_1\ne0</span>，</p>
+<div class="math equation">\begin{aligned}
+v_1&amp;=\dot x\cos\theta+\dot y\sin\theta,\\
+c&amp;=\dot\theta/v_1,\qquad \phi=\arctan(Lc),\\
+v_2&amp;=\frac{L\dot c}{1+(Lc)^2}.
+\end{aligned}</div><p>还须满足 <span class="math inline">-\dot x\sin\theta+\dot y\cos\theta=0</span>。若只给定两个端点，仍需规划中间轨迹。静止时不能用 <span class="math inline unit">\dot\theta/v_1</span> 反求曲率。</p>
+<h2 data-outline="" id="控制集-Control-Set">控制集 · Control Set</h2>
+<p>在有限时间窗口 <span class="math inline unit">T</span> 内执行控制命令 <span class="math inline unit">u</span>，将得到的轨迹 <span class="math inline unit">P_u</span> 称为一个控制基元（Control Primitive）。在控制命令空间采样，收集相应轨迹 <span class="math inline unit">\{P_u\}</span> 就得到控制集。连续控制集合表征可完成的运动与可达状态，有限采样的轨迹库近似这个集合。</p>
+<figure class="plate" id="fig-14"><img alt="图 14 · 从同一个起点出发的控制基元。末端位置和方向随速度、转角和转向过程变化。" data-index="14" decoding="async" height="442" loading="lazy" src="/media/11ac43b1aa043da491b9.webp" tabindex="0" width="746"/><figcaption><em>14</em> 从同一个起点出发的控制基元。末端位置和方向随速度、转角和转向过程变化。</figcaption></figure>
+<p>图中以相同初始姿态和零初始转角出发，先用指定转向角速度改变 <span class="math inline unit">\phi</span>，达到 <span class="math inline unit">\pm30^\circ</span> 后将转角保持在限值。速度恒定，用上面的正运动学积分。</p>
+<div class="sketch" data-args="" data-panel="rbPrimitives"></div>
+<p>控制集可以离线生成。实际部署时，要用实测速度、转向响应、轴距及执行延迟校正预测轨迹。控制基元和真实车辆响应的一致性是准确控制的基础。</p>
+<a class="continue" href="#geometry">几何控制 →</a></section><section aria-label="几何控制" class="chapter" id="geometry"><h2 class="part-label">几何控制</h2><h2 data-outline="" id="几何控制-Geometric-Control-–-Pure-Pursuit-Control">Pure Pursuit Control</h2>
+<p>Pure Pursuit 利用车辆与路径的几何关系进行跟踪。以自行车模型后轴中心为原点，车身前向为纵轴。在参考路径前方选择目标点（Target Point），与原点的直线距离 <span class="math inline unit">d</span> 称为前瞻距离或预瞄距离（Lookahead Distance）。控制器求一段在原点与车身方向相切、同时经过目标点的圆弧。</p>
+<figure class="plate" id="fig-15"><img alt="图 15 · 目标点与后轴中心之间的连线和车身方向夹角为 alpha。e 为该目标点在车身坐标系中的有符号横向偏移，轴距为 L。" data-index="15" decoding="async" height="688" loading="lazy" src="/media/27a1b666a2130191e6ec.webp" tabindex="0" width="1855"/><figcaption><em>15</em> 目标点与后轴中心之间的连线和车身方向夹角为 <span class="math inline unit">\alpha</span>。<span class="math inline unit">e</span> 为该目标点在车身坐标系中的有符号横向偏移，轴距为 <span class="math inline unit">L</span>。</figcaption></figure>
+<h3 id="Pure-Pursuit-Control-cont">从前瞻点到转向角</h3>
+<p>采用图中 <span class="math inline unit">e</span> 的定义，有 <span class="math inline unit">e=d\sin\alpha</span>。设目标点沿车身前向投影为 <span class="math inline unit">s</span>，圆心在横向坐标 <span class="math inline unit">R</span> 处，则目标点位于圆上意味着</p>
+<div class="math equation">s^2+(e-R)^2=R^2.</div><p>展开后利用 <span class="math inline unit">s^2+e^2=d^2</span>，得到 <span class="math inline unit">d^2=2Re</span>。等价地，从弦长和圆心角 <span class="math inline unit">2\alpha</span> 得到 <span class="math inline unit">d=2R\sin\alpha</span>。因此所需曲率为</p>
+<div class="math equation">\kappa=\frac1R=\frac{2\sin\alpha}{d}=\frac{2e}{d^2}.</div><p>由自行车模型 <span class="math inline unit">\tan\delta=L\kappa</span> 得到转向角控制律。</p>
+<div class="math equation">\begin{aligned}
+\delta&amp;=\arctan\frac{2L\sin\alpha}{d}\\
+&amp;=\arctan\frac{2Le}{d^2}
+\approx\frac{2L}{d^2}e .
+\end{aligned}</div>
+<figure class="plate" id="fig-16"><img alt="图 16 · 目标点的横向投影为 e。箭头所示的前轮转角 delta 由轴距和圆弧半径确定。" data-index="16" decoding="async" height="522" loading="lazy" src="/media/0ec8cde0637e5fa91ee7.webp" tabindex="0" width="1854"/><figcaption><em>16</em> 目标点的横向投影为 <span class="math inline unit">e</span>。箭头所示的前轮转角 <span class="math inline unit">\delta</span> 由轴距和圆弧半径确定。</figcaption></figure>
+<p>在 <span class="math inline unit">|2Le/d^2|\ll 1</span> 时，转角近似正比于横向偏移，比例系数 <span class="math inline unit">2L/d^2</span> 可以直接由模型和前瞻距离计算。根据车速确定目标点后，增大 <span class="math inline unit">d</span> 会降低对同等偏移的转向响应。前瞻太短可能引起频繁修正，过长则可能切过急弯内侧。</p>
+<div class="sketch" data-args="" data-panel="rbPursuit"></div>
+<p>图中固定所选目标点相对车身的横向偏移 <span class="math inline unit">e</span>，以便隔离 <span class="math inline unit">d</span> 的作用。沿真实路径移动前瞻点时 <span class="math inline unit">e</span> 也会变化。算法的几何构造与目标点选取可参阅 Coulter 的 <a href="https://www.ri.cmu.edu/publications/implementation-of-the-pure-pursuit-path-tracking-algorithm/">Pure Pursuit 路径跟踪报告</a>。</p>
+<h2 data-outline="" id="Stanley-Control">Stanley Control</h2>
+<p>Stanley 同属几何跟踪方法。讲义把它列为 Pure Pursuit 的一种变体。这里要区分跟踪点和误差定义。Stanley 以前轴中心为参照，采用前轴到参考路径的有符号横向误差 <span class="math inline unit">e</span>（Cross-track Error），并引入车身与路径切向之间的航向误差 <span class="math inline unit">\psi</span>（Heading Error）。</p>
+<figure class="plate" id="fig-17"><img alt="图 17 · Stanley 在前轴处计算横向误差，不显式选择前瞻点。转角由航向修正和横向修正组成。" data-index="17" decoding="async" height="628" loading="lazy" src="/media/836dd2fd64f9c7144d04.webp" tabindex="0" width="1845"/><figcaption><em>17</em> Stanley 在前轴处计算横向误差，不显式选择前瞻点。转角由航向修正和横向修正组成。</figcaption></figure>
+<p>取误差正方向使正转向减小正偏差，车辆前进速度 <span class="math inline unit">v&gt;0</span>，增益 <span class="math inline unit">k&gt;0</span>。基本控制律为</p>
+<div class="math equation">\delta=\psi+\arctan\frac{ke}{v}.</div><p>若 <span class="math inline unit">e=0</span>，仍需修正航向误差 <span class="math inline unit">\psi</span>。当 <span class="math inline unit">|ke/v|</span> 很小时，横向修正近似为 <span class="math inline unit">ke/v</span>。车速增大，给定横向误差对应的转角变小。极低速时要单独处理分母与转向限幅。实际车辆还考虑转向系统动态等因素，见 <a href="https://robots.stanford.edu/papers/thrun.stanley05.pdf#page=24">Stanley 原论文的 Steering Control</a>。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>方法</th>
+<th>几何参照</th>
+<th>控制律直接使用的量</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Pure Pursuit</td>
+<td data-col="几何参照">后轴中心与前瞻点</td>
+<td data-col="控制律直接使用的量">轴距、前瞻距离、目标点相对方位</td>
+</tr>
+<tr>
+<td>Stanley</td>
+<td data-col="几何参照">前轴中心与路径最近点</td>
+<td data-col="控制律直接使用的量">航向误差、横向误差、速度</td>
+</tr>
+</tbody>
+</table></div>
+<a class="continue" href="#mpc">预测与优化 →</a></section><section aria-label="预测与优化" class="chapter" id="mpc"><h2 class="part-label">预测与优化</h2><h2 data-outline="" id="优化控制-Optimal-Control-–-MPC-Control">Optimal Control · Model Predictive Control</h2>
+<p>PID 根据误差及其局部变化趋势调节输出。Pure Pursuit 引入了单个前瞻点。若需要判断当前命令对较长时间内整条轨迹的影响，就要把未来多个时刻纳入同一次决策。</p>
+<figure class="plate" id="fig-18"><img alt="图 18 · 控制器内部加入 Model 与 Optimizer。给定状态测量 p 和参考量 y，在反馈回路内求一串使代价 J 尽可能小的命令。" data-index="18" decoding="async" height="849" loading="lazy" src="/media/c73a792d063587b9a420.webp" tabindex="0" width="1853"/><figcaption><em>18</em> 控制器内部加入 Model 与 Optimizer。给定状态测量 <span class="math inline unit">p</span> 和参考量 <span class="math inline unit">y</span>，在反馈回路内求一串使代价 <span class="math inline unit">J</span> 尽可能小的命令。</figcaption></figure>
+<h3 id="section-21">用模型把控制序列展开为轨迹</h3>
+<p>令 <span class="math inline unit">p_0</span> 为当前状态估计，<span class="math inline unit">p_{t+1}=M(p_t,u_t)</span>。对序列 <span class="math inline unit">U=(u_1,\ldots,u_T)</span>，若按命令编号从 <span class="math inline unit">1</span> 开始，则依次计算 <span class="math inline unit">p_t=M(p_{t-1},u_t)</span>，得到预测轨迹 <span class="math inline unit">\mathcal T=(p_1,\ldots,p_T)</span>。先前的命令会通过状态递推影响其后的每个点。</p>
+<figure class="plate" id="fig-19"><img alt="图 19 · 讲义中的三条候选轨迹。第一条和第三条越过边界，第二条保持在车道内，因而选择第二组控制。" data-index="19" decoding="async" height="592" loading="lazy" src="/media/533b8866c95e0a5afe6a.webp" tabindex="0" width="1848"/><figcaption><em>19</em> 讲义中的三条候选轨迹。第一条和第三条越过边界，第二条保持在车道内，因而选择第二组控制。</figcaption></figure>
+<p>在单步模型里，<span class="math inline unit">u_1\to p_1</span>、<span class="math inline unit">u_2\to p_2</span>、<span class="math inline unit">u_3\to p_3</span> 表示连续时刻的更新。比较整条轨迹时，用 <span class="math inline unit">U^{(1)},U^{(2)},U^{(3)}</span> 表示三个候选序列，以区分「第 2 组方案」和「同一方案中的第 2 条命令」。</p>
+<h3 id="section-22">优化目标与滚动时域</h3>
+<p>记 <span class="math inline unit">e_t=y_t-p_t</span>，或在只跟踪部分状态时取相应输出之差。原讲义的目标同时考虑跟踪误差与控制幅度。</p>
+<div class="math equation">\begin{aligned}
+J(U)&amp;=w_1\sum_{t=1}^T\lVert e_t\rVert
++w_2\sum_{t=1}^T\lVert u_t\rVert,\\
+\hat U&amp;=\mathop{\arg\min}_{U\in\mathcal U}J(U).
+\end{aligned}</div><p><span class="math inline unit">\mathcal U</span> 表示满足控制边界、动力学与状态约束的候选集合。每次只施加最优序列的第一条命令。取得新的状态观测后，预测窗口向前移动，再求解一次。这一过程称为滚动时域（Receding Horizon）。</p>
+<figure class="plate" id="fig-20"><img alt="图 20 · 原图上方给出序列代价与预测轨迹。右下角的更新把方向项写成加号，最小化时需要明确方向的定义。" data-index="20" decoding="async" height="618" loading="lazy" src="/media/2b267cd1756fd22ee077.webp" tabindex="0" width="1858"/><figcaption><em>20</em> 原图上方给出序列代价与预测轨迹。右下角的更新把方向项写成加号，最小化时需要明确方向的定义。</figcaption></figure>
+<aside class="note"><h3>梯度方向与范数</h3>
+<p>如果 <span class="math inline unit">\nabla J</span> 是通常定义的梯度，下降一步应取 <span class="math inline unit">U'=U-\eta\nabla J(U)</span>，<span class="math inline unit">\eta&gt;0</span>。写成 <span class="math inline unit">U'=U+\Delta U</span> 时，<span class="math inline unit">\Delta U</span> 应表示已选好的下降方向及步长。原代价里的范数在零点可能不可微，可使用次梯度或在需要光滑目标时另选平方范数。有约束时还要保证更新后的控制可行。</p>
+</aside>
+<h3 id="section-23">有限窗口内的规划</h3>
+<p>下图取标量模型 <span class="math inline unit">p_t=p_{t-1}+u_t</span>，每一步允许 <span class="math inline unit">u_t\in\{-0.5,0,0.5\}</span>。参考量从第 3 步起升到 <span class="math inline unit">3</span>，初始状态为零。固定 <span class="math inline unit">w_1=1</span>，对窗口内全部 <span class="math inline unit">3^T</span> 个候选序列按讲义的绝对值代价枚举。代价相同则优先选总控制幅度小的方案，仍相同则按 <span class="math inline unit">0,0.5,-0.5</span> 的枚举次序保留先出现的解。图中浅色区域是当前预测窗口。</p>
+<div class="sketch" data-args="" data-panel="rbMPC"></div>
+<p>预测窗口越长，控制器可以越早看到参考量变化。提高 <span class="math inline unit">w_2</span> 则会使移动同样距离的代价增大。图中只在最初时刻求解一次，便于检查第一条命令。实际 MPC 会在下一时刻重新测量和规划。</p>
+<h3 id="section-24">性能与计算开销</h3>
+<p>MPC 能预见整段控制序列的后果，但模型 <span class="math inline unit">M</span> 的误差会沿窗口传播，在线优化也会消耗时间。过度简化模型会损失控制精度。需要同时考虑预测窗口长度、计算代价、模型复杂度与模型精度。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>改进角度</th>
+<th>可利用的信息</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Model</td>
+<td data-col="">在主要工作范围内辨识参数，保留对预测最重要的运动学、动力学与延迟</td>
+</tr>
+<tr>
+<td>Optimizer</td>
+<td data-col="">复用上一轮解作为初值，利用时域问题的稀疏结构，限制每轮计算预算</td>
+</tr>
+<tr>
+<td>System</td>
+<td data-col="">协调状态估计、长窗口规划和高频跟踪控制，避免新命令到达时观测已过时</td>
+</tr>
+</tbody>
+</table></div>
+<p>轨迹参数化与优化方法可参阅 <a href="https://underactuated.mit.edu/trajopt.html">MIT Underactuated Robotics · Trajectory Optimization</a>。</p>
+<a class="continue" href="#learning">学习控制 →</a></section><section aria-label="学习控制" class="chapter" id="learning"><h2 class="part-label">学习控制</h2><h2 data-outline="" id="基于学习的控制-Learning-based-Control-–End-to-end-Control">Learning-based Control · End-to-end Control</h2>
+<p>基于精确模型的控制优化可能需要较高计算代价，且控制精度依赖模型精度。神经网络可以拟合复杂、高维、非线性的过程。网络插入控制环的位置不同，监督信号也不同。</p>
+<h3 id="section-26">学习预测模型</h3>
+<p>保持「控制序列生成轨迹」的接口，将解析的运动学或动力学模型替换为学习模型，或只拟合解析模型的残差。由初态和动作预测后续状态，仍要根据代价函数选择命令。</p>
+<figure class="plate" id="fig-21"><img alt="图 21 · 在相同的输入 U 和输出 mathcal T 之间，可以使用解析模型，也可以用数据学习预测模型。" data-index="21" decoding="async" height="362" loading="lazy" src="/media/06eaa1137e1043740b77.webp" tabindex="0" width="1379"/><figcaption><em>21</em> 在相同的输入 <span class="math inline unit">U</span> 和输出 <span class="math inline unit">\mathcal T</span> 之间，可以使用解析模型，也可以用数据学习预测模型。</figcaption></figure>
+<h3 id="section-27">从感知直接映射到控制</h3>
+<p>端到端策略用传感器观测 <span class="math inline unit">o_t</span> 直接产生控制动作 <span class="math inline unit">a'_t=F_\theta(o_t)</span>，再通过机器人得到下一次观测。将部分在线搜索转为离线训练，有机会降低推理阶段的时间开销。常见训练方式包括强化学习（Reinforcement Learning）和模仿学习（Imitation Learning）。</p>
+<figure class="plate" id="fig-22"><img alt="图 22 · 从 Sensor、神经网络到 Actuator 的闭环。策略输出会影响下一时刻输入网络的数据。" data-index="22" decoding="async" height="559" loading="lazy" src="/media/70ec1e214dac1ad459fb.webp" tabindex="0" width="1566"/><figcaption><em>22</em> 从 Sensor、神经网络到 Actuator 的闭环。策略输出会影响下一时刻输入网络的数据。</figcaption></figure>
+<p>端到端训练能围绕共同目标调整感知特征和控制输出，具有整体性。代价是各个决策环节较难单独解释，性能也依赖训练数据所覆盖的状态和场景。</p>
+<h2 data-outline="" id="E2E-Driving-via-Imitation-Learning">E2E Driving via Imitation Learning</h2>
+<p>模仿学习以专家策略为参照。给定示范数据 <span class="math inline unit">D=\{(o_t,a_t)\}</span>，模型预测动作并最小化与专家动作的差异。连续控制可以比较转角等分量，也可按任务比较预测轨迹和示范轨迹。</p>
+<figure class="plate" id="fig-23"><img alt="图 23 · 观测进入模型，预测与 Ground Truth 之间的距离形成监督损失。" data-index="23" decoding="async" height="427" loading="lazy" src="/media/8c52c283195b746e8d77.webp" tabindex="0" width="1794"/><figcaption><em>23</em> 观测进入模型，预测与 Ground Truth 之间的距离形成监督损失。</figcaption></figure>
+<h3 id="section-29">Conditional Imitation Learning</h3>
+<p>同一幅路口画面可能对应左转、直行或右转。仅对观测 <span class="math inline unit">o_t</span> 回归时，数据中合理但不同的动作会被混合。增加高层导航指令 <span class="math inline unit">c_t</span> 后，模型学习的是条件动作 <span class="math inline unit">a'_t=F_\theta(o_t,c_t)</span>。训练时每个观测与专家动作还要对齐相应指令。</p>
+<div class="math equation">\begin{aligned}
+D&amp;=\{(o_j,c_j,a_j)\}_{j=1}^N,\\
+\theta^*&amp;=\mathop{\arg\min}_\theta
+\sum_{j=1}^N\mathcal L(F_\theta(o_j,c_j),a_j).
+\end{aligned}</div>
+<figure class="plate" id="fig-24"><img alt="图 24 · CIL 的两条支路共享当前观测。网络还接收指令 c t，用预测动作 a' t 和专家动作 a t 计算损失。" data-index="24" decoding="async" height="722" loading="lazy" src="/media/fb81d5a9f5c3c7f3d5c4.webp" tabindex="0" width="1856"/><figcaption><em>24</em> CIL 的两条支路共享当前观测。网络还接收指令 <span class="math inline unit">c_t</span>，用预测动作 <span class="math inline unit">a'_t</span> 和专家动作 <span class="math inline unit">a_t</span> 计算损失。</figcaption></figure>
+<div class="pair">
+<div class="text">
+<h3 id="section-30">平方损失与条件均值</h3>
+<p>固定一个观测 <span class="math inline unit">o</span>，平方损失的最优标量输出是 <span class="math inline unit">\mathbb E[a\mid o]</span>。若样本中左转、右转的专家转角分别为 <span class="math inline unit">+24^\circ</span> 和 <span class="math inline unit">-24^\circ</span>，等概率混合时均值为零。两类动作都不会被这个平均值复现。</p>
+<p>加入指令后，最优输出改为 <span class="math inline unit">\mathbb E[a\mid o,c]</span>。图中将指令视作完全区分两类示范的理想条件。</p>
+</div>
+<div class="sketch" data-args="" data-panel="rbCIL"></div>
+</div>
+<p>该例分离了意图歧义。闭环执行时，预测误差还会令车辆进入示范中很少见的状态，需要单独评估恢复能力。条件策略的原始设计见 <a href="https://arxiv.org/abs/1710.02410">Codevilla 等，End-to-end Driving via Conditional Imitation Learning</a>。</p>
+<div class="related"><a href="/post/dfe68b41.html">智能机器人概论 · 运动传感器与位姿估计 ↗</a><a href="/post/e12e9f40.html">智能机器人概论 · 惯性传感器 ↗</a><a href="/post/d21bb118.html">智能机器人概论 · 激光雷达 ↗</a></div></section></div></article><nav aria-label="前后篇" class="neighbours"><a href="/post/d21bb118.html">← 激光雷达</a><a href="/notes/#robotics">智能机器人概论目录</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
+<a aria-label="回到开头" class="up" hidden="" href="#top">↑</a>
+<dialog aria-label="查看插图" id="zoom"><div class="zoom-body"><img alt=""/></div><div class="zoom-tools"><button aria-label="上一张" data-move="-1">←</button><span></span><button aria-label="下一张" data-move="1">→</button><button aria-label="切换原尺寸" id="actual">放大</button><button aria-label="关闭插图" id="exit">×</button></div></dialog></body></html>
