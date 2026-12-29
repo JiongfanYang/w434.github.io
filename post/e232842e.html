@@ -1,100 +1,279 @@
-<!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!DOCTYPE html>
+
+<html lang="zh-CN"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
 <title>Janus:Decoupling Visual Encoding for Unified Multimodel Understanding and Generation · w434</title>
-<meta name="theme-color" content="#fbf7ef"><link rel="icon" href="/favicon.svg">
-<link rel="stylesheet" href="/design.css?v=18fa3490e7"><script defer src="/site.js?v=57789d0f14"></script><link rel="stylesheet" href="/read.css?v=48001b0671"><link rel="stylesheet" href="/math/katex.min.css"><script defer src="/math/katex.min.js"></script><link rel="stylesheet" href="/sketches.css?v=e00c1d3fc5"><script defer src="/sketches.js?v=c9d94ef7d1"></script><script defer src="/charts.js?v=d97198591e"></script><script defer src="/read.js?v=ca457b8b08"></script></head>
-<body class="article-page project"><nav id="top" aria-label="站点"><div><a class="brand" href="/"><svg viewBox="0 0 48 42" width="40" height="35" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"/><path fill="#bc744a" stroke="none" d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0"/></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a href="/notes/">课程笔记</a><a href="/notes/?papers" aria-current="page">论文</a><a href="/notes/?books">书评</a><a href="/notes/?search" aria-label="搜索笔记" class="find"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.9"/><path d="m16 16 5.2 5.2"/></svg></a></div></div></nav><main id="reader"><article><header class="mast"><div><div class="crumb"><a href="/notes/?papers">← 论文</a><a href="https://arxiv.org/abs/2410.13848" class="source">arXiv ↗</a><a href="https://arxiv.org/pdf/2410.13848" class="source">PDF ↗</a></div><h1>Janus</h1><p class="paper-name" lang="en">Decoupling Visual Encoding for Unified Multimodal Understanding and Generation</p><p class="question">要认出一只杯子，和要把它画回来，需要记住同样的细节吗？</p></div><i class="stamp" aria-hidden="true" style="--x:75%;--y:25%"></i></header><nav class="tabs" aria-label="本篇目录"><div><div class="tablinks"><a href="#routes">两条路径</a><a href="#training">训练与采样</a><a href="#evidence">消融实验</a><a href="#takeaway">迁移这个想法</a><a href="#figures">论文插图</a></div><button class="spread" aria-pressed="false" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section class="chapter" id="routes" aria-label="两条路径"><h2 class="part-label">两条路径</h2><div class="front">
-<div class="text"><div class="standfirst"><p>把一只蓝杯子换成红杯子，“桌上是什么”仍然可以回答正确。可要按原图重画，颜色已经错了。Janus 把<strong>共同建模的部分放在序列上</strong>，把取舍细节的工作交给两个视觉入口。</p>
+<meta content="#fbf7ef" name="theme-color"/><link href="/favicon.svg" rel="icon"/>
+<link href="/design.css?v=18fa3490e7" rel="stylesheet"/><script defer="" src="/site.js?v=57789d0f14"></script><link href="/read.css?v=48001b0671" rel="stylesheet"/><link href="/math/katex.min.css" rel="stylesheet"/><script defer="" src="/math/katex.min.js"></script><link href="/sketches.css?v=e00c1d3fc5" rel="stylesheet"/><script defer="" src="/illustrations.js?v=f54aba39a2"></script><script defer="" src="/charts.js?v=d97198591e"></script><script defer="" src="/draw-papers.js?v=537ce9cb46"></script><script defer="" src="/notebook.js?v=78896fb0fb"></script><script defer="" src="/read.js?v=ca457b8b08"></script><link href="/lecture.css?v=2f2e0a0f9c" rel="stylesheet"/><link href="/volumes.css?v=e4a6028856" rel="stylesheet"/></head>
+<body class="article-page project lectures"><nav aria-label="站点" id="top"><div><a class="brand" href="/"><svg aria-hidden="true" fill="none" height="35" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85" viewbox="0 0 48 42" width="40"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"></path><path d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0" fill="#bc744a" stroke="none"></path></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a href="/notes/">课程笔记</a><a aria-current="page" href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a aria-label="搜索笔记" class="find" href="/notes/?search"><svg aria-hidden="true" fill="none" height="21" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" viewbox="0 0 24 24" width="21"><circle cx="10.5" cy="10.5" r="6.9"></circle><path d="m16 16 5.2 5.2"></path></svg></a></div></div></nav><main id="reader"><article data-course="papers" data-slug="e232842e"><header class="mast"><div><div class="crumb"><a href="/notes/?papers">← 论文</a><a class="source" href="https://arxiv.org/abs/2410.13848">arXiv ↗</a><a class="source" href="https://arxiv.org/pdf/2410.13848">PDF ↗</a></div><h1 id="Janus-Decoupling-Visual-Encoding-for-Unified-Multimodel-Understanding-and-Generation-解耦视觉编码以实现统一的多模态理解和生成">Janus</h1><p class="paper-name" lang="en">Janus: Decoupling Visual Encoding for Unified Multimodal Understanding and Generation</p></div><i aria-hidden="true" class="stamp" style="--x:75%;--y:25%"></i></header><nav aria-label="本篇目录" class="tabs"><div><div class="tablinks"><a href="#intro">自回归与表征</a><a href="#routes">双路径架构</a><a href="#training">训练与采样</a><a href="#setup">实验设置</a><a href="#evidence">性能与消融</a><a href="#takeaway">定性结果与结论</a></div><button aria-pressed="false" class="spread" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section aria-label="自回归与表征" class="chapter" id="intro"><h2 class="part-label">自回归与表征</h2><div class="standfirst"><p>自回归模型描述当前值对历史序列的依赖。原笔记先从经典线性 <span class="math inline unit">\mathrm{AR}(p)</span> 出发，当前值由过去 <span class="math inline unit">p</span> 个值、常数和随机扰动组成。</p>
+</div><h2 data-outline="" id="section-1">Autoregressive Model</h2>
+<div class="math equation">y_t=c+\sum_{i=1}^p\phi_i y_{t-i}+\epsilon_t</div>
+<figure class="plate source-eq" id="fig-1"><img alt="图 1 · 经典线性自回归式，c 为常数项，phi i 为系数，epsilon t 通常取白噪声" data-index="1" decoding="async" height="314" loading="lazy" src="/media/3036b536a4249e2cb2fa.png" tabindex="0" width="1465"/><figcaption id="figures"><em>01</em> 经典线性自回归式，<span class="math inline unit">c</span> 为常数项，<span class="math inline unit">\phi_i</span> 为系数，<span class="math inline unit">\epsilon_t</span> 通常取白噪声</figcaption></figure>
+<p>语言生成依次预测下一个 token，生成的结果随即进入后续条件。Janus 使用的自回归性来自概率链式分解，条件分布可由非线性的 Transformer 参数化。</p>
+<div class="math equation">p_\theta(x_{1:T})=\prod_{t=1}^T p_\theta(x_t\mid x_{&lt;t})</div><h2 data-outline="" id="2-3-Unified-Multimodal-Understanding-and-Generation"><span class="group-anchor" id="Stage-II-Unified-Pretraining"></span><span class="group-anchor" id="3-Janus-A-Simple-Unified-and-Flexible-Multimodal-Framework"></span>Unified Understanding and Generation</h2>
+<p>Janus 是将多模态理解和视觉生成统一到一个自回归框架的工作。两种任务需要不同粒度的信息，单一视觉编码器容易引入性能权衡，尤其影响理解。Janus 为二者分别选择视觉编码路径，再共享 Transformer。实验在相近量级的统一模型中取得有竞争力的结果，并在部分指标上超过更大的任务专用模型。</p>
+<h2 data-outline="" id="Abstract"><span class="group-anchor" id="1-Introduction"></span>Introduction</h2>
+<p>多模态理解沿用 LLaVA 的思路，通过视觉编码器让 LLM 读取图像。图像生成中扩散模型表现突出，基于离散视觉 token 的 Autoregressive 方法也逐渐达到可比的效果。Emu 等系统将 LLM 输出作为外接扩散模型的条件，视觉合成仍由外部模型承担。</p>
+<p>把理解与生成放进同一个 Transformer 能复用参数、改善指令遵循，也为跨任务能力迁移提供机会。难点在于选择视觉表示。</p>
+<div class="twin">
+<aside class="case"><h3>Multimodal Understanding</h3>
+<p>识别物体、属性和相互关系，并在语义层面作推断。高维语义表示需要对与任务无关的局部变化保持稳定，例如改变衣物纹理后仍应识别人物。</p>
+</aside>
+<aside class="note"><h3>Visual Generation</h3>
+<p>重建局部纹理、空间细节，并维持整体结构。即使两幅图的语义接近，只要纹理不同，生成编码就需要保留对应的差别。量化后的低维离散表示可以把选择局部结构转化为码本分类。</p>
+</aside>
 </div>
-<h2>切换一次训练任务</h2>
-<p>看图回答时，图像是已知条件。画图训练时，目标图像还要提供离散标签。切换按钮，观察同一张图在哪一步变成了不同的数据。</p>
-<p>共享主干可以处理两种任务，视觉表示、适配器和输出头仍保留各自的职责。</p>
-
-</div>
-<div class="sketch" data-demo="janus" data-args=""></div>
-</div>
-<div class="choice">
-<section class="choice-pane" data-name="理解"><h3>理解</h3>
-<p>SigLIP 把图像编码成语义特征网格，展平后由理解适配器送入语言模型。用户问题与视觉特征构成上下文，语言头预测回答。</p>
-<p>问“杯子左边是什么”需要保留物体与相对位置。理想表示可以对无关光照变化不敏感，具体该保留什么由任务决定。</p>
-
-</section>
-<section class="choice-pane" data-name="生成训练"><h3>生成训练</h3>
-<p>VQ 量化器把目标图像映射成编号网格，每个编号查得码字嵌入，再经生成适配器进入主干。用因果顺序喂入已知前缀，图像头学习预测下一个编号。</p>
-<p>目标图尺寸 <span class="math inline">384\times384</span>，每边下采样 16 倍，得到 <span class="math inline">24\times24=576</span> 个位置，每处从 16,384 个码字中选择一个。</p>
-
-</section>
-<section class="choice-pane" data-name="实际作画"><h3>实际作画</h3>
-<p>推理时没有目标图可送进 VQ 编码器。模型从提示词和图像开始标记出发，逐个生成编号，最后交给视觉解码器还原像素。图上的生成路径展示的是训练期的教师强制。</p>
-
-</section>
-</div>
-<figure class="plate" id="fig-3"><img alt="图 3 · 两套视觉输入表示如何接入共享的自回归主干" data-index="3" decoding="async" height="817" loading="lazy" src="/media/2e0ccf5f8498f2d778f9.png" tabindex="0" width="1851"/><figcaption><em>03</em> 两套视觉输入表示如何接入共享的自回归主干</figcaption></figure>
-<div class="related"><a href="/post/b0093abe.html">生成模型基础 · 自编码器 ↗</a><a href="/post/9ffc0448.html">论文 · Janus-Pro ↗</a><a href="/post/2412426.html">论文 · VARGPT ↗</a></div><a class="continue" href="#training">训练与采样 →</a></section><section class="chapter" id="training" aria-label="训练与采样"><h2 class="part-label">训练与采样</h2><h2>用一套自回归目标训练两种答案</h2>
-<div class="math equation">\mathcal L=-\sum_{t\in\mathcal T}\log p_\theta(x_t\mid x_{&lt;t})</div><p>任务的差别落在预测位置集合 <span class="math inline">\mathcal T</span> 和输出词表上。理解样本监督文本回答，图像生成样本监督图像编号。作为上下文的词元会影响预测，并不需要把每个输入位置也算进损失。</p>
+<figure class="plate" id="fig-2"><img alt="图 2 · Janus 的理解基准与生成样例，左图展示多任务表现" data-index="2" decoding="async" height="806" loading="lazy" src="/media/27b9c817badaa9672008.webp" tabindex="0" width="1846"/><figcaption><em>02</em> Janus 的理解基准与生成样例，左图展示多任务表现</figcaption></figure>
+<p>解耦两条路径后，各自可以采用更合适的编码技术。统一主干还可以接入点云、音频、脑电等模态专用编码器。论文把这种可独立选择编码器的能力作为核心设计动机。</p>
+<h2 data-outline="" id="2-Related-Work">Related Work</h2>
 <div class="table"><table>
 <thead>
 <tr>
-<th>阶段</th>
-<th>在哪些地方更新</th>
-<th>理解、文本、生成配比</th>
+<th>方向</th>
+<th>表示与预测方式</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>接口对齐</td>
-<td>冻结视觉编码器和语言主干，学习适配器与图像头</td>
-<td>1 ∶ 0 ∶ 1</td>
+<td>Autoregressive Generation</td>
+<td data-col="">将视觉输入量化为 Codebook IDs，用 GPT 式 Transformer 逐位置预测</td>
 </tr>
 <tr>
-<td>统一预训练</td>
-<td>放开语言主干，混合三种任务</td>
-<td>2 ∶ 3 ∶ 5</td>
+<td>Masked Prediction</td>
+<td data-col="">用 BERT 式掩码并行预测缺失部分，改善合成效率，也可用于视频</td>
 </tr>
 <tr>
-<td>指令微调</td>
-<td>除生成编码器外继续微调，遮去提示部分的监督</td>
-<td>7 ∶ 3 ∶ 10</td>
+<td>Continuous Diffusion</td>
+<td data-col="">在连续空间中学习逐步去噪的概率过程</td>
+</tr>
+<tr>
+<td>Multimodal LLM</td>
+<td data-col="">预训练 LLM 整合图文信息。若调用外部扩散模型，生成能力受该模型及条件接口限制</td>
+</tr>
+<tr>
+<td>Unified Model</td>
+<td data-col="">自回归或扩散架构可共同处理理解与生成。Chameleon 等共享视觉表示，Janus 分开两类输入编码</td>
 </tr>
 </tbody>
 </table></div>
-
-<figure class="plate" id="fig-4"><img alt="图 4 · 三阶段中可训练和冻结的模块，见论文图 3" data-index="4" decoding="async" height="479" loading="lazy" src="/media/644f37c5cb3003cadc18.webp" tabindex="0" width="1851"/><figcaption><em>04</em> 三阶段中可训练和冻结的模块，见论文图 3</figcaption></figure>
-<details class="fold"><summary>生成图像时怎样加强提示词的影响？</summary><div>
-<p>对每个下一个视觉词元，分别算有条件和无条件的 logits，按下式外推。</p>
-<div class="math equation">\ell_g=\ell_u+s(\ell_c-\ell_u)</div><p><span class="math inline">s=0</span> 只看无条件预测，<span class="math inline">s=1</span> 恢复有条件预测。论文评估默认 <span class="math inline">s=5</span>。两个候选之间若条件让第一个多出 0.3 的相对分差，引导部分就会把这段差异放大为 1.5。过强的引导可能减少多样性。见 <a href="https://arxiv.org/pdf/2410.13848#page=5">原论文 第 3.3–3.4 节</a>。</p>
-
-</div></details><a class="continue" href="#evidence">消融实验 →</a></section><section class="chapter" id="evidence" aria-label="消融实验"><h2 class="part-label">消融实验</h2><div class="front">
+<a class="continue" href="#routes">双路径架构 →</a></section><section aria-label="双路径架构" class="chapter" id="routes"><h2 class="part-label">双路径架构</h2><h2 data-outline="" id="3-1-Architecture">Architecture</h2>
+<figure class="plate" id="fig-3"><img alt="图 3 · 三种输入映射到统一序列。理解任务预测语言，生成任务预测图像码本编号" data-index="3" decoding="async" height="817" loading="lazy" src="/media/2e0ccf5f8498f2d778f9.png" tabindex="0" width="1851"/><figcaption><em>03</em> 三种输入映射到统一序列。理解任务预测语言，生成任务预测图像码本编号</figcaption></figure>
+<div class="front">
 <div class="text">
-<h2>先选对手，再读增益</h2>
-<p>选 MMBench，D 比共用普通 VQ 的 A 高 <strong>34.4 分</strong>。换成经过语义蒸馏的 B，差距变成 <strong>16.7 分</strong>。原先的优势有一部分来自基线语义能力偏弱。</p>
-<p>再切到 FID，分数越小越好。这回 B 优于 D。解耦使理解获得明显收益，但这张表没有给出所有指标通吃的方案。</p>
-
+<p><strong>文本</strong>　LLM 内置 Tokenizer 得到离散 ID，查词嵌入表得到文本特征。</p>
+<p><strong>图像理解</strong>　SigLIP 提取高维语义特征，二维网格按顺序展为一维，通过 Understanding Adaptor 映射到语言模型的输入空间。</p>
+<p><strong>图像生成</strong>　VQ Tokenizer 将目标图像量化为离散 ID。展平后查对应嵌入，经过 Generation Adaptor 形成自回归前缀。</p>
 </div>
-<div class="sketch" data-chart="A · 共用 VQ,B · 语义码本,D · 双编码器" data-args="联合训练的三套表示 · 表 5|MMBench ↑,100,,35.0,52.7,69.4|POPE ↑,100,,60.1,82.4,87.0|SEED ↑,100,,34.9,54.9,63.7|MMMU ↑,50,,24.7,26.6,30.5|COCO FID ↓,10,,8.72,7.11,8.53"></div>
+<div class="sketch" data-args="" data-demo="janus"></div>
 </div>
+<p>特征序列按任务顺序拼接，一同经过共享 Transformer。纯文本和图文理解使用原生语言预测头，视觉生成使用随机初始化的 Image Head。整个模型延用因果注意力，无需为每项任务另设计 Attention Mask。训练时可读到目标图像的先前 ID，推理时则逐个采样并回填。</p>
+<a class="continue" href="#training">训练与采样 →</a></section><section aria-label="训练与采样" class="chapter" id="training"><h2 class="part-label">训练与采样</h2><h2 data-outline="" id="3-2-Training-Procedure"><span class="group-anchor" id="Stage-III-Supervised-Fine-tuning"></span><span class="group-anchor" id="Stage-I-Training-Adaptors-and-Image-Head"></span>Training Procedure</h2>
+<figure class="plate" id="fig-4"><img alt="图 4 · 原论文图 3，各阶段可训练与冻结的模块" data-index="4" decoding="async" height="479" loading="lazy" src="/media/644f37c5cb3003cadc18.webp" tabindex="0" width="1851"/><figcaption><em>04</em> 原论文图 3，各阶段可训练与冻结的模块</figcaption></figure>
+<div class="table"><table>
+<thead>
+<tr>
+<th>阶段</th>
+<th>更新范围</th>
+<th>训练目的</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>I · Training Adaptors and Image Head</td>
+<td data-col="更新范围">冻结 LLM 和视觉编码器，更新两套适配器与 Image Head</td>
+<td data-col="训练目的">在嵌入空间建立概念联系，初步识别物体及生成图像</td>
+</tr>
+<tr>
+<td>II · Unified Pretraining</td>
+<td data-col="更新范围">解冻 LLM，混合三类语料</td>
+<td data-col="训练目的">受 PixArt 启发，先在 ImageNet-1K 学基本像素依赖，再用通用文生图数据学习开放域场景</td>
+</tr>
+<tr>
+<td>III · Supervised Fine-tuning</td>
+<td data-col="更新范围">除生成编码器外均可训练</td>
+<td data-col="训练目的">用纯文本对话、多模态理解与视觉生成联合微调，增强指令跟随与对话能力</td>
+</tr>
+</tbody>
+</table></div>
+<h2 data-outline="" id="3-3-Training-Objective"><span class="group-anchor" id="Stage-III"></span><span class="group-anchor" id="Stage-II"></span><span class="group-anchor" id="Stage-I"></span>Training Objective</h2>
+<p>令 <span class="math inline unit">\mathcal T</span> 为需要计分的位置，<span class="math inline unit">p_\theta</span> 由共享主干及对应预测头给出。自回归交叉熵为</p>
+<div class="math equation">\mathcal L=-\sum_{t\in\mathcal T}\log p_\theta(x_t\mid x_{&lt;t}).</div>
+<figure class="plate source-eq" id="fig-5"><img alt="图 5 · 训练目标，任务之间使用相同形式的交叉熵" data-index="5" decoding="async" height="148" loading="lazy" src="/media/4cf886d45e10f9de666e.webp" tabindex="0" width="1446"/><figcaption><em>05</em> 训练目标，任务之间使用相同形式的交叉熵</figcaption></figure>
+<p>纯文本与多模态理解在文本序列计分，视觉生成只在图像序列计分。指令微调遮去系统、用户提示的损失，仅监督答案。论文没有另给各任务设损失权重，但改变任务在数据中的采样比例仍会改变其更新频率。</p>
+<h2 data-outline="" id="3-4-Inference-推理">Inference 与 Classifier-Free Guidance</h2>
+<p>文本依次从下一个 token 的预测分布采样。图像生成对相同前缀分别计算有条件的 <span class="math inline unit">\ell_c</span> 和无条件的 <span class="math inline unit">\ell_u</span>，再组合为引导后的 logits。</p>
+<div class="math equation">\ell_g=\ell_u+s(\ell_c-\ell_u)</div>
 <div class="pair">
-<figure class="plate" id="fig-6"><img alt="图 6 · 原论文的六组消融，横杠表示该组没有测对应任务" data-index="6" decoding="async" height="566" loading="lazy" src="/media/e7c2b7d2d4fc898c95b2.png" tabindex="0" width="1837"/><figcaption><em>06</em> 原论文的六组消融，横杠表示该组没有测对应任务</figcaption></figure>
 <div class="text">
-<h3>共享主干究竟损失了多少？</h3>
-<p>换一组对照，保持 SigLIP 理解路径。只训练理解的 E 在 MMBench 上是 70.6，联合训练的 D 为 69.4，低 1.2 分。只训练生成的 F 得到 8.92 FID，D 则是 8.53。</p>
-<p>这组比较帮助我们把视觉表示和任务混合分开思考。数据量、优化步数、任务预算也会改变表现，单张表不能排除它们的影响。</p>
-
+<p>在温度为 1 时，Softmax 概率比满足</p>
+<div class="math equation">\log\frac{p_g(i)}{p_g(j)}=\ell_{g,i}-\ell_{g,j}.</div><p>因此，CFG 放大的是条件引起的<strong>分差变化</strong>。图中 B 相对 A 的无条件分差为 <span class="math inline unit">-0.35</span>，条件分差为 <span class="math inline unit">0.10</span>。经过引导后得到 <span class="math inline unit">-0.35+0.45s</span>。</p>
+<p><span class="math inline unit">s=0</span> 恢复无条件采样，<span class="math inline unit">s=1</span> 使用条件分布。<a href="https://arxiv.org/pdf/2410.13848#page=5">论文第 3.4 节</a> 默认 <span class="math inline unit">s=5</span>。较强的引导也可能使分布过于集中。</p>
 </div>
+<div class="sketch" data-args="" data-panel="guidanceLogits"></div>
 </div>
-<p>数值据 <a href="https://arxiv.org/pdf/2410.13848#page=10">Janus 表 5</a>。FID 描述图像特征分布的差异，MMBench 测试回答问题的表现。两者的单位不同，不适合直接求平均。</p>
-<a class="continue" href="#takeaway">迁移这个想法 →</a></section><section class="chapter" id="takeaway" aria-label="迁移这个想法"><h2 class="part-label">迁移这个想法</h2><div class="twin">
-<aside class="case"><h3>一个反事实</h3>
-<p>设问答只考“有几只杯子”，生成却要求还原杯身的小字。先检查码本重构能否读回小字。若目标在量化时已经消失，再大的自回归模型也不能从这个编号中找回那条特定信息。</p>
-
+<h2 data-outline="" id="3-5-Possible-Extensions"><span class="group-anchor" id="4-Experiments"></span><span class="group-anchor" id="Support-for-Additional-Modalities"></span>Possible Extensions</h2>
+<div class="choice">
+<section class="choice-pane" data-name="多模态理解"><h3 data-outline="" id="section-10">多模态理解</h3>
+<p>可独立换用 EVA-CLIP、InternViT。动态高分辨率分块可避免对 ViT 位置嵌入作整体插值，再用 Pixel Shuffle 类重排压缩视觉 token 数，节省后续算力。</p>
+</section>
+<section class="choice-pane" data-name="视觉生成"><h3 data-outline="" id="section-11">视觉生成</h3>
+<p>MoVQGAN 等更细的编码器可保留更多图像细节。还可以考虑 Diffusion Loss，或结合自回归的因果注意力与并行的双向注意力，缓解长生成序列的累积误差。</p>
+</section>
+<section class="choice-pane" data-name="扩展模态"><h3 data-outline="" id="section-12">扩展模态</h3>
+<p>为 3D 点云、触觉、EEG 或音频增加对应编码器和适配器。还需要明确输出词表、训练目标、序列长度和样本配比。</p>
+</section>
+</div><a class="continue" href="#setup">实验设置 →</a></section><section aria-label="实验设置" class="chapter" id="setup"><h2 class="part-label">实验设置</h2><h2 data-outline="" id="4-1-Implementation-Details"><span class="group-anchor" id="4-4-Comparison-with-State-of-the-arts-与最先进模型比较"></span>Implementation Details</h2>
+<p>语言基座 DeepSeek-LLM 1.3B，最长序列为 4,096。理解侧使用 SigLIP-Large-Patch16-384，生成侧码本大小为 16,384，下采样倍率为 16。两套适配器都是两层 MLP。</p>
+<div class="twin">
+<aside class="case"><h3>理解输入</h3>
+<p>长边缩放到 384，短边用 RGB <span class="math inline unit">(127,127,127)</span> 补齐。<span class="math inline unit">16\times16</span> 的 Patch 形成 <span class="math inline unit">24\times24</span> 个空间位置，保留整图范围。</p>
 </aside>
-<aside class="note"><h3>一个验证方案</h3>
-<p>固定语言主干，分别改变理解编码器的分辨率和生成码本的下采样倍率。对同一批图同时测 OCR 问答、原图重构和按描述生成。这样能区分“看不清”“存不下”和“序列没预测对”。</p>
-
+<aside class="note"><h3>生成输入</h3>
+<p>短边缩放到 384，再将长边裁切到 384。编码得到 <span class="math inline unit">(384/16)^2=576</span> 个图像 ID，每个位置从 16,384 项中选择一个。</p>
 </aside>
 </div>
-<figure class="plate" id="fig-7"><img alt="图 7 · 生成样例。观察组合关系是否成立，也检查边缘和局部纹理" data-index="7" decoding="async" height="988" loading="lazy" src="/media/8ea9812bd9c43bd8aae7.webp" tabindex="0" width="1855"/><figcaption><em>07</em> 生成样例。观察组合关系是否成立，也检查边缘和局部纹理</figcaption></figure>
-<fieldset class="quiz"><legend>把 VQ 换成更细的网格，最直接的成本是什么？</legend><div><button data-answer="0">文本词表一定变大</button><button data-answer="1">要预测更多图像位置</button><button data-answer="0">必须重新训练 SigLIP</button></div><p aria-live="polite" hidden>若每边的网格数量翻倍，视觉序列长度就会变为原来的四倍。理解分支可以保持不动。</p></fieldset>
-<a class="continue" href="#figures">论文插图 →</a></section><section class="chapter" id="figures" aria-label="论文插图"><h2 class="part-label">论文插图</h2><div class="mosaic"><figure class="plate" id="fig-1"><img alt="图 1 · Janus 的任务概览" data-index="1" decoding="async" height="314" loading="lazy" src="/media/3036b536a4249e2cb2fa.png" tabindex="0" width="1465"/><figcaption><em>01</em> Janus 的任务概览</figcaption></figure><figure class="plate" id="fig-2"><img alt="图 2 · 理解与生成的表示选择" data-index="2" decoding="async" height="806" loading="lazy" src="/media/27b9c817badaa9672008.webp" tabindex="0" width="1846"/><figcaption><em>02</em> 理解与生成的表示选择</figcaption></figure><figure class="plate" id="fig-5"><img alt="图 5 · 自回归目标" data-index="5" decoding="async" height="148" loading="lazy" src="/media/4cf886d45e10f9de666e.webp" tabindex="0" width="1446"/><figcaption><em>05</em> 自回归目标</figcaption></figure><figure class="plate" id="fig-8"><img alt="图 8 · 多模态理解案例" data-index="8" decoding="async" height="1087" loading="lazy" src="/media/9f88951ee6449ea557e2.webp" tabindex="0" width="1039"/><figcaption><em>08</em> 多模态理解案例</figcaption></figure></div></section></div></article><nav class="neighbours" aria-label="前后篇"><a href="/post/1dfc20ef.html">← Visual Instruction Tuning</a><a href="/post/9ffc0448.html">Janus-Pro →</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
- <a class="up" href="#top" hidden aria-label="回到开头">↑</a>
- <dialog id="zoom" aria-label="查看插图"><div class="zoom-body"><img alt=""></div><div class="zoom-tools"><button data-move="-1" aria-label="上一张">←</button><span></span><button data-move="1" aria-label="下一张">→</button><button id="actual" aria-label="切换原尺寸">放大</button><button id="exit" aria-label="关闭插图">×</button></div></dialog></body></html>
+<p>两者位置数相同，特征含义和输出空间不同。训练以 Sequence Packing 提高效率，同一步内按比例混合任务。基于 PyTorch 的 HAI-LLM 在 16 个节点上训练 7 天，每节点配备 8 张 40 GB A100。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>阶段</th>
+<th style="text-align:right">学习率</th>
+<th style="text-align:right">Batch</th>
+<th style="text-align:right">步数</th>
+<th>理解 ∶ 纯文本 ∶ 生成</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>I</td>
+<td data-col="学习率" style="text-align:right"><span class="math inline unit">10^{-3}</span></td>
+<td data-col="Batch" style="text-align:right">256</td>
+<td data-col="步数" style="text-align:right">10,000</td>
+<td data-col="理解 ∶ 纯文本 ∶ 生成">1 ∶ 0 ∶ 1</td>
+</tr>
+<tr>
+<td>II</td>
+<td data-col="学习率" style="text-align:right"><span class="math inline unit">10^{-4}</span></td>
+<td data-col="Batch" style="text-align:right">512</td>
+<td data-col="步数" style="text-align:right">180,000</td>
+<td data-col="理解 ∶ 纯文本 ∶ 生成">2 ∶ 3 ∶ 5</td>
+</tr>
+<tr>
+<td>III</td>
+<td data-col="学习率" style="text-align:right"><span class="math inline unit">2\times10^{-5}</span></td>
+<td data-col="Batch" style="text-align:right">256</td>
+<td data-col="步数" style="text-align:right">24,000</td>
+<td data-col="理解 ∶ 纯文本 ∶ 生成">7 ∶ 3 ∶ 10</td>
+</tr>
+</tbody>
+</table></div>
+<h2 data-outline="" id="4-2-Data-Setup">Data Setup</h2>
+<p><strong>Stage I</strong>　约 125 万条 ShareGPT4V 图文描述按 <code>&lt;image&gt;&lt;text&gt;</code> 排列，约 120 万条 ImageNet-1K 样本按 <code>&lt;category_name&gt;&lt;image&gt;</code> 排列。序列先后次序对应两种相反的预测方向。</p>
+<p><strong>Stage II</strong>　下表列出统一预训练使用的五类数据。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>数据</th>
+<th>来源及组织</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Text-only</td>
+<td data-col="">DeepSeek-LLM 预训练语料</td>
+</tr>
+<tr>
+<td>Interleaved Image–Text</td>
+<td data-col="">WikiHow 与 WIT，交错排列图像与文本</td>
+</tr>
+<tr>
+<td>Image Caption</td>
+<td data-col="">部分图片由开源多模态模型重新描述，按图像、描述指令、Caption 组织</td>
+</tr>
+<tr>
+<td>Table and Chart</td>
+<td data-col="">DeepSeek-VL 表格和图表数据，整理成问题与答案</td>
+</tr>
+<tr>
+<td>Visual Generation</td>
+<td data-col="">多源图文对及 200 万条内部数据，先放 Caption 再放图像，部分数据按美学分与尺寸过滤</td>
+</tr>
+</tbody>
+</table></div>
+<p>视觉生成前 120K 步使用 ImageNet，后 60K 步转入其他数据。训练时以 25% 概率只使用描述首句，适应短提示。</p>
+<p><strong>Stage III</strong>　按 <code>User: &lt;Input Message&gt;</code> 和 <code>Assistant: &lt;Response&gt;</code> 交替排列，多轮对话重复此结构。视觉生成使用第二阶段的部分图文对与 400 万条内部数据。</p>
+<a class="continue" href="#evidence">性能与消融 →</a></section><section aria-label="性能与消融" class="chapter" id="evidence"><h2 class="part-label">性能与消融</h2><h2 data-outline="" id="2-2-Multimodal-Understanding"><span class="group-anchor" id="5-Conclusion"></span><span class="group-anchor" id="Multimodal-Understanding-Performance"></span><span class="group-anchor" id="Multimodal-Understanding-1"></span><span class="group-anchor" id="Multimodal-Understanding"></span>Multimodal Understanding</h2>
+<p><a href="https://arxiv.org/pdf/2410.13848#page=8">论文表 2</a> 比较了理解专用与统一模型。下列参数量是语言主干规模。</p>
+<div class="sketch" data-args="多模态理解 · 表 2|MMBench ↑,100,,60.6,64.3,69.4|SEED ↑,100,,58.2,58.6,63.7|VQAv2 ↑,100,,78.2,78.5,77.3|GQA ↑,100,,57.5,62.0,59.1" data-chart="Qwen-VL-Chat 7B,LLaVA-v1.5 7B,Janus 1.3B"></div>
+<p>Janus 在 MMBench 和 SEED 上超过这两个 7B 模型，POPE 达到 87.0，高于 LLaVA-v1.5 的 85.9。VQAv2 则仍低于两者。不同基准所侧重的视觉能力不同。</p>
+<h2 data-outline="" id="2-1-Visual-Generation"><span class="group-anchor" id="Visualizations-of-Visual-Generation"></span><span class="group-anchor" id="Baseline-Construction"></span><span class="group-anchor" id="Visual-Generation-Performance"></span><span class="group-anchor" id="Visual-Generation-1"></span><span class="group-anchor" id="Visual-Generation"></span>Visual Generation</h2>
+<div class="pair">
+<figure class="bars"><figcaption>GenEval · Overall</figcaption><div class="band"><span>DALL-E 2</span><div><i class="" style="--w:52.0%"></i></div><b>52%</b></div><div class="band"><span>Show-o</span><div><i class="" style="--w:53.0%"></i></div><b>53%</b></div><div class="band"><span>SDXL</span><div><i class="" style="--w:55.0%"></i></div><b>55%</b></div><div class="band"><span>Janus</span><div><i class="on" style="--w:61.0%"></i></div><b>61%</b></div></figure>
+<div class="text">
+<p>GenEval 侧重物体、数量、属性和空间关系等指令符合度。FID 衡量生成与参考图像特征分布之间的距离，数值越低越好。</p>
+<p>Janus 在 MSCOCO-30K 和 MJHQ-30K 的 FID 分别为 8.53 与 10.10，优于统一模型 Show-o 的 9.24 与 15.18，以及 7B LWM 的 12.68 与 17.77。</p>
+</div>
+</div>
+<h2 data-outline="" id="4-3-Evaluation-Setup"><span class="group-anchor" id="核心问题"></span><span class="group-anchor" id="deepseek要点总结"></span><span class="group-anchor" id="4-5-Ablation-Studies-消融研究"></span>Ablation Studies</h2>
+<figure class="plate" id="fig-6"><img alt="图 6 · 表 5 的六组消融，分别改变输入表示与训练任务" data-index="6" decoding="async" height="566" loading="lazy" src="/media/e7c2b7d2d4fc898c95b2.png" tabindex="0" width="1837"/><figcaption><em>06</em> 表 5 的六组消融，分别改变输入表示与训练任务</figcaption></figure>
+<div class="front">
+<div class="text">
+<h3 data-outline="" id="Impact-of-Decoupling-Visual-Encoding-解耦视觉编码的影响"><span class="group-anchor" id="方法设计"></span><span class="group-anchor" id="创新点"></span>Decoupling Visual Encoding</h3>
+<p><strong>Exp-A</strong> 共用 VQ Tokenizer。COCO FID 为 8.72，理解任务较弱。<strong>Exp-B</strong> 用 SigLIP 蒸馏出语义更强的离散 Tokenizer，改善了理解能力，但与双编码器 <strong>Exp-D</strong> 仍有明显距离。</p>
+<p>B 的 FID 优于 D。作者提出两种可能解释，语义连贯的 ID 更容易预测，且 B 的视觉编码器比 D 的生成编码器参数更多。</p>
+</div>
+<div class="sketch" data-args="联合训练的三套表示 · 表 5|MMBench ↑,100,,35.0,52.7,69.4|POPE ↑,100,,60.1,82.4,87.0|SEED ↑,100,,34.9,54.9,63.7|MMMU ↑,50,,24.7,26.6,30.5|COCO FID ↓,10,,8.72,7.11,8.53" data-chart="A · 共用 VQ,B · 语义码本,D · 双编码器"></div>
+</div>
+<p><strong>Exp-C</strong> 沿用 B 的语义编码器，只训练理解。MMBench 由 52.7 升至 62.1，SEED 由 54.9 升至 60.8。固定编码器方案后再移除生成任务，更直接地检验了共享表示下的任务冲突。不同指标上的幅度并不相同。</p>
+<h3 data-outline="" id="Unified-Model-vs-Pure-Understanding-Pure-Generation"><span class="group-anchor" id="核心贡献"></span><span class="group-anchor" id="实验结果"></span>Unified Model vs. Pure Understanding &amp; Pure Generation</h3>
+<p>D 与 E 的理解任务步数相同，D 与 F 的生成任务步数相同。E 去掉生成数据，F 去掉理解数据。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>训练设置</th>
+<th style="text-align:right">POPE ↑</th>
+<th style="text-align:right">MMBench ↑</th>
+<th style="text-align:right">SEED ↑</th>
+<th style="text-align:right">MMMU ↑</th>
+<th style="text-align:right">COCO FID ↓</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>D · 联合</td>
+<td data-col="POPE ↑" style="text-align:right">87.0</td>
+<td data-col="MMBench ↑" style="text-align:right">69.4</td>
+<td data-col="SEED ↑" style="text-align:right">63.7</td>
+<td data-col="MMMU ↑" style="text-align:right">30.5</td>
+<td data-col="COCO FID ↓" style="text-align:right">8.53</td>
+</tr>
+<tr>
+<td>E · 理解</td>
+<td data-col="POPE ↑" style="text-align:right">85.9</td>
+<td data-col="MMBench ↑" style="text-align:right">70.6</td>
+<td data-col="SEED ↑" style="text-align:right">64.8</td>
+<td data-col="MMMU ↑" style="text-align:right">28.8</td>
+<td data-col="COCO FID ↓" style="text-align:right">—</td>
+</tr>
+<tr>
+<td>F · 生成</td>
+<td data-col="POPE ↑" style="text-align:right">—</td>
+<td data-col="MMBench ↑" style="text-align:right">—</td>
+<td data-col="SEED ↑" style="text-align:right">—</td>
+<td data-col="MMMU ↑" style="text-align:right">—</td>
+<td data-col="COCO FID ↓" style="text-align:right">8.92</td>
+</tr>
+</tbody>
+</table></div>
+<p>双编码器下联合训练表现接近两条单任务基线，部分指标有增益，部分稍降。这里对齐的是对应任务步数，不能据此认定三个实验的总计算预算相等。</p>
+<a class="continue" href="#takeaway">定性结果与结论 →</a></section><section aria-label="定性结果与结论" class="chapter" id="takeaway"><h2 class="part-label">定性结果与结论</h2><h2 data-outline="" id="4-6-Qualitative-Results"><span class="group-anchor" id="总结"></span><span class="group-anchor" id="未来潜力"></span>Qualitative Results</h2>
+<figure class="plate" id="fig-7"><img alt="图 7 · Janus 与扩散模型 SDXL、自回归模型 LlamaGen 的文生图结果" data-index="7" decoding="async" height="988" loading="lazy" src="/media/8ea9812bd9c43bd8aae7.webp" tabindex="0" width="1855"/><figcaption><em>07</em> Janus 与扩散模型 SDXL、自回归模型 LlamaGen 的文生图结果</figcaption></figure>
+<p>观察提示中限定的数量、颜色、位置以及对象之间的关系。原图中 Janus 能落实多项细节，这与 GenEval 所考察的组合指令遵循能力相关。</p>
+<figure class="plate" id="fig-8"><img alt="图 8 · Janus、Chameleon 与 Show-o 的多模态理解对照" data-index="8" decoding="async" height="1087" loading="lazy" src="/media/9f88951ee6449ea557e2.webp" tabindex="0" width="1039"/><figcaption><em>08</em> Janus、Chameleon 与 Show-o 的多模态理解对照</figcaption></figure>
+<p>在图中模因的解释任务里，Janus 识别了文字标题并结合画面判断情感，另两个共享编码器模型出现了读字偏差。细粒度 OCR 错误会直接影响后续语义推断。这类案例为消融实验提供具体例证。</p>
+<aside class="result"><h3>Decoupling Visual Encoding</h3>
+<p>两种任务共享序列建模能力，同时保留独立的表示与预测接口。SigLIP 对应语义理解，VQ 与 Image Head 对应离散图像生成。通过分阶段对齐、统一预训练与指令微调，1.3B 语言主干可以同时处理两类问题。</p>
+<p>论文附录还展示了多语种文生图。在文生图训练只使用英文描述的设定下，中文、法文、日文等提示仍能产生合理样本。这提示共享语言主干可能带来跨语言迁移，是否稳定还需更系统的多语言评估。</p>
+</aside>
+<div class="related"><a href="/post/b0093abe.html">生成模型基础 · 自编码器 ↗</a><a href="/post/9ffc0448.html">论文 · Janus-Pro ↗</a><a href="/post/2412426.html">论文 · VARGPT ↗</a></div></section></div></article><nav aria-label="前后篇" class="neighbours"><a href="/post/1dfc20ef.html">← Visual Instruction Tuning</a><a href="/post/9ffc0448.html">Janus-Pro →</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
+<a aria-label="回到开头" class="up" hidden="" href="#top">↑</a>
+<dialog aria-label="查看插图" id="zoom"><div class="zoom-body"><img alt=""/></div><div class="zoom-tools"><button aria-label="上一张" data-move="-1">←</button><span></span><button aria-label="下一张" data-move="1">→</button><button aria-label="切换原尺寸" id="actual">放大</button><button aria-label="关闭插图" id="exit">×</button></div></dialog></body></html>

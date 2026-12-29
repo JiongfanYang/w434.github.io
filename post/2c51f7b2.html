@@ -1,86 +1,274 @@
-<!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Yo&#x27;LLaVA:Your Personalized Language and Vision Assistant · w434</title>
-<meta name="theme-color" content="#fbf7ef"><link rel="icon" href="/favicon.svg">
-<link rel="stylesheet" href="/design.css?v=18fa3490e7"><script defer src="/site.js?v=57789d0f14"></script><link rel="stylesheet" href="/read.css?v=48001b0671"><link rel="stylesheet" href="/math/katex.min.css"><script defer src="/math/katex.min.js"></script><link rel="stylesheet" href="/sketches.css?v=e00c1d3fc5"><script defer src="/sketches.js?v=c9d94ef7d1"></script><script defer src="/charts.js?v=d97198591e"></script><script defer src="/read.js?v=ca457b8b08"></script></head>
-<body class="article-page project"><nav id="top" aria-label="站点"><div><a class="brand" href="/"><svg viewBox="0 0 48 42" width="40" height="35" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"/><path fill="#bc744a" stroke="none" d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0"/></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a href="/notes/">课程笔记</a><a href="/notes/?papers" aria-current="page">论文</a><a href="/notes/?books">书评</a><a href="/notes/?search" aria-label="搜索笔记" class="find"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.9"/><path d="m16 16 5.2 5.2"/></svg></a></div></div></nav><main id="reader"><article><header class="mast"><div><div class="crumb"><a href="/notes/?papers">← 论文</a><a href="https://arxiv.org/abs/2406.09400" class="source">arXiv ↗</a><a href="https://arxiv.org/pdf/2406.09400" class="source">PDF ↗</a></div><h1>Yo’LLaVA</h1><p class="paper-name" lang="en">Your Personalized Language and Vision Assistant</p><p class="question">怎么知道模型记住的是栗子，还是它脖子上的领结？</p></div><i class="stamp" aria-hidden="true" style="--x:75%;--y:25%"></i></header><nav class="tabs" aria-label="本篇目录"><div><div class="tablinks"><a href="#negatives">难负例</a><a href="#prompt">可学习提示</a><a href="#evidence">数据消融</a><a href="#limits">使用边界</a><a href="#figures">论文插图</a></div><button class="spread" aria-pressed="false" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section class="chapter" id="negatives" aria-label="难负例"><h2 class="part-label">难负例</h2><div class="front">
-<div class="text"><div class="standfirst"><p>一组照片里，栗子总戴着青色领结。给模型看一只没有领结的灰猫，它答对了。这道题检验不了模型靠什么认猫。换成一只戴同款领结的橘猫，<strong>相似的错误选项才开始提供信息</strong>。</p>
-</div>
-<h2>换一张照片，拆掉捷径</h2>
-<p>示意图里，栗子左眼有一块浅色斑。先让另一只同色猫戴上领结，再让栗子摘下领结。</p>
-<p>若模型认的是配饰，会在第二组误报，在第三组漏报。理想的训练集既包含同主体的变化，也包含足够相似的其他主体。</p>
+<!DOCTYPE html>
 
-</div>
-<div class="sketch" data-demo="negative" data-args=""></div>
-</div>
+<html lang="zh-CN"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
+<title>Yo'LLaVA:Your Personalized Language and Vision Assistant · w434</title>
+<meta content="#fbf7ef" name="theme-color"/><link href="/favicon.svg" rel="icon"/>
+<link href="/design.css?v=18fa3490e7" rel="stylesheet"/><script defer="" src="/site.js?v=57789d0f14"></script><link href="/read.css?v=48001b0671" rel="stylesheet"/><link href="/math/katex.min.css" rel="stylesheet"/><script defer="" src="/math/katex.min.js"></script><link href="/sketches.css?v=e00c1d3fc5" rel="stylesheet"/><script defer="" src="/illustrations.js?v=f54aba39a2"></script><script defer="" src="/charts.js?v=d97198591e"></script><script defer="" src="/draw-papers.js?v=537ce9cb46"></script><script defer="" src="/notebook.js?v=78896fb0fb"></script><script defer="" src="/read.js?v=ca457b8b08"></script><link href="/lecture.css?v=2f2e0a0f9c" rel="stylesheet"/><link href="/volumes.css?v=e4a6028856" rel="stylesheet"/></head>
+<body class="article-page project lectures"><nav aria-label="站点" id="top"><div><a class="brand" href="/"><svg aria-hidden="true" fill="none" height="35" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85" viewbox="0 0 48 42" width="40"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"></path><path d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0" fill="#bc744a" stroke="none"></path></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a href="/notes/">课程笔记</a><a aria-current="page" href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a aria-label="搜索笔记" class="find" href="/notes/?search"><svg aria-hidden="true" fill="none" height="21" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" viewbox="0 0 24 24" width="21"><circle cx="10.5" cy="10.5" r="6.9"></circle><path d="m16 16 5.2 5.2"></path></svg></a></div></div></nav><main id="reader"><article data-course="papers" data-slug="2c51f7b2"><header class="mast"><div><div class="crumb"><a href="/notes/?papers">← 论文</a><a class="source" href="https://arxiv.org/abs/2406.09400">arXiv ↗</a><a class="source" href="https://arxiv.org/pdf/2406.09400">PDF ↗</a></div><h1 id="Yo’LLaVA-Your-Personalized-Language-and-Vision-Assistant">Yo’LLaVA</h1><p class="paper-name" lang="en">Yo’LLaVA: Your Personalized Language and Vision Assistant</p></div><i aria-hidden="true" class="stamp" style="--x:75%;--y:25%"></i></header><nav aria-label="本篇目录" class="tabs"><div><div class="tablinks"><a href="#subject">个性化主体</a><a href="#prompt">可学习提示</a><a href="#negatives">难负例与属性监督</a><a href="#setup">实验设置</a><a href="#results">识别与问答</a><a href="#evidence">消融研究</a><a href="#limits">结论与边界</a></div><button aria-pressed="false" class="spread" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section aria-label="个性化主体" class="chapter" id="subject"><h2 class="part-label">个性化主体</h2><div class="standfirst"><p>通用 Large Multimodal Models（LMMs）可以识别犬种、描述照片，却很少从通用训练数据中获得某位用户与特定个体的对应关系。Yo’LLaVA 用少量照片学习主体的专属表示，以较短的可学习提示支持识别、视觉问答和纯文本对话。</p>
+</div><h2 data-outline="" id="Abstract"><span class="group-anchor" id="1-Introduction"></span>Introduction</h2>
+<p>“照片里的这个人正在做什么”需要识别场景中的身份和动作。若进一步要为这一位特定的人推荐生日礼物，还需要可靠的个体背景。训练语料中广泛存在人、狗、自行车等类别，用户为某个具体主体指定的名字和属性却很少出现。</p>
+<p>在 LLaVA 上引入用户给定的主体标识，例如用 <code>&lt;aka&gt;</code> 表示一个黄白色、狗形状的毛绒玩具。写出这些形容词并不难，但它们很可能同时适用于多件玩具。细微的轮廓、图案与局部配色需要更有判别力的表示。</p>
 <div class="twin">
-<aside class="case"><h3>检索难负例</h3>
-<p>把用户的几张参考图当查询，在候选图集中寻找相近的形状、纹理和类别。排除同一主体后，构造“这里有栗子吗”这样的否定训练对。随机负例容易获取，但往往用类别差异就能答对。</p>
-
+<aside class="case"><h3>保留预训练知识</h3>
+<p>冻结现有视觉、语言参数。新增一个能在输入和输出中引用的标识符，另用 <span class="math inline unit">k</span> 个潜在 token 记录视觉细节。输出端仅训练新标识符对应的分类权重，减少更新成本与灾难性遗忘风险。</p>
 </aside>
-<aside class="note"><h3>用对话补上属性</h3>
-<p>识别题可以只答“是”或“否”，不会强迫表示保留外观细节。作者还生成了围绕主体属性的对话。在一部分训练中拿走参考图，要求模型通过学到的表示回答。</p>
-
+<aside class="note"><h3>捕获细粒度差异</h3>
+<p>Hard Negative Mining 选择外观接近但身份不同的主体，构造正负识别训练。模型需要分辨同类别实例，单凭“黄色”“毛绒玩具”等类别特征无法解决这一任务。</p>
 </aside>
 </div>
-<figure class="plate" id="fig-5"><img alt="图 5 · 由正例和检索得到的相似负例构成识别任务" data-index="5" decoding="async" height="518" loading="lazy" src="/media/ab836cea4292880fa3e3.webp" tabindex="0" width="1901"/><figcaption><em>05</em> 由正例和检索得到的相似负例构成识别任务</figcaption></figure>
-<div class="related"><a href="/post/84d5925f.html">论文 · MyVLM ↗</a><a href="/post/4f1c98ac.html">论文 · Personalized Visual Instruction Tuning ↗</a></div><a class="continue" href="#prompt">可学习提示 →</a></section><section class="chapter" id="prompt" aria-label="可学习提示"><h2 class="part-label">可学习提示</h2><h2>一个名字，十六个隐含词元</h2>
-<p>可以把主体提示写成“<code>&lt;sks&gt;</code> 是 <span class="math inline">v_1,v_2,\ldots,v_k</span>”。名称是词表中新加入的条目，<span class="math inline">v_i</span> 是直接学习的向量。它们无需对应十六个能逐字解释的形容词。</p>
-
-<ol class="route"><li>参考照片与问答</li><li>标识符与软提示</li><li>冻结主干</li><li>含名字的回答</li></ol>
-<div class="math equation">\theta_{\rm new}=\{e_{\rm id},v_1,\dots,v_k,w_{\rm id}\}</div><p><span class="math inline">e_{\rm id}</span> 让模型读懂用户输入的名字，<span class="math inline">w_{\rm id}</span> 是输出层给这个名字新增的权重，允许模型在回答里说出名字。若隐藏维度为 <span class="math inline">d</span>，且输入输出权重独立，这部分有 <span class="math inline">(k+2)d</span> 个标量。</p>
-
-<details class="fold"><summary>为什么用 5 张图和 16 个词元？</summary><div>
-<p>论文默认用 LLaVA-1.5-13B，每个主体 5 张图、16 个软词元，并配约 100 张容易负例和 100 张困难负例。单独比较长度时，作者固定了 10 张参考图，只有标识符时的识别准确率约为 24%，16 个软词元时约为 91%。比较长度与比较图片数量的实验不是同一组设置。</p>
-
-</div></details>
-<figure class="plate" id="fig-12"><img alt="图 12 · 固定图片数后改变可训练词元数量" data-index="12" decoding="async" height="645" loading="lazy" src="/media/09b72f553f6947299df7.png" tabindex="0" width="1892"/><figcaption><em>12</em> 固定图片数后改变可训练词元数量</figcaption></figure>
-<figure class="plate" id="fig-13"><img alt="图 13 · 固定软词元数量后改变主体照片数" data-index="13" decoding="async" height="645" loading="lazy" src="/media/09b72f553f6947299df7.png" tabindex="0" width="1892"/><figcaption><em>13</em> 固定软词元数量后改变主体照片数</figcaption></figure>
-<p>方法和训练设置可查 <a href="https://arxiv.org/abs/2406.09400">原论文 第 3 节、第 4 节 与 第 6 节</a>。</p>
-<a class="continue" href="#evidence">数据消融 →</a></section><section class="chapter" id="evidence" aria-label="数据消融"><h2 class="part-label">数据消融</h2><div class="front">
-<div class="text">
-<h2>为什么只有对话还不够？</h2>
-<p>从识别训练开始，加上对话后的准确率提高 0.047。再加入检索负例，提高 0.160。两者贡献不同。对话给出了“怎么描述”的监督，负例则让相似主体的分界更清楚。</p>
-<p>图中的每一步都保留前面的组件。不能把这两个增量当作换一种加入顺序后也恒定的贡献。</p>
-
-</div>
-<figure class="bars"><figcaption>数据逐步加入后的准确率 · 表 7</figcaption><div class="band"><span>原始 LLaVA</span><div><i style="--w:50.0%" class=""></i></div><b>0.500</b></div><div class="band"><span>加入识别</span><div><i style="--w:70.7%" class=""></i></div><b>0.707</b></div><div class="band"><span>加入对话</span><div><i style="--w:75.4%" class=""></i></div><b>0.754</b></div><div class="band"><span>加入检索负例</span><div><i style="--w:91.4%" class="on"></i></div><b>0.914</b></div></figure>
-</div>
-<div class="sketch" data-chart="原始 LLaVA,Yo’LLaVA" data-args="同一模型上的主体识别 · 表 5|正例 ↑,1,,0.000,0.949|负例 ↑,1,,1.000,0.898|加权 ↑,1,,0.500,0.924"></div>
-<p>如果只看负例，原始模型的 1.000 很漂亮。切到正例，它一次也没有认出来。检查两侧结果，可以发现“永远说没有”这种无用策略。表 5 为主要比较，表 7 为数据消融，二者的终点数字应分别引用。见 <a href="https://arxiv.org/pdf/2406.09400#page=8">论文表 5–7</a>。</p>
-<a class="continue" href="#limits">使用边界 →</a></section><section class="chapter" id="limits" aria-label="使用边界"><h2 class="part-label">使用边界</h2><h2>三种个性化的代价分别落在哪里？</h2>
+<figure class="plate" id="fig-1"><img alt="图 1 · 用自然语言描述主体和用一组可学习 Soft Prompt 表示主体的区别" data-index="1" decoding="async" height="248" loading="lazy" src="/media/9f2de2fb1fd606908dd7.webp" tabindex="0" width="1894"/><figcaption id="figures"><em>01</em> 用自然语言描述主体和用一组可学习 Soft Prompt 表示主体的区别</figcaption></figure>
+<p>研究贡献包括提出个性化 LMM 任务、少样本参数高效训练方案、专门的训练与评测数据，以及论文列出的代码和模型开放计划。</p>
+<h2 data-outline="" id="2-Related-Work">Related Work</h2>
+<p><strong>Large Multimodal Models</strong>　LLM 的问答与推理能力经视觉编码器扩展到图文输入，可用于具身 AI 与机器人。识别名人、犬种依赖公开知识，识别某位用户或其宠物还需要个体指代。</p>
+<p><strong>Parameter-Efficient Fine-Tuning</strong>　全量微调的计算与显存开销较大。PEFT 可在原有层内增加少数参数，也可学习连续 Soft Prompt，引导冻结模型适应任务。后者已用于工具调用、从图像恢复提示、学习图像编辑等任务，本文将其用于表示个性化主体。</p>
 <div class="table"><table>
 <thead>
 <tr>
-<th>方法</th>
-<th>新增主体时</th>
-<th>查询时</th>
+<th>个性化场景</th>
+<th>适配对象</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><a href="/post/84d5925f.html">MyVLM</a></td>
-<td>准备概念头并优化向量</td>
-<td>检查是否触发，再附加表示</td>
+<td>图像生成</td>
+<td data-col="">优化概念 token 或生成器参数，重现主体的像素细节</td>
 </tr>
 <tr>
-<td>Yo’LLaVA</td>
-<td>优化标识符和软提示</td>
-<td>读入较短的已学提示</td>
+<td>语言模型</td>
+<td data-col="">用系统提示调整语气，或检索保存的元数据完成个性化推荐</td>
 </tr>
 <tr>
-<td><a href="/post/4f1c98ac.html">PVIT</a></td>
-<td>提供带名字的参考资料</td>
-<td>在当前上下文里进行比对</td>
+<td>多模态助手</td>
+<td data-col="">将文字事实与视觉身份绑定，再在新照片中定位、描述或讨论主体</td>
 </tr>
 </tbody>
 </table></div>
-
-<aside class="hint"><h3>只知道旧照片里的事</h3>
-<p>不输入照片也能答出栗子平时的毛色，说明提示存下了一些外观信息。问“它现在趴在哪里”仍需要当前场景。把“过去常见”当成“此刻可见”是个性化助手特别容易犯的错。</p>
-
+<p>例如 <code>&lt;bo&gt;</code> 是一只柴犬。模型需要把名字和照片对应起来，还能利用犬种知识推断其可能具有的特征。个体偏好则需更多证据。同期的 <a href="/post/84d5925f.html">MyVLM</a> 使用外部识别模块，Yo’LLaVA 研究如何把识别与对话都放在 LMM 内完成。</p>
+<a class="continue" href="#prompt">可学习提示 →</a></section><section aria-label="可学习提示" class="chapter" id="prompt"><h2 class="part-label">可学习提示</h2><h2 data-outline="" id="Large-Multimodal-Models"><span class="group-anchor" id="Personalizing-Multimodal-Models"></span>Personalizing the Subject</h2>
+<p>给定主体的少量图像 <span class="math inline unit">I_1,\ldots,I_n</span>，无需用户逐图提供文字描述。例如给出五张毛绒玩具的照片，指定名字 <code>&lt;sks&gt;</code>。适配后的模型需要具备三个层级的能力。</p>
+<ol class="route"><li>新图主体识别</li><li>有图时判断位置和动作</li><li>无图时描述内在属性</li></ol>
+<p>识别只要求判断主体是否在场。视觉问答还要求在新照片中找到该主体并解释上下文。纯文本对话则要求模型在缺少测试图像时仍知道主体的颜色、形状或类别。</p>
+<h2 data-outline="" id="3-Yo’LLaVA-Personalizing-LMMs-to-Understand-User-Specific-Concepts"><span class="group-anchor" id="3-1-Personalizing-the-Subject-as-a-Learnable-Prompt"></span>Personalizing the Subject as a Learnable Prompt</h2>
+<p>人工描述容易遗漏视觉细节，补充大量修饰语又会增加每次调用的上下文成本。论文将“<code>&lt;sks&gt;</code> 是某个主体”的描述向量化。</p>
+<div class="math equation">P_{\rm subj}=[e_{\rm sks},\,e_{\rm is},\,v_1,\ldots,v_k]</div><p><span class="math inline unit">e_{\rm sks}</span> 是新增词汇的输入嵌入，<span class="math inline unit">v_i</span> 是存储视觉属性的潜在 token。标识符可以作为答案的一部分出现。设原词表大小为 <span class="math inline unit">N</span>，隐藏维数为 <span class="math inline unit">C</span>，原文按列存放输出分类向量。</p>
+<div class="math equation">W\in\mathbb R^{C\times N}\ \longrightarrow\ [W,w_{\rm sks}]\in\mathbb R^{C\times(N+1)}</div><div class="math equation">\theta=\{e_{\rm sks},v_1,\ldots,v_k,w_{\rm sks}\}</div>
+<figure class="plate source-eq" id="fig-2"><img alt="图 2 · 可训练集合，最后一项是扩展分类头的第 N+1 列" data-index="2" decoding="async" height="66" loading="lazy" src="/media/dfd1f3491ede96fa971e.png" tabindex="0" width="1316"/><figcaption><em>02</em> 可训练集合，最后一项是扩展分类头的第 <span class="math inline unit">N+1</span> 列</figcaption></figure>
+<p>视觉编码器、视觉投影器和原有语言参数全部冻结。按输入、输出嵌入独立的记法，每个主体含 <span class="math inline unit">(k+1)C+C=(k+2)C</span> 个待学习标量。<span class="math inline unit">k=16</span> 时为 <span class="math inline unit">18C</span>。论文比较中的 16 指潜在提示长度，和可训练向量的总个数含义不同。</p>
+<h2 data-outline="" id="section-5">Training Objective</h2>
+<p>训练样本记作 <span class="math inline unit">(I_i,X_q^i,X_a^i)</span>。将已出现的指令和回答前缀记为 <span class="math inline unit">C_{&lt;j}</span>，长度为 <span class="math inline unit">L</span> 的目标响应按自回归方式计算条件似然。</p>
+<div class="math equation">p_\theta(X_a\mid I_i,X_q)=\prod_{j=1}^L p_\theta(x_j\mid I_i,C_{&lt;j})</div>
+<figure class="plate source-eq" id="fig-3"><img alt="图 3 · 原文式 1，历史上下文中包含已出现的指令与回答" data-index="3" decoding="async" height="109" loading="lazy" src="/media/4acb5a064cc2a322032e.png" tabindex="0" width="1305"/><figcaption><em>03</em> 原文式 1，历史上下文中包含已出现的指令与回答</figcaption></figure>
+<p>损失为目标响应的负对数似然。这里的 Mask 屏蔽不需要监督的提示位置，回答仍然逐 token 预测。更新只作用于上面的 <span class="math inline unit">\theta</span>。</p>
+<a class="continue" href="#negatives">难负例与属性监督 →</a></section><section aria-label="难负例与属性监督" class="chapter" id="negatives"><h2 class="part-label">难负例与属性监督</h2><h2 data-outline="" id="Parameter-Efficient-Fine-Tuning"><span class="group-anchor" id="3-2-Enhancing-Recognition-with-Hard-Negative-Mining-通过难负例挖掘学习识别主体"></span>Hard Negative Mining</h2>
+<p>仅使用少数正例，很难确定哪些属性对应身份。先从 LAION 随机抽取 100 张不含该主体的简单负例，模型可能学会区分玩具和其他物体，却把所有黄色狗形玩具都判为 <code>&lt;sks&gt;</code>。</p>
+<figure class="plate" id="fig-4"><img alt="图 4 · 从训练图像检索近邻负例，并利用训练图和模型生成对话" data-index="4" decoding="async" height="383" loading="lazy" src="/media/b2bf9fc1313f88433ec5.webp" tabindex="0" width="816"/><figcaption><em>04</em> 从训练图像检索近邻负例，并利用训练图和模型生成对话</figcaption></figure>
+<div class="front">
+<div class="text">
+<p>再用每张 <span class="math inline unit">I_i</span> 的 CLIP 图像嵌入检索相似度最高的 <span class="math inline unit">m</span> 张其他图像作为 Hard Negatives。若不考虑重复，负例数为</p>
+<div class="math equation">N_-=100+nm.</div><p>示意图中，浅斑是较稳定的外观特征，戴领结则可能随照片变化。困难负例保留了相似毛色与领结，正例可以没有领结。</p>
+</div>
+<div class="sketch" data-args="" data-demo="negative"></div>
+</div>
+<p>对每个正负图像随机选择询问主体是否可见的模板，再根据真实标签选择肯定或否定的回答模板。训练形式仍然是语言生成，识别的监督本质是二分类。</p>
+<figure class="plate" id="fig-5"><img alt="图 5 · 训练三元组中的正负识别样本，近似外观的不同主体应回答否定" data-index="5" decoding="async" height="518" loading="lazy" src="/media/ab836cea4292880fa3e3.webp" tabindex="0" width="1901"/><figcaption><em>05</em> 训练三元组中的正负识别样本，近似外观的不同主体应回答否定</figcaption></figure>
+<h2 data-outline="" id="3-3-Learning-to-Engage-in-Natural-Conversations-about-the-Subject-学习围绕主体进行自然对话">Learning to Engage in Natural Conversations</h2>
+<p>只训练二元识别时，模型可以判断主体是否出现，却可能无法进一步描述对象。原笔记用柴犬 <code>&lt;bo&gt;</code> 的细节描述来展示差异。</p>
+<figure class="plate" id="fig-6"><img alt="图 6 · 从识别对话扩展到属性描述时，模型的响应变化" data-index="6" decoding="async" height="289" loading="lazy" src="/media/cb07fa4ab9c8e0d9def4.png" tabindex="0" width="1903"/><figcaption><em>06</em> 从识别对话扩展到属性描述时，模型的响应变化</figcaption></figure>
+<p>人工编写 10 个基本问题，分为人物属性与一般主体属性两类，如发色、物体颜色等。需要特定结构的问题，如玩具尾巴的颜色，无法适用于所有主体，因而不进入通用模板。用 LLaVA 看每张训练图，为各模板生成属性答案。</p>
+<figure class="plate source-eq" id="fig-7"><img alt="图 7 · 在同组数据中，内在属性取自正例图像，训练时可去掉参考图" data-index="7" decoding="async" height="498" loading="lazy" src="/media/4a9a285c6c3e587c3e7a.webp" tabindex="0" width="1900"/><figcaption><em>07</em> 在同组数据中，内在属性取自正例图像，训练时可去掉参考图</figcaption></figure>
+<div class="pair">
+<aside class="case"><h3>合成答案时提供图像</h3>
+<p>用 <span class="math inline unit">(I_i,X_q^i)</span> 生成 <span class="math inline unit">X_a^i</span>。给出毛绒玩具的照片后，基础模型直接看图即可回答颜色，即使还没有学会名字对应的身份。</p>
 </aside>
-<fieldset class="quiz"><legend>哪张照片最能检验模型有没有把背景当成身份？</legend><div><button data-answer="0">同一张照片的高清版本</button><button data-answer="1">另一只猫出现在栗子常趴的窗台上</button></div><p aria-live="polite" hidden>保留背景、替换主体，正好让依赖场景的识别策略暴露出来。</p></fieldset>
-<a class="continue" href="#figures">论文插图 →</a></section><section class="chapter" id="figures" aria-label="论文插图"><h2 class="part-label">论文插图</h2><div class="mosaic"><figure class="plate" id="fig-1"><img alt="图 1 · 手写描述与软提示的差别" data-index="1" decoding="async" height="248" loading="lazy" src="/media/9f2de2fb1fd606908dd7.webp" tabindex="0" width="1894"/><figcaption><em>01</em> 手写描述与软提示的差别</figcaption></figure><figure class="plate" id="fig-2"><img alt="图 2 · 主体软提示" data-index="2" decoding="async" height="66" loading="lazy" src="/media/dfd1f3491ede96fa971e.png" tabindex="0" width="1316"/><figcaption><em>02</em> 主体软提示</figcaption></figure><figure class="plate" id="fig-3"><img alt="图 3 · 新增参数" data-index="3" decoding="async" height="109" loading="lazy" src="/media/4acb5a064cc2a322032e.png" tabindex="0" width="1305"/><figcaption><em>03</em> 新增参数</figcaption></figure><figure class="plate" id="fig-4"><img alt="图 4 · 检索近邻" data-index="4" decoding="async" height="383" loading="lazy" src="/media/b2bf9fc1313f88433ec5.webp" tabindex="0" width="816"/><figcaption><em>04</em> 检索近邻</figcaption></figure><figure class="plate" id="fig-6"><img alt="图 6 · 对话构造" data-index="6" decoding="async" height="289" loading="lazy" src="/media/cb07fa4ab9c8e0d9def4.png" tabindex="0" width="1903"/><figcaption><em>06</em> 对话构造</figcaption></figure><figure class="plate" id="fig-7"><img alt="图 7 · 无图问答" data-index="7" decoding="async" height="498" loading="lazy" src="/media/4a9a285c6c3e587c3e7a.webp" tabindex="0" width="1900"/><figcaption><em>07</em> 无图问答</figcaption></figure><figure class="plate" id="fig-8"><img alt="图 8 · 提示基线" data-index="8" decoding="async" height="258" loading="lazy" src="/media/3d89543eb590e072a5e4.webp" tabindex="0" width="1902"/><figcaption><em>08</em> 提示基线</figcaption></figure><figure class="plate" id="fig-9"><img alt="图 9 · 文本描述基线" data-index="9" decoding="async" height="389" loading="lazy" src="/media/e6603be47eaf689bdf18.webp" tabindex="0" width="1906"/><figcaption><em>09</em> 文本描述基线</figcaption></figure><figure class="plate" id="fig-10"><img alt="图 10 · 主体识别与问答" data-index="10" decoding="async" height="383" loading="lazy" src="/media/0604c6f34d9823241494.webp" tabindex="0" width="1903"/><figcaption><em>10</em> 主体识别与问答</figcaption></figure><figure class="plate" id="fig-11"><img alt="图 11 · MyVLM 对照" data-index="11" decoding="async" height="249" loading="lazy" src="/media/2520a8b68068fbfb1205.webp" tabindex="0" width="1910"/><figcaption><em>11</em> MyVLM 对照</figcaption></figure><figure class="plate" id="fig-14"><img alt="图 14 · 训练数据消融" data-index="14" decoding="async" height="288" loading="lazy" src="/media/8262de0926410d9e4ed8.png" tabindex="0" width="1907"/><figcaption><em>14</em> 训练数据消融</figcaption></figure></div></section></div></article><nav class="neighbours" aria-label="前后篇"><a href="/post/2412426.html">← VARGPT</a><a href="/post/84d5925f.html">MyVLM →</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
- <a class="up" href="#top" hidden aria-label="回到开头">↑</a>
- <dialog id="zoom" aria-label="查看插图"><div class="zoom-body"><img alt=""></div><div class="zoom-tools"><button data-move="-1" aria-label="上一张">←</button><span></span><button data-move="1" aria-label="下一张">→</button><button id="actual" aria-label="切换原尺寸">放大</button><button id="exit" aria-label="关闭插图">×</button></div></dialog></body></html>
+<aside class="note"><h3>训练属性时移去图像</h3>
+<p>只保留 <span class="math inline unit">(X_q^i,X_a^i)</span> 和主体提示，让回答依赖可训练表示中的视觉知识。正负识别任务仍保留图像，负责把提示与具体实例对应起来。</p>
+</aside>
+</div><a class="continue" href="#setup">实验设置 →</a></section><section aria-label="实验设置" class="chapter" id="setup"><h2 class="part-label">实验设置</h2><h2 data-outline="" id="4-Experimental-Setup"><span class="group-anchor" id="5-Results"></span><span class="group-anchor" id="Dataset"></span><span class="group-anchor" id="Training"></span>Training 与 Dataset</h2>
+<p>默认每主体 5 张训练图、16 个潜在 token，配约 100 张随机负例和 100 张检索负例。单轮对话，使用 LLaVA-1.5-13B 和 AdamW，学习率 <span class="math inline unit">10^{-3}</span>。每主体最多 15 个 epoch，按训练集识别准确率选取检查点，实验使用单张 A6000。</p>
+<p>40 个主体分别有 10 至 20 张图片，划分训练与测试。构成包括 10 位人物、5 只宠物、5 个地标、15 个物体及 5 个虚构角色。</p>
+<h2 data-outline="" id="Baselines"><span class="group-anchor" id="6-Ablation-Studies-消融研究"></span>Baselines</h2>
+<p>Vanilla LLaVA 不知道主体。文本提示基线分为用户手工描述与模型自动描述，后者先生成各张训练图的 Caption，再拼成长文本或压缩成摘要。</p>
+<figure class="plate" id="fig-8"><img alt="图 8 · 同一主体的人工描述与自动生成描述，提示的长度和信息密度不同" data-index="8" decoding="async" height="258" loading="lazy" src="/media/3d89543eb590e072a5e4.webp" tabindex="0" width="1902"/><figcaption><em>08</em> 同一主体的人工描述与自动生成描述，提示的长度和信息密度不同</figcaption></figure>
+<div class="table"><table>
+<thead>
+<tr>
+<th>条件</th>
+<th>主体信息的来源</th>
+<th style="text-align:right">提示长度</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Naive LLaVA</td>
+<td data-col="主体信息的来源">不提供个性化上下文</td>
+<td data-col="提示长度" style="text-align:right">0</td>
+</tr>
+<tr>
+<td>LLaVA + Text</td>
+<td data-col="主体信息的来源">自动汇总或拼接全部描述</td>
+<td data-col="提示长度" style="text-align:right">约 16 或 1,300 tokens</td>
+</tr>
+<tr>
+<td>LLaVA + Human</td>
+<td data-col="主体信息的来源">模拟用户手写提示</td>
+<td data-col="提示长度" style="text-align:right">约 16 tokens</td>
+</tr>
+<tr>
+<td>GPT-4V + Text / Human</td>
+<td data-col="主体信息的来源">同类简短文本描述</td>
+<td data-col="提示长度" style="text-align:right">约 16 tokens</td>
+</tr>
+<tr>
+<td>GPT-4V + Image</td>
+<td data-col="主体信息的来源">1 张或 5 张参考图及主体说明</td>
+<td data-col="提示长度" style="text-align:right">约 1,000 或 5,000 tokens</td>
+</tr>
+</tbody>
+</table></div>
+<figure class="plate source-eq" id="fig-9"><img alt="图 9 · 论文表 5 对照不同提示来源及推理时使用的 token 数" data-index="9" decoding="async" height="389" loading="lazy" src="/media/e6603be47eaf689bdf18.webp" tabindex="0" width="1906"/><figcaption><em>09</em> 论文表 5 对照不同提示来源及推理时使用的 token 数</figcaption></figure>
+<p>原实验使用的 LLaVA 版本不支持同样的多图会话，GPT-4V 可直接提供训练图作为参考。闭源模型无法按本文方法更新参数，这一列比较不同系统的可达结果，并非完全控制基座的消融。</p>
+<a class="continue" href="#results">识别与问答 →</a></section><section aria-label="识别与问答" class="chapter" id="results"><h2 class="part-label">识别与问答</h2><h2 data-outline="" id="5-1-Recognition-Ability">Recognition Ability</h2>
+<p>对每个主体，取其自身的 5 至 10 张测试图为正例，另外 39 个主体的测试图为负例，要求以单词或短语判断主体是否出现。若正例识别率为 <span class="math inline unit">\mathrm{TPR}</span>，负例识别率为 <span class="math inline unit">\mathrm{TNR}</span>，令测试集正例占比为 <span class="math inline unit">\pi</span>，则</p>
+<div class="math equation">\begin{aligned}\mathrm{Acc}&amp;=\pi\,\mathrm{TPR}+(1-\pi)\,\mathrm{TNR},\\ \mathrm{Balanced\ Acc}&amp;=\tfrac12(\mathrm{TPR}+\mathrm{TNR}).\end{aligned}</div>
+<figure class="plate" id="fig-10"><img alt="图 10 · 主体识别按正负两类等权，另列有图与无图问答成绩" data-index="10" decoding="async" height="383" loading="lazy" src="/media/0604c6f34d9823241494.webp" tabindex="0" width="1903"/><figcaption><em>10</em> 主体识别按正负两类等权，另列有图与无图问答成绩</figcaption></figure>
+<div class="pair">
+<div class="text">
+<p>若 40 个主体的测试图数量相同，<span class="math inline unit">\pi=1/40</span>。总回答“否”的模型会有 <span class="math inline unit">97.5\%</span> 的普通准确率，平衡准确率却只有 <span class="math inline unit">50\%</span>。</p>
+<p>图中固定<a href="https://arxiv.org/pdf/2406.09400#page=8">论文表 5</a> 的正负识别率，只改变测试集构成。表中使用已舍入的成绩，因此图里重算值与论文汇总的末位可能有差异。</p>
+</div>
+<div class="sketch" data-args="" data-panel="idBalance"></div>
+</div>
+<div class="front">
+<div class="text">
+<p>原始 LLaVA 的正例识别率为零。约 16 个 token 的短描述可把平衡准确率提高到 0.819 至 0.822，拼接到约 1.3K tokens 后反降到 0.650。背景细节可能冲淡主体特征。</p>
+<p>Yo’LLaVA 的结果为 <strong>0.924</strong>。GPT-4V 的文本提示为 0.838 至 0.841，单图与五图提示分别为 0.901 和 0.925。推理时的提示成本差别很大，可学习提示还需预先为每个主体训练。</p>
+</div>
+<div class="sketch" data-args="同一模型上的主体识别 · 表 5|正例 ↑,1,,0.000,0.949|负例 ↑,1,,1.000,0.898|加权 ↑,1,,0.500,0.924" data-chart="原始 LLaVA,Yo’LLaVA"></div>
+</div>
+<h2 data-outline="" id="5-2-Question-and-Answering">Question Answering</h2>
+<p>共 571 道二选一题，其中 171 道视觉题根据新照片判断位置或状态，400 道纯文本题询问主体类别与固有视觉特征。下表补全原笔记对照表的问答列。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>方法</th>
+<th style="text-align:right">平衡识别</th>
+<th style="text-align:right">视觉问答</th>
+<th style="text-align:right">纯文本问答</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>LLaVA</td>
+<td data-col="平衡识别" style="text-align:right">0.500</td>
+<td data-col="视觉问答" style="text-align:right">0.899</td>
+<td data-col="纯文本问答" style="text-align:right">0.659</td>
+</tr>
+<tr>
+<td>LLaVA + 自动短描述</td>
+<td data-col="平衡识别" style="text-align:right">0.819</td>
+<td data-col="视觉问答" style="text-align:right">0.913</td>
+<td data-col="纯文本问答" style="text-align:right">0.803</td>
+</tr>
+<tr>
+<td>LLaVA + 长描述</td>
+<td data-col="平衡识别" style="text-align:right">0.650</td>
+<td data-col="视觉问答" style="text-align:right">0.883</td>
+<td data-col="纯文本问答" style="text-align:right">0.663</td>
+</tr>
+<tr>
+<td>LLaVA + 人工描述</td>
+<td data-col="平衡识别" style="text-align:right">0.822</td>
+<td data-col="视觉问答" style="text-align:right">0.925</td>
+<td data-col="纯文本问答" style="text-align:right">0.790</td>
+</tr>
+<tr>
+<td>GPT-4V + 自动短描述</td>
+<td data-col="平衡识别" style="text-align:right">0.838</td>
+<td data-col="视觉问答" style="text-align:right">0.932</td>
+<td data-col="纯文本问答" style="text-align:right">0.770</td>
+</tr>
+<tr>
+<td>GPT-4V + 人工描述</td>
+<td data-col="平衡识别" style="text-align:right">0.841</td>
+<td data-col="视觉问答" style="text-align:right">0.936</td>
+<td data-col="纯文本问答" style="text-align:right">0.798</td>
+</tr>
+<tr>
+<td>GPT-4V + 单图</td>
+<td data-col="平衡识别" style="text-align:right">0.901</td>
+<td data-col="视觉问答" style="text-align:right">0.866</td>
+<td data-col="纯文本问答" style="text-align:right">0.982</td>
+</tr>
+<tr>
+<td>GPT-4V + 五图</td>
+<td data-col="平衡识别" style="text-align:right">0.925</td>
+<td data-col="视觉问答" style="text-align:right">0.887</td>
+<td data-col="纯文本问答" style="text-align:right">0.987</td>
+</tr>
+<tr>
+<td><strong>Yo’LLaVA</strong></td>
+<td data-col="平衡识别" style="text-align:right"><strong>0.924</strong></td>
+<td data-col="视觉问答" style="text-align:right"><strong>0.929</strong></td>
+<td data-col="纯文本问答" style="text-align:right"><strong>0.883</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p>有测试图时，模型即使不认识狗的名字，也可能直接读出毛色。Yo’LLaVA 的 0.929 在 LLaVA 组中最佳，表内两项 GPT-4V 文本提示的视觉问答成绩更高。纯文本题移去测试图后，可学习提示超过各文本提示基线。GPT-4V 图像提示仍有额外参考照片，内在属性可从照片中提取。</p>
+<h2 data-outline="" id="5-3-Comparison-wit-MyVLM">Comparison with MyVLM</h2>
+<p>按 MyVLM 的 29 个物体及其协议重新评估。识别准确率衡量在场判断，Caption Recall 衡量主体出现在图中时，描述至少一次包含其标识符的比例。</p>
+<figure class="plate" id="fig-11"><img alt="图 11 · MyVLM 数据集的独立比较，两个系统所需的外部识别模块和训练信息不同" data-index="11" decoding="async" height="249" loading="lazy" src="/media/2520a8b68068fbfb1205.webp" tabindex="0" width="1910"/><figcaption><em>11</em> MyVLM 数据集的独立比较，两个系统所需的外部识别模块和训练信息不同</figcaption></figure>
+<div class="table"><table>
+<thead>
+<tr>
+<th>方法</th>
+<th style="text-align:right">正例</th>
+<th style="text-align:right">负例</th>
+<th style="text-align:right">加权准确率</th>
+<th style="text-align:right">Caption Recall</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>MyVLM</td>
+<td data-col="正例" style="text-align:right">96.6%</td>
+<td data-col="负例" style="text-align:right">90.9%</td>
+<td data-col="加权准确率" style="text-align:right">93.8%</td>
+<td data-col="Caption Recall" style="text-align:right">96.0%</td>
+</tr>
+<tr>
+<td>Yo’LLaVA</td>
+<td data-col="正例" style="text-align:right">97.0%</td>
+<td data-col="负例" style="text-align:right">95.7%</td>
+<td data-col="加权准确率" style="text-align:right">96.4%</td>
+<td data-col="Caption Recall" style="text-align:right">100.0%</td>
+</tr>
+</tbody>
+</table></div>
+<p>Yo’LLaVA 在该协议下无需独立人脸或物体识别器。这里的 96.4% 与前面 40 主体数据集上的 92.4% 属于不同测试集。</p>
+<a class="continue" href="#evidence">消融研究 →</a></section><section aria-label="消融研究" class="chapter" id="evidence"><h2 class="part-label">消融研究</h2><h2 data-outline="" id="Number-of-trainable-tokens"><span class="group-anchor" id="2-核心方法"></span><span class="group-anchor" id="1-研究背景与问题"></span>Number of Trainable Tokens</h2>
+<p>固定 <span class="math inline unit">n=10</span>，令 <span class="math inline unit">k</span> 从 0 变化到 36。<span class="math inline unit">k=0</span> 时只学习标识符，论文报告其主体识别表现较低，约 24%。超过 8 个潜在 token 后正负识别整体改善。最终选用 <span class="math inline unit">k=16</span>，在该消融下约为 91%，兼顾提示长度和准确率。</p>
+<figure class="plate" id="fig-12"><img alt="图 12 · 上排固定图像数，比较不同潜在 token 数分别对负例、正例及加权结果的影响" data-index="12" decoding="async" height="645" loading="lazy" src="/media/09b72f553f6947299df7.png" tabindex="0" width="1892"/><figcaption><em>12</em> 上排固定图像数，比较不同潜在 token 数分别对负例、正例及加权结果的影响</figcaption></figure>
+<h2 data-outline="" id="Number-of-images"><span class="group-anchor" id="3-关键创新点"></span><span class="group-anchor" id="Yo’LLaVA框架"></span>Number of Images</h2>
+<p>固定 <span class="math inline unit">k=16</span>，将训练照片从 1 张增加到 10 张，识别能力整体上升。在该消融中，5 张是准确率首次超过 90% 的配置。</p>
+<figure class="plate source-eq" id="fig-13"><img alt="图 13 · 同一组图的下排，固定潜在提示长度，改变主体训练照片数" data-index="13" decoding="async" height="645" loading="lazy" src="/media/09b72f553f6947299df7.png" tabindex="0" width="1892"/><figcaption><em>13</em> 同一组图的下排，固定潜在提示长度，改变主体训练照片数</figcaption></figure>
+<h2 data-outline="" id="Dataset-creation"><span class="group-anchor" id="5-局限性"></span><span class="group-anchor" id="4-实验结果"></span><span class="group-anchor" id="DeepSeek要点总结"></span>Dataset Creation</h2>
+<div class="front">
+<div class="text">
+<p>只加入识别数据后，模型能判断主体是否出现，却仍难凭名字给出详细描述。加入属性对话后，识别与文字描述同时改善。再加入检索难负例，识别从 0.754 提高到 0.914。</p>
+<p>此处是表 7 的逐项消融，和表 5 的主结果分开报告。</p>
+</div>
+<figure class="bars"><figcaption>数据逐步加入后的准确率 · 表 7</figcaption><div class="band"><span>原始 LLaVA</span><div><i class="" style="--w:50.0%"></i></div><b>0.500</b></div><div class="band"><span>加入识别</span><div><i class="" style="--w:70.7%"></i></div><b>0.707</b></div><div class="band"><span>加入对话</span><div><i class="" style="--w:75.4%"></i></div><b>0.754</b></div><div class="band"><span>加入检索负例</span><div><i class="on" style="--w:91.4%"></i></div><b>0.914</b></div></figure>
+</div>
+<figure class="plate" id="fig-14"><img alt="图 14 · 用未在训练中出现的详细描述请求，考察模型对柴犬主体的文字表达" data-index="14" decoding="async" height="288" loading="lazy" src="/media/8262de0926410d9e4ed8.png" tabindex="0" width="1907"/><figcaption><em>14</em> 用未在训练中出现的详细描述请求，考察模型对柴犬主体的文字表达</figcaption></figure><a class="continue" href="#limits">结论与边界 →</a></section><section aria-label="结论与边界" class="chapter" id="limits"><h2 class="part-label">结论与边界</h2><h2 data-outline="" id="7-Conclusion"><span class="group-anchor" id="总结"></span><span class="group-anchor" id="6-应用与展望"></span>Conclusion</h2>
+<p>五张图、16 个潜在 token 和新增标识符把主体信息保存在小规模参数中。难负例提供实例区分信号，无图属性监督要求提示承载能在对话中被调用的视觉信息。和每次重新输入训练照片相比，这种做法节省重复请求的上下文预算。</p>
+<div class="twin">
+<aside class="case"><h3>视觉证据</h3>
+<p>主体在画面中过小会削弱细粒度识别。能读出类别、毛色和形状，并不代表能由照片确定生日、经历或偏好。对缺乏事实依据的描述仍需检查幻觉。</p>
+</aside>
+<aside class="note"><h3>后续方向</h3>
+<p>可将主体表示与用户授权的元数据结合，例如为宠物关联偏好或既有记录，也可探索语音与视觉联合个性化。原笔记列举了健康助手、定制教育和虚构角色交互等应用方向。</p>
+</aside>
+</div>
+<div class="related"><a href="/post/84d5925f.html">论文 · MyVLM ↗</a><a href="/post/4f1c98ac.html">论文 · Personalized Visual Instruction Tuning ↗</a></div></section></div></article><nav aria-label="前后篇" class="neighbours"><a href="/post/2412426.html">← VARGPT</a><a href="/post/84d5925f.html">MyVLM →</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
+<a aria-label="回到开头" class="up" hidden="" href="#top">↑</a>
+<dialog aria-label="查看插图" id="zoom"><div class="zoom-body"><img alt=""/></div><div class="zoom-tools"><button aria-label="上一张" data-move="-1">←</button><span></span><button aria-label="下一张" data-move="1">→</button><button aria-label="切换原尺寸" id="actual">放大</button><button aria-label="关闭插图" id="exit">×</button></div></dialog></body></html>
