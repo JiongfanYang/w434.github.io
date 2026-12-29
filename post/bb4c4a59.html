@@ -1,8 +1,661 @@
-<!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!DOCTYPE html>
+
+<html lang="zh-CN"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
 <title>多模态学习 期中考试复习 · w434</title>
-<meta name="theme-color" content="#fbf7ef"><link rel="icon" href="/favicon.svg">
-<link rel="stylesheet" href="/design.css?v=18fa3490e7"><script defer src="/site.js?v=57789d0f14"></script><link rel="stylesheet" href="/read.css?v=48001b0671"><script defer src="/read.js?v=ca457b8b08"></script></head>
-<body class="article-page bound"><nav id="top" aria-label="站点"><div><a class="brand" href="/"><svg viewBox="0 0 48 42" width="40" height="35" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"/><path fill="#bc744a" stroke="none" d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0"/></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a href="/notes/" aria-current="page">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a href="/notes/?search" aria-label="搜索笔记" class="find"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.9"/><path d="m16 16 5.2 5.2"/></svg></a></div></div></nav><main id="reader"><article class="compendium"><h1>多模态学习 期中考试复习</h1><details class="toc"><summary>目录</summary><a href="#page-1">1　激活函数与归一化</a><a href="#page-2">2　分类损失与卷积输出</a><a href="#page-3">3　卷积的参数量</a><a href="#page-4">4　两阶段目标检测</a><a href="#page-5">5　框的重叠与难例</a><a href="#page-6">6　从词向量到语言模型</a><a href="#page-7">7　循环网络与长短期记忆</a><a href="#page-8">8　多模态融合与相似度</a><a href="#page-9">9　图文对比与互信息</a><a href="#page-10">10　缩放点积注意力</a></details><section id="page-1"><h2>激活函数与归一化</h2><span class="proof"><span class="equation">σ(x) = 1 / (1 + e⁻ˣ)<br/>ReLU(x) = max(0, x)　　GELU(x) = x Φ(x)<br/>x̂ = (x − μ) / √(σ² + ε)，y = γx̂ + β</span>多层仿射变换仍可合并成一次仿射变换。加入非线性激活后，网络才有能力表达更复杂的映射。归一化后的缩放与偏移 γ、β 可由训练学习。</span></section><section id="page-2"><h2>分类损失与卷积输出</h2><span class="proof"><span class="equation">交叉熵　L = −∑ᵢ yᵢ log pᵢ<br/>输出宽度　⌊(W + 2P − K) / S⌋ + 1</span>卷积核宽 K，步幅 S，两侧各补 P 个像素，膨胀率取 1。池化通常改变空间尺寸，保留通道数。</span></section><section id="page-3"><h2>卷积的参数量</h2><span class="proof"><span class="equation">参数量 = Cₒᵤₜ (K² Cᵢₙ + 1)<br/>乘加次数 = Hₒᵤₜ Wₒᵤₜ Cₒᵤₜ K² Cᵢₙ</span>这里考虑边长 K 的普通卷积，每个输出通道有一个偏置。空间位置共享参数，因此图像变大主要增加运算量。</span></section><section id="page-4"><h2>两阶段目标检测</h2><span class="proof"><span class="equation">图像 → 共享特征图 → 候选区域 → 分类与框回归</span>Fast R-CNN 让不同区域共享特征提取。Faster R-CNN 再引入区域提议网络。RoI Align 用插值保留采样位置，减轻取整带来的偏差。</span></section><section id="page-5"><h2>框的重叠与难例</h2><span class="proof"><span class="equation">IoU = |A ∩ B| / |A ∪ B|<br/>FL(pₜ) = −αₜ (1 − pₜ)ᵞ log pₜ</span>IoU 衡量预测框与真实框的重合程度。γ 大于零时，模型越有把握地分对一个样本，它的损失就被压得越小。</span></section><section id="page-6"><h2>从词向量到语言模型</h2><span class="proof"><span class="equation">P(w₁,…,wₙ) = ∏ₜ P(wₜ | w₁,…,wₜ₋₁)</span>CBOW 用上下文预测中心词，Skip-gram 用中心词预测周围的词。N 元模型只保留最近 N−1 个词作为条件。</span></section><section id="page-7"><h2>循环网络与长短期记忆</h2><span class="proof"><span class="equation">cₜ = fₜ ⊙ cₜ₋₁ + iₜ ⊙ c̃ₜ<br/>hₜ = oₜ ⊙ tanh(cₜ)</span>遗忘门决定保留多少旧状态，输入门控制写入，输出门控制读取。⊙ 表示向量对应元素相乘。</span></section><section id="page-8"><h2>多模态融合与相似度</h2><span class="proof"><span class="equation">z = W₁x₁ + W₂x₂ + b<br/>cos(x, y) = xᵀy / (‖x‖₂ ‖y‖₂)</span>加法融合先将两个模态映射到同一维度。比较非零向量时，余弦相似度只取决于方向，适合比较归一化后的图文特征。</span></section><section id="page-9"><h2>图文对比与互信息</h2><span class="proof"><span class="equation">H(X) = −∑ₓ p(x) log p(x)<br/>I(X;Y) = H(X) − H(X | Y)</span>批内有 N 对图文时，相似度矩阵有 N 行 N 列，对角线是配对样本。CLIP 分别沿行和列做分类，让图片与对应文本相互检索。</span></section><section id="page-10"><h2>缩放点积注意力</h2><span class="proof"><span class="equation">Attention(Q,K,V) = softmax(QKᵀ / √dₖ) V</span>查询与键的点积给出相关性。每行归一化后，权重作用于值向量。对自回归解码器，还要在归一化前屏蔽未来位置。</span></section></article><a href="/notes/#multimodal">多模态学习目录</a><a href="/notes/">全部课程 →</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
- <a class="up" href="#top" hidden aria-label="回到开头">↑</a>
- <dialog id="zoom" aria-label="查看插图"><div class="zoom-body"><img alt=""></div><div class="zoom-tools"><button data-move="-1" aria-label="上一张">←</button><span></span><button data-move="1" aria-label="下一张">→</button><button id="actual" aria-label="切换原尺寸">放大</button><button id="exit" aria-label="关闭插图">×</button></div></dialog></body></html>
+<meta content="#fbf7ef" name="theme-color"/><link href="/favicon.svg" rel="icon"/>
+<link href="/design.css?v=18fa3490e7" rel="stylesheet"/><script defer="" src="/site.js?v=57789d0f14"></script><link href="/read.css?v=48001b0671" rel="stylesheet"/><link href="/math/katex.min.css" rel="stylesheet"/><script defer="" src="/math/katex.min.js"></script><link href="/sketches.css?v=e00c1d3fc5" rel="stylesheet"/><script defer="" src="/illustrations.js?v=f54aba39a2"></script><script defer="" src="/notebook.js?v=78896fb0fb"></script><script defer="" src="/read.js?v=ca457b8b08"></script><link href="/lecture.css?v=2f2e0a0f9c" rel="stylesheet"/><link href="/volumes.css?v=e4a6028856" rel="stylesheet"/></head>
+<body class="article-page learn lectures"><nav aria-label="站点" id="top"><div><a class="brand" href="/"><svg aria-hidden="true" fill="none" height="35" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85" viewbox="0 0 48 42" width="40"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"></path><path d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0" fill="#bc744a" stroke="none"></path></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a aria-current="page" href="/notes/">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a aria-label="搜索笔记" class="find" href="/notes/?search"><svg aria-hidden="true" fill="none" height="21" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" viewbox="0 0 24 24" width="21"><circle cx="10.5" cy="10.5" r="6.9"></circle><path d="m16 16 5.2 5.2"></path></svg></a></div></div></nav><main id="reader"><article data-course="multimodal" data-slug="bb4c4a59"><header class="mast"><div><div class="crumb"><a href="/notes/#multimodal">← 多模态学习</a></div><h1>期中考试复习 <em>Multimodal Learning</em></h1></div><i aria-hidden="true" class="stamp" style="--x:0%;--y:25%"></i></header><nav aria-label="本篇目录" class="tabs"><div><div class="tablinks"><a href="#features">Neural Networks</a><a href="#architecture">CNN architectures</a><a href="#regions">Object Detection</a><a href="#sequence">Language Models</a><a href="#fusion">Multimodal Representation</a><a href="#attend">Image Captioning</a></div><button aria-pressed="false" class="spread" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section aria-label="Neural Networks" class="chapter" id="features"><h2 class="part-label">Neural Networks</h2><section class="topic" data-num="01" id="page-1"><h2 data-num="01" id="section-1"><span>Linear Regression、Activation Functions 与 Normalization</span></h2>
+<h3 class="subheading" id="section-2">Linear Regression · Least Squares</h3>
+<p>在适当的激活函数和网络宽度条件下，前馈神经网络能够在紧集上一致逼近任意连续函数。<strong>非线性激活</strong>在这个结论中至关重要。如果只堆叠带偏置的线性层，得到的仍然是一个 affine transformation。</p>
+<div class="math equation" data-narrow="\begin{aligned}&amp;W_2(W_1x+b_1)+b_2\\&amp;=(W_2W_1)x+(W_2b_1+b_2).\end{aligned}">W_2(W_1x+b_1)+b_2=(W_2W_1)x+(W_2b_1+b_2).</div><p>先考虑一个线性输出。给定 <span class="math inline unit">D</span> 个样本 <span class="math inline unit">(x^{(d)},y^{(d)})</span>，Least Squares 以预测误差平方和为目标。</p>
+<div class="math equation">\begin{aligned}
+\mathcal L(w,b)&amp;=\sum_{d=1}^D\Vert w^\top x^{(d)}+b-y^{(d)}\Vert _2^2,\\
+(w^*,b^*)&amp;=\argmin_{w,b}\mathcal L(w,b).
+\end{aligned}</div><p>把常数 <span class="math inline unit">1</span> 并入每个输入，把 <span class="math inline unit">b</span> 并入 <span class="math inline unit">w</span>。按行堆叠输入得到 <span class="math inline unit">X</span>，按列堆叠标签得到 <span class="math inline unit">Y</span>。对每一个 <span class="math inline unit">w_j</span> 令偏导数为零，写成矩阵形式即</p>
+<div class="math equation" data-narrow="\begin{aligned}\nabla_w \mathcal L=2X^\top(Xw-Y)=0
+\\\Longrightarrow\ X^\top Xw=X^\top Y.\end{aligned}">\nabla_w \mathcal L=2X^\top(Xw-Y)=0
+\ \Longrightarrow\ X^\top Xw=X^\top Y.</div><p>若 <span class="math inline unit">X</span> 满列秩，则 <span class="math inline unit">w^*=(X^\top X)^{-1}X^\top Y</span>。加入非线性激活 <span class="math inline unit">\sigma</span> 后，目标变为 <span class="math inline">\sum_d\Vert \sigma(w^\top x^{(d)}+b)-y^{(d)}\Vert _2^2</span>，通常使用 gradient descent 优化。</p>
+<h3 class="subheading" id="section-3">Activation Functions</h3>
+<div class="pair">
+<div class="text">
+<h3 id="section-4">Sigmoid 与 tanh</h3>
+<p><span class="math inline unit">\sigma(x)=1/(1+e^{-x})</span> 将任意实数压到 <span class="math inline unit">(0,1)</span>，可将输出解释为概率。导数为 <span class="math inline unit">\sigma(x)(1-\sigma(x))</span>，两端接近饱和时，梯度趋近于零，参数更新缓慢。计算指数也比简单阈值操作昂贵。</p>
+<p>Sigmoid 非零中心。若某层的输入分量 <span class="math inline unit">a_j</span> 都为正，同一神经元对单样本的权重梯度 <span class="math inline unit">\partial L/\partial w_j=\delta a_j</span> 同号。若有的权重需要增大而另一些需要减小，单步更新就难以同时满足。</p>
+</div>
+<div class="sketch" data-args="" data-demo="activations"></div>
+</div>
+<p><span class="math inline unit">\tanh</span> 的输出范围是 <span class="math inline unit">(-1,1)</span>，以零为中心，但也有饱和区。其函数和导数分别为</p>
+<div class="math equation" data-narrow="\begin{gathered}\tanh x=\frac{2}{1+e^{-2x}}-1=\frac{e^x-e^{-x}}{e^x+e^{-x}},\\\tanh'(x)=1-\tanh^2x.\end{gathered}">\tanh x=\frac{2}{1+e^{-2x}}-1=\frac{e^x-e^{-x}}{e^x+e^{-x}},
+\qquad \tanh'(x)=1-\tanh^2x.</div>
+<div class="twin">
+<aside class="note"><h3>ReLU</h3>
+<p><span class="math inline unit">\operatorname{ReLU}(x)=\max(0,x)</span>。正半轴不饱和，计算高效，输出仍非零中心。负半轴导数为零，若单元持续接收负输入，可能停止更新。</p>
+</aside>
+<aside class="case"><h3>Leaky ReLU</h3>
+<div class="math equation">f(x)=\begin{cases}x&amp;x\ge0,\\ \alpha x&amp;x&lt;0.\end{cases}</div><p>取小的正数 <span class="math inline unit">\alpha</span>，使负半轴也有梯度。将斜率设为可学习参数时称为 PReLU。</p>
+</aside>
+</div>
+<h3 id="section-5">GELU、Swish 与 SwiGLU</h3>
+<p><strong>GELU</strong> 用标准正态分布的 CDF 调节输入。若 <span class="math inline unit">Z\sim\mathcal N(0,1)</span>，则 <span class="math inline">\operatorname{GELU}(x)=xP(Z\le x)=x\Phi(x)</span>。零点附近光滑，函数不全局单调。</p>
+<p><strong>Swish</strong> 定义为 <span class="math inline unit">x\sigma(\beta x)</span>，<span class="math inline unit">\beta</span> 可以固定或学习。取 <span class="math inline unit">\beta=1</span> 即 <span class="math inline unit">x\sigma(x)</span>，也称 SiLU。<strong>SwiGLU</strong> 使用两条线性投影分支，一条经过 Swish，另一条保留线性输出，再逐元素相乘。</p>
+<div class="math equation">\operatorname{SwiGLU}(x) = \operatorname{Swish}(xW)\odot(xV).</div><h3 class="subheading" id="section-6">Regularization</h3>
+<p>在经验风险上增加对权重的惩罚，控制过拟合。</p>
+<div class="math equation">\mathcal L(W)=\frac1N\sum_{i=1}^N L_i(f(x_i;W),y_i)+\lambda R(W).</div><p>L1 正则取 <span class="math inline unit">R(W)=\sum_{i,j}|W_{ij}|</span>，倾向于得到稀疏权重，有助于解释。L2 可以直接使用范数 <span class="math inline unit">\Vert W\Vert _2</span>，训练中更常见的是平方惩罚 <span class="math inline unit">\tfrac12\Vert W\Vert _2^2</span>。后者对 <span class="math inline unit">W</span> 的梯度是 <span class="math inline unit">W</span>，在标准 SGD 中对应 weight decay。</p>
+<h3 class="subheading" id="section-7">Batch Normalization</h3>
+<p>归一化控制层间数值尺度，改善训练稳定性。在激活函数前使用 BatchNorm 可以减少 Sigmoid 的输入大量进入饱和区的情况。对特征 <span class="math inline unit">k</span>，先标准化，再引入可学习的缩放和平移参数。</p>
+<div class="math equation" data-narrow="\begin{gathered}\hat x^{(k)}=\frac{x^{(k)}-\E[x^{(k)}]}{\sqrt{\operatorname{Var}[x^{(k)}]+\epsilon}},\\y^{(k)}=\gamma^{(k)}\hat x^{(k)}+\beta^{(k)}.\end{gathered}">\hat x^{(k)}=\frac{x^{(k)}-\E[x^{(k)}]}{\sqrt{\operatorname{Var}[x^{(k)}]+\epsilon}},
+\qquad y^{(k)}=\gamma^{(k)}\hat x^{(k)}+\beta^{(k)}.</div><p>训练时的均值和方差受随机 mini-batch 影响，测试时通常改用运行统计量。因此训练和测试行为不完全一致，小 batch 的统计量也可能较不稳定。</p>
+<div class="exhibit">
+<div class="sketch" data-args="" data-demo="normAxes"></div>
+<div class="text">
+<h3 id="section-8">Normalization axes</h3>
+<p>设输入按 <span class="math inline unit">N\times C\times H\times W</span> 排列。固定某个元素，下列不同方法使用的统计范围不同。图中可切换各轴，查看参与同一次统计的元素。</p>
+<p><strong>BatchNorm</strong> 在 CNN 中为每个通道统计所有样本与空间位置。<strong>LayerNorm</strong> 在单样本内统计，适用于 RNN 和 Transformer。<strong>InstanceNorm</strong> 分别对每个样本的每个通道沿 <span class="math inline unit">H,W</span> 统计，常见于 style transfer。</p>
+</div>
+</div>
+<div class="table"><table>
+<thead>
+<tr>
+<th>输入</th>
+<th>操作与统计轴</th>
+<th>保留维数的统计量形状</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><span class="math inline unit">N\times D</span></td>
+<td data-col="操作与统计轴">BN 沿 <span class="math inline unit">N</span></td>
+<td data-col="保留维数的统计量形状"><span class="math inline unit">1\times D</span></td>
+</tr>
+<tr>
+<td><span class="math inline unit">N\times C\times H\times W</span></td>
+<td data-col="操作与统计轴">BN 沿 <span class="math inline unit">N,H,W</span></td>
+<td data-col="保留维数的统计量形状"><span class="math inline unit">1\times C\times1\times1</span></td>
+</tr>
+<tr>
+<td><span class="math inline unit">N\times D</span></td>
+<td data-col="操作与统计轴">LN 沿 <span class="math inline unit">D</span></td>
+<td data-col="保留维数的统计量形状"><span class="math inline unit">N\times1</span></td>
+</tr>
+<tr>
+<td><span class="math inline unit">N\times C\times H\times W</span></td>
+<td data-col="操作与统计轴">LN 沿 <span class="math inline unit">C,H,W</span></td>
+<td data-col="保留维数的统计量形状"><span class="math inline unit">N\times1\times1\times1</span></td>
+</tr>
+<tr>
+<td><span class="math inline unit">N\times C\times H\times W</span></td>
+<td data-col="操作与统计轴">IN 沿 <span class="math inline unit">H,W</span></td>
+<td data-col="保留维数的统计量形状"><span class="math inline unit">N\times C\times1\times1</span></td>
+</tr>
+</tbody>
+</table></div>
+<p>输出形状与原始输入相同。Transformer 中常按每个 token 的 hidden dimension 独立执行 LayerNorm。</p>
+</section>
+<section class="topic" data-num="02" id="page-2"><h2 data-num="02" id="section-9"><span>RMSNorm、Dropout、Classification 与 CNN</span></h2>
+<h3 id="section-10">RMSNorm 与 Dropout</h3>
+<p>RMSNorm 不先减去均值，而是除以当前向量的均方根。缩放因子依赖于输入，因此整个操作具有非线性。</p>
+<div class="math equation">y_i=\gamma_i\frac{x_i}{\sqrt{\epsilon+\frac1D\sum_{j=1}^D x_j^2}}.</div><p><strong>Dropout</strong> 训练时以概率 <span class="math inline unit">p</span> 随机屏蔽神经元。设 <span class="math inline unit">m_j\sim\mathrm{Bernoulli}(1-p)</span>，采用 inverted dropout 的实现有 <span class="math inline unit">\tilde h_j=m_jh_j/(1-p)</span>。这样 <span class="math inline unit">\E[\tilde h_j]=h_j</span>。测试时关闭随机 mask。</p>
+<p>每次只保留部分特征，有助于减少对某个神经元或某组共适应特征的依赖。训练可看作多个共享参数子网络的联合训练，推断时近似汇总不同子网络的效果。</p>
+<p><strong>Regularization 与优化手段</strong>包括 Dropout、weight decay、normalization layer、data augmentation、同时优化多个相关目标、集成和 gradient clipping。其中梯度裁剪主要限制梯度幅度，用于稳定训练。多任务训练和集成的作用分别来自共享表示与组合多个预测。</p>
+<h3 id="section-11">Classification loss</h3>
+<div class="twin">
+<aside class="case"><h3>Binary classification</h3>
+<p>用 <span class="math inline unit">p=\sigma(z)</span> 预测正类概率。推断时若 <span class="math inline unit">p&gt;0.5</span> 则输出 <span class="math inline unit">1</span>，否则输出 <span class="math inline unit">0</span>。阈值函数几乎处处导数为零，训练时直接在概率上定义 binary cross-entropy。</p>
+<div class="math equation">L=-[y\log p+(1-y)\log(1-p)].</div><p>当 <span class="math inline unit">y=1</span> 时，只剩 <span class="math inline unit">-\log p</span>。链式法则给出 <span class="math inline unit">\partial L/\partial z=p-y</span>。</p>
+</aside>
+<aside class="note"><h3>Multi-class classification</h3>
+<p>若每个样本恰好属于 <span class="math inline unit">C</span> 类中的一类，先对 logits <span class="math inline unit">z=f(x;\theta)</span> 进行 softmax 归一化。</p>
+<div class="math equation">\hat y_i=\frac{\exp z_i}{\sum_{j=1}^C\exp z_j}.</div><p>用 cross-entropy 比较标签分布和预测分布。</p>
+<div class="math equation">L=H(y,\hat y)=-\sum_{i=1}^C y_i\log\hat y_i.</div>
+</aside>
+</div>
+<h3 class="subheading" id="section-12">Convolutional Neural Networks</h3>
+<h3 id="section-13">Filters</h3>
+<p>原式中每个系数约为 <span class="math inline unit">0.11</span> 的均值核对邻域取平均，具有模糊效果。第二个核沿水平方向求差，可增强竖直边缘。</p>
+<div class="math equation" data-narrow="\begin{gathered}K_{\rm avg}=\tfrac19
+\begin{bmatrix}1&amp;1&amp;1\\1&amp;1&amp;1\\1&amp;1&amp;1\end{bmatrix},\\K_x=\begin{bmatrix}-1&amp;0&amp;1\\-1&amp;0&amp;1\\-1&amp;0&amp;1\end{bmatrix}.\end{gathered}">K_{\rm avg}=\tfrac19
+\begin{bmatrix}1&amp;1&amp;1\\1&amp;1&amp;1\\1&amp;1&amp;1\end{bmatrix},
+\qquad
+K_x=\begin{bmatrix}-1&amp;0&amp;1\\-1&amp;0&amp;1\\-1&amp;0&amp;1\end{bmatrix}.</div><p>一个 <span class="math inline unit">H_k\times W_k</span> 的普通卷积核覆盖全部 <span class="math inline unit">D</span> 个输入通道。若一共有 <span class="math inline unit">K</span> 个这样的核，得到 <span class="math inline unit">K</span> 个输出通道。每个核带一个 bias 时，参数量为 <span class="math inline unit">H_kW_kDK+K</span>。使用 <span class="math inline unit">1\times1</span> 卷积可以通过改变核数调节通道数，同时在每个位置混合通道信息。</p>
+<div class="pair">
+<div class="text">
+<h3 id="section-14">Output size</h3>
+<p>给定 padding <span class="math inline unit">P</span>、stride <span class="math inline unit">S</span> 与边长 <span class="math inline unit">F</span>，普通卷积的输出尺寸为</p>
+<div class="math equation">\begin{aligned}
+W'&amp;=\left\lfloor\frac{W+2P-F}{S}\right\rfloor+1,\\
+H'&amp;=\left\lfloor\frac{H+2P-F}{S}\right\rfloor+1.
+\end{aligned}</div><p>若 dilation 为 <span class="math inline unit">D_{\rm dil}</span>，需将 <span class="math inline unit">F</span> 换成 <span class="math inline unit">1+D_{\rm dil}(F-1)</span>。向下取整是因为窗口需要完整落在补边后的有效范围内。</p>
+</div>
+<div class="sketch" data-args="" data-demo="convSize"></div>
+</div>
+<h3 id="section-15">Pooling 与 Fully Connected Layer</h3>
+<p>常规 pooling 在各 channel 独立执行，不改变 channel 数量，也没有可学习参数。无补边时，</p>
+<div class="math equation" data-narrow="\begin{gathered}W'=\left\lfloor\frac{W-F}{S}\right\rfloor+1,\\H'=\left\lfloor\frac{H-F}{S}\right\rfloor+1,\\D'=D .\end{gathered}">W'=\left\lfloor\frac{W-F}{S}\right\rfloor+1,\quad
+H'=\left\lfloor\frac{H-F}{S}\right\rfloor+1,\quad D'=D .</div><p>Fully Connected Layer 的权重数为输入维数乘输出维数，若带 bias 还需加上输出维数。进行 data augmentation 时，对图像 resize 或 crop，需要使送入固定尺寸网络的 patch 形状一致。</p>
+<h3 id="section-16">从分类到 Detection</h3>
+<p>常规分类头的输出维度预先固定，而一幅图中的目标实例数事先未知。若直接给每个目标分配一个类别和一组坐标，所需的输出长度将随图像而变。这一矛盾引出后面的 region proposals 与 dense prediction。</p>
+<div class="related"><a href="/post/6eed0156.html">计算机视觉 · 卷积网络 · 局部特征 ↗</a><a href="/post/5a4822b7.html">人工智能基础 · 深度学习 ↗</a></div>
+</section><a class="continue" href="#architecture">CNN architectures →</a></section><section aria-label="CNN architectures" class="chapter" id="architecture"><h2 class="part-label">CNN architectures</h2><section class="topic" data-num="03" id="page-3"><h2 data-num="03" id="section-17"><span>Memory、Parameters、FLOPs 与网络结构</span></h2>
+<h3 class="subheading" id="section-18">每层的存储与计算</h3>
+<p>设输出为 <span class="math inline unit">C_{\rm out}\times H'\times W'</span>，卷积核为 <span class="math inline unit">K\times K</span>，输入有 <span class="math inline unit">C_{\rm in}</span> 个通道。需要分别计算 activation memory、parameters 和计算量。以下按单张图像、每个 FP32 元素 <span class="math inline unit">4</span> bytes 计算。</p>
+<div class="tour">
+<div class="sketch" data-args="" data-demo="macCount"></div>
+<div class="stops">
+<details class="stop" data-act="原题" data-values=""><summary><span>Activation memory</span></summary><div>
+<p>先数输出元素。<span class="math inline unit">64\times56\times56=200\,704</span>。再乘单个元素的字节数并换算单位，得到 <span class="math inline unit">200\,704\times4/1024=784</span> KiB。</p>
+</div></details>
+<details class="stop" data-act="普通" data-values="56,3,64,11"><summary><span>Parameters 与 MACs</span></summary><div>
+<p>每个输出位置的卷积使用 <span class="math inline unit">3\times11\times11=363</span> 个权重。64 个核及各自的 bias 共 <span class="math inline unit">(363+1)\times64=23\,296</span> 个参数。总乘加次数为 <span class="math inline unit">200\,704\times363=72\,855\,552</span>。</p>
+</div></details>
+<details class="stop" data-act="普通" data-values="28,3,64,11"><summary><span>空间尺寸与权重共享</span></summary><div>
+<p>输出边长减半，输出元素个数和乘加次数都降为四分之一。卷积核沿空间位置共享，参数量不变。</p>
+</div></details>
+<details class="stop" data-act="3 × 3" data-values=""><summary><span>Depthwise separable convolution</span></summary><div>
+<p>输入通道为 32，输出通道为 64，核大小为 <span class="math inline unit">3\times3</span>。先按通道独立卷积，再用 <span class="math inline unit">1\times1</span> 卷积混合通道。乘加数约为常规卷积的 <span class="math inline unit">12.7\%</span>。</p>
+</div></details>
+</div>
+</div>
+<p>按原计算口径，主要计算量按每个输出所需的乘法次数估算。一个乘加记作一次 <strong>MAC</strong>，若乘法和加法各计一次浮点运算，卷积的 <strong>FLOPs</strong> 约为 MACs 的两倍。记 <span class="math inline unit">m=C_{\rm in}</span>，<span class="math inline unit">n=C_{\rm out}</span>，<span class="math inline unit">S=H'W'</span>。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>层</th>
+<th>含偏置的参数量</th>
+<th>主要运算量</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Convolution</td>
+<td data-col="含偏置的参数量"><span class="math inline unit">K^2mn+n</span></td>
+<td data-col="主要运算量"><span class="math inline unit">nS\cdot mK^2</span> MACs</td>
+</tr>
+<tr>
+<td>Pooling</td>
+<td data-col="含偏置的参数量"><span class="math inline unit">0</span>，<span class="math inline unit">n=m</span></td>
+<td data-col="主要运算量">读 <span class="math inline unit">nSK^2</span> 个值，最大池化约 <span class="math inline unit">nS(K^2-1)</span> 次比较</td>
+</tr>
+<tr>
+<td>Fully connected</td>
+<td data-col="含偏置的参数量"><span class="math inline unit">mn+n</span></td>
+<td data-col="主要运算量"><span class="math inline unit">mn</span> MACs</td>
+</tr>
+<tr>
+<td>Depthwise + Pointwise</td>
+<td data-col="含偏置的参数量"><span class="math inline unit">K^2m+m+mn+n</span></td>
+<td data-col="主要运算量"><span class="math inline unit">S(K^2m+mn)</span> MACs</td>
+</tr>
+</tbody>
+</table></div>
+<p>训练内存还包括需要保留的中间激活、梯度和优化器状态。单层输出的 <span class="math inline unit">784</span> KiB 只统计该层的前向结果。</p>
+<h3 class="subheading" id="section-19">AlexNet、VGG、GoogLeNet 与 ResNet</h3>
+<p><strong>AlexNet</strong> 的早期层空间分辨率较大，激活占用较多内存。后期层展开特征再接 FC，大量参数集中在网络末端。这也说明为何缩减参数量与降低内存占用要分开计算。</p>
+<div class="pair">
+<div class="text">
+<h3 id="section-20">VGG</h3>
+<p>典型卷积使用 <span class="math inline unit">3\times3</span>、stride 1、padding 1，max pooling 使用 <span class="math inline unit">2\times2</span>、stride 2。叠加两个 <span class="math inline unit">3\times3</span> 卷积，在步幅为 1 时具有 <span class="math inline unit">5\times5</span> 的感受野。等宽通道下忽略偏置，参数量由 <span class="math inline unit">25C^2</span> 变为 <span class="math inline unit">18C^2</span>，并增加了一次非线性变换。</p>
+</div>
+<div class="sketch" data-args="" data-demo="params"></div>
+</div>
+<p><strong>GoogLeNet</strong> 的 Inception module 并行使用不同大小的卷积核获取多尺度特征。<span class="math inline unit">1\times1</span> 卷积调节中间通道数，减少大核的计算。网络末端的 global average pooling 将每个通道汇聚为一个数，降低空间维度和后续 FC 的参数量。</p>
+<p><strong>ResNet</strong> 针对深层网络可能出现的 degradation。理论上，在较浅网络上附加能够实现恒等变换的层，性能至少可以保持。直接训练更深网络时，这种解却可能难以优化。Residual block 改为学习 <span class="math inline unit">F(x)</span>，将输入通过 shortcut 加回。</p>
+<ol class="route"><li><span class="math inline unit">x</span></li><li>Conv → ReLU → Conv</li><li><span class="math inline unit">F(x)+x</span></li><li>ReLU</li></ol>
+<p>当 <span class="math inline unit">F(x)</span> 接近零时，残差加法直接保留输入。沿加法支路反向传播的 Jacobian 含 <span class="math inline unit">I+\partial F/\partial x</span>，为梯度提供直接路径。尺寸不匹配时可对 shortcut 做 projection。</p>
+<p><strong>Bottleneck block</strong> 用 <span class="math inline unit">1\times1</span> 降低中间通道数，经 <span class="math inline unit">3\times3</span> 卷积处理，再用 <span class="math inline unit">1\times1</span> 升维。这样能以较小的额外计算开销增加网络深度、引入非线性，并保留较宽的输出通道。</p>
+<h3 class="subheading" id="section-21">Small deep neural networks</h3>
+<p>减少全连接层、输入分辨率、channel 数量或 kernel size 都能降低部分成本。也可以使用 depthwise separable convolution 改变卷积结构，或借助 knowledge distillation 将大模型的输出和特征迁移给较小模型。</p>
+<p>普通卷积同时处理空间和通道。<strong>Depthwise convolution</strong> 对每个输入通道独立做空间卷积，<strong>Pointwise convolution</strong> 再用 <span class="math inline unit">1\times1</span> 在通道间交互。忽略偏置时，计算量之比为</p>
+<div class="math equation">\frac{K^2mH'W'+mnH'W'}{K^2mnH'W'}
+=\frac1n+\frac1{K^2}.</div><p>因此当 <span class="math inline unit">K=3</span> 且输出通道数较大时，主要卷积计算量可下降到原先的约 <span class="math inline unit">1/8</span> 至 <span class="math inline unit">1/9</span>。真实运行时间还取决于访存与算子实现。</p>
+</section><a class="continue" href="#regions">Object Detection →</a></section><section aria-label="Object Detection" class="chapter" id="regions"><h2 class="part-label">Object Detection</h2><section class="topic" data-num="04" id="page-4"><h2 data-num="04" id="section-22"><span>Region Proposals、R-CNN 与 RoI Align</span></h2>
+<h3 class="subheading" id="section-23">Sliding Window 与 Region Proposals</h3>
+<p>Object Detection 既要判断目标类别，也要回归 bounding box 的坐标。不同图像包含不同数量的物体，输出维度难以预先确定。使用 sliding window 枚举位置、尺度和宽高比，再将每个 patch 送入 CNN，可以把检测转化为一系列固定维度的预测，但前向传播次数过多。</p>
+<p><strong>Region Proposal</strong> 先选出最可能包含物体的区域，再对这些区域做分类与回归。Selective Search 的核心是贪心合并。初始分割得到小区域集合 <span class="math inline unit">R</span>，计算相邻区域的相似度，存入集合 <span class="math inline unit">S</span>。每次取相似度最高的一对，合并为更大的区域，更新与邻居的相似度。</p>
+<p><span class="math inline unit">S</span> 中失效的记录随合并而删除，新的相似度不断加入。<span class="math inline unit">R</span> 保留历次产生的区域，包括不再参与合并的区域。直到 <span class="math inline unit">S</span> 为空，若邻接图连通，最后一个区域覆盖整幅图。将各层级区域的外接矩形作为 proposals。</p>
+<h3 id="section-24">R-CNN</h3>
+<ol class="route"><li>Input image</li><li>Region proposals</li><li>Warp / Resize</li><li>CNN</li><li>SVM</li><li>Bounding box regression</li></ol>
+<p>对每个 proposal 裁剪、缩放，使输入尺寸一致。每个区域独立前传，得到 feature vector。使用逐类 SVM 分类，另用线性回归修正边界框。框的重叠程度由 <strong>Intersection over Union</strong> 衡量。</p>
+<div class="math equation">\operatorname{IoU}(A,B)=\frac{\operatorname{area}(A\cap B)}{\operatorname{area}(A\cup B)}.</div><p>检测训练集有限，深层网络容易过拟合。在分类数据集上预训练，再对检测任务 fine-tune。微调时可适当降低正样本的重叠阈值以增加样本数，训练 SVM 时再采用较严格的正负样本划分。测试时，重叠区域重复前传仍然是主要开销。</p>
+<h3 id="section-25">Fast R-CNN</h3>
+<ol class="route"><li>Input image</li><li>Shared CNN</li><li>RoI Pooling</li><li>FC</li><li>分类与回归</li></ol>
+<p>先对整图前传一次，把外部算法产生的候选框映射到共享 feature map。框的大小不同，而进入 FC 的向量必须等长。<strong>RoI Pooling</strong> 将每个框尽可能均匀地划分为固定数量的 bins，每个 bin 独立执行 max pooling。</p>
+<div class="twin">
+<aside class="case"><h3><span class="math inline unit">5\times7</span> 区域到 <span class="math inline unit">2\times2</span> 输出</h3>
+<p>沿两个方向的理想间距分别为 <span class="math inline unit">5/2=2.5</span> 和 <span class="math inline unit">7/2=3.5</span>。按手稿用 floor 取内部边界，得到下列分块尺寸。</p>
+<div class="math equation">\begin{bmatrix}2\times3&amp;2\times4\\3\times3&amp;3\times4\end{bmatrix}</div><p>每个区块输出一个最大值，每个 channel 得到 <span class="math inline unit">2\times2</span> 个输出。具体实现还可采用起点向下、终点向上取整。</p>
+</aside>
+<aside class="note"><h3>两次量化</h3>
+<p>图像坐标映射到低分辨率特征图时，框边界的取整产生第一次误差。分块边界再次取整产生第二次误差。若 backbone 总步幅为 16，特征图上一个单位便对应原图 16 个像素，像素级预测对这类偏移尤其敏感。</p>
+</aside>
+</div>
+<div class="pair">
+<div class="text">
+<h3 id="section-26">RoI Align</h3>
+<p><a href="https://arxiv.org/abs/1703.06870">Mask R-CNN</a> 对 RoI Align 保留连续框坐标与 bin 边界。在每个 bin 内设置采样点，以最近四个网格点的值作 bilinear interpolation，再对样本取 max 或 average。令采样点相对左上角的坐标为 <span class="math inline unit">(u,v)</span>。</p>
+<div class="math equation">\begin{aligned}
+a&amp;=(1-u)F_{00}+uF_{10},\\
+b&amp;=(1-u)F_{01}+uF_{11},\\
+F(u,v)&amp;=(1-v)a+vb .
+\end{aligned}</div><p>先沿水平方向插值，再沿竖直方向插值。坐标连续变化，避免边界在相邻整数间突跳。</p>
+</div>
+<div class="sketch" data-args="" data-demo="bilinear"></div>
+</div>
+<h3 id="section-27">Faster R-CNN</h3>
+<p>Fast R-CNN 仍要等待外部算法给出候选区域。Faster R-CNN 将这一步交给共享卷积特征的 <strong>Region Proposal Network</strong>。第一阶段选取候选框，第二阶段完成类别预测与更精细的位置回归。</p>
+<ol class="route"><li>Input image</li><li>Shared CNN</li><li>RPN</li><li>RoI Pooling</li><li>FC</li><li>分类与回归</li></ol>
+</section>
+<section class="topic" data-num="05" id="page-5"><h2 data-num="05" id="section-28"><span>RPN、YOLO、Focal Loss 与 Semantic Segmentation</span></h2>
+<h3 class="subheading" id="section-29">Two-stage 与 One-stage</h3>
+<p>RPN 在 feature map 的每个位置放置 <span class="math inline unit">k</span> 个不同尺度或宽高比的 anchor boxes。每个 anchor 预测 objectness 和四个位置修正量。若 objectness 用二分类 logits 表示，每个位置对应 <span class="math inline unit">2k</span> 个分类输出与 <span class="math inline unit">4k</span> 个回归输出。R-CNN 系列的两阶段可以概括为 <strong>propose → predict</strong>。</p>
+<p><strong>YOLO</strong> 将预测放到一次网络前传中完成。以 YOLOv1 为例，将输入划为 <span class="math inline unit">7\times7</span> 个网格，由目标中心所在的 cell 负责预测。每格输出 <span class="math inline unit">B</span> 组框参数及一组共享的 <span class="math inline unit">C</span> 维条件类别概率。</p>
+<div class="math equation">\begin{aligned}
+\text{output size}&amp;=7\times7\times(5B+C),\\
+\text{box}&amp;=(x,y,w,h,\mathrm{confidence}),\\
+\mathrm{confidence}&amp;\approx P(\mathrm{object})\,\mathrm{IoU}_{\rm pred}^{\rm truth}.
+\end{aligned}</div><p>测试时将预测的 confidence 乘以 <span class="math inline">P(\mathrm{class}_i\mid\mathrm{object})</span>，得到每个 box 对类别 <span class="math inline unit">i</span> 的分数。真实框只在训练时参与目标定义。若多个目标的中心非常接近，落在同一 cell 中，共享一组类别分布会限制表达能力。YOLOv2 改用 anchor boxes，按框分别预测 objectness 和类别概率。</p>
+<div class="pair">
+<div class="text">
+<h3 class="subheading" id="section-30">Focal Loss</h3>
+<p><a href="https://arxiv.org/abs/1708.02002">Focal Loss</a> 关注 dense prediction 中的类别不均衡。负样本远多于正样本，已正确分类的背景仍可能主导总梯度。设 <span class="math inline unit">p_t</span> 是模型分给真实类别的概率，<span class="math inline unit">\alpha_t</span> 是类别权重，可提高稀有正类的贡献。</p>
+<div class="math equation">\begin{aligned}
+\mathrm{CE}_{\alpha}(p_t)&amp;=-\alpha_t\log p_t,\\
+\mathrm{FL}(p_t)&amp;=-\alpha_t(1-p_t)^\gamma\log p_t .
+\end{aligned}</div><p><span class="math inline unit">\gamma=0</span> 时回到加权 cross-entropy。增大 <span class="math inline unit">\gamma</span> 会更强地抑制 easy examples。取 <span class="math inline unit">\gamma=2</span> 时，<span class="math inline unit">p_t=0.9</span> 的调制因子为 <span class="math inline unit">0.01</span>，<span class="math inline unit">p_t=0.1</span> 时为 <span class="math inline unit">0.81</span>。</p>
+</div>
+<div class="sketch" data-args="" data-demo="focal"></div>
+</div>
+<h3 class="subheading" id="section-31">Bounding box losses</h3>
+<p>令 <span class="math inline unit">A</span> 为预测框，<span class="math inline unit">B</span> 为真实框，<span class="math inline unit">C</span> 为两框的最小轴对齐外接矩形。IoU loss 在两框分离时保持常数，无法区分不同间距。GIoU 用外接矩形中未被两框覆盖的面积作惩罚。</p>
+<div class="math equation">\begin{aligned}
+L_{\rm IoU}&amp;=1-\operatorname{IoU}(A,B),\\
+L_{\rm GIoU}&amp;=L_{\rm IoU}+\frac{|C\setminus(A\cup B)|}{|C|}.
+\end{aligned}</div>
+<div class="exhibit">
+<div class="sketch" data-args="" data-demo="iou"></div>
+<div class="text">
+<p>DIoU 直接考虑中心距离。记两中心为 <span class="math inline unit">b,b^{gt}</span>，外接框对角线长为 <span class="math inline unit">c</span>。CIoU 再约束宽高比的一致性。</p>
+<div class="math equation">\begin{aligned}
+L_{\rm DIoU}&amp;=L_{\rm IoU}+\frac{\rho^2(b,b^{gt})}{c^2},\\
+L_{\rm CIoU}&amp;=L_{\rm DIoU}+\alpha v,\\
+v&amp;=\frac4{\pi^2}\left(\arctan\frac{w^{gt}}{h^{gt}}-\arctan\frac wh\right)^2 .
+\end{aligned}</div><p>这里 <span class="math inline unit">\alpha=v/(1-\mathrm{IoU}+v)</span>，两框一致时形状惩罚取零。</p>
+</div>
+</div>
+<h3 class="subheading" id="section-32">Semantic Segmentation</h3>
+<p>为每个 pixel 指定类别标签。滑动窗口预测中心像素时，多个 patch 共享大量输入，重复计算严重。Fully Convolutional Network 对整图前传，若始终保持高空间分辨率，计算代价仍很大。先降采样提取语义，再上采样恢复分辨率。U-Net 还将编码端相应尺度的特征送到解码端，补充定位信息。</p>
+<div class="twin">
+<aside class="case"><h3>Max Unpooling</h3>
+<p>保留 max pooling 选中位置的 indices，把值放回原位置，其他位置填零。手稿中的例子为</p>
+<div class="math equation">\begin{bmatrix}1&amp;2\\3&amp;4\end{bmatrix}
+\longrightarrow
+\begin{bmatrix}
+0&amp;0&amp;2&amp;0\\0&amp;1&amp;0&amp;0\\0&amp;0&amp;0&amp;0\\3&amp;0&amp;0&amp;4
+\end{bmatrix}.</div><p>未被选中的原值不能由下采样结果恢复。</p>
+</aside>
+<aside class="note"><h3>Transposed Convolution</h3>
+<p>输入为 <span class="math inline unit">[a,b]</span>，核为 <span class="math inline unit">[x,y,z]</span>，stride 为 2。将每个输入乘以整个核，平移后相加。</p>
+<div class="math equation">\begin{array}{ccccc}
+ax&amp;ay&amp;az&amp;0&amp;0\\
+0&amp;0&amp;bx&amp;by&amp;bz\\\hline
+ax&amp;ay&amp;az+bx&amp;by&amp;bz
+\end{array}</div><p>输出位置重叠时累加贡献。</p>
+</aside>
+</div>
+<div class="sketch" data-args="" data-demo="transpose"></div>
+<div class="related"><a href="/post/4ff2381f.html">计算机视觉 · 图像分割 ↗</a><a href="/post/4a371a97.html">人工智能基础 · 卷积神经网络 ↗</a><a href="/post/b8a7e555.html">计算机视觉 · 卷积网络 · 结构设计 ↗</a></div>
+</section><a class="continue" href="#sequence">Language Models →</a></section><section aria-label="Language Models" class="chapter" id="sequence"><h2 class="part-label">Language Models</h2><section class="topic" data-num="06" id="page-6"><h2 data-num="06" id="section-33"><span>Word Representations、CBOW、Skip-gram 与 N-grams</span></h2>
+<h3 class="subheading" id="section-34">One-hot Encoding 与 Bag of Words</h3>
+<p>自然语言中的歧义、多义词和多词短语都会影响语义判断。一句简短描述还可能省略信息，需要结合语境补全与推理。将离散词项转换成可计算的向量是第一步。</p>
+<p>设词表为 <span class="math inline unit">V</span>。One-hot encoding 为每个词分配一个唯一位置，向量长度为 <span class="math inline unit">|V|</span>，只有对应维为 <span class="math inline unit">1</span>，例如 <span class="math inline unit">[0,0,1,0,\ldots,0]^\top</span>。对句中的 one-hot 向量求和，得到记录词频的 <strong>Bag of Words</strong>，如 <span class="math inline unit">[2,1,0,1,0,\ldots]^\top</span>。</p>
+<p>词表增大时，向量维度很高且非常稀疏。Sparse representation 只存非零的 <span class="math inline unit">(\text{index},\text{value})</span>，分别表示词在词典中的序号和出现次数。统计短语也是可行的，但仍然不能完整描述语序。</p>
+<p><strong>Bag of Bigrams</strong> 改用两个相邻词组成的 token 作为统计单位，保留局部顺序。若句中出现重复词，同一组词对仍可能对应不同的序列。例如 <span class="math inline unit">a\,b\,a\,c\,a</span> 和 <span class="math inline unit">a\,c\,a\,b\,a</span> 都产生 <span class="math inline unit">ab,ba,ac,ca</span> 各一次。</p>
+<h3 id="section-35">Distributional Hypothesis</h3>
+<p>上下文相似的词往往语义相近。构造 co-occurrence matrix <span class="math inline unit">M</span>，<span class="math inline unit">M_{ij}</span> 统计词 <span class="math inline unit">i</span> 与上下文词 <span class="math inline unit">j</span> 同时出现的次数。将第 <span class="math inline unit">i</span> 行作为向量 <span class="math inline unit">v_i</span>，便可从几何角度比较词的上下文分布。</p>
+<p>直接用内积会受到词本身频率和向量模长的影响。用夹角的余弦可消除单独缩放的影响，但共现向量维度仍然很高。</p>
+<div class="math equation">\cos(v_i,v_j)=\frac{v_i^\top v_j}{\Vert v_i\Vert _2\,\Vert v_j\Vert _2}.</div><h3 class="subheading" id="section-36">Word2Vec</h3>
+<h3 id="section-37">Continuous Bag of Words</h3>
+<p>CBOW 用上下文预测中心词。以 “cat sat on” 为例，给定 cat 和 on，目标为 sat。令 <span class="math inline unit">W\in\mathbb R^{d\times |V|}</span>，<span class="math inline unit">W'\in\mathbb R^{|V|\times d}</span>，<span class="math inline unit">W</span> 的列是输入词向量，<span class="math inline unit">W'</span> 的行是输出词向量转置。两者均可学习。</p>
+<ol class="route"><li><span class="math inline unit">x_{\rm cat},\, x_{\rm on}</span></li><li>共享 <span class="math inline unit">W</span></li><li>Average</li><li><span class="math inline unit">W'</span></li><li>Softmax</li><li>sat</li></ol>
+<div class="math equation">\begin{aligned}
+v_{\rm cat}&amp;=Wx_{\rm cat},\quad v_{\rm on}=Wx_{\rm on},\\
+h&amp;=\tfrac12(v_{\rm cat}+v_{\rm on}),\\
+z&amp;=W'h,\qquad \hat y=\operatorname{softmax}(z).
+\end{aligned}</div><p>一般地，<span class="math inline unit">h</span> 是窗口 <span class="math inline unit">C</span> 中各词向量的平均。记 <span class="math inline unit">u_w^\top</span> 为 <span class="math inline unit">W'</span> 对应词 <span class="math inline unit">w</span> 的行，则</p>
+<div class="math equation">P(w\mid C)=\frac{\exp(u_w^\top h)}{\sum_{j=1}^{|V|}\exp(u_j^\top h)} .</div>
+<div class="exhibit">
+<div class="sketch" data-args="" data-demo="context"></div>
+<div class="text">
+<h3 id="section-38">Skip-gram</h3>
+<p>给定中心词，预测其前后文。对每个目标上下文词构造一个训练对，最大化</p>
+<div class="math equation">\sum_{c\in C}\log P(c\mid w).</div><p>CBOW 和 Skip-gram 都可以自行选择 <span class="math inline unit">d</span>，把高维离散输入变成紧凑的语义表示。训练后的词向量可参与加减和相似度比较。图中切换预测方式，观察已知位置和目标位置的变化。</p>
+</div>
+</div>
+<h3 class="subheading" id="section-39">Language Modeling</h3>
+<p>目标是建模整个 word sequence 的概率。由概率链式法则，</p>
+<div class="math equation" data-narrow="\begin{aligned}
+P(w_{1:n})&amp;=P(w_1)P(w_2\mid w_1)\\&amp;\quad\cdots P(w_n\mid w_{1:n-1})\\
+&amp;=\prod_{k=1}^{n}P(w_k\mid w_{1:k-1}).
+\end{aligned}">\begin{aligned}
+P(w_{1:n})&amp;=P(w_1)P(w_2\mid w_1)\cdots P(w_n\mid w_{1:n-1})\\
+&amp;=\prod_{k=1}^{n}P(w_k\mid w_{1:k-1}).
+\end{aligned}</div><p>完整历史取值随序列长度增长。<strong>Bigram</strong> 仅保留前一个词，用语料中的计数估计条件分布。令 <span class="math inline unit">w_0</span> 为起始标记，</p>
+<div class="math equation" data-narrow="\begin{gathered}P(w_{1:n})\approx\prod_{k=1}^{n}P(w_k\mid w_{k-1}),\\\hat P(v\mid u)=\frac{\#(u,v)}{\#(u)}.\end{gathered}">P(w_{1:n})\approx\prod_{k=1}^{n}P(w_k\mid w_{k-1}),\qquad
+\hat P(v\mid u)=\frac{\#(u,v)}{\#(u)}.</div><p><strong>N-gram</strong> 保留至多 <span class="math inline unit">N-1</span> 个历史词。</p>
+<div class="math equation">P(w_{1:n})\approx\prod_{k=1}^nP(w_k\mid w_{\max(1,k-N+1):k-1}).</div><p>固定阶数限制了可建模的依赖长度，增大阶数又会使计数更加稀疏。这促使我们学习能随序列递推的状态。</p>
+<h3 id="section-40">输入与输出的对应关系</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>结构</th>
+<th>任务</th>
+<th>对应方式</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>One to one</td>
+<td data-col="任务">分类、回归</td>
+<td data-col="对应方式">固定输入得到一次预测</td>
+</tr>
+<tr>
+<td>One to many</td>
+<td data-col="任务">Image Captioning</td>
+<td data-col="对应方式">图像对应多个词</td>
+</tr>
+<tr>
+<td>Many to one</td>
+<td data-col="任务">句子分类、多选问答</td>
+<td data-col="对应方式">整段序列对应一个类别</td>
+</tr>
+<tr>
+<td>同步 Many to many</td>
+<td data-col="任务">逐时刻转写、逐帧视频标注</td>
+<td data-col="对应方式">每个输入位置产生输出</td>
+</tr>
+<tr>
+<td>异步 Many to many</td>
+<td data-col="任务">翻译、问答、GPT 生成</td>
+<td data-col="对应方式">输入与输出长度可以不同</td>
+</tr>
+</tbody>
+</table></div>
+<p>同声传译、Video Captioning 可以随输入推进而生成。若输出词与输入帧没有一一对应关系，需进一步建立时序对齐。</p>
+<div class="related"><a href="/post/b3dcc626.html">自然语言处理 · 神经语言模型 ↗</a><a href="/post/64857d47.html">自然语言处理 · 统计语言模型 ↗</a></div>
+</section>
+<section class="topic" data-num="07" id="page-7"><h2 data-num="07" id="section-41"><span>RNN、Backpropagation Through Time、LSTM 与 Graph Neural Networks</span></h2>
+<h3 class="subheading" id="section-42">Recurrent Neural Network</h3>
+<p>核心是<strong>跨时间步共享参数</strong>。同一非线性变换 <span class="math inline unit">f_W</span> 接收当前输入 <span class="math inline unit">x_t</span> 与前一时刻的 hidden state <span class="math inline unit">h_{t-1}</span>，生成 <span class="math inline unit">h_t</span>。序列变长时无需增加参数。</p>
+<div class="math equation">\begin{aligned}
+a_t&amp;=W_{hh}h_{t-1}+W_{xh}x_t+b_h,\\
+h_t&amp;=f_W(h_{t-1},x_t)=\tanh(a_t),\\
+\hat y_t&amp;=\operatorname{softmax}(W_{hy}h_t+b_y).
+\end{aligned}</div><p>Many-to-many 任务可以在每个输出位置计算 loss，再求和 <span class="math inline unit">L=\sum_t L_t</span>。图像描述等自回归生成任务中，上一个词也是本步输入的一部分。</p>
+<p><strong>Teacher Forcing</strong> 在训练时使用真实前词，推断时使用模型采样或选出的词。两种历史分布不一致，之前的预测误差可能累积。Scheduled Sampling 在训练中以概率 <span class="math inline unit">p</span> 使用 ground truth，以概率 <span class="math inline unit">1-p</span> 使用模型采样结果。早期取较大的 <span class="math inline unit">p</span>，再逐渐减小。</p>
+<h3 id="section-43">梯度的时间传播</h3>
+<p>序列很长时，等全部前向计算完成再更新，内存和更新间隔都会增加。Truncated BPTT 分段反向传播，保留各段之间的 hidden state 数值，在边界截断梯度。</p>
+<p>设 <span class="math inline unit">J_t=\partial h_t/\partial h_{t-1}</span>。将 <span class="math inline unit">\tanh</span> 逐元素求导后得到</p>
+<div class="math equation">\begin{aligned}
+J_t&amp;=\operatorname{diag}(1-h_t^2)W_{hh},\\
+\frac{\partial h_T}{\partial h_1}&amp;=J_TJ_{T-1}\cdots J_2 .
+\end{aligned}</div><p>仅看末步 loss 从第一个时间步传给参数的一条路径，其贡献是</p>
+<div class="math equation">\frac{\partial L_T}{\partial h_T}
+\,J_TJ_{T-1}\cdots J_2\,
+\left.\frac{\partial h_1}{\partial W}\right|_{h_0}.</div><p>因为参数共享，完整梯度还要加上每个时间步直接使用 <span class="math inline unit">W</span> 的贡献。矩阵反复相乘可能导致梯度爆炸或消失。前者可用 gradient clipping，后者促使我们引入 GRU 和 LSTM。</p>
+<h3 class="subheading" id="section-44">Long Short-Term Memory</h3>
+<p>普通 RNN 用同一个 <span class="math inline unit">h_t</span> 保存历史并提供输出。LSTM 额外维护 <strong>cell state</strong> <span class="math inline unit">c_t</span>，作为跨时间传递的内部记忆。对外可读的部分由 <strong>hidden state</strong> <span class="math inline unit">h_t</span> 表示。记拼接向量 <span class="math inline unit">z_t=[h_{t-1};x_t]</span>，三组门使用 Sigmoid，候选记忆 <span class="math inline unit">g_t=\tilde c_t</span> 使用 <span class="math inline unit">\tanh</span>。</p>
+<div class="math equation">\begin{aligned}
+f_t&amp;=\sigma(W_fz_t+b_f),&amp;i_t&amp;=\sigma(W_iz_t+b_i),\\
+g_t&amp;=\tanh(W_cz_t+b_c),&amp;o_t&amp;=\sigma(W_oz_t+b_o).
+\end{aligned}</div><p>四个线性映射可合并为一个矩阵乘法，再分块施加各自的激活函数。各门与记忆维数相同，每个分量独立控制信息流。</p>
+<div class="pair">
+<div class="text">
+<h3 id="section-45">Cell update 与 hidden state</h3>
+<div class="math equation">\begin{aligned}
+c_t&amp;=f_t\odot c_{t-1}+i_t\odot g_t,\\
+h_t&amp;=o_t\odot\tanh(c_t).
+\end{aligned}</div><p><strong>Forget gate</strong> <span class="math inline unit">f_t</span> 控制旧值保留比例。<strong>Input gate</strong> <span class="math inline unit">i_t</span> 控制候选向量写入量。这两项相加得到新记忆。<strong>Output gate</strong> <span class="math inline unit">o_t</span> 决定有多少经过 <span class="math inline unit">\tanh</span> 的记忆被读出，作为本步输出及下一步的输入。</p>
+</div>
+<div class="sketch" data-args="" data-demo="gates"></div>
+</div>
+<aside class="result"><h3>加法路径与长期依赖</h3>
+<p>固定门值，仅考虑直接经过 cell 的路径，<span class="math inline">\partial c_t/\partial c_{t-1}=\operatorname{diag}(f_t)</span>。单个分量跨 <span class="math inline unit">k</span> 步的直接梯度因子为 <span class="math inline unit">\prod_{j=t-k+1}^{t} f_j</span>。当 forget gate 接近 1 时，这条路径不需要每步反复乘上 <span class="math inline unit">W_{hh}</span> 和 <span class="math inline unit">\tanh'</span>。门值随输入改变，仍可能持续小于 1，完整梯度还含经过各门的路径。因此 LSTM 缓解长期依赖中的梯度衰减，训练时仍可能需要梯度裁剪。</p>
+</aside>
+<h3 class="subheading" id="section-46">Graph Representation</h3>
+<p>无监督图表示可借助节点之间的远近关系、是否相连等信号学习。图中各节点邻居数不同，仍希望共享一个更新函数。先把邻居的信息聚合到固定维数，再与节点自身的状态一起更新。</p>
+<div class="math equation">\begin{aligned}
+m_v^{(\ell)}&amp;=\operatorname{AGG}\{h_u^{(\ell)}:u\in\mathcal N(v)\},\\
+h_v^{(\ell+1)}&amp;=U_\ell(h_v^{(\ell)},m_v^{(\ell)}).
+\end{aligned}</div>
+<div class="exhibit">
+<div class="sketch" data-args="" data-demo="meanGraph"></div>
+<div class="text">
+<h3 id="section-47">Message Passing</h3>
+<p><strong>Average pooling</strong> 对邻居取均值。<strong>Graph Convolutional Network</strong> 常加入自环，并按度数归一化相邻节点的贡献。<strong>Gated Graph Neural Network</strong> 用门控单元结合旧状态与新消息。</p>
+<p>同一层对不同节点共享参数，多层传播使节点接收更远邻居的信息。循环更新的结构还可以跨轮共享参数。图中初始信号位于「猫」，到「红」和「厚」的最短距离为三条边。</p>
+</div>
+</div>
+<div class="related"><a href="/post/3b6aa2ce.html">计算机视觉 · 循环网络与 Transformer ↗</a><a href="/post/3538a6e1.html">人工智能基础 · GAN、循环网络与 Transformer ↗</a></div>
+</section><a class="continue" href="#fusion">Multimodal Representation →</a></section><section aria-label="Multimodal Representation" class="chapter" id="fusion"><h2 class="part-label">Multimodal Representation</h2><section class="topic" data-num="08" id="page-8"><h2 data-num="08" id="section-48"><span>Fusion、Coordination 与相似度度量</span></h2>
+<h3 class="subheading" id="section-49">三种表示方式</h3>
+<p>多种模态可以相互印证，利用互补信息提高置信度与语义表达能力。区分三种方式时，要同时看输入和输出各有几组表示，以及是否保留各模态特有的信息。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>方法</th>
+<th>表示关系</th>
+<th>目标</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Fusion</td>
+<td data-col="表示关系"><span class="math inline unit">(X_A,X_B)\to Z</span></td>
+<td data-col="目标">聚合互补信息，得到联合表示</td>
+</tr>
+<tr>
+<td>Coordination</td>
+<td data-col="表示关系"><span class="math inline unit">(X_A,X_B)\to(Z_A,Z_B)</span></td>
+<td data-col="目标">两者交互、对齐，分别保留输出</td>
+</tr>
+<tr>
+<td>Fission</td>
+<td data-col="表示关系">从输入分解出多组表示</td>
+<td data-col="目标">区分共享信息与模态特有信息</td>
+</tr>
+</tbody>
+</table></div>
+<p>同质模态编码后的特征常能直接拼接。文本与图像虽都可编码为向量，还需要构造 cross-modal interaction。<strong>Early fusion</strong> 在各自编码后组合特征，再预测。<strong>Late fusion</strong> 先获得各路预测 <span class="math inline unit">y_A,y_B</span>，最后在决策层融合。</p>
+<h3 class="subheading" id="section-50">Joint Representation</h3>
+<p>先用标量特征观察线性模型中各项的作用。Additive terms 对两路分别加权，若模态差异很大、某一模态的贡献依赖另一模态，简单相加可能不够。Multiplicative term 刻画二者的交互。</p>
+<div class="math equation">\begin{aligned}
+z_{\rm add}&amp;=w_1x_A+w_2x_B+\epsilon,\\
+z_{\rm mult}&amp;=w_3x_Ax_B+\epsilon,\\
+z&amp;=w_0+w_1x_A+w_2x_B+w_3x_Ax_B+\epsilon .
+\end{aligned}</div><p>最后一式仍是关于权重的 linear regression。关于 <span class="math inline unit">x_A</span> 的斜率变为 <span class="math inline unit">w_1+w_3x_B</span>，随另一模态改变。</p>
+<h3 id="section-51">Bilinear Fusion 与 Tensor Fusion</h3>
+<p>两个 <span class="math inline unit">d</span> 维列向量的外积 <span class="math inline unit">x_Ax_B^\top</span> 有 <span class="math inline unit">d^2</span> 个元素。Bilinear fusion 对这些成对乘积加权，标量输出可写为 <span class="math inline unit">x_A^\top W x_B</span>。若所有元素都参与交互，就没有显式的 unimodal 项。</p>
+<div class="pair">
+<div class="text">
+<p>给每个模态末尾补一维常数 <span class="math inline unit">1</span>，得到 <span class="math inline unit">z_A,z_B</span>。对增广向量作外积，</p>
+<div class="math equation">z_Az_B^\top=
+\begin{bmatrix}
+x_Ax_B^\top&amp;x_A\\
+x_B^\top&amp;1
+\end{bmatrix}.</div><p>左上角保留 bimodal interactions，最后一列与最后一行保留两路独立信息，右下角给出常数项。将其展开后线性映射，可同时利用三类信息。</p>
+</div>
+<div class="sketch" data-args="" data-demo="fusionGrid"></div>
+</div>
+<p><strong>Low-rank Fusion</strong> 解决张量维数和权重随模态数急剧增加的问题。对 <span class="math inline unit">M</span> 个模态，显式外积含 <span class="math inline unit">\prod_m(d_m+1)</span> 个元素。将权重张量近似分解为 <span class="math inline unit">r</span> 组因子，分别映射输入，再按对应秩分量重组。例如第 <span class="math inline unit">j</span> 个输出为</p>
+<div class="math equation">h_j=\sum_{i=1}^r\prod_{m=1}^M\left\langle w^{(i)}_{m,j},z_m\right\rangle.</div><p>先收缩每个模态，再求积和求和，避免构造完整的高阶张量。</p>
+<h3 id="section-52">Gated Fusion</h3>
+<p>使网络根据当前输入学习权重。先将两模态投影到兼容的维数，门值由模态共同决定。</p>
+<div class="math equation">z=g_A(x_A,x_B)\odot x_A+g_B(x_A,x_B)\odot x_B .</div><p>候选可以包括 <span class="math inline unit">x_A,x_B</span>、additive、bilinear 等多种表示，再用 gate 学习组合方式。Multimodal Autoencoder 则在隐空间融合，以重构约束联合表示。</p>
+<ol class="route"><li>输入模态</li><li>Encoders</li><li>Latent fusion</li><li>Decoders</li><li>重构各模态</li></ol>
+<h3 class="subheading" id="section-53">Coordinated Representations</h3>
+<p>协同表示学习保留 <span class="math inline unit">z_A,z_B</span> 两个输出。可以对图文配对使用 contrastive learning，让匹配嵌入更接近。只要表示之间存在适于任务的对应关系，坐标值无需完全相同。</p>
+<div class="twin">
+<aside class="note"><h3>Cosine similarity</h3>
+<div class="math equation">g(z_A,z_B)=\frac{z_A^\top z_B}{\Vert z_A\Vert \,\Vert z_B\Vert }.</div><p>比较非零向量的方向，对正比例缩放不敏感，要求两路已映射至相同维度。</p>
+</aside>
+<aside class="case"><h3>Pearson correlation</h3>
+<div class="math equation">\rho_{X,Y}=\frac{\operatorname{Cov}(X,Y)}{\sigma_X\sigma_Y}.</div><p>对两组数分别中心化再计算余弦。衡量线性相关性，允许存在均值偏移与尺度差异，要求方差非零。</p>
+</aside>
+</div>
+<p><strong>Kernel function</strong> 可在特征空间内比较 <span class="math inline">k(x,y)=\langle\phi(x),\phi(y)\rangle</span>。适当的非线性映射可以使输入空间中线性不可分的数据在新空间中线性可分。</p>
+<h3 id="section-54">Canonical Correlation Analysis</h3>
+<p>CCA 寻找两组投影方向，使配对样本的投影线性相关性最大。<span class="math inline unit">X,Y</span> 可有不同维数。用 <span class="math inline unit">\Sigma_{XX},\Sigma_{YY}</span> 表示各自的协方差，<span class="math inline unit">\Sigma_{XY}</span> 表示互协方差。</p>
+<div class="math equation">\begin{aligned}
+(u^*,v^*)&amp;=\argmax_{u,v}\operatorname{corr}(u^\top X,v^\top Y)\\
+&amp;=\argmax_{u,v}
+\frac{u^\top\Sigma_{XY}v}
+{\sqrt{u^\top\Sigma_{XX}u}\sqrt{v^\top\Sigma_{YY}v}}.
+\end{aligned}</div><p>相关系数对正比例缩放不变，因此可令两个投影的方差为 1。多组方向组成 <span class="math inline unit">U,V</span> 后，</p>
+<div class="math equation">\begin{aligned}
+&amp;\max_{U,V}\ \operatorname{tr}(U^\top\Sigma_{XY}V),\\
+&amp;U^\top\Sigma_{XX}U=V^\top\Sigma_{YY}V=I .
+\end{aligned}</div><p>选取 canonical directions 时，可令 <span class="math inline unit">u_i^\top\Sigma_{XY}v_j=0</span> 对所有 <span class="math inline unit">i\ne j</span> 成立。这里的单位长度和正交性是在相应协方差度量下定义的。</p>
+<p><strong>Gated Coordination</strong> 与 Gated Fusion 的差别体现在输出端。前者分别保留经过交互调整的表示。</p>
+<div class="math equation" data-narrow="\begin{gathered}z_A=g_A(x_A,x_B)\odot x_A,\\z_B=g_B(x_A,x_B)\odot x_B .\end{gathered}">z_A=g_A(x_A,x_B)\odot x_A,\qquad
+z_B=g_B(x_A,x_B)\odot x_B .</div>
+</section>
+<section class="topic" data-num="09" id="page-9"><h2 data-num="09" id="section-55"><span>Contrastive Learning、Modality-level Fission 与 Alignment</span></h2>
+<h3 class="subheading" id="section-56">从 Margin Loss 到 CLIP</h3>
+<p>给定锚点 <span class="math inline unit">z_A</span>、正样本 <span class="math inline unit">z_B^+</span> 与负样本 <span class="math inline unit">z_B^-</span>，希望正样本的相似度至少比负样本大一个 margin <span class="math inline unit">\alpha</span>。令 <span class="math inline unit">s_+=\operatorname{sim}(z_A,z_B^+)</span>，<span class="math inline unit">s_-=\operatorname{sim}(z_A,z_B^-)</span>，则</p>
+<div class="math equation" data-narrow="\begin{gathered}s_+\ge s_-+\alpha\\\Longrightarrow L=\max(0,\alpha+s_--s_+)=0.\end{gathered}">s_+\ge s_-+\alpha\quad\Longrightarrow\quad
+L=\max(0,\alpha+s_--s_+)=0.</div><p>若用距离，符号顺序改成 <span class="math inline unit">\alpha+d_+-d_-</span>。显式选取负样本会影响训练难度，易负样本可能很快失去梯度。</p>
+<p><a href="https://arxiv.org/abs/2103.00020">CLIP</a> 将同一 batch 中的 <span class="math inline unit">N</span> 个 image–text pairs 放在一起。文本经过 tokenizer 和 text encoder，图像经过 image encoder，再分别投影和归一化。计算两两相似度，得到 logits <span class="math inline unit">S_{ij}=z_{A,i}^\top z_{B,j}/\tau</span>。对角线是真实配对，其余作为批内负样本。</p>
+<div class="exhibit">
+<div class="sketch" data-args="" data-demo="clipBatch"></div>
+<div class="text">
+<h3 id="section-57">Symmetric cross-entropy</h3>
+<p>固定图像沿行选择文本，再固定文本沿列选择图像。</p>
+<div class="math equation">\begin{aligned}
+L_{A\to B}&amp;=-\frac1N\sum_i\log\frac{e^{S_{ii}}}{\sum_j e^{S_{ij}}},\\
+L_{B\to A}&amp;=-\frac1N\sum_i\log\frac{e^{S_{ii}}}{\sum_j e^{S_{ji}}},\\
+L&amp;=\tfrac12(L_{A\to B}+L_{B\to A}).
+\end{aligned}</div><p>每一项都是 <a href="https://arxiv.org/abs/1807.03748">InfoNCE</a> 形式的分类目标。两方向共用同一矩阵，但归一化分母一般不同。降低温度会扩大高低分之间的相对差异。</p>
+</div>
+</div>
+<h3 class="subheading" id="section-58">Fission 与解耦</h3>
+<p>多模态表示还要能区分哪些信息为各模态共有，哪些仅属于某一模态。以图形 <span class="math inline unit">\triangle</span> 和 <span class="math inline unit">\bigcirc</span> 代表两个输入 <span class="math inline unit">A,B</span>。各自编码得到 <span class="math inline unit">z_A,z_B</span>，分别重构输入，并与共享表示 <span class="math inline unit">z</span> 一起用于预测。</p>
+<ol class="route"><li><span class="math inline unit">\triangle,\bigcirc</span></li><li><span class="math inline unit">E_A,E_B</span></li><li><span class="math inline unit">z_A,\,z,\,z_B</span></li><li>Decoders / Predictor</li><li><span class="math inline unit">\hat A,\hat B,\hat y</span></li></ol>
+<div class="math equation">L=L_1+L_2+L_3 .</div><div class="table"><table>
+<thead>
+<tr>
+<th>目标</th>
+<th>作用</th>
+<th>约束对象</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><span class="math inline unit">L_1</span> discriminative</td>
+<td data-col="作用">使融合后的预测支持下游任务</td>
+<td data-col="约束对象"><span class="math inline unit">\hat y</span> 与 <span class="math inline unit">y</span></td>
+</tr>
+<tr>
+<td><span class="math inline unit">L_2</span> generative</td>
+<td data-col="作用">重构输入，尽可能保留信息</td>
+<td data-col="约束对象">由私有分量与共享分量恢复 <span class="math inline unit">A,B</span></td>
+</tr>
+<tr>
+<td><span class="math inline unit">L_3</span> redundancy</td>
+<td data-col="作用">减少表示间的冗余</td>
+<td data-col="约束对象">私有表示 <span class="math inline unit">z_A,z_B</span> 与共享表示 <span class="math inline unit">z</span> 的重叠</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="section-59">Information Theory</h3>
+<p>对离散变量，单个结果的信息量是 <span class="math inline unit">I(x)=-\log p(x)</span>，其期望为熵。</p>
+<div class="math equation">\begin{aligned}
+H(X)&amp;=-\sum_x p(x)\log p(x),\\
+H(Y\mid X)&amp;=-\E_{X,Y}\!\left[\log\frac{p(X,Y)}{p(X)}\right],\\
+I(X;Y)&amp;=\E_{X,Y}\!\left[\log\frac{p(X,Y)}{p(X)p(Y)}\right]\\
+&amp;=D_{\rm KL}\big(p(X,Y)\,\Vert \,p(X)p(Y)\big).
+\end{aligned}</div><p>共享变量 <span class="math inline unit">Z</span> 应同时保留与 <span class="math inline unit">A,B</span> 有关的信息。手稿中的交集对应希望增大 <span class="math inline unit">I(Z;A), I(Z;B)</span>，并减小 <span class="math inline unit">H(Z\mid A),H(Z\mid B)</span>。从 <span class="math inline unit">I(Z;A)=H(Z)-H(Z\mid A)</span> 可见，只有固定 <span class="math inline unit">H(Z)</span> 时，这两种优化方向才直接等价。单独减小条件熵也允许 <span class="math inline unit">Z</span> 恒为常数。</p>
+<h3 id="section-60">Self-supervised Learning</h3>
+<p>目标是减少人工标注，同时获得有用的表示。可从数据本身构造 pretext tasks，如 image completion、rotation prediction、jigsaw puzzle 和 colorization。SimCLR 通过增强视图做对比学习，DINO 用自蒸馏对齐不同视图，MAE 通过重建被遮挡的图像块学习表示。</p>
+<h3 class="subheading" id="section-61">Alignment</h3>
+<p>对齐需要寻找不同模态之间最相关的信息。<strong>Discrete alignment</strong> 匹配两组离散单位，例如词与候选区域。<strong>Continuous alignment</strong> 可将连续信号片段对应到离散符号。<strong>Contextualized representation</strong> 则由上下文隐式建立两种模态的联系。</p>
+<p>对 seq2seq 建模，RNN 与 LSTM 有逐步递推的依赖，难以沿时间维并行。CNN 需要叠加多层才能扩大序列上的感受野。Transformer 用 attention 直接建立位置间的联系。下面以 Image Captioning 为例，考察文本如何利用图像区域。</p>
+</section><a class="continue" href="#attend">Image Captioning →</a></section><section aria-label="Image Captioning" class="chapter" id="attend"><h2 class="part-label">Image Captioning</h2><section class="topic" data-num="10" id="page-10"><h2 data-num="10" id="section-62"><span>Visual Attention、Positional Encoding 与 Transformer</span></h2>
+<h3 class="subheading" id="section-63">Image Captioning with RNN</h3>
+<p>用文本描述图像中的区域和关系。先由 CNN 得到 feature map，经汇聚与 MLP 产生含有图像信息的初始状态 <span class="math inline unit">h_0</span>。之后接收起始标志 <span class="math inline unit">y_0</span>，逐步更新状态并预测下一个词。</p>
+<ol class="route"><li>Image</li><li>CNN</li><li>Feature map</li><li>MLP</li><li><span class="math inline unit">h_0</span></li><li><span class="math inline unit">h_1\to y_1</span></li><li><span class="math inline unit">h_2\to y_2</span></li></ol>
+<p>若将整张图像压缩成固定 context vector <span class="math inline unit">c</span>，所有输出词都依赖这份有限的图像表示。文本变长后，模型需要持续保留图像中不同细节的信息，但各个词实际依赖的区域不同。</p>
+<h3 id="section-64">RNN with Attention</h3>
+<p>把 feature map 保留为一组位置向量 <span class="math inline unit">z_{ij}</span>。用上一步 hidden state <span class="math inline unit">h_{t-1}</span> 与各位置计算 alignment score，归一化后得到权重，再加权求和构成时刻 <span class="math inline unit">t</span> 的 context。</p>
+<div class="math equation">\begin{aligned}
+e_{t,ij}&amp;=f_{\rm att}(h_{t-1},z_{ij}),\\
+a_{t,ij}&amp;=\frac{\exp e_{t,ij}}{\sum_{m,n}\exp e_{t,mn}},\\
+c_t&amp;=\sum_{i,j}a_{t,ij}z_{ij}.
+\end{aligned}</div>
+<div class="exhibit">
+<div class="sketch" data-args="" data-demo="coverRead"></div>
+<div class="text">
+<h3 id="section-65">从 <span class="math inline unit">c_1</span> 到 <span class="math inline unit">c_t</span></h3>
+<p>将 <span class="math inline unit">c_t</span> 和上一个词的 embedding 一起送入 RNN，更新 <span class="math inline unit">h_t</span> 后预测 <span class="math inline unit">y_t</span>。下一个时刻用 <span class="math inline unit">h_t</span> 重新计算区域权重，从而得到另一组 context。</p>
+<p>这里的 <span class="math inline unit">c_t</span> 指图像上下文，若使用 LSTM，内部的 cell state 另行保存。图中的四个区域使用给定的示意分数，可切换目标词或调节温度，观察归一化后的分布。</p>
+</div>
+</div>
+<h3 class="subheading" id="section-66">Scaled Dot-Product Attention</h3>
+<p>先让 <span class="math inline unit">h</span> 与各个 <span class="math inline unit">x_i</span> 具有相同维数 <span class="math inline unit">D</span>，用 <span class="math inline unit">e_i=h^\top x_i/\sqrt D</span> 度量匹配程度，加权和 <span class="math inline unit">\sum_i a_ix_i</span> 的维数由输入特征决定。交换两个 <span class="math inline unit">x_i</span> 的位置，相应的权重也交换，加权和不变。要独立选择查询、匹配和输出的特征维数，引入三组变换。</p>
+<p>令查询来源为 <span class="math inline unit">H</span>，可供检索的序列为 <span class="math inline unit">X</span>。</p>
+<div class="math equation" data-narrow="\begin{aligned}
+Q&amp;=HW_Q,\,K=XW_K,\,V=XW_V,\\
+E&amp;=\frac{QK^\top}{\sqrt{d_k}},\,A=\operatorname{softmax}_{\rm row}(E),\\
+Y&amp;=AV,\,y_i=\sum_j a_{ij}v_j .
+\end{aligned}">\begin{aligned}
+Q&amp;=HW_Q,\qquad K=XW_K,\qquad V=XW_V,\\
+E&amp;=\frac{QK^\top}{\sqrt{d_k}},\qquad A=\operatorname{softmax}_{\rm row}(E),\\
+Y&amp;=AV,\qquad y_i=\sum_j a_{ij}v_j .
+\end{aligned}</div><p>对每一个 query，在全部 key 上做 softmax。<span class="math inline unit">Q</span> 决定输出位置数，<span class="math inline unit">V</span> 决定每个输出的宽度。Self-attention 取 <span class="math inline unit">H=X</span>，Query、Key 和 Value 来自同一序列。Cross-attention 可以让它们来自不同模态。</p>
+<div class="pair">
+<div class="text">
+<h3 id="section-67">缩放因子</h3>
+<p>若 <span class="math inline unit">q_\ell,k_\ell</span> 相互独立，均值为 0、方差为 1，且各维独立，则</p>
+<div class="math equation">\operatorname{Var}(q^\top k)=
+\sum_{\ell=1}^{d_k}\operatorname{Var}(q_\ell k_\ell)=d_k .</div><p>维数增加会使点积的典型尺度增大。过大的分数差会让 softmax 接近 one-hot，使非最大项的梯度很小。除以 <span class="math inline unit">\sqrt{d_k}</span> 后方差恢复为 1。图中改变温度可以观察相似的缩放效应。</p>
+</div>
+<div class="sketch" data-args="" data-demo="attention"></div>
+</div>
+<h3 id="section-68">Positional Encoding</h3>
+<p>自注意力缺少显式位置时，输入行的置换会相应地置换输出。要刻画顺序，可在 self-attention 之前加入 positional encoding。理想位置表示应能区分各位置，使固定距离有一致的意义，不依赖训练时设定的最长序列，并且计算确定、可复现。</p>
+<p>令 <span class="math inline unit">\omega_i=10000^{-2i/d_{\rm model}}</span>，取</p>
+<div class="math equation" data-narrow="\begin{gathered}PE_{t,2i}=\sin(\omega_i t),\\PE_{t,2i+1}=\cos(\omega_i t).\end{gathered}">PE_{t,2i}=\sin(\omega_i t),\quad PE_{t,2i+1}=\cos(\omega_i t).</div><p>由和角公式，记 <span class="math inline unit">\theta=\omega_i\Delta t</span>，</p>
+<div class="math equation" data-narrow="\begin{aligned}\begin{bmatrix}\sin(\omega_i(t+\Delta t))\\\cos(\omega_i(t+\Delta t))\end{bmatrix}
+\\{}=\begin{bmatrix}\cos\theta&amp;\sin\theta\\-\sin\theta&amp;\cos\theta\end{bmatrix}
+\begin{bmatrix}\sin(\omega_i t)\\\cos(\omega_i t)\end{bmatrix}.\end{aligned}">\begin{bmatrix}\sin(\omega_i(t+\Delta t))\\\cos(\omega_i(t+\Delta t))\end{bmatrix}
+=\begin{bmatrix}\cos\theta&amp;\sin\theta\\-\sin\theta&amp;\cos\theta\end{bmatrix}
+\begin{bmatrix}\sin(\omega_i t)\\\cos(\omega_i t)\end{bmatrix}.</div><p>同一频率下，变换矩阵只依赖相对位移 <span class="math inline unit">\Delta t</span>，所以可写作 <span class="math inline unit">PE_{t+\Delta t}=T_{\Delta t}PE_t</span>。</p>
+<h3 id="section-69">Masked Attention 与 Multi-head Attention</h3>
+<p>自回归训练时 query 若能读取未来位置，会直接获得待预测的信息。对未来项在 softmax 前加 <span class="math inline unit">-\infty</span>，使其归一化权重为 0。</p>
+<div class="math equation" data-narrow="\begin{gathered}A=\operatorname{softmax}_{\rm row}(E+M),\\M_{ij}=\begin{cases}0&amp;j\le i,\\-\infty&amp;j&gt;i.\end{cases}\end{gathered}">A=\operatorname{softmax}_{\rm row}(E+M),\quad
+M_{ij}=\begin{cases}0&amp;j\le i,\\-\infty&amp;j&gt;i.\end{cases}</div>
+<div class="sketch" data-args="" data-demo="mask"></div>
+<p>Multi-head Attention 并行计算多组具有不同 <span class="math inline unit">W_Q,W_K,W_V</span> 的 attention。等宽划分时 <span class="math inline">d_{\rm head}=d_{\rm model}/n_{\rm heads}</span>，拼接各头输出后再投影。</p>
+<div class="math equation">\operatorname{MHA}=\operatorname{Concat}(\mathrm{head}_1,\ldots,\mathrm{head}_n)W_O.</div><p>RNN 随时间递推，Transformer 在已知输入的训练阶段可以沿序列并行。代价是 <span class="math inline unit">N</span> 个 query 与 <span class="math inline unit">M</span> 个 key 形成 <span class="math inline unit">N\times M</span> 的分数矩阵。标准 self-attention 的分数存储量随序列长度呈平方增长，计算 <span class="math inline unit">QK^\top</span> 需 <span class="math inline unit">O(N^2d_k)</span> 次运算，长序列下尤其显著。逐位置 MLP 单独处理各位置，位置之间的信息交换发生在 attention 子层。</p>
+<h3 class="subheading" id="section-70">Transformer Encoder 与 Decoder</h3>
+<p>以下采用每次 residual addition 后接 LayerNorm 的 Post-LN 形式。</p>
+<h3 id="section-71">Encoder</h3>
+<ol class="route"><li>Input + PE</li><li>Multi-head Self-attention</li><li>Add &amp; Norm</li><li>MLP</li><li>Add &amp; Norm</li><li><span class="math inline unit">C</span></li></ol>
+<p>令 <span class="math inline unit">X</span> 包含位置编码，则 <span class="math inline">U=\mathrm{LN}(X+\mathrm{MHA}(X,X,X))</span>，<span class="math inline unit">C=\mathrm{LN}(U+\mathrm{MLP}(U))</span>。其中 <span class="math inline unit">C</span> 保存每个输入位置的上下文化表示。</p>
+<h3 id="section-72">Decoder</h3>
+<ol class="route"><li>已知目标词 + PE</li><li>Masked Self-attention</li><li>Add &amp; Norm</li><li>Cross-attention</li><li>Add &amp; Norm</li><li>MLP</li><li>Add &amp; Norm</li><li>FC</li></ol>
+<p>Decoder 首先对已知前缀做 masked self-attention。然后以其结果作 query，以编码端 <span class="math inline unit">C</span> 产生 key 与 value，最后接 MLP、FC 和词表 softmax。</p>
+<div class="math equation" data-narrow="\begin{aligned}U=\mathrm{LN}(X\\{}+\mathrm{MaskedMHA}(X,X,X)),\\
+V=\mathrm{LN}(U+\mathrm{MHA}(U,C,C)),\\
+H=\mathrm{LN}(V+\mathrm{MLP}(V)),\\
+p(y_t\mid y_{&lt;t},C)=\operatorname{softmax}(W h_t+b).\end{aligned}">\begin{aligned}
+U&amp;=\mathrm{LN}(X+\mathrm{MaskedMHA}(X,X,X)),\\
+V&amp;=\mathrm{LN}(U+\mathrm{MHA}(U,C,C)),\\
+H&amp;=\mathrm{LN}(V+\mathrm{MLP}(V)),\\
+p(y_t\mid y_{&lt;t},C)&amp;=\operatorname{softmax}(W h_t+b).
+\end{aligned}</div><p>若文本有 12 个 query，图像有 196 个区域，每个头的 <span class="math inline unit">A</span> 为 <span class="math inline unit">12\times196</span>，<span class="math inline unit">V</span> 的值投影为 <span class="math inline unit">196\times d_v</span>，单头输出为 <span class="math inline unit">12\times d_v</span>。输出行数与文本位置一致。</p>
+<aside class="note"><h3>Region Attention</h3>
+<p>Image Captioning 可能产生图中不存在的物体。可先用 Faster R-CNN 检测候选物体，提取区域特征，再将这些特征送入 attention，为词语预测提供更明确的视觉依据。若候选区域漏检，这种机制也会受影响。</p>
+</aside>
+<div class="related"><a href="/post/232f050.html">生成模型基础 · Transformer Model ↗</a><a href="/post/1dfc20ef.html">论文 · Visual Instruction Tuning ↗</a><a href="/post/e232842e.html">论文 · Janus ↗</a></div>
+</section></section></div></article><a href="/notes/#multimodal">多模态学习目录</a><a href="/notes/">全部课程 →</a></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
+<a aria-label="回到开头" class="up" hidden="" href="#top">↑</a>
+<dialog aria-label="查看插图" id="zoom"><div class="zoom-body"><img alt=""/></div><div class="zoom-tools"><button aria-label="上一张" data-move="-1">←</button><span></span><button aria-label="下一张" data-move="1">→</button><button aria-label="切换原尺寸" id="actual">放大</button><button aria-label="关闭插图" id="exit">×</button></div></dialog></body></html>
