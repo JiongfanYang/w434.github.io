@@ -1,103 +1,213 @@
-<!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!DOCTYPE html>
+
+<html lang="zh-CN"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
 <title>人工智能基础 GAN&amp;循环神经网络&amp;Transformer部分总结 · w434</title>
-<meta name="theme-color" content="#fbf7ef"><link rel="icon" href="/favicon.svg">
-<link rel="stylesheet" href="/design.css?v=18fa3490e7"><script defer src="/site.js?v=57789d0f14"></script><link rel="stylesheet" href="/read.css?v=48001b0671"><link rel="stylesheet" href="/math/katex.min.css"><script defer src="/math/katex.min.js"></script><link rel="stylesheet" href="/sketches.css?v=e00c1d3fc5"><script defer src="/sketches.js?v=c9d94ef7d1"></script><script defer src="/read.js?v=ca457b8b08"></script></head>
-<body class="article-page learn"><nav id="top" aria-label="站点"><div><a class="brand" href="/"><svg viewBox="0 0 48 42" width="40" height="35" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"/><path fill="#bc744a" stroke="none" d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0"/></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a href="/notes/" aria-current="page">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a href="/notes/?search" aria-label="搜索笔记" class="find"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.9"/><path d="m16 16 5.2 5.2"/></svg></a></div></div></nav><main id="reader"><article><header class="mast"><div><div class="crumb"><a href="/notes/#ai">← 人工智能基础</a></div><h1>GAN、循环网络与 Transformer</h1><p class="question">预测真假、预测下一个字、补一个空，共同的难点是什么？</p></div><i class="stamp" aria-hidden="true" style="--x:50%;--y:0%"></i></header><nav class="tabs" aria-label="本篇目录"><div><div class="tablinks"><a href="#gan">对抗训练</a><a href="#memory">状态与门</a><a href="#attention">注意力</a><a href="#words">给谁看上下文</a></div><button class="spread" aria-pressed="false" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section class="chapter" id="gan" aria-label="对抗训练"><h2 class="part-label">对抗训练</h2><div class="standfirst"><p>先把模型有权看到的信息圈出来。判别器能接触真假样本，生成器只能沿反馈调整。循环网络只带着状态往前走，注意力则能回看一组允许访问的位置。</p>
-</div><section class="topic" id="page-1" data-num="01"><h2 data-num="01"><span>判别器的最佳输出总是 0.5 吗？</span></h2><div class="cue" hidden>等先验下，真实与生成密度在这个位置相等且非零时才是 0.5。一般最优值是真实密度除以两种密度之和。</div>
+<meta content="#fbf7ef" name="theme-color"/><link href="/favicon.svg" rel="icon"/>
+<link href="/design.css?v=18fa3490e7" rel="stylesheet"/><script defer="" src="/site.js?v=57789d0f14"></script><link href="/read.css?v=48001b0671" rel="stylesheet"/><link href="/math/katex.min.css" rel="stylesheet"/><script defer="" src="/math/katex.min.js"></script><link href="/sketches.css?v=e00c1d3fc5" rel="stylesheet"/><script defer="" src="/illustrations.js?v=f54aba39a2"></script><script defer="" src="/notebook.js?v=78896fb0fb"></script><script defer="" src="/read.js?v=ca457b8b08"></script><link href="/lecture.css?v=2f2e0a0f9c" rel="stylesheet"/><link href="/volumes.css?v=e4a6028856" rel="stylesheet"/></head>
+<body class="article-page learn lectures"><nav aria-label="站点" id="top"><div><a class="brand" href="/"><svg aria-hidden="true" fill="none" height="35" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85" viewbox="0 0 48 42" width="40"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"></path><path d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0" fill="#bc744a" stroke="none"></path></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a aria-current="page" href="/notes/">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a aria-label="搜索笔记" class="find" href="/notes/?search"><svg aria-hidden="true" fill="none" height="21" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" viewbox="0 0 24 24" width="21"><circle cx="10.5" cy="10.5" r="6.9"></circle><path d="m16 16 5.2 5.2"></path></svg></a></div></div></nav><main id="reader"><article data-course="ai" data-slug="3538a6e1"><header class="mast"><div><div class="crumb"><a href="/notes/#ai">← 人工智能基础</a></div><h1>GAN、循环网络与 Transformer</h1></div><i aria-hidden="true" class="stamp" style="--x:50%;--y:0%"></i></header><nav aria-label="本篇目录" class="tabs"><div><div class="tablinks"><a href="#gan">GAN</a><a href="#memory">RNN 与 LSTM</a><a href="#attention">Attention 与 Transformer</a><a href="#words">GPT 与 BERT</a></div><button aria-pressed="false" class="spread" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section aria-label="GAN" class="chapter" id="gan"><h2 class="part-label">GAN</h2><section class="topic" data-num="01" id="page-1"><h2 data-num="01" id="section-1"><span>Generative Adversarial Networks</span></h2>
+<h3 class="subheading" id="section-2">生成器与判别器</h3>
+<p>生成器 <span class="math inline unit">G</span> 从先验分布 <span class="math inline unit">p_z</span> 中采样潜变量 <span class="math inline unit">z</span>，将其解码为 <span class="math inline unit">\widehat x=G(z)</span>，希望生成样本尽可能符合真实数据分布。判别器 <span class="math inline unit">D(x)</span> 输出输入来自真实数据的概率。真实样本和生成样本进入同一个判别器，两者通过对抗训练共同改进。</p>
+<ol class="route"><li><span class="math inline unit">z\sim p_z</span></li><li>Generator <span class="math inline unit">G</span></li><li><span class="math inline unit">\widehat x=G(z)</span> 与真实样本 <span class="math inline unit">x</span></li><li>Discriminator <span class="math inline unit">D</span></li><li>Real / Fake</li></ol>
+<p>这是一个 Minimax Game。给定 <span class="math inline unit">G</span>，判别器希望对真实样本给出高概率，对生成样本给出低概率。原始目标为</p>
+<div class="math equation">\begin{aligned}
+&amp;\min_G\max_D V(D,G)\\
+&amp;=\min_G\max_D\big\{\mathbb E_{x\sim p_{\rm data}}\log D(x)\\
+&amp;\qquad+\mathbb E_{z\sim p_z}\log[1-D(G(z))]\big\}.
+\end{aligned}</div><p>用梯度下降实现时，判别器最小化 <span class="math inline unit">L_D=-V(D,G)</span>。生成器常改用非饱和目标</p>
+<div class="math equation">L_G=-\mathbb E_{z\sim p_z}\log D(G(z)).</div><p>若 <span class="math inline unit">D(G(z))=\sigma(u)</span>，则 <span class="math inline unit">\log(1-\sigma(u))</span> 对 <span class="math inline unit">u</span> 的导数为 <span class="math inline unit">-\sigma(u)</span>。判别器容易识别假样本时，该导数趋近 0。非饱和目标的导数为 <span class="math inline unit">\sigma(u)-1</span>，此时仍给出较强训练信号。</p>
 <div class="pair">
 <div class="text">
-<h2>固定生成器，看一个位置</h2>
-<p>令 <span class="math inline">G</span> 把噪声 <span class="math inline">z</span> 映为生成样本，<span class="math inline">D</span> 预测输入为真的概率。在某个位置 <span class="math inline">x</span>，记两种密度为 <span class="math inline">a,b</span>。局部目标为</p>
-<div class="math equation">f(D)=a\log D+b\log(1-D).</div><p>令 <span class="math inline">a/D-b/(1-D)=0</span>，得到 <span class="math inline">D^*=a/(a+b)</span>。当 <span class="math inline">a,b&gt;0</span>，二阶导数为负，确实取到最大值。如果两边都没有质量，该点的输出不受目标限制。</p>
-
+<h3 id="section-3">固定 G 时的最优判别器</h3>
+<p>记 <span class="math inline unit">a=p_{\rm data}(x), b=p_g(x)</span>。对每个 <span class="math inline unit">x</span> 单独最大化</p>
+<div class="math equation">\ell(d)=a\log d+b\log(1-d).</div><p>内部最优点满足 <span class="math inline unit">a/d-b/(1-d)=0</span>，且二阶导数为负。因此在 <span class="math inline unit">a+b&gt;0</span> 的位置，</p>
+<div class="math equation">D^*(x)=\frac{p_{\rm data}(x)}{p_{\rm data}(x)+p_g(x)}.</div><p>只有两分布在该处相等时才得到 <span class="math inline unit">1/2</span>。当 <span class="math inline unit">p_g=p_{\rm data}</span>，两类样本在分布上不可区分。</p>
 </div>
-<div class="sketch" data-demo="gand" data-args=""></div>
+<div class="sketch" data-args="" data-demo="gand"></div>
 </div>
-<div class="choice">
-<section class="choice-pane" data-name="判别器的目标"><h3>判别器的目标</h3>
-<p>等权采样真图和假图，将 <a href="https://arxiv.org/abs/1406.2661">GAN</a> 的两方写成</p>
-<div class="math equation">\min_G\max_D\ \E_x\log D(x)+\E_z\log(1-D(G(z))).</div><p>训练判别器时最小化该表达式的负值，假图不向生成器回传。判别任务过早变得容易时，原始饱和式生成目标提供的梯度可能很小。</p>
-
-</section>
-<section class="choice-pane" data-name="生成器的目标"><h3>生成器的目标</h3>
-<p>常用非饱和损失 <span class="math inline">L_G=-\E_z\log D(G(z))</span>。若判别 logits 为 <span class="math inline">u</span>，它对 <span class="math inline">u</span> 的导数为 <span class="math inline">D-1</span>，即使 <span class="math inline">D</span> 很小，仍有明显信号。梯度经过判别器送到生成器，不在这一步更新判别器。</p>
-<p>只会生成一种逼真姿势是模式坍缩。应一起检查多样性和质量。按像素平方误差重建时，若多种细节都合理，条件均值容易显得模糊。对抗反馈有时能改善纹理，也可能引入虚构细节。</p>
-
-</section>
-<section class="choice-pane" data-name="加条件、加编码器"><h3>加条件、加编码器</h3>
-<p>条件 GAN 让生成器、判别器都看到条件。BiGAN 联合学习从数据到隐变量的编码器。CoGAN 用部分共享权重学习成对的相关域。CycleGAN 通过往返一致性约束两个方向的域转换。DCGAN 使用步幅卷积、转置卷积与归一化，通常会对生成器输出层和判别器输入层区别处理。</p>
-
-</section>
-</div>
-<div class="related"><a href="/post/c7f70a00.html">生成模型基础 · 生成对抗网络 ↗</a><a href="/post/e0e02130.html">计算机视觉 · 图像生成 ↗</a></div>
-</section><a class="continue" href="#memory">状态与门 →</a></section><section class="chapter" id="memory" aria-label="状态与门"><h2 class="part-label">状态与门</h2><section class="topic" id="page-2" data-num="02"><h2 data-num="02"><span>哪个门关上后，记忆仍在但暂时看不见？</span></h2><div class="cue" hidden>输出门。它调节隐状态对外显露的部分。旧记忆由遗忘门保留，新内容由输入门写入。</div>
+<h3 class="subheading" id="section-4">训练中的常见判断</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>现象</th>
+<th>机制</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>不在每一轮都把 D 训练到极致</td>
+<td data-col="">当真实、生成样本容易分离，G 可能跟不上 D 的更新。饱和目标下梯度太小会使学习缓慢，双方训练易失衡</td>
+</tr>
+<tr>
+<td>Mode Collapse</td>
+<td data-col="">大量不同 <span class="math inline unit">z</span> 被映射为少数相似样本，生成分布只覆盖有限模式</td>
+</tr>
+<tr>
+<td>局部细节错误</td>
+<td data-col="">例如多生成手指是结构或细节缺陷。单凭一个样本的局部错误不能判定模式崩溃</td>
+</tr>
+<tr>
+<td>VAE + MSE 与 GAN + Adversarial Loss</td>
+<td data-col="">像素平方误差偏好条件均值，多种合理细节被平均时图像可能模糊。判别器提供关于局部纹理与整体分布的学习信号</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="section-5">相关模型</h3>
+<ul>
+<li><strong>Conditional GAN</strong>。生成器 <span class="math inline unit">G(z,y)</span> 与判别器 <span class="math inline unit">D(x,y)</span> 都接收条件变量 <span class="math inline unit">y</span>。</li>
+<li><strong>VAE 与 BiGAN</strong>。两者都有从观测到潜空间的编码器。BiGAN 联合判别 <span class="math inline unit">(x,E(x))</span> 和 <span class="math inline unit">(G(z),z)</span>。</li>
+<li><strong><a href="https://arxiv.org/abs/1606.07536">CoGAN</a></strong>。通过共享部分权重，从同一潜变量在两个域协同生成对应样本。给定域内一张图时，基本生成结构没有直接提供反演到 <span class="math inline unit">z</span> 的映射，不能直接把它当作图像翻译器。</li>
+<li><strong>CycleGAN</strong>。学习两个域之间的双向映射，通过 Cycle Consistency 要求往返转换后能恢复输入。</li>
+<li><strong><a href="https://arxiv.org/abs/1511.06434">DCGAN</a></strong>。采用带步幅卷积、转置卷积、Batch Normalization 与 Adam。常用设计在多数中间层做批归一化，判别器输入层和生成器输出层除外。</li>
+</ul>
+<div class="related"><a href="/post/c7f70a00.html">生成模型基础 · 生成对抗网络 ↗</a><a href="/post/b0093abe.html">生成模型基础 · 自编码器 ↗</a></div>
+</section><a class="continue" href="#memory">RNN 与 LSTM →</a></section><section aria-label="RNN 与 LSTM" class="chapter" id="memory"><h2 class="part-label">RNN 与 LSTM</h2><section class="topic" data-num="02" id="page-2"><h2 data-num="02" id="section-6"><span>词表示、循环网络与门控记忆</span></h2>
+<h3 class="subheading" id="section-7">序列的输入表示</h3>
+<p>One-hot Vector 与 Bag of Words 都会随词表增大而变成高维稀疏表示。单个 One-hot 不编码词间相似性，词袋统计还会丢失顺序。Word Embedding 学习一个稠密向量表 <span class="math inline">E\in\mathbb R^{|\mathcal V|\times d}</span>，训练后以词 ID 取出对应行。相近上下文中的词可以具有相似表示。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>自监督任务</th>
+<th>输入</th>
+<th>预测目标</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CBOW，Continuous Bag of Words</td>
+<td data-col="输入">附近上下文词</td>
+<td data-col="预测目标">中心词</td>
+</tr>
+<tr>
+<td>Skip-gram</td>
+<td data-col="输入">中心词</td>
+<td data-col="预测目标">邻域中的上下文词</td>
+</tr>
+</tbody>
+</table></div>
+<p>使用 Negative Sampling 时，正、负词对通过 Sigmoid 作二分类，以代替完整词表上的 Softmax。CBOW 和 Skip-gram 描述预测方向，二者都可以配合不同训练目标。</p>
+<h3 id="section-8">序列任务的输入输出形式</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>形式</th>
+<th>对齐关系</th>
+<th>例子</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>One-to-one</td>
+<td data-col="对齐关系">单个输入对应一次预测</td>
+<td data-col="例子">图像分类、单幅图像的检测结果</td>
+</tr>
+<tr>
+<td>One-to-many</td>
+<td data-col="对齐关系">一个条件产生输出序列</td>
+<td data-col="例子">图像描述、给定起始条件的小说生成</td>
+</tr>
+<tr>
+<td>Many-to-one</td>
+<td data-col="对齐关系">序列映射到一个标签或分数</td>
+<td data-col="例子">情感分类、垃圾邮件分类</td>
+</tr>
+<tr>
+<td>Many-to-many，异步</td>
+<td data-col="对齐关系">输入输出长度可以不同</td>
+<td data-col="例子">机器翻译、对话生成</td>
+</tr>
+<tr>
+<td>Many-to-many，同步</td>
+<td data-col="对齐关系">连续接收输入并逐步输出</td>
+<td data-col="例子">逐时天气预测、在线翻译、机器人导航、交通计数、逐时序列预测</td>
+</tr>
+</tbody>
+</table></div>
+<h3 class="subheading" id="section-9">Vanilla RNN</h3>
+<p>普通前馈网络没有跨时刻的内部状态。RNN 通过隐藏状态把历史信息传到未来，在每个位置复用同一组权重，</p>
+<div class="math equation" data-narrow="\begin{gathered}h_t=\tanh(W_hh_{t-1}+W_xx_t+b),\\y_t=W_yh_t+b_y.\end{gathered}">h_t=\tanh(W_hh_{t-1}+W_xx_t+b),\quad y_t=W_yh_t+b_y.</div><p>问题在于长期依赖（Long-term Dependency）。对前一状态的局部导数为 <span class="math inline">J_t=\operatorname{diag}(1-h_t^2)W_h</span>，跨 <span class="math inline unit">k</span> 步的梯度涉及乘积 <span class="math inline unit">J_tJ_{t-1}\cdots J_{t-k+1}</span>。若各项在相关方向上反复缩小，早期输入获得的梯度会迅速消失，反复放大则会爆炸。</p>
+<h3 class="subheading" id="section-10">Long Short-Term Memory</h3>
+<p>LSTM 额外引入 Cell State <span class="math inline unit">c_t</span>，用于跨时刻累积信息。Hidden State <span class="math inline unit">h_t</span> 是当步向后续层以及下一时刻输出的表示。二者由门控制，允许保留记忆而暂时不将它完全读出。</p>
+<h3 id="section-11">1 · 根据当前输入和前一隐藏状态计算门</h3>
+<p>拼接 <span class="math inline unit">u_t=[h_{t-1};x_t]</span>，以下使用列向量，</p>
+<div class="math equation">\begin{aligned}
+f_t&amp;=\sigma(W_fu_t+b_f),\\
+i_t&amp;=\sigma(W_iu_t+b_i),\\
+g_t&amp;=\tanh(W_cu_t+b_c),\\
+o_t&amp;=\sigma(W_ou_t+b_o).
+\end{aligned}</div><p>Forget Gate <span class="math inline unit">f_t</span> 控制保留的旧信息，Input Gate <span class="math inline unit">i_t</span> 控制新写入的信息，Output Gate <span class="math inline unit">o_t</span> 控制读出。Sigmoid 让门值在 0 与 1 之间，接近 0 表示关闭，接近 1 表示打开。候选内容 <span class="math inline unit">g_t</span> 由 Tanh 产生，允许写入正负两种增量。</p>
+<h3 id="section-12">2 · 更新 Cell，再计算 Hidden State</h3>
+<p>保留旧值与写入新值分别通过逐元素乘法 <span class="math inline unit">\odot</span> 实现，</p>
+<div class="math equation">\begin{aligned}
+c_t&amp;=f_t\odot c_{t-1}+i_t\odot g_t,\\
+h_t&amp;=o_t\odot\tanh(c_t).
+\end{aligned}</div><p>把门值视为给定时，沿直接记忆路径得到 <span class="math inline">\partial c_t/\partial c_{t-1}=\operatorname{diag}(f_t)</span>。当 <span class="math inline unit">f_t</span> 接近 1、<span class="math inline unit">i_t</span> 接近 0 时，Cell 可近似原样传递，也为梯度提供了较稳定的传播路径。完整梯度还包含门经 <span class="math inline unit">h_{t-1}</span> 回传的项。</p>
 <div class="pair">
-<div class="sketch" data-demo="gates" data-args=""></div>
 <div class="text">
-<p>词元编号只是索引。独热向量维度随词表增长，词袋汇总后还会丢掉顺序。用编号查稠密嵌入可以学习相似性。要处理先后关系，再把嵌入依次交给</p>
-<div class="math equation">h_t=\tanh(W_xx_t+W_hh_{t-1}+b).</div><p>早期信息必须反复通过这个映射。LSTM 另设记忆状态。选“藏起来”，再选“相抵”，比较两个输出都是零的情形。</p>
-
+<h3 id="section-13">3 · 单维计算</h3>
+<p>取 <span class="math inline unit">c_{t-1}=0.8</span>，<span class="math inline unit">f_t=0.95</span>，<span class="math inline unit">i_t=0.1</span>，<span class="math inline unit">g_t=-0.8</span>，<span class="math inline unit">o_t=0.8</span>，则</p>
+<div class="math equation">c_t=0.95\cdot0.8-0.1\cdot0.8=0.68,</div><div class="math equation">h_t=0.8\tanh(0.68)\approx0.473.</div><p>只关闭输出门，<span class="math inline unit">h_t</span> 变为 0，<span class="math inline unit">c_t</span> 仍保留 0.68。若改为关闭遗忘门，丢失的才是来自 <span class="math inline unit">c_{t-1}</span> 的旧记忆。</p>
 </div>
+<div class="sketch" data-args="" data-demo="gates"></div>
 </div>
-<p>记 <span class="math inline">z=[h_{t-1},x_t]</span>，用三个 sigmoid 给出 <span class="math inline">f_t,i_t,o_t</span>，以 <span class="math inline">g_t=\tanh(W_gz+b_g)</span> 给出候选内容。</p>
-<div class="math equation">C_t=f_t\odot C_{t-1}+i_t\odot g_t,\qquad h_t=o_t\odot\tanh(C_t).</div><p>GRU 通过更新门与重置门直接调节隐藏状态，不另保留一份 <span class="math inline">C_t</span>。相同隐藏宽度下参数通常更少，实际效果还要看任务。</p>
-
-<details class="fold"><summary>输入和输出如何对齐？</summary><div>
-<p>图像分类是一对一，看图说话是一对多，情感分类和邮件分类是多对一。逐帧标注可同步逐步输出。翻译与对话允许先读完整句再生成不同长度的序列。要比较并行性，还要看具体网络用递推、局部卷积还是注意力。</p>
-
-</div></details>
-<div class="related"><a href="/post/3b6aa2ce.html">计算机视觉 · 循环网络与 Transformer ↗</a><a href="/post/b3dcc626.html">自然语言处理 · 神经语言模型 ↗</a></div>
-</section><a class="continue" href="#attention">注意力 →</a></section><section class="chapter" id="attention" aria-label="注意力"><h2 class="part-label">注意力</h2><section class="topic" id="page-3" data-num="03"><h2 data-num="03"><span>为什么键向量本身不能代表重要性？</span></h2><div class="cue" hidden>权重由查询与键的匹配分数、掩码以及同一行其他键共同决定。换一个查询，同一把键可以从第一名落到最后。</div>
+<h3 id="section-14">GRU</h3>
+<p>Gated Recurrent Unit 不单独维护 Cell State，使用 Reset Gate 和 Update Gate 调节旧状态与候选状态。例如令 <span class="math inline unit">z_t</span> 表示保留比例，</p>
+<div class="math equation" data-narrow="\begin{gathered}\widetilde h_t=\tanh(Wx_t+U(r_t\odot h_{t-1})+b),\\h_t=z_t\odot h_{t-1}+(1-z_t)\odot\widetilde h_t.\end{gathered}">\widetilde h_t=\tanh(Wx_t+U(r_t\odot h_{t-1})+b),\qquad
+h_t=z_t\odot h_{t-1}+(1-z_t)\odot\widetilde h_t.</div><p>同等隐层宽度下 GRU 的门和参数较少，通常计算与内存开销较低，具体任务上未必获得显著精度提升。</p>
+</section><a class="continue" href="#attention">Attention 与 Transformer →</a></section><section aria-label="Attention 与 Transformer" class="chapter" id="attention"><h2 class="part-label">Attention 与 Transformer</h2><section class="topic" data-num="03" id="page-3"><h2 data-num="03" id="section-15"><span>缩放点积注意力与编码器、解码器</span></h2>
+<h3 class="subheading" id="section-16">Query、Key、Value</h3>
+<p>Query 表示当前查询位置要检索的信息。Key 是候选元素用于匹配的表示，Value 是被加权汇聚的内容。位置 <span class="math inline unit">j</span> 的重要性取决于 <span class="math inline unit">q_i</span> 与 <span class="math inline unit">k_j</span> 的匹配程度。Self-Attention 的三者来自同一序列，不同的投影矩阵赋予其不同功能。</p>
+<p>令 <span class="math inline unit">Q\in\mathbb R^{n_q\times d_k}</span>，<span class="math inline unit">K\in\mathbb R^{n_k\times d_k}</span>，<span class="math inline unit">V\in\mathbb R^{n_k\times d_v}</span>。先计算分数，再沿每行做 Softmax，</p>
+<div class="math equation" data-narrow="\begin{gathered}S=\frac{QK^\top}{\sqrt{d_k}},\\A=\operatorname{softmax}_{\rm row}(S),\\O=AV.\end{gathered}">S=\frac{QK^\top}{\sqrt{d_k}},\quad A=\operatorname{softmax}_{\rm row}(S),\quad O=AV.</div><p><span class="math inline unit">A</span> 的大小是 <span class="math inline unit">n_q\times n_k</span>，输出为 <span class="math inline unit">n_q\times d_v</span>。对一个查询具体展开，</p>
+<div class="math equation" data-narrow="\begin{gathered}A_{ij}=\frac{\exp(q_i^\top k_j/\sqrt{d_k})}
+{\sum_l\exp(q_i^\top k_l/\sqrt{d_k})},\\o_i=\sum_j A_{ij}v_j.\end{gathered}">A_{ij}=\frac{\exp(q_i^\top k_j/\sqrt{d_k})}
+{\sum_l\exp(q_i^\top k_l/\sqrt{d_k})},\qquad
+o_i=\sum_j A_{ij}v_j.</div>
 <div class="pair">
 <div class="text">
-<h2>一次检索有三种角色</h2>
-<p>查询 <span class="math inline">Q</span> 描述当前需要，键 <span class="math inline">K</span> 决定如何匹配，值 <span class="math inline">V</span> 携带读出的内容。对 <span class="math inline">m</span> 个查询、<span class="math inline">n</span> 个候选，得到 <span class="math inline">m\times n</span> 个分数。</p>
-<div class="math equation">Y=\softmax_{\rm row}(QK^\top/\sqrt{d_k}+M)V.</div><p>缩放使维度增大时点积更不易饱和。图中“它”的查询可偏向猫或球，两者的值向量也不同。</p>
-
+<h3 id="section-17">缩放项的由来</h3>
+<p>若 <span class="math inline unit">q_i,k_j</span> 各分量相互独立、零均值、单位方差，则点积是 <span class="math inline unit">d_k</span> 个乘积之和，方差为 <span class="math inline unit">d_k</span>。除以 <span class="math inline unit">\sqrt{d_k}</span> 后方差回到 1 附近，降低维度增大导致 Softmax 过早饱和的风险。</p>
+<p>图中展示单个查询的权重与标量 Value。固定分数时，降低温度使权重集中，增大温度则让分布更平缓。</p>
 </div>
-<div class="sketch" data-demo="attention" data-args=""></div>
+<div class="sketch" data-args="" data-demo="attention"></div>
 </div>
-<div class="triptych">
-<aside class="case"><h3>多头</h3>
-<p>将特征投影到多组子空间分别求注意力，拼接后再投影。常见做法是 <span class="math inline">d_k=d_{\rm model}/h</span>，要求宽度能被头数整除。</p>
-
-</aside>
-<aside class="hint"><h3>残差</h3>
-<p>注意力在位置间传消息，逐位置前馈层混合特征。每条子层外保留一条残差路。原始 Transformer 在残差相加后做 LayerNorm，预归一化变体把它放到子层前。</p>
-
-</aside>
-<aside class="note"><h3>位置</h3>
-<p>正弦余弦用不同频率表示位置，固定相对位移可对应线性旋转。要和输入相加，位置向量的宽度应与嵌入相同。</p>
-
-</aside>
+<h3 class="subheading" id="section-18">Multi-Head Attention</h3>
+<p>将输入投影到 <span class="math inline unit">h</span> 个子空间，各头单独匹配、汇聚，再拼接并作输出投影，</p>
+<div class="math equation">\begin{aligned}
+\operatorname{head}_j&amp;=\operatorname{Attn}(XW_j^Q,XW_j^K,XW_j^V),\\
+\operatorname{MHA}(X)&amp;=\operatorname{Concat}(\operatorname{head}_1,\ldots,\operatorname{head}_h)W^O.
+\end{aligned}</div><p>各头可关注不同位置或特征关系。经典等宽设计中 <span class="math inline unit">d_k=d_v=d_{\rm model}/h</span>。所有头拼接后恢复模型宽度，单个头的 Query 维度通常小于词嵌入维度。</p>
+<h3 class="subheading" id="section-19">Transformer</h3>
+<p><a href="https://arxiv.org/abs/1706.03762">原始 Transformer</a> 使用多层 Encoder 和 Decoder。各层结构重复，参数分别学习。每个子层都有残差连接与 Layer Normalization，位置前馈网络（Position-wise FFN）在不同 token 上共享参数。</p>
+<h3 id="section-20">Encoder</h3>
+<p>词嵌入加位置编码得到 <span class="math inline unit">X</span>，再由线性投影形成 <span class="math inline unit">Q,K,V</span>。以原论文的 Post-LN 次序为例，</p>
+<div class="math equation" data-narrow="\begin{gathered}U=\operatorname{LN}(X+\operatorname{MHA}(X)),\\H=\operatorname{LN}(U+\operatorname{FFN}(U)).\end{gathered}">U=\operatorname{LN}(X+\operatorname{MHA}(X)),\qquad
+H=\operatorname{LN}(U+\operatorname{FFN}(U)).</div><p>对所有输入位置并行计算，最后一层输出交给解码器作外部记忆。</p>
+<h3 id="section-21">Decoder</h3>
+<ol class="route"><li>右移目标序列与位置编码</li><li>Masked Self-Attention</li><li>Cross-Attention</li><li>FFN</li><li>词表分布</li></ol>
+<p>解码端的起始输入来自已知目标前缀。自注意力中用加性掩码 <span class="math inline unit">M</span> 阻止未来目标泄露，</p>
+<div class="math equation" data-narrow="\begin{gathered}M_{ij}=\begin{cases}0&amp;j\le i,\\-\infty&amp;j&gt;i.\end{cases}\\A=\operatorname{softmax}_{\rm row}(S+M).\end{gathered}">M_{ij}=\begin{cases}0&amp;j\le i,\\-\infty&amp;j&gt;i.\end{cases}
+\qquad A=\operatorname{softmax}_{\rm row}(S+M).</div><p><span class="math inline unit">M_{ij}=0</span> 保留原分数，<span class="math inline unit">-\infty</span> 让对应权重为 0。Cross-Attention 的 Query 来自解码器上一子层，Key 和 Value 来自编码器输出。这样每个目标位置可以取用完整源序列中的信息，同时只依赖已经出现的目标词。</p>
+<h3 id="section-22">Sinusoidal Positional Encoding</h3>
+<p>注意力本身没有显式顺序，位置编码必须与嵌入同宽才能逐项相加。原始方法为</p>
+<div class="math equation">\begin{aligned}
+PE(p,2i)&amp;=\sin(p/10000^{2i/d_{\rm model}}),\\
+PE(p,2i+1)&amp;=\cos(p/10000^{2i/d_{\rm model}}).
+\end{aligned}</div><p>不同频率的正余弦提供多种尺度的位置变化。由和角公式，固定偏移量 <span class="math inline unit">k</span> 后，同一频率下位置 <span class="math inline unit">p+k</span> 的正余弦可由位置 <span class="math inline unit">p</span> 的两个分量线性组合，因此编码也为学习相对位置关系提供了结构。</p>
+</section><a class="continue" href="#words">GPT 与 BERT →</a></section><section aria-label="GPT 与 BERT" class="chapter" id="words"><h2 class="part-label">GPT 与 BERT</h2><section class="topic" data-num="04" id="page-4"><h2 data-num="04" id="section-23"><span>单向与双向上下文</span></h2>
+<h3 class="subheading" id="section-24">GPT · Decoder-only</h3>
+<p>使用因果自注意力。给定前 <span class="math inline unit">i-1</span> 个 token，预测第 <span class="math inline unit">i</span> 个 token 的分布，</p>
+<div class="math equation">p_\theta(x_{1:T})=\prod_{i=1}^T p_\theta(x_i\mid x_{&lt;i}).</div><p>训练目标与逐步生成的条件分解一致，推理时可把新 token 加到前缀继续生成。GPT 系列能力变化还与模型规模、训练数据、优化和后训练方法有关，不能单由预训练任务的改变解释。</p>
+<h3 class="subheading" id="section-25">BERT · Encoder-only</h3>
+<p><a href="https://aclanthology.org/N19-1423/">原始 BERT</a> 在被遮蔽的输入上使用双向 Self-Attention，借助左右上下文恢复目标词。若遮蔽集合为 <span class="math inline unit">\mathcal M</span>，被扰动的序列为 <span class="math inline unit">\widetilde x</span>，</p>
+<div class="math equation">\mathcal L_{\rm MLM}=-\sum_{i\in\mathcal M}\log p_\theta(x_i\mid\widetilde x).</div><p>原版还使用 Next Sentence Prediction（NSP），判断两段文本是否具有连续关系，为句间关系学习提供监督。双向表示适用于文本理解、分类和句对任务。</p>
+<div class="pair">
+<div class="text">
+<h3 id="section-26">预测对象与可见范围</h3>
+<p>相同的中心位置，CBOW 用邻近上下文预测中心词，Skip-gram 用中心词预测邻近词。GPT 只用左侧前缀，BERT 可以同时读取左右两侧。图中绿色表示给定输入，橙色表示当前预测目标。</p>
 </div>
-<p>编码器看到允许访问的源序列。解码器先在右移后的目标上做因果自注意力，再拿自己的表示当查询，从编码器提供的键、值读信息。加性掩码把不允许访问的分数设为 <span class="math inline">-\infty</span>，在 softmax 之前加零表示保留。</p>
-
-<div class="related"><a href="/post/232f050.html">生成模型基础 · Transformer 的注意力机制 ↗</a><a href="/post/139c00ec.html">大模型基础与对齐 · Transformer 与 GPT-3 ↗</a></div>
-</section><a class="continue" href="#words">给谁看上下文 →</a></section><section class="chapter" id="words" aria-label="给谁看上下文"><h2 class="part-label">给谁看上下文</h2><section class="topic" id="page-4" data-num="04"><h2 data-num="04"><span>同一句话，CBOW、Skip-gram、GPT 和 BERT 各预测哪里？</span></h2><div class="cue" hidden>CBOW 用邻居猜中心，Skip-gram 用中心猜邻居。GPT 用前缀预测下一项，BERT 的掩码语言任务可用缺口前后的线索。</div>
-<div class="tour">
-<div class="sketch" data-demo="context" data-args=""></div>
-<div class="stops">
-<details class="stop" data-act="CBOW" data-values="4"><summary><span>邻居猜中心</span></summary><div>
-<p>只看左右一格，拿“橘”和“打”推测中间的“猫”。连续词袋把上下文嵌入聚合后再预测，常不保留局部的严格次序。</p>
-
-</div></details>
-<details class="stop" data-act="Skip-gram" data-values="4"><summary><span>中心猜邻居</span></summary><div>
-<p>改由“猫”预测“橘”和“打”。若采用负采样，目标是通过 sigmoid 区分真实共现与噪声配对。Skip-gram 也可以使用完整 softmax，训练目标与近似技巧需要分开。</p>
-
-</div></details>
-<details class="stop" data-act="GPT" data-values="4"><summary><span>只能接着写</span></summary><div>
-<p>“那只橘”之后预测“猫”。因果掩码使后面的“打了盹”不可见。训练可并行计算各位置的损失，生成时要把新词元继续接到前缀上。</p>
-
-</div></details>
-<details class="stop" data-act="BERT" data-values="4"><summary><span>两边都可以看</span></summary><div>
-<p>把“猫”遮住，左右文都能提供证据。<a href="https://arxiv.org/abs/1810.04805">原始 BERT</a> 还使用下一句预测。GPT 式前缀训练天然匹配逐步生成，BERT 式编码更直接地提供双向语境表示。</p>
-
-</div></details>
+<div class="sketch" data-args="" data-demo="context"></div>
 </div>
-</div>
-<fieldset class="quiz"><legend>给同一个输入位置加的掩码项为 0，采用加性掩码时意味着什么？</legend><div><button data-answer="0">禁止访问</button><button data-answer="1">不改变原分数</button><button data-answer="0">权重强制为零</button></div><p aria-live="polite" hidden>加零保留分数。若程序用布尔掩码，则必须另查该接口的约定。</p></fieldset>
-</section></section></div></article><nav class="neighbours" aria-label="前后篇"><a href="/post/4a371a97.html">← 卷积神经网络</a><a href="/post/af092d01.html">AI 系统实践 →</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
- <a class="up" href="#top" hidden aria-label="回到开头">↑</a>
- <dialog id="zoom" aria-label="查看插图"><div class="zoom-body"><img alt=""></div><div class="zoom-tools"><button data-move="-1" aria-label="上一张">←</button><span></span><button data-move="1" aria-label="下一张">→</button><button id="actual" aria-label="切换原尺寸">放大</button><button id="exit" aria-label="关闭插图">×</button></div></dialog></body></html>
+<div class="related"><a href="/post/3b6aa2ce.html">计算机视觉 · 循环网络与 Transformer ↗</a><a href="/post/232f050.html">生成模型基础 · Transformer Model ↗</a><a href="/post/b3dcc626.html">自然语言处理 · 神经语言模型 ↗</a></div>
+</section></section></div></article><nav aria-label="前后篇" class="neighbours"><a href="/post/4a371a97.html">← 卷积神经网络</a><a href="/post/af092d01.html">AI 系统实践 →</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
+<a aria-label="回到开头" class="up" hidden="" href="#top">↑</a>
+<dialog aria-label="查看插图" id="zoom"><div class="zoom-body"><img alt=""/></div><div class="zoom-tools"><button aria-label="上一张" data-move="-1">←</button><span></span><button aria-label="下一张" data-move="1">→</button><button aria-label="切换原尺寸" id="actual">放大</button><button aria-label="关闭插图" id="exit">×</button></div></dialog></body></html>
