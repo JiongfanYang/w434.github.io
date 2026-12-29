@@ -1,125 +1,676 @@
-<!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!DOCTYPE html>
+
+<html lang="zh-CN"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
 <title>Learning PyTorch with Examples 自学笔记 · w434</title>
-<meta name="theme-color" content="#fbf7ef"><link rel="icon" href="/favicon.svg">
-<link rel="stylesheet" href="/design.css?v=18fa3490e7"><script defer src="/site.js?v=57789d0f14"></script><link rel="stylesheet" href="/read.css?v=48001b0671"><script defer src="/read.js?v=ca457b8b08"></script></head>
-<body class="article-page bound"><nav id="top" aria-label="站点"><div><a class="brand" href="/"><svg viewBox="0 0 48 42" width="40" height="35" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"/><path fill="#bc744a" stroke="none" d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0"/></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a href="/notes/" aria-current="page">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a href="/notes/?search" aria-label="搜索笔记" class="find"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.9"/><path d="m16 16 5.2 5.2"/></svg></a></div></div></nav><main id="reader"><article class="study"><h1>Learning PyTorch with Examples 自学笔记</h1><details class="toc"><summary>目录</summary><a class="main" href="#Learning-PyTorch-with-Examples">Learning PyTorch with Examples</a><a class="sub" href="#Tensors">Tensors</a><a class="sub" href="#Autograd">Autograd</a><a class="sub" href="#nn-module">nn module</a></details><h2 id="Learning-PyTorch-with-Examples">Learning PyTorch with Examples</h2><ul>
-<li>我们将以使用三阶多项式拟合y=sin(x)的问题作为示例。网络将包含四个参数，并通过梯度下降法进行训练，以最小化网络输出与真实输出之间的欧几里得距离来拟合随机数据</li>
-</ul>
-<hr/>
-<h3 id="Tensors">Tensors</h3><h4 id="Warm-up-numpy">Warm-up: numpy</h4><ul>
-<li><p>在介绍 PyTorch 之前，我们将首先使用 NumPy 来实现这个网络</p>
-</li>
-<li><p>NumPy 提供了一个 n 维数组对象（ndarray），以及许多用于操作这些数组的函数</p>
-</li>
-<li><p>NumPy 是一个通用的科学计算框架，它并不了解计算图、深度学习或梯度</p>
-</li>
-<li><p>然而，我们可以通过手动实现网络的前向传播和反向传播，使用 NumPy 操作来拟合一个三阶多项式到正弦函数</p>
-</li>
-</ul>
-<pre><span class="line"><span class="comment"># -*- coding: utf-8 -*-</span></span><br/><span class="line"><span class="keyword">import</span> numpy <span class="keyword">as</span> np</span><br/><span class="line"><span class="keyword">import</span> math</span><br/><span class="line"></span><br/><span class="line"><span class="comment"># Create random input and output data</span></span><br/><span class="line">x = np.linspace(-math.pi, math.pi, <span class="number">2000</span>)</span><br/><span class="line">y = np.sin(x)</span><br/><span class="line"></span><br/><span class="line"><span class="comment"># Randomly initialize weights</span></span><br/><span class="line">a = np.random.randn()</span><br/><span class="line">b = np.random.randn()</span><br/><span class="line">c = np.random.randn()</span><br/><span class="line">d = np.random.randn()</span><br/><span class="line"></span><br/><span class="line">learning_rate = <span class="number">1e-6</span></span><br/><span class="line"><span class="keyword">for</span> t <span class="keyword">in</span> <span class="built_in">range</span>(<span class="number">2000</span>):</span><br/><span class="line">    <span class="comment"># Forward pass: compute predicted y</span></span><br/><span class="line">    <span class="comment"># y = a + b x + c x^2 + d x^3</span></span><br/><span class="line">    y_pred = a + b * x + c * x ** <span class="number">2</span> + d * x ** <span class="number">3</span></span><br/><span class="line"></span><br/><span class="line">    <span class="comment"># Compute and print loss</span></span><br/><span class="line">    loss = np.square(y_pred - y).<span class="built_in">sum</span>()</span><br/><span class="line">    <span class="keyword">if</span> t % <span class="number">100</span> == <span class="number">99</span>:</span><br/><span class="line">        <span class="built_in">print</span>(t, loss)</span><br/><span class="line"></span><br/><span class="line">    <span class="comment"># Backprop to compute gradients of a, b, c, d with respect to loss</span></span><br/><span class="line">    grad_y_pred = <span class="number">2.0</span> * (y_pred - y)</span><br/><span class="line">    grad_a = grad_y_pred.<span class="built_in">sum</span>()</span><br/><span class="line">    grad_b = (grad_y_pred * x).<span class="built_in">sum</span>()</span><br/><span class="line">    grad_c = (grad_y_pred * x ** <span class="number">2</span>).<span class="built_in">sum</span>()</span><br/><span class="line">    grad_d = (grad_y_pred * x ** <span class="number">3</span>).<span class="built_in">sum</span>()</span><br/><span class="line"></span><br/><span class="line">    <span class="comment"># Update weights</span></span><br/><span class="line">    a -= learning_rate * grad_a</span><br/><span class="line">    b -= learning_rate * grad_b</span><br/><span class="line">    c -= learning_rate * grad_c</span><br/><span class="line">    d -= learning_rate * grad_d</span><br/><span class="line"></span><br/><span class="line"><span class="built_in">print</span>(<span class="string">f'Result: y = <span class="subst">{a}</span> + <span class="subst">{b}</span> x + <span class="subst">{c}</span> x^2 + <span class="subst">{d}</span> x^3'</span>)</span><br/></pre>
-<h4 id="PyTorch-Tensors">PyTorch: Tensors</h4><ul>
-<li><p>NumPy 是一个强大的框架，但它无法利用 GPU 来加速其数值计算</p>
-</li>
-<li><p>对于现代深度神经网络，GPU 通常可以提供 50 倍或更高的加速，因此遗憾的是，NumPy 不足以满足现代深度学习的需求</p>
-</li>
-<li><p>Tensor 是 PyTorch 中最基本的概念。PyTorch 的 Tensor 在概念上与 NumPy 数组相同：Tensor 是一个 n 维数组，PyTorch 提供了许多用于操作这些 Tensor 的函数</p>
-</li>
-<li><p>在底层，Tensor 可以跟踪计算图和梯度，但它们也可以作为科学计算的通用工具</p>
-</li>
-<li><p>与 NumPy 不同的是，PyTorch Tensor 可以利用 GPU 来加速数值计算。要将 PyTorch Tensor 运行在 GPU 上，只需指定正确的设备即可。</p>
-</li>
-<li><p>使用 PyTorch Tensor 来拟合一个三阶多项式到正弦函数。与前面的 NumPy 示例类似，我们手动实现网络的前向传播和反向传播</p>
-</li>
-</ul>
-<pre><span class="line"><span class="comment"># -*- coding: utf-8 -*-</span></span><br/><span class="line"></span><br/><span class="line"><span class="keyword">import</span> torch</span><br/><span class="line"><span class="keyword">import</span> math</span><br/><span class="line"></span><br/><span class="line"></span><br/><span class="line">dtype = torch.<span class="built_in">float</span></span><br/><span class="line">device = torch.device(<span class="string">"cpu"</span>)</span><br/><span class="line"><span class="comment"># device = torch.device("cuda:0") # Uncomment this to run on GPU</span></span><br/><span class="line"></span><br/><span class="line"><span class="comment"># Create random input and output data</span></span><br/><span class="line">x = torch.linspace(-math.pi, math.pi, <span class="number">2000</span>, device=device, dtype=dtype)</span><br/><span class="line">y = torch.sin(x)</span><br/><span class="line"></span><br/><span class="line"><span class="comment"># Randomly initialize weights</span></span><br/><span class="line"><span class="comment"># randn()按照正态分布概率随机生成一个数</span></span><br/><span class="line">a = torch.randn((), device=device, dtype=dtype)</span><br/><span class="line">b = torch.randn((), device=device, dtype=dtype)</span><br/><span class="line">c = torch.randn((), device=device, dtype=dtype)</span><br/><span class="line">d = torch.randn((), device=device, dtype=dtype)</span><br/><span class="line"></span><br/><span class="line">learning_rate = <span class="number">1e-6</span></span><br/><span class="line"><span class="keyword">for</span> t <span class="keyword">in</span> <span class="built_in">range</span>(<span class="number">2000</span>):</span><br/><span class="line">    <span class="comment"># Forward pass: compute predicted y</span></span><br/><span class="line">    y_pred = a + b * x + c * x ** <span class="number">2</span> + d * x ** <span class="number">3</span></span><br/><span class="line"></span><br/><span class="line">    <span class="comment"># Compute and print loss</span></span><br/><span class="line">    loss = (y_pred - y).<span class="built_in">pow</span>(<span class="number">2</span>).<span class="built_in">sum</span>().item()</span><br/><span class="line">    <span class="keyword">if</span> t % <span class="number">100</span> == <span class="number">99</span>:</span><br/><span class="line">        <span class="built_in">print</span>(t, loss)</span><br/><span class="line"></span><br/><span class="line">    <span class="comment"># Backprop to compute gradients of a, b, c, d with respect to loss</span></span><br/><span class="line">    grad_y_pred = <span class="number">2.0</span> * (y_pred - y)</span><br/><span class="line">    grad_a = grad_y_pred.<span class="built_in">sum</span>()</span><br/><span class="line">    grad_b = (grad_y_pred * x).<span class="built_in">sum</span>()</span><br/><span class="line">    grad_c = (grad_y_pred * x ** <span class="number">2</span>).<span class="built_in">sum</span>()</span><br/><span class="line">    grad_d = (grad_y_pred * x ** <span class="number">3</span>).<span class="built_in">sum</span>()</span><br/><span class="line"></span><br/><span class="line">    <span class="comment"># Update weights using gradient descent</span></span><br/><span class="line">    a -= learning_rate * grad_a</span><br/><span class="line">    b -= learning_rate * grad_b</span><br/><span class="line">    c -= learning_rate * grad_c</span><br/><span class="line">    d -= learning_rate * grad_d</span><br/><span class="line"></span><br/><span class="line"></span><br/><span class="line"><span class="built_in">print</span>(<span class="string">f'Result: y = <span class="subst">{a.item()}</span> + <span class="subst">{b.item()}</span> x + <span class="subst">{c.item()}</span> x^2 + <span class="subst">{d.item()}</span> x^3'</span>)</span><br/></pre>
-<hr/>
-<h3 id="Autograd">Autograd</h3><h4 id="PyTorch-Tensors-and-autograd">PyTorch: Tensors and autograd</h4><ul>
-<li><p>对于两层网络来说，手动实现反向传播并不复杂，但对于大型复杂网络来说，这会很快变得非常繁琐</p>
-</li>
-<li><p>可以使用自动微分（automatic differentiation）来自动化神经网络中反向传播的计算</p>
-</li>
-<li><p>PyTorch 中的 autograd 包提供了这一功能。当使用 autograd 时，网络的前向传播会定义一个计算图：</p>
-<ol>
-<li>图中的节点是张量（Tensors）</li>
-<li>图中的边是从输入张量生成输出张量的函数</li>
-</ol>
-</li>
-<li><p>通过这个图进行反向传播，可以轻松计算梯度。</p>
-</li>
-<li><p>每个tensor代表计算图中的一个节点。如果 x 是一个张量，并且 x.requires_grad=True，那么 x.grad 是另一个张量，它保存了 x 相对于某个标量值的梯度</p>
-</li>
-<li><p>使用 PyTorch 的 Tensor 和 autograd 来实现用三阶多项式拟合正弦波的例子；现在不再需要手动实现网络的反向传播</p>
-</li>
-</ul>
-<pre><span class="line"><span class="comment"># -*- coding: utf-8 -*-</span></span><br/><span class="line"><span class="keyword">import</span> torch</span><br/><span class="line"><span class="keyword">import</span> math</span><br/><span class="line"></span><br/><span class="line"><span class="comment"># We want to be able to train our model on an `accelerator &lt;https://pytorch.org/docs/stable/torch.html#accelerators&gt;`__</span></span><br/><span class="line"><span class="comment"># such as CUDA, MPS, MTIA, or XPU. If the current accelerator is available, we will use it. Otherwise, we use the CPU.</span></span><br/><span class="line"></span><br/><span class="line">dtype = torch.<span class="built_in">float</span></span><br/><span class="line">device = torch.accelerator.current_accelerator().<span class="built_in">type</span> <span class="keyword">if</span> torch.accelerator.is_available() <span class="keyword">else</span> <span class="string">"cpu"</span></span><br/><span class="line"><span class="built_in">print</span>(<span class="string">f"Using <span class="subst">{device}</span> device"</span>)</span><br/><span class="line">torch.set_default_device(device)</span><br/><span class="line"></span><br/><span class="line"><span class="comment"># Create Tensors to hold input and outputs.</span></span><br/><span class="line"><span class="comment"># By default, requires_grad=False, which indicates that we do not need to</span></span><br/><span class="line"><span class="comment"># compute gradients with respect to these Tensors during the backward pass.</span></span><br/><span class="line">x = torch.linspace(-math.pi, math.pi, <span class="number">2000</span>, dtype=dtype)</span><br/><span class="line">y = torch.sin(x)</span><br/><span class="line"></span><br/><span class="line"><span class="comment"># Create random Tensors for weights. For a third order polynomial, we need</span></span><br/><span class="line"><span class="comment"># 4 weights: y = a + b x + c x^2 + d x^3</span></span><br/><span class="line"><span class="comment"># Setting requires_grad=True indicates that we want to compute gradients with</span></span><br/><span class="line"><span class="comment"># respect to these Tensors during the backward pass.</span></span><br/><span class="line">a = torch.randn((), dtype=dtype, requires_grad=<span class="literal">True</span>)</span><br/><span class="line">b = torch.randn((), dtype=dtype, requires_grad=<span class="literal">True</span>)</span><br/><span class="line">c = torch.randn((), dtype=dtype, requires_grad=<span class="literal">True</span>)</span><br/><span class="line">d = torch.randn((), dtype=dtype, requires_grad=<span class="literal">True</span>)</span><br/><span class="line"></span><br/><span class="line">learning_rate = <span class="number">1e-6</span></span><br/><span class="line"><span class="keyword">for</span> t <span class="keyword">in</span> <span class="built_in">range</span>(<span class="number">2000</span>):</span><br/><span class="line">    <span class="comment"># Forward pass: compute predicted y using operations on Tensors.</span></span><br/><span class="line">    y_pred = a + b * x + c * x ** <span class="number">2</span> + d * x ** <span class="number">3</span></span><br/><span class="line"></span><br/><span class="line">    <span class="comment"># Compute and print loss using operations on Tensors.</span></span><br/><span class="line">    <span class="comment"># Now loss is a Tensor of shape (1,)</span></span><br/><span class="line">    <span class="comment"># loss.item() gets the scalar value held in the loss.</span></span><br/><span class="line">    loss = (y_pred - y).<span class="built_in">pow</span>(<span class="number">2</span>).<span class="built_in">sum</span>()</span><br/><span class="line">    <span class="keyword">if</span> t % <span class="number">100</span> == <span class="number">99</span>:</span><br/><span class="line">        <span class="comment"># .item() 的作用是将单元素张量转换为 Python 标量值</span></span><br/><span class="line">        <span class="built_in">print</span>(t, loss.item())</span><br/><span class="line"></span><br/><span class="line">    <span class="comment"># Use autograd to compute the backward pass. This call will compute the</span></span><br/><span class="line">    <span class="comment"># gradient of loss with respect to all Tensors with requires_grad=True.</span></span><br/><span class="line">    <span class="comment"># After this call a.grad, b.grad. c.grad and d.grad will be Tensors holding</span></span><br/><span class="line">    <span class="comment"># the gradient of the loss with respect to a, b, c, d respectively.</span></span><br/><span class="line">    loss.backward()</span><br/><span class="line"></span><br/><span class="line">    <span class="comment"># Manually update weights using gradient descent. Wrap in torch.no_grad()</span></span><br/><span class="line">    <span class="comment"># because weights have requires_grad=True, but we don't need to track this</span></span><br/><span class="line">    <span class="comment"># in autograd.</span></span><br/><span class="line">    <span class="keyword">with</span> torch.no_grad():</span><br/><span class="line">        a -= learning_rate * a.grad</span><br/><span class="line">        b -= learning_rate * b.grad</span><br/><span class="line">        c -= learning_rate * c.grad</span><br/><span class="line">        d -= learning_rate * d.grad</span><br/><span class="line"></span><br/><span class="line">        <span class="comment"># Manually zero the gradients after updating weights</span></span><br/><span class="line">        a.grad = <span class="literal">None</span></span><br/><span class="line">        b.grad = <span class="literal">None</span></span><br/><span class="line">        c.grad = <span class="literal">None</span></span><br/><span class="line">        d.grad = <span class="literal">None</span></span><br/><span class="line"></span><br/><span class="line"><span class="built_in">print</span>(<span class="string">f'Result: y = <span class="subst">{a.item()}</span> + <span class="subst">{b.item()}</span> x + <span class="subst">{c.item()}</span> x^2 + <span class="subst">{d.item()}</span> x^3'</span>)</span><br/></pre>
-<h4 id="PyTorch-Defining-new-autograd-functions">PyTorch: Defining new autograd functions</h4><ul>
-<li>在底层，每个基础的自动求导（autograd）操作符实际上是两个函数，它们对张量（Tensors）进行操作:<ol>
-<li>前向函数（forward function）从输入张量计算输出张量</li>
-<li>反向函数（backward function）接收输出张量相对于某个标量值的梯度，并计算输入张量相对于该标量值的梯度</li>
-</ol>
-</li>
-</ul>
-<p>在 PyTorch 中，可以通过定义一个继承自 torch.autograd.Function 的子类并实现 forward 和 backward 函数，定义自己的自动求导操作符</p>
-<ul>
-<li><p>然后可以通过构造一个实例并像调用函数一样使用它，传递包含输入数据的张量</p>
-</li>
-<li><p>在这个例子中，我们将模型定义为：y=a+bP3(c+dx),其中 P3(x)=2(5x^3−3x)是三次勒让德多项式（Legendre polynomial of degree three）</p>
-</li>
-<li><p>我们编写了一个自定义的自动求导函数来计算的前向和反向传播，并用它来实现我们的模型</p>
-</li>
-</ul>
-<pre><span class="line"><span class="comment"># -*- coding: utf-8 -*-</span></span><br/><span class="line"><span class="keyword">import</span> torch</span><br/><span class="line"><span class="keyword">import</span> math</span><br/><span class="line"></span><br/><span class="line"><span class="keyword">class</span> <span class="title class_">LegendrePolynomial3</span>(torch.autograd.Function):</span><br/><span class="line">    <span class="string">"""</span></span><br/><span class="line"><span class="string">    We can implement our own custom autograd Functions by subclassing</span></span><br/><span class="line"><span class="string">    torch.autograd.Function and implementing the forward and backward passes</span></span><br/><span class="line"><span class="string">    which operate on Tensors.</span></span><br/><span class="line"><span class="string">    """</span></span><br/><span class="line"></span><br/><span class="line"><span class="meta">    @staticmethod</span></span><br/><span class="line">    <span class="keyword">def</span> <span class="title function_">forward</span>(<span class="params">ctx, <span class="built_in">input</span></span>):</span><br/><span class="line">        <span class="string">"""</span></span><br/><span class="line"><span class="string">        In the forward pass we receive a Tensor containing the input and return</span></span><br/><span class="line"><span class="string">        a Tensor containing the output. ctx is a context object that can be used</span></span><br/><span class="line"><span class="string">        to stash information for backward computation. You can cache arbitrary</span></span><br/><span class="line"><span class="string">        objects for use in the backward pass using the ctx.save_for_backward method.</span></span><br/><span class="line"><span class="string">        """</span></span><br/><span class="line">        ctx.save_for_backward(<span class="built_in">input</span>)</span><br/><span class="line">        <span class="keyword">return</span> <span class="number">0.5</span> * (<span class="number">5</span> * <span class="built_in">input</span> ** <span class="number">3</span> - <span class="number">3</span> * <span class="built_in">input</span>)</span><br/><span class="line"></span><br/><span class="line"><span class="meta">    @staticmethod</span></span><br/><span class="line">    <span class="keyword">def</span> <span class="title function_">backward</span>(<span class="params">ctx, grad_output</span>):</span><br/><span class="line">        <span class="string">"""</span></span><br/><span class="line"><span class="string">        In the backward pass we receive a Tensor containing the gradient of the loss</span></span><br/><span class="line"><span class="string">        with respect to the output, and we need to compute the gradient of the loss</span></span><br/><span class="line"><span class="string">        with respect to the input.</span></span><br/><span class="line"><span class="string">        """</span></span><br/><span class="line">        <span class="built_in">input</span>, = ctx.saved_tensors</span><br/><span class="line">        <span class="keyword">return</span> grad_output * <span class="number">1.5</span> * (<span class="number">5</span> * <span class="built_in">input</span> ** <span class="number">2</span> - <span class="number">1</span>)</span><br/><span class="line"></span><br/><span class="line"></span><br/><span class="line">dtype = torch.<span class="built_in">float</span></span><br/><span class="line">device = torch.device(<span class="string">"cpu"</span>)</span><br/><span class="line"><span class="comment"># device = torch.device("cuda:0")  # Uncomment this to run on GPU</span></span><br/><span class="line"></span><br/><span class="line"><span class="comment"># Create Tensors to hold input and outputs.</span></span><br/><span class="line"><span class="comment"># By default, requires_grad=False, which indicates that we do not need to</span></span><br/><span class="line"><span class="comment"># compute gradients with respect to these Tensors during the backward pass.</span></span><br/><span class="line">x = torch.linspace(-math.pi, math.pi, <span class="number">2000</span>, device=device, dtype=dtype)</span><br/><span class="line">y = torch.sin(x)</span><br/><span class="line"></span><br/><span class="line"><span class="comment"># Create random Tensors for weights. For this example, we need</span></span><br/><span class="line"><span class="comment"># 4 weights: y = a + b * P3(c + d * x), these weights need to be initialized</span></span><br/><span class="line"><span class="comment"># not too far from the correct result to ensure convergence.</span></span><br/><span class="line"><span class="comment"># Setting requires_grad=True indicates that we want to compute gradients with</span></span><br/><span class="line"><span class="comment"># respect to these Tensors during the backward pass.</span></span><br/><span class="line">a = torch.full((), <span class="number">0.0</span>, device=device, dtype=dtype, requires_grad=<span class="literal">True</span>)</span><br/><span class="line">b = torch.full((), -<span class="number">1.0</span>, device=device, dtype=dtype, requires_grad=<span class="literal">True</span>)</span><br/><span class="line">c = torch.full((), <span class="number">0.0</span>, device=device, dtype=dtype, requires_grad=<span class="literal">True</span>)</span><br/><span class="line">d = torch.full((), <span class="number">0.3</span>, device=device, dtype=dtype, requires_grad=<span class="literal">True</span>)</span><br/><span class="line"></span><br/><span class="line">learning_rate = <span class="number">5e-6</span></span><br/><span class="line"><span class="keyword">for</span> t <span class="keyword">in</span> <span class="built_in">range</span>(<span class="number">2000</span>):</span><br/><span class="line">    <span class="comment"># To apply our Function, we use Function.apply method. We alias this as 'P3'.</span></span><br/><span class="line">    P3 = LegendrePolynomial3.apply</span><br/><span class="line"></span><br/><span class="line">    <span class="comment"># Forward pass: compute predicted y using operations; we compute</span></span><br/><span class="line">    <span class="comment"># P3 using our custom autograd operation.</span></span><br/><span class="line">    y_pred = a + b * P3(c + d * x)</span><br/><span class="line"></span><br/><span class="line">    <span class="comment"># Compute and print loss</span></span><br/><span class="line">    loss = (y_pred - y).<span class="built_in">pow</span>(<span class="number">2</span>).<span class="built_in">sum</span>()</span><br/><span class="line">    <span class="keyword">if</span> t % <span class="number">100</span> == <span class="number">99</span>:</span><br/><span class="line">        <span class="built_in">print</span>(t, loss.item())</span><br/><span class="line"></span><br/><span class="line">    <span class="comment"># Use autograd to compute the backward pass.</span></span><br/><span class="line">    loss.backward()</span><br/><span class="line"></span><br/><span class="line">    <span class="comment"># Update weights using gradient descent</span></span><br/><span class="line">    <span class="keyword">with</span> torch.no_grad():</span><br/><span class="line">        a -= learning_rate * a.grad</span><br/><span class="line">        b -= learning_rate * b.grad</span><br/><span class="line">        c -= learning_rate * c.grad</span><br/><span class="line">        d -= learning_rate * d.grad</span><br/><span class="line"></span><br/><span class="line">        <span class="comment"># Manually zero the gradients after updating weights</span></span><br/><span class="line">        a.grad = <span class="literal">None</span></span><br/><span class="line">        b.grad = <span class="literal">None</span></span><br/><span class="line">        c.grad = <span class="literal">None</span></span><br/><span class="line">        d.grad = <span class="literal">None</span></span><br/><span class="line"></span><br/><span class="line"><span class="built_in">print</span>(<span class="string">f'Result: y = <span class="subst">{a.item()}</span> + <span class="subst">{b.item()}</span> * P3(<span class="subst">{c.item()}</span> + <span class="subst">{d.item()}</span> x)'</span>)</span><br/></pre>
-<hr/>
-<h3 id="nn-module">nn module</h3><h4 id="PyTorch-nn">PyTorch: nn</h4><ul>
-<li><p>计算图和自动求导（autograd）是一种非常强大的范式，用于定义复杂的操作符并自动计算导数。然而，对于大型神经网络来说，原始的自动求导可能过于底层</p>
-</li>
-<li><p>在构建神经网络时，我们通常会将计算组织成层（layers），其中一些层包含可学习的参数，这些参数会在训练过程中被优化</p>
-</li>
-<li><p>在 TensorFlow 中，像 Keras、TensorFlow-Slim 和 TFLearn 这样的库提供了比原始计算图更高层次的抽象，这些抽象对于构建神经网络非常有用</p>
-</li>
-<li><p>在 PyTorch 中，nn 包（torch.nn）也提供了类似的功能</p>
-</li>
-<li><p>nn 包定义了一组模块（Modules），这些模块大致相当于神经网络中的层。一个模块接收输入张量并计算输出张量，同时可能包含内部状态（例如包含可学习参数的张量）</p>
-</li>
-<li><p>nn 包还定义了一组常用的损失函数，这些函数在训练神经网络时非常有用</p>
-</li>
-<li><p>在这个例子中，我们使用 nn 包来实现我们的多项式模型网络</p>
-</li>
-</ul>
-<pre><span class="line"><span class="comment"># -*- coding: utf-8 -*-</span></span><br/><span class="line"><span class="keyword">import</span> torch</span><br/><span class="line"><span class="keyword">import</span> math</span><br/><span class="line"></span><br/><span class="line"></span><br/><span class="line"><span class="comment"># Create Tensors to hold input and outputs.</span></span><br/><span class="line">x = torch.linspace(-math.pi, math.pi, <span class="number">2000</span>)</span><br/><span class="line">y = torch.sin(x)</span><br/><span class="line"></span><br/><span class="line"><span class="comment"># For this example, the output y is a linear function of (x, x^2, x^3), so</span></span><br/><span class="line"><span class="comment"># we can consider it as a linear layer neural network. Let's prepare the</span></span><br/><span class="line"><span class="comment"># tensor (x, x^2, x^3).</span></span><br/><span class="line">p = torch.tensor([<span class="number">1</span>, <span class="number">2</span>, <span class="number">3</span>])</span><br/><span class="line">xx = x.unsqueeze(-<span class="number">1</span>).<span class="built_in">pow</span>(p)</span><br/><span class="line"></span><br/><span class="line"><span class="comment"># In the above code, x.unsqueeze(-1) has shape (2000, 1), and p has shape</span></span><br/><span class="line"><span class="comment"># (3,), for this case, broadcasting semantics will apply to obtain a tensor</span></span><br/><span class="line"><span class="comment"># of shape (2000, 3) </span></span><br/><span class="line"></span><br/><span class="line"><span class="comment"># Use the nn package to define our model as a sequence of layers. nn.Sequential</span></span><br/><span class="line"><span class="comment"># is a Module which contains other Modules, and applies them in sequence to</span></span><br/><span class="line"><span class="comment"># produce its output. The Linear Module computes output from input using a</span></span><br/><span class="line"><span class="comment"># linear function, and holds internal Tensors for its weight and bias.</span></span><br/><span class="line"><span class="comment"># The Flatten layer flatens the output of the linear layer to a 1D tensor,</span></span><br/><span class="line"><span class="comment"># to match the shape of `y`.</span></span><br/><span class="line">model = torch.nn.Sequential(</span><br/><span class="line">    torch.nn.Linear(<span class="number">3</span>, <span class="number">1</span>),</span><br/><span class="line">    torch.nn.Flatten(<span class="number">0</span>, <span class="number">1</span>)</span><br/><span class="line">)</span><br/><span class="line"></span><br/><span class="line"><span class="comment"># The nn package also contains definitions of popular loss functions; in this</span></span><br/><span class="line"><span class="comment"># case we will use Mean Squared Error (MSE) as our loss function.</span></span><br/><span class="line">loss_fn = torch.nn.MSELoss(reduction=<span class="string">'sum'</span>)</span><br/><span class="line"></span><br/><span class="line">learning_rate = <span class="number">1e-6</span></span><br/><span class="line"><span class="keyword">for</span> t <span class="keyword">in</span> <span class="built_in">range</span>(<span class="number">2000</span>):</span><br/><span class="line"></span><br/><span class="line">    <span class="comment"># Forward pass: compute predicted y by passing x to the model. Module objects</span></span><br/><span class="line">    <span class="comment"># override the __call__ operator so you can call them like functions. When</span></span><br/><span class="line">    <span class="comment"># doing so you pass a Tensor of input data to the Module and it produces</span></span><br/><span class="line">    <span class="comment"># a Tensor of output data.</span></span><br/><span class="line">    y_pred = model(xx)</span><br/><span class="line"></span><br/><span class="line">    <span class="comment"># Compute and print loss. We pass Tensors containing the predicted and true</span></span><br/><span class="line">    <span class="comment"># values of y, and the loss function returns a Tensor containing the</span></span><br/><span class="line">    <span class="comment"># loss.</span></span><br/><span class="line">    loss = loss_fn(y_pred, y)</span><br/><span class="line">    <span class="keyword">if</span> t % <span class="number">100</span> == <span class="number">99</span>:</span><br/><span class="line">        <span class="built_in">print</span>(t, loss.item())</span><br/><span class="line"></span><br/><span class="line">    <span class="comment"># Zero the gradients before running the backward pass.</span></span><br/><span class="line">    model.zero_grad()</span><br/><span class="line"></span><br/><span class="line">    <span class="comment"># Backward pass: compute gradient of the loss with respect to all the learnable</span></span><br/><span class="line">    <span class="comment"># parameters of the model. Internally, the parameters of each Module are stored</span></span><br/><span class="line">    <span class="comment"># in Tensors with requires_grad=True, so this call will compute gradients for</span></span><br/><span class="line">    <span class="comment"># all learnable parameters in the model.</span></span><br/><span class="line">    loss.backward()</span><br/><span class="line"></span><br/><span class="line">    <span class="comment"># Update the weights using gradient descent. Each parameter is a Tensor, so</span></span><br/><span class="line">    <span class="comment"># we can access its gradients like we did before.</span></span><br/><span class="line">    <span class="keyword">with</span> torch.no_grad():</span><br/><span class="line">        <span class="keyword">for</span> param <span class="keyword">in</span> model.parameters():</span><br/><span class="line">            param -= learning_rate * param.grad</span><br/><span class="line"></span><br/><span class="line"><span class="comment"># You can access the first layer of `model` like accessing the first item of a list</span></span><br/><span class="line">linear_layer = model[<span class="number">0</span>]</span><br/><span class="line"></span><br/><span class="line"><span class="comment"># For linear layer, its parameters are stored as `weight` and `bias`.</span></span><br/><span class="line"><span class="built_in">print</span>(<span class="string">f'Result: y = <span class="subst">{linear_layer.bias.item()}</span> + <span class="subst">{linear_layer.weight[:, <span class="number">0</span>].item()}</span> x + <span class="subst">{linear_layer.weight[:, <span class="number">1</span>].item()}</span> x^2 + <span class="subst">{linear_layer.weight[:, <span class="number">2</span>].item()}</span> x^3'</span>)</span><br/></pre>
-<h4 id="PyTorch-optim">PyTorch: optim</h4><ul>
-<li><p>到目前为止，通过手动修改包含可学习参数的张量（使用 torch.no_grad()）来更新模型的权重。对于像随机梯度下降（SGD）这样的简单优化算法来说，这并不复杂</p>
-</li>
-<li><p>然而，在实际应用中，我们通常使用更复杂的优化器来训练神经网络，例如 AdaGrad、RMSProp、Adam 等</p>
-</li>
-<li><p>PyTorch 的 optim 包（torch.optim）抽象了优化算法的概念，并提供了常用优化算法的实现</p>
-</li>
-<li><p>在这个例子中，我们将像之前一样使用 nn 包来定义模型，但我们将使用 optim 包提供的 RMSprop 算法来优化模型</p>
-</li>
-</ul>
-<pre><span class="line"><span class="comment"># -*- coding: utf-8 -*-</span></span><br/><span class="line"><span class="keyword">import</span> torch</span><br/><span class="line"><span class="keyword">import</span> math</span><br/><span class="line"></span><br/><span class="line"></span><br/><span class="line"><span class="comment"># Create Tensors to hold input and outputs.</span></span><br/><span class="line">x = torch.linspace(-math.pi, math.pi, <span class="number">2000</span>)</span><br/><span class="line">y = torch.sin(x)</span><br/><span class="line"></span><br/><span class="line"><span class="comment"># Prepare the input tensor (x, x^2, x^3).</span></span><br/><span class="line">p = torch.tensor([<span class="number">1</span>, <span class="number">2</span>, <span class="number">3</span>])</span><br/><span class="line">xx = x.unsqueeze(-<span class="number">1</span>).<span class="built_in">pow</span>(p)</span><br/><span class="line"></span><br/><span class="line"><span class="comment"># Use the nn package to define our model and loss function.</span></span><br/><span class="line">model = torch.nn.Sequential(</span><br/><span class="line">    torch.nn.Linear(<span class="number">3</span>, <span class="number">1</span>),</span><br/><span class="line">    torch.nn.Flatten(<span class="number">0</span>, <span class="number">1</span>)</span><br/><span class="line">)</span><br/><span class="line">loss_fn = torch.nn.MSELoss(reduction=<span class="string">'sum'</span>)</span><br/><span class="line"></span><br/><span class="line"><span class="comment"># Use the optim package to define an Optimizer that will update the weights of</span></span><br/><span class="line"><span class="comment"># the model for us. Here we will use RMSprop; the optim package contains many other</span></span><br/><span class="line"><span class="comment"># optimization algorithms. The first argument to the RMSprop constructor tells the</span></span><br/><span class="line"><span class="comment"># optimizer which Tensors it should update.</span></span><br/><span class="line">learning_rate = <span class="number">1e-3</span></span><br/><span class="line">optimizer = torch.optim.RMSprop(model.parameters(), lr=learning_rate)</span><br/><span class="line"><span class="keyword">for</span> t <span class="keyword">in</span> <span class="built_in">range</span>(<span class="number">2000</span>):</span><br/><span class="line">    <span class="comment"># Forward pass: compute predicted y by passing x to the model.</span></span><br/><span class="line">    y_pred = model(xx)</span><br/><span class="line"></span><br/><span class="line">    <span class="comment"># Compute and print loss.</span></span><br/><span class="line">    loss = loss_fn(y_pred, y)</span><br/><span class="line">    <span class="keyword">if</span> t % <span class="number">100</span> == <span class="number">99</span>:</span><br/><span class="line">        <span class="built_in">print</span>(t, loss.item())</span><br/><span class="line"></span><br/><span class="line">    <span class="comment"># Before the backward pass, use the optimizer object to zero all of the</span></span><br/><span class="line">    <span class="comment"># gradients for the variables it will update (which are the learnable</span></span><br/><span class="line">    <span class="comment"># weights of the model). This is because by default, gradients are</span></span><br/><span class="line">    <span class="comment"># accumulated in buffers( i.e, not overwritten) whenever .backward()</span></span><br/><span class="line">    <span class="comment"># is called. Checkout docs of torch.autograd.backward for more details.</span></span><br/><span class="line">    optimizer.zero_grad()</span><br/><span class="line"></span><br/><span class="line">    <span class="comment"># Backward pass: compute gradient of the loss with respect to model</span></span><br/><span class="line">    <span class="comment"># parameters</span></span><br/><span class="line">    loss.backward()</span><br/><span class="line"></span><br/><span class="line">    <span class="comment"># Calling the step function on an Optimizer makes an update to its</span></span><br/><span class="line">    <span class="comment"># parameters</span></span><br/><span class="line">    optimizer.step()</span><br/><span class="line"></span><br/><span class="line"></span><br/><span class="line">linear_layer = model[<span class="number">0</span>]</span><br/><span class="line"><span class="built_in">print</span>(<span class="string">f'Result: y = <span class="subst">{linear_layer.bias.item()}</span> + <span class="subst">{linear_layer.weight[:, <span class="number">0</span>].item()}</span> x + <span class="subst">{linear_layer.weight[:, <span class="number">1</span>].item()}</span> x^2 + <span class="subst">{linear_layer.weight[:, <span class="number">2</span>].item()}</span> x^3'</span>)</span><br/></pre>
-<h4 id="PyTorch-Custom-nn-Modules">PyTorch: Custom nn Modules</h4><ul>
-<li><p>有时候可能需要定义比现有模块序列更复杂的模型。可以通过继承 nn.Module 并定义 forward 方法来实现自定义模块</p>
-</li>
-<li><p>forward 方法接收输入张量，并使用其他模块或张量上的自动求导操作生成输出张量。</p>
-</li>
-<li><p>在这个例子中，我们将实现一个三阶多项式模型，并将其定义为一个自定义的 Module 子类</p>
-</li>
-</ul>
-<pre><span class="line"><span class="comment"># -*- coding: utf-8 -*-</span></span><br/><span class="line"><span class="keyword">import</span> torch</span><br/><span class="line"><span class="keyword">import</span> math</span><br/><span class="line"></span><br/><span class="line"></span><br/><span class="line"><span class="keyword">class</span> <span class="title class_">Polynomial3</span>(torch.nn.Module):</span><br/><span class="line">    <span class="keyword">def</span> <span class="title function_">__init__</span>(<span class="params">self</span>):</span><br/><span class="line">        <span class="string">"""</span></span><br/><span class="line"><span class="string">        In the constructor we instantiate four parameters and assign them as</span></span><br/><span class="line"><span class="string">        member parameters.</span></span><br/><span class="line"><span class="string">        """</span></span><br/><span class="line">        <span class="built_in">super</span>().__init__()</span><br/><span class="line">        <span class="variable language_">self</span>.a = torch.nn.Parameter(torch.randn(()))</span><br/><span class="line">        <span class="variable language_">self</span>.b = torch.nn.Parameter(torch.randn(()))</span><br/><span class="line">        <span class="variable language_">self</span>.c = torch.nn.Parameter(torch.randn(()))</span><br/><span class="line">        <span class="variable language_">self</span>.d = torch.nn.Parameter(torch.randn(()))</span><br/><span class="line"></span><br/><span class="line">    <span class="keyword">def</span> <span class="title function_">forward</span>(<span class="params">self, x</span>):</span><br/><span class="line">        <span class="string">"""</span></span><br/><span class="line"><span class="string">        In the forward function we accept a Tensor of input data and we must return</span></span><br/><span class="line"><span class="string">        a Tensor of output data. We can use Modules defined in the constructor as</span></span><br/><span class="line"><span class="string">        well as arbitrary operators on Tensors.</span></span><br/><span class="line"><span class="string">        """</span></span><br/><span class="line">        <span class="keyword">return</span> <span class="variable language_">self</span>.a + <span class="variable language_">self</span>.b * x + <span class="variable language_">self</span>.c * x ** <span class="number">2</span> + <span class="variable language_">self</span>.d * x ** <span class="number">3</span></span><br/><span class="line"></span><br/><span class="line">    <span class="keyword">def</span> <span class="title function_">string</span>(<span class="params">self</span>):</span><br/><span class="line">        <span class="string">"""</span></span><br/><span class="line"><span class="string">        Just like any class in Python, you can also define custom method on PyTorch modules</span></span><br/><span class="line"><span class="string">        """</span></span><br/><span class="line">        <span class="keyword">return</span> <span class="string">f'y = <span class="subst">{self.a.item()}</span> + <span class="subst">{self.b.item()}</span> x + <span class="subst">{self.c.item()}</span> x^2 + <span class="subst">{self.d.item()}</span> x^3'</span></span><br/><span class="line"></span><br/><span class="line"></span><br/><span class="line"><span class="comment"># Create Tensors to hold input and outputs.</span></span><br/><span class="line">x = torch.linspace(-math.pi, math.pi, <span class="number">2000</span>)</span><br/><span class="line">y = torch.sin(x)</span><br/><span class="line"></span><br/><span class="line"><span class="comment"># Construct our model by instantiating the class defined above</span></span><br/><span class="line">model = Polynomial3()</span><br/><span class="line"></span><br/><span class="line"><span class="comment"># Construct our loss function and an Optimizer. The call to model.parameters()</span></span><br/><span class="line"><span class="comment"># in the SGD constructor will contain the learnable parameters (defined </span></span><br/><span class="line"><span class="comment"># with torch.nn.Parameter) which are members of the model.</span></span><br/><span class="line">criterion = torch.nn.MSELoss(reduction=<span class="string">'sum'</span>)</span><br/><span class="line">optimizer = torch.optim.SGD(model.parameters(), lr=<span class="number">1e-6</span>)</span><br/><span class="line"><span class="keyword">for</span> t <span class="keyword">in</span> <span class="built_in">range</span>(<span class="number">2000</span>):</span><br/><span class="line">    <span class="comment"># Forward pass: Compute predicted y by passing x to the model</span></span><br/><span class="line">    y_pred = model(x)</span><br/><span class="line"></span><br/><span class="line">    <span class="comment"># Compute and print loss</span></span><br/><span class="line">    loss = criterion(y_pred, y)</span><br/><span class="line">    <span class="keyword">if</span> t % <span class="number">100</span> == <span class="number">99</span>:</span><br/><span class="line">        <span class="built_in">print</span>(t, loss.item())</span><br/><span class="line"></span><br/><span class="line">    <span class="comment"># Zero gradients, perform a backward pass, and update the weights.</span></span><br/><span class="line">    optimizer.zero_grad()</span><br/><span class="line">    loss.backward()</span><br/><span class="line">    optimizer.step()</span><br/><span class="line"></span><br/><span class="line"><span class="built_in">print</span>(<span class="string">f'Result: <span class="subst">{model.string()}</span>'</span>)</span><br/></pre>
-<h4 id="PyTorch-Control-Flow-Weight-Sharing">PyTorch: Control Flow + Weight Sharing</h4><ul>
-<li><p>作为一个动态图和权重共享的例子，我们实现了一个非常奇特的模型：一个三到五阶的多项式模型：在每次前向传播时，它会随机选择一个介于 3 和 5 之间的阶数，并使用该阶数来计算输出</p>
-</li>
-<li><p>在计算四阶和五阶时，模型会重复使用相同的权重</p>
-</li>
-<li><p>对于这个模型，我们可以使用普通的 Python 控制流来实现循环，并通过在定义前向传播时多次重用相同的参数来实现权重共享</p>
-</li>
-<li><p>我们可以轻松地将这个模型实现为一个 Module 子类</p>
-</li>
-</ul>
-<pre><span class="line"><span class="comment"># -*- coding: utf-8 -*-</span></span><br/><span class="line"><span class="keyword">import</span> random</span><br/><span class="line"><span class="keyword">import</span> torch</span><br/><span class="line"><span class="keyword">import</span> math</span><br/><span class="line"></span><br/><span class="line"></span><br/><span class="line"><span class="keyword">class</span> <span class="title class_">DynamicNet</span>(torch.nn.Module):</span><br/><span class="line">    <span class="keyword">def</span> <span class="title function_">__init__</span>(<span class="params">self</span>):</span><br/><span class="line">        <span class="string">"""</span></span><br/><span class="line"><span class="string">        In the constructor we instantiate five parameters and assign them as members.</span></span><br/><span class="line"><span class="string">        """</span></span><br/><span class="line">        <span class="built_in">super</span>().__init__()</span><br/><span class="line">        <span class="variable language_">self</span>.a = torch.nn.Parameter(torch.randn(()))</span><br/><span class="line">        <span class="variable language_">self</span>.b = torch.nn.Parameter(torch.randn(()))</span><br/><span class="line">        <span class="variable language_">self</span>.c = torch.nn.Parameter(torch.randn(()))</span><br/><span class="line">        <span class="variable language_">self</span>.d = torch.nn.Parameter(torch.randn(()))</span><br/><span class="line">        <span class="variable language_">self</span>.e = torch.nn.Parameter(torch.randn(()))</span><br/><span class="line"></span><br/><span class="line">    <span class="keyword">def</span> <span class="title function_">forward</span>(<span class="params">self, x</span>):</span><br/><span class="line">        <span class="string">"""</span></span><br/><span class="line"><span class="string">        For the forward pass of the model, we randomly choose either 4, 5</span></span><br/><span class="line"><span class="string">        and reuse the e parameter to compute the contribution of these orders.</span></span><br/><span class="line"><span class="string"></span></span><br/><span class="line"><span class="string">        Since each forward pass builds a dynamic computation graph, we can use normal</span></span><br/><span class="line"><span class="string">        Python control-flow operators like loops or conditional statements when</span></span><br/><span class="line"><span class="string">        defining the forward pass of the model.</span></span><br/><span class="line"><span class="string"></span></span><br/><span class="line"><span class="string">        Here we also see that it is perfectly safe to reuse the same parameter many</span></span><br/><span class="line"><span class="string">        times when defining a computational graph.</span></span><br/><span class="line"><span class="string">        """</span></span><br/><span class="line">        y = <span class="variable language_">self</span>.a + <span class="variable language_">self</span>.b * x + <span class="variable language_">self</span>.c * x ** <span class="number">2</span> + <span class="variable language_">self</span>.d * x ** <span class="number">3</span></span><br/><span class="line">        <span class="keyword">for</span> exp <span class="keyword">in</span> <span class="built_in">range</span>(<span class="number">4</span>, random.randint(<span class="number">4</span>, <span class="number">6</span>)):</span><br/><span class="line">            y = y + <span class="variable language_">self</span>.e * x ** exp</span><br/><span class="line">        <span class="keyword">return</span> y</span><br/><span class="line"></span><br/><span class="line">    <span class="keyword">def</span> <span class="title function_">string</span>(<span class="params">self</span>):</span><br/><span class="line">        <span class="string">"""</span></span><br/><span class="line"><span class="string">        Just like any class in Python, you can also define custom method on PyTorch modules</span></span><br/><span class="line"><span class="string">        """</span></span><br/><span class="line">        <span class="keyword">return</span> <span class="string">f'y = <span class="subst">{self.a.item()}</span> + <span class="subst">{self.b.item()}</span> x + <span class="subst">{self.c.item()}</span> x^2 + <span class="subst">{self.d.item()}</span> x^3 + <span class="subst">{self.e.item()}</span> x^4 ? + <span class="subst">{self.e.item()}</span> x^5 ?'</span></span><br/><span class="line"></span><br/><span class="line"></span><br/><span class="line"><span class="comment"># Create Tensors to hold input and outputs.</span></span><br/><span class="line">x = torch.linspace(-math.pi, math.pi, <span class="number">2000</span>)</span><br/><span class="line">y = torch.sin(x)</span><br/><span class="line"></span><br/><span class="line"><span class="comment"># Construct our model by instantiating the class defined above</span></span><br/><span class="line">model = DynamicNet()</span><br/><span class="line"></span><br/><span class="line"><span class="comment"># Construct our loss function and an Optimizer. Training this strange model with</span></span><br/><span class="line"><span class="comment"># vanilla stochastic gradient descent is tough, so we use momentum</span></span><br/><span class="line">criterion = torch.nn.MSELoss(reduction=<span class="string">'sum'</span>)</span><br/><span class="line">optimizer = torch.optim.SGD(model.parameters(), lr=<span class="number">1e-8</span>, momentum=<span class="number">0.9</span>)</span><br/><span class="line"><span class="keyword">for</span> t <span class="keyword">in</span> <span class="built_in">range</span>(<span class="number">30000</span>):</span><br/><span class="line">    <span class="comment"># Forward pass: Compute predicted y by passing x to the model</span></span><br/><span class="line">    y_pred = model(x)</span><br/><span class="line"></span><br/><span class="line">    <span class="comment"># Compute and print loss</span></span><br/><span class="line">    loss = criterion(y_pred, y)</span><br/><span class="line">    <span class="keyword">if</span> t % <span class="number">2000</span> == <span class="number">1999</span>:</span><br/><span class="line">        <span class="built_in">print</span>(t, loss.item())</span><br/><span class="line"></span><br/><span class="line">    <span class="comment"># Zero gradients, perform a backward pass, and update the weights.</span></span><br/><span class="line">    optimizer.zero_grad()</span><br/><span class="line">    loss.backward()</span><br/><span class="line">    optimizer.step()</span><br/><span class="line"></span><br/><span class="line"><span class="built_in">print</span>(<span class="string">f'Result: <span class="subst">{model.string()}</span>'</span>)</span><br/></pre>
-<hr/>
-</article><nav class="neighbours" aria-label="前后篇"><a href="/post/660339e0.html">← 一小时入门 PyTorch</a><a href="/post/da7420b3.html">从零实现自然语言处理 →</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
- <a class="up" href="#top" hidden aria-label="回到开头">↑</a>
- <dialog id="zoom" aria-label="查看插图"><div class="zoom-body"><img alt=""></div><div class="zoom-tools"><button data-move="-1" aria-label="上一张">←</button><span></span><button data-move="1" aria-label="下一张">→</button><button id="actual" aria-label="切换原尺寸">放大</button><button id="exit" aria-label="关闭插图">×</button></div></dialog></body></html>
+<meta content="#fbf7ef" name="theme-color"/><link href="/favicon.svg" rel="icon"/>
+<link href="/design.css?v=18fa3490e7" rel="stylesheet"/><script defer="" src="/site.js?v=57789d0f14"></script><link href="/read.css?v=48001b0671" rel="stylesheet"/><link href="/math/katex.min.css" rel="stylesheet"/><script defer="" src="/math/katex.min.js"></script><link href="/sketches.css?v=e00c1d3fc5" rel="stylesheet"/><script defer="" src="/draw-pytorch.js?v=418588652f"></script><script defer="" src="/notebook.js?v=78896fb0fb"></script><script defer="" src="/read.js?v=ca457b8b08"></script><link href="/lecture.css?v=2f2e0a0f9c" rel="stylesheet"/><link href="/volumes.css?v=e4a6028856" rel="stylesheet"/></head>
+<body class="article-page learn lectures"><nav aria-label="站点" id="top"><div><a class="brand" href="/"><svg aria-hidden="true" fill="none" height="35" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85" viewbox="0 0 48 42" width="40"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"></path><path d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0" fill="#bc744a" stroke="none"></path></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a aria-current="page" href="/notes/">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a aria-label="搜索笔记" class="find" href="/notes/?search"><svg aria-hidden="true" fill="none" height="21" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" viewbox="0 0 24 24" width="21"><circle cx="10.5" cy="10.5" r="6.9"></circle><path d="m16 16 5.2 5.2"></path></svg></a></div></div></nav><main id="reader"><article data-course="pytorch" data-slug="b801ffcc"><header class="mast"><div><div class="crumb"><a href="/notes/#pytorch">← PyTorch 自学笔记</a></div><h1>从张量到自动求导 <em>Learning PyTorch with Examples</em></h1></div><i aria-hidden="true" class="stamp" style="--x:50%;--y:25%"></i></header><nav aria-label="本篇目录" class="tabs"><div><div class="tablinks"><a href="#tensors">三次拟合</a><a href="#differentiation">Autograd</a><a href="#modules">nn 与 optim</a><a href="#dynamic">动态图与共享权重</a></div><button aria-pressed="false" class="spread" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section aria-label="三次拟合" class="chapter" id="tensors"><h2 class="part-label">三次拟合</h2><h2 data-outline="" id="Learning-PyTorch-with-Examples">Learning PyTorch with Examples</h2>
+<p>在 <span class="math inline unit">[-\pi,\pi]</span> 上用三阶多项式拟合 <span class="math inline unit">y=\sin x</span>。模型含四个参数，训练样本用等距的 2000 个点，参数随机初始化。训练目标是最小化预测向量与真实向量的欧几里得距离的平方，</p>
+<div class="math equation">\begin{aligned}
+\hat y_i&amp;=a+bx_i+cx_i^2+dx_i^3,\\
+L&amp;=\Vert \hat y-y\Vert _2^2=\sum_{i=1}^{2000}(\hat y_i-\sin x_i)^2 .
+\end{aligned}</div>
+<div class="pair">
+<div class="text">
+<h3 data-outline="" id="section-2">对参数线性的模型</h3>
+<p>虽然 <span class="math inline unit">\hat y</span> 对输入 <span class="math inline unit">x</span> 是三次函数，对参数却是线性的。令 <span class="math inline unit">\phi(x)=(1,x,x^2,x^3)^\top</span>、<span class="math inline unit">w=(a,b,c,d)^\top</span>，就有 <span class="math inline unit">\hat y=w^\top\phi(x)</span>。</p>
+<p>图中用同一组 2000 个点和 <span class="math inline unit">10^{-6}</span> 的学习率做全批量梯度下降，固定初值以便重复比较。横轴是输入，纵轴是函数值。改变步数观察预测与正弦曲线之间的残差。</p>
+</div>
+<div class="sketch" data-args="" data-panel="cubicFit"></div>
+</div>
+<h2 data-outline="" id="Warm-up-numpy">Warm-up · NumPy</h2>
+<p>NumPy 的 <code>ndarray</code> 提供多维数组和数值运算。先手工完成前向和反向，把每个系数的梯度写出来。令 <span class="math inline">g_i=\partial L/\partial\hat y_i=2(\hat y_i-y_i)</span>，则</p>
+<div class="math equation">\begin{aligned}
+\frac{\partial L}{\partial a}&amp;=\sum_i g_i,&amp;
+\frac{\partial L}{\partial b}&amp;=\sum_i g_i x_i,\\
+\frac{\partial L}{\partial c}&amp;=\sum_i g_i x_i^2,&amp;
+\frac{\partial L}{\partial d}&amp;=\sum_i g_i x_i^3 .
+\end{aligned}</div><p>第 <span class="math inline unit">j</span> 个参数的导数等于残差向量与对应基函数值向量的内积再乘 2。每次用<strong>同一次前向</strong>算出的四个梯度做同步更新 <span class="math inline unit">w\leftarrow w-\eta\nabla_w L</span>。循环 2000 轮，每 100 次输出一次损失。</p>
+<details class="fold"><summary>01 · NumPy 前向、解析梯度与四个参数的更新</summary><div>
+<pre><code class="language-python"><span class="line" style="--hanging:3ch"><span class="comment"># -*- coding: utf-8 -*-</span></span>
+<span class="line" style="--hanging:3ch"><span class="keyword">import</span> numpy <span class="keyword">as</span> np</span>
+<span class="line" style="--hanging:3ch"><span class="keyword">import</span> math</span>
+
+<span class="line" style="--hanging:3ch"><span class="comment"># Create random input and output data</span></span>
+<span class="line" style="--hanging:3ch">x = np.<wbr/>linspace(<wbr/>-math.<wbr/>pi,<wbr/> math.<wbr/>pi,<wbr/> <span class="number">2000</span>)</span>
+<span class="line" style="--hanging:3ch">y = np.<wbr/>sin(<wbr/>x)</span>
+
+<span class="line" style="--hanging:3ch"><span class="comment"># Randomly initialize weights</span></span>
+<span class="line" style="--hanging:3ch">a = np.<wbr/>random.<wbr/>randn(<wbr/>)</span>
+<span class="line" style="--hanging:3ch">b = np.<wbr/>random.<wbr/>randn(<wbr/>)</span>
+<span class="line" style="--hanging:3ch">c = np.<wbr/>random.<wbr/>randn(<wbr/>)</span>
+<span class="line" style="--hanging:3ch">d = np.<wbr/>random.<wbr/>randn(<wbr/>)</span>
+
+<span class="line" style="--hanging:3ch">learning_rate = <span class="number">1e-6</span></span>
+<span class="line" style="--hanging:3ch"><span class="keyword">for</span> t <span class="keyword">in</span> <span class="built_in">range</span>(<wbr/><span class="number">2000</span>):</span>
+<span class="line" style="--hanging:7ch">    <span class="comment"># Forward pass: compute predicted y</span></span>
+<span class="line" style="--hanging:7ch">    <span class="comment"># y = a + b x + c x^2 + d x^3</span></span>
+<span class="line" style="--hanging:7ch">    y_pred = a + b * x + c * x ** <span class="number">2</span> + d * x ** <span class="number">3</span></span>
+
+<span class="line" style="--hanging:7ch">    <span class="comment"># Compute and print loss</span></span>
+<span class="line" style="--hanging:7ch">    loss = np.<wbr/>square(<wbr/>y_pred - y).<wbr/><span class="built_in">sum</span>(<wbr/>)</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">if</span> t % <span class="number">100</span> == <span class="number">99</span>:</span>
+<span class="line" style="--hanging:11ch">        <span class="built_in">print</span>(<wbr/>t,<wbr/> loss)</span>
+
+<span class="line" style="--hanging:7ch">    <span class="comment"># Backprop to compute gradients of a, b, c, d with respect to loss</span></span>
+<span class="line" style="--hanging:7ch">    grad_y_pred = <span class="number">2.0</span> * (<wbr/>y_pred - y)</span>
+<span class="line" style="--hanging:7ch">    grad_a = grad_y_pred.<wbr/><span class="built_in">sum</span>(<wbr/>)</span>
+<span class="line" style="--hanging:7ch">    grad_b = (<wbr/>grad_y_pred * x).<wbr/><span class="built_in">sum</span>(<wbr/>)</span>
+<span class="line" style="--hanging:7ch">    grad_c = (<wbr/>grad_y_pred * x ** <span class="number">2</span>).<wbr/><span class="built_in">sum</span>(<wbr/>)</span>
+<span class="line" style="--hanging:7ch">    grad_d = (<wbr/>grad_y_pred * x ** <span class="number">3</span>).<wbr/><span class="built_in">sum</span>(<wbr/>)</span>
+
+<span class="line" style="--hanging:7ch">    <span class="comment"># Update weights</span></span>
+<span class="line" style="--hanging:7ch">    a -= learning_rate * grad_a</span>
+<span class="line" style="--hanging:7ch">    b -= learning_rate * grad_b</span>
+<span class="line" style="--hanging:7ch">    c -= learning_rate * grad_c</span>
+<span class="line" style="--hanging:7ch">    d -= learning_rate * grad_d</span>
+
+<span class="line" style="--hanging:3ch"><span class="built_in">print</span>(<wbr/><span class="string">f'Result: y = {a} + {b} x + {c} x^2 + {d} x^3'</span>)</span>
+</code></pre>
+</div></details>
+<h2 data-outline="" id="Tensors"><span class="group-anchor" id="PyTorch-Tensors"></span>PyTorch Tensors</h2>
+<p>把前面的数组换为 Tensor，前向、梯度表达式与学习率均保持原样。<code>torch.randn(())</code> 返回零维张量，<code>dtype</code> 决定精度，<code>device</code> 决定存储与计算所在的设备。此时无需启用 Autograd，Tensor 可以单独作为通用数值计算工具。</p>
+<details class="fold"><summary>02 · 保留手工反向，将 NumPy 换成 PyTorch Tensor</summary><div>
+<pre><code class="language-python"><span class="line" style="--hanging:3ch"><span class="comment"># -*- coding: utf-8 -*-</span></span>
+
+<span class="line" style="--hanging:3ch"><span class="keyword">import</span> <span class="built_in">torch</span></span>
+<span class="line" style="--hanging:3ch"><span class="keyword">import</span> math</span>
+
+
+<span class="line" style="--hanging:3ch">dtype = <span class="built_in">torch</span>.<wbr/><span class="built_in">float</span></span>
+<span class="line" style="--hanging:3ch">device = <span class="built_in">torch</span>.<wbr/>device(<wbr/><span class="string">"cpu"</span>)</span>
+<span class="line" style="--hanging:3ch"><span class="comment"># device = torch.device("cuda:0") # Uncomment this to run on GPU</span></span>
+
+<span class="line" style="--hanging:3ch"><span class="comment"># Create random input and output data</span></span>
+<span class="line" style="--hanging:3ch">x = <span class="built_in">torch</span>.<wbr/>linspace(<wbr/>-math.<wbr/>pi,<wbr/> math.<wbr/>pi,<wbr/> <span class="number">2000</span>,<wbr/> device=device,<wbr/> dtype=dtype)</span>
+<span class="line" style="--hanging:3ch">y = <span class="built_in">torch</span>.<wbr/>sin(<wbr/>x)</span>
+
+<span class="line" style="--hanging:3ch"><span class="comment"># Randomly initialize weights</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment"># randn()按照正态分布概率随机生成一个数</span></span>
+<span class="line" style="--hanging:3ch">a = <span class="built_in">torch</span>.<wbr/>randn(<wbr/>(<wbr/>),<wbr/> device=device,<wbr/> dtype=dtype)</span>
+<span class="line" style="--hanging:3ch">b = <span class="built_in">torch</span>.<wbr/>randn(<wbr/>(<wbr/>),<wbr/> device=device,<wbr/> dtype=dtype)</span>
+<span class="line" style="--hanging:3ch">c = <span class="built_in">torch</span>.<wbr/>randn(<wbr/>(<wbr/>),<wbr/> device=device,<wbr/> dtype=dtype)</span>
+<span class="line" style="--hanging:3ch">d = <span class="built_in">torch</span>.<wbr/>randn(<wbr/>(<wbr/>),<wbr/> device=device,<wbr/> dtype=dtype)</span>
+
+<span class="line" style="--hanging:3ch">learning_rate = <span class="number">1e-6</span></span>
+<span class="line" style="--hanging:3ch"><span class="keyword">for</span> t <span class="keyword">in</span> <span class="built_in">range</span>(<wbr/><span class="number">2000</span>):</span>
+<span class="line" style="--hanging:7ch">    <span class="comment"># Forward pass: compute predicted y</span></span>
+<span class="line" style="--hanging:7ch">    y_pred = a + b * x + c * x ** <span class="number">2</span> + d * x ** <span class="number">3</span></span>
+
+<span class="line" style="--hanging:7ch">    <span class="comment"># Compute and print loss</span></span>
+<span class="line" style="--hanging:7ch">    loss = (<wbr/>y_pred - y).<wbr/>pow(<wbr/><span class="number">2</span>).<wbr/><span class="built_in">sum</span>(<wbr/>).<wbr/>item(<wbr/>)</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">if</span> t % <span class="number">100</span> == <span class="number">99</span>:</span>
+<span class="line" style="--hanging:11ch">        <span class="built_in">print</span>(<wbr/>t,<wbr/> loss)</span>
+
+<span class="line" style="--hanging:7ch">    <span class="comment"># Backprop to compute gradients of a, b, c, d with respect to loss</span></span>
+<span class="line" style="--hanging:7ch">    grad_y_pred = <span class="number">2.0</span> * (<wbr/>y_pred - y)</span>
+<span class="line" style="--hanging:7ch">    grad_a = grad_y_pred.<wbr/><span class="built_in">sum</span>(<wbr/>)</span>
+<span class="line" style="--hanging:7ch">    grad_b = (<wbr/>grad_y_pred * x).<wbr/><span class="built_in">sum</span>(<wbr/>)</span>
+<span class="line" style="--hanging:7ch">    grad_c = (<wbr/>grad_y_pred * x ** <span class="number">2</span>).<wbr/><span class="built_in">sum</span>(<wbr/>)</span>
+<span class="line" style="--hanging:7ch">    grad_d = (<wbr/>grad_y_pred * x ** <span class="number">3</span>).<wbr/><span class="built_in">sum</span>(<wbr/>)</span>
+
+<span class="line" style="--hanging:7ch">    <span class="comment"># Update weights using gradient descent</span></span>
+<span class="line" style="--hanging:7ch">    a -= learning_rate * grad_a</span>
+<span class="line" style="--hanging:7ch">    b -= learning_rate * grad_b</span>
+<span class="line" style="--hanging:7ch">    c -= learning_rate * grad_c</span>
+<span class="line" style="--hanging:7ch">    d -= learning_rate * grad_d</span>
+
+
+<span class="line" style="--hanging:3ch"><span class="built_in">print</span>(<wbr/><span class="string">f'Result: y = {a.item()} + {b.item()} x + {c.item()} x^2 + {d.item()} x^3'</span>)</span>
+</code></pre>
+</div></details>
+<div class="table"><table>
+<thead>
+<tr>
+<th>计算</th>
+<th>NumPy</th>
+<th>Tensor</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>构造网格</td>
+<td data-col="NumPy"><code>np.linspace</code></td>
+<td data-col="Tensor"><code>torch.linspace</code></td>
+</tr>
+<tr>
+<td>随机标量</td>
+<td data-col="NumPy"><code>np.random.randn()</code></td>
+<td data-col="Tensor"><code>torch.randn(())</code></td>
+</tr>
+<tr>
+<td>残差平方和</td>
+<td data-col="NumPy"><code>np.square(r).sum()</code></td>
+<td data-col="Tensor"><code>r.pow(2).sum()</code></td>
+</tr>
+<tr>
+<td>取标量供打印</td>
+<td data-col="NumPy">直接输出</td>
+<td data-col="Tensor"><code>loss.item()</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>原例强调大型深度网络借助 GPU 可能获得 50 倍甚至更高的加速。这个量级依赖硬件和工作负载。这里仅拟合四个标量，若频繁调用 <code>item()</code> 触发设备同步，GPU 也可能更慢。</p>
+<a class="continue" href="#differentiation">Autograd →</a></section><section aria-label="Autograd" class="chapter" id="differentiation"><h2 class="part-label">Autograd</h2><h2 data-outline="" id="Autograd"><span class="group-anchor" id="PyTorch-Tensors-and-autograd"></span>Tensors and Autograd</h2>
+<p>手工反传在简单模型中并不复杂。层数增加、有分支或参数共享时，逐条推导和维护梯度公式就会变得繁琐。自动微分（Automatic Differentiation）将这个过程交给计算图。</p>
+<p>可以用张量作为结点、从输入到输出的运算作为边描述前向数据流。Autograd 内部记录对应的反向函数及依赖。只为四个待学习的叶张量设置 <code>requires_grad=True</code>，不必对输入网格 <span class="math inline unit">x</span> 和目标 <span class="math inline unit">y</span> 求导。</p>
+<ol class="route"><li><code>y_pred</code></li><li><code>loss = r.pow(2).sum()</code></li><li><code>loss.backward()</code></li><li><code>a.grad … d.grad</code></li></ol>
+<p>计算图上的标量损失必须保留为 Tensor，只有打印时才提取 <code>loss.item()</code>。<code>loss.backward()</code> 后，<code>a.grad</code> 保存的是 <span class="math inline unit">\partial L/\partial a</span>，其它三个叶张量同理。更新参数时使用 <code>torch.no_grad()</code>，随后将四个梯度设为 <code>None</code>，避免下一轮在旧值上累积。</p>
+<details class="fold"><summary>03 · 用一次 backward 替换四条梯度计算</summary><div>
+<pre><code class="language-python"><span class="line" style="--hanging:3ch"><span class="comment"># -*- coding: utf-8 -*-</span></span>
+<span class="line" style="--hanging:3ch"><span class="keyword">import</span> <span class="built_in">torch</span></span>
+<span class="line" style="--hanging:3ch"><span class="keyword">import</span> math</span>
+
+<span class="line" style="--hanging:3ch"><span class="comment"># We want to be able to train our model on an `accelerator &lt;https://pytorch.org/docs/stable/torch.html#accelerators&gt;`__</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment"># such as CUDA, MPS, MTIA, or XPU. If the current accelerator is available, we will use it. Otherwise, we use the CPU.</span></span>
+
+<span class="line" style="--hanging:3ch">dtype = <span class="built_in">torch</span>.<wbr/><span class="built_in">float</span></span>
+<span class="line" style="--hanging:3ch">device = <span class="built_in">torch</span>.<wbr/>accelerator.<wbr/>current_accelerator(<wbr/>).<wbr/>type <span class="keyword">if</span> <span class="built_in">torch</span>.<wbr/>accelerator.<wbr/>is_available(<wbr/>) <span class="keyword">else</span> <span class="string">"cpu"</span></span>
+<span class="line" style="--hanging:3ch"><span class="built_in">print</span>(<wbr/><span class="string">f"Using {device} device"</span>)</span>
+<span class="line" style="--hanging:3ch"><span class="built_in">torch</span>.<wbr/>set_default_device(<wbr/>device)</span>
+
+<span class="line" style="--hanging:3ch"><span class="comment"># Create Tensors to hold input and outputs.</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment"># By default, requires_grad=False, which indicates that we do not need to</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment"># compute gradients with respect to these Tensors during the backward pass.</span></span>
+<span class="line" style="--hanging:3ch">x = <span class="built_in">torch</span>.<wbr/>linspace(<wbr/>-math.<wbr/>pi,<wbr/> math.<wbr/>pi,<wbr/> <span class="number">2000</span>,<wbr/> dtype=dtype)</span>
+<span class="line" style="--hanging:3ch">y = <span class="built_in">torch</span>.<wbr/>sin(<wbr/>x)</span>
+
+<span class="line" style="--hanging:3ch"><span class="comment"># Create random Tensors for weights. For a third order polynomial, we need</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment"># 4 weights: y = a + b x + c x^2 + d x^3</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment"># Setting requires_grad=True indicates that we want to compute gradients with</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment"># respect to these Tensors during the backward pass.</span></span>
+<span class="line" style="--hanging:3ch">a = <span class="built_in">torch</span>.<wbr/>randn(<wbr/>(<wbr/>),<wbr/> dtype=dtype,<wbr/> requires_grad=<span class="keyword">True</span>)</span>
+<span class="line" style="--hanging:3ch">b = <span class="built_in">torch</span>.<wbr/>randn(<wbr/>(<wbr/>),<wbr/> dtype=dtype,<wbr/> requires_grad=<span class="keyword">True</span>)</span>
+<span class="line" style="--hanging:3ch">c = <span class="built_in">torch</span>.<wbr/>randn(<wbr/>(<wbr/>),<wbr/> dtype=dtype,<wbr/> requires_grad=<span class="keyword">True</span>)</span>
+<span class="line" style="--hanging:3ch">d = <span class="built_in">torch</span>.<wbr/>randn(<wbr/>(<wbr/>),<wbr/> dtype=dtype,<wbr/> requires_grad=<span class="keyword">True</span>)</span>
+
+<span class="line" style="--hanging:3ch">learning_rate = <span class="number">1e-6</span></span>
+<span class="line" style="--hanging:3ch"><span class="keyword">for</span> t <span class="keyword">in</span> <span class="built_in">range</span>(<wbr/><span class="number">2000</span>):</span>
+<span class="line" style="--hanging:7ch">    <span class="comment"># Forward pass: compute predicted y using operations on Tensors.</span></span>
+<span class="line" style="--hanging:7ch">    y_pred = a + b * x + c * x ** <span class="number">2</span> + d * x ** <span class="number">3</span></span>
+
+<span class="line" style="--hanging:7ch">    <span class="comment"># Compute and print loss using operations on Tensors.</span></span>
+<span class="line" style="--hanging:7ch">    <span class="comment"># The summed loss is a scalar tensor (shape []).</span></span>
+<span class="line" style="--hanging:7ch">    <span class="comment"># loss.item() gets the scalar value held in the loss.</span></span>
+<span class="line" style="--hanging:7ch">    loss = (<wbr/>y_pred - y).<wbr/>pow(<wbr/><span class="number">2</span>).<wbr/><span class="built_in">sum</span>(<wbr/>)</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">if</span> t % <span class="number">100</span> == <span class="number">99</span>:</span>
+<span class="line" style="--hanging:11ch">        <span class="comment"># .item() 的作用是将单元素张量转换为 Python 标量值</span></span>
+<span class="line" style="--hanging:11ch">        <span class="built_in">print</span>(<wbr/>t,<wbr/> loss.<wbr/>item(<wbr/>))</span>
+
+<span class="line" style="--hanging:7ch">    <span class="comment"># Use autograd to compute the backward pass. This call will compute the</span></span>
+<span class="line" style="--hanging:7ch">    <span class="comment"># gradient of loss with respect to all Tensors with requires_grad=True.</span></span>
+<span class="line" style="--hanging:7ch">    <span class="comment"># After this call a.grad, b.grad. c.grad and d.grad will be Tensors holding</span></span>
+<span class="line" style="--hanging:7ch">    <span class="comment"># the gradient of the loss with respect to a, b, c, d respectively.</span></span>
+<span class="line" style="--hanging:7ch">    loss.<wbr/>backward(<wbr/>)</span>
+
+<span class="line" style="--hanging:7ch">    <span class="comment"># Manually update weights using gradient descent. Wrap in torch.no_grad()</span></span>
+<span class="line" style="--hanging:7ch">    <span class="comment"># because weights have requires_grad=True, but we don't need to track this</span></span>
+<span class="line" style="--hanging:7ch">    <span class="comment"># in autograd.</span></span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">with</span> <span class="built_in">torch</span>.<wbr/>no_grad(<wbr/>):</span>
+<span class="line" style="--hanging:11ch">        a -= learning_rate * a.<wbr/>grad</span>
+<span class="line" style="--hanging:11ch">        b -= learning_rate * b.<wbr/>grad</span>
+<span class="line" style="--hanging:11ch">        c -= learning_rate * c.<wbr/>grad</span>
+<span class="line" style="--hanging:11ch">        d -= learning_rate * d.<wbr/>grad</span>
+
+<span class="line" style="--hanging:11ch">        <span class="comment"># Manually zero the gradients after updating weights</span></span>
+<span class="line" style="--hanging:11ch">        a.<wbr/>grad = <span class="keyword">None</span></span>
+<span class="line" style="--hanging:11ch">        b.<wbr/>grad = <span class="keyword">None</span></span>
+<span class="line" style="--hanging:11ch">        c.<wbr/>grad = <span class="keyword">None</span></span>
+<span class="line" style="--hanging:11ch">        d.<wbr/>grad = <span class="keyword">None</span></span>
+
+<span class="line" style="--hanging:3ch"><span class="built_in">print</span>(<wbr/><span class="string">f'Result: y = {a.item()} + {b.item()} x + {c.item()} x^2 + {d.item()} x^3'</span>)</span>
+</code></pre>
+</div></details>
+<aside class="note"><h3>sum 与 mean</h3>
+<p>原例采用平方和。改用平均值后，梯度也会除以 2000。若还用同样的学习率，每步参数变化会缩小到原来的 <span class="math inline unit">1/2000</span>。这也是下面 <code>MSELoss</code> 明确设置 <code>reduction='sum'</code> 的原因。</p>
+</aside>
+<h2 data-outline="" id="PyTorch-Defining-new-autograd-functions">Defining New Autograd Functions</h2>
+<p>基础可微算子有两部分。<code>forward</code> 从输入建立输出，<code>backward</code> 接收上游传来的标量损失对输出的梯度，并返回损失对各输入的梯度。继承 <code>torch.autograd.Function</code> 可以显式定义这两部分。</p>
+<h3 data-outline="" id="section-7">Legendre Polynomial of Degree Three</h3>
+<p>把模型改为 <span class="math inline unit">\hat y=a+bP_3(c+dx)</span>，其中三阶勒让德多项式及其导数为</p>
+<div class="math equation">\begin{aligned}
+P_3(u)&amp;=\tfrac12(5u^3-3u),\\
+P_3'(u)&amp;=\tfrac32(5u^2-1).
+\end{aligned}</div><p>前向用 <code>ctx.save_for_backward(input)</code> 保存 <span class="math inline unit">u</span>。反向取出它，将上游梯度乘以局部导数。若 <span class="math inline unit">u_i=c+dx_i</span>，<span class="math inline unit">g_i=\partial L/\partial\hat y_i</span>，则</p>
+<div class="math equation">\begin{aligned}
+\frac{\partial L}{\partial P_3(u_i)}&amp;=b g_i,\\
+q_i=\frac{\partial L}{\partial u_i}&amp;=b g_i\cdot\tfrac32(5u_i^2-1),\\
+\frac{\partial L}{\partial c}&amp;=\sum_iq_i,\quad
+\frac{\partial L}{\partial d}=\sum_iq_ix_i .
+\end{aligned}</div>
+<div class="pair">
+<div class="text">
+<p><code>LegendrePolynomial3.apply</code> 把该操作接入计算图。自定义 <code>backward</code> 只负责从 <span class="math inline unit">b g_i</span> 到 <span class="math inline unit">q_i</span> 这一段。外层乘法和内层仿射变换由已有算子反传。</p>
+<p><span class="math inline unit">P_3'</span> 在 <span class="math inline unit">u=\pm1/\sqrt5</span> 处为零，两点之间为负。图中将上游梯度设为负值，可以直接观察传回的梯度怎样改变符号。</p>
+</div>
+<div class="sketch" data-args="" data-panel="legendreGrad"></div>
+</div>
+<p>在这种参数化中，<span class="math inline unit">b,c,d</span> 之间有乘积，训练目标不再是原来关于四个参数的凸二次式。原例用 <span class="math inline unit">a=c=0</span>、<span class="math inline unit">b=-1</span>、<span class="math inline unit">d=0.3</span> 初始化，学习率 <span class="math inline unit">5\times10^{-6}</span>。</p>
+<details class="fold"><summary>04 · 实现 LegendrePolynomial3 的 forward 与 backward</summary><div>
+<pre><code class="language-python"><span class="line" style="--hanging:3ch"><span class="comment"># -*- coding: utf-8 -*-</span></span>
+<span class="line" style="--hanging:3ch"><span class="keyword">import</span> <span class="built_in">torch</span></span>
+<span class="line" style="--hanging:3ch"><span class="keyword">import</span> math</span>
+
+<span class="line" style="--hanging:3ch"><span class="keyword">class</span> <span class="type">LegendrePolynomial3</span>(<wbr/><span class="built_in">torch</span>.<wbr/>autograd.<wbr/><span class="type">Function</span>):</span>
+<span class="line" style="--hanging:7ch">    <span class="string">"""
+    We can implement our own custom autograd Functions by subclassing
+    torch.autograd.Function and implementing the forward and backward passes
+    which operate on Tensors.
+    """</span></span>
+
+<span class="line" style="--hanging:7ch">    @staticmethod</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">def</span> <span class="type">forward</span>(<wbr/>ctx,<wbr/> input):</span>
+<span class="line" style="--hanging:11ch">        <span class="string">"""
+        In the forward pass we receive a Tensor containing the input and return
+        a Tensor containing the output. ctx is a context object that can be used
+        to stash information for backward computation. You can cache arbitrary
+        attributes on ctx. Use ctx.save_for_backward for tensors.
+        """</span></span>
+<span class="line" style="--hanging:11ch">        ctx.<wbr/>save_for_backward(<wbr/>input)</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">return</span> <span class="number">0.5</span> * (<wbr/><span class="number">5</span> * input ** <span class="number">3</span> - <span class="number">3</span> * input)</span>
+
+<span class="line" style="--hanging:7ch">    @staticmethod</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">def</span> <span class="type">backward</span>(<wbr/>ctx,<wbr/> grad_output):</span>
+<span class="line" style="--hanging:11ch">        <span class="string">"""
+        In the backward pass we receive a Tensor containing the gradient of the loss
+        with respect to the output, and we need to compute the gradient of the loss
+        with respect to the input.
+        """</span></span>
+<span class="line" style="--hanging:11ch">        input,<wbr/> = ctx.<wbr/>saved_tensors</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">return</span> grad_output * <span class="number">1.5</span> * (<wbr/><span class="number">5</span> * input ** <span class="number">2</span> - <span class="number">1</span>)</span>
+
+
+<span class="line" style="--hanging:3ch">dtype = <span class="built_in">torch</span>.<wbr/><span class="built_in">float</span></span>
+<span class="line" style="--hanging:3ch">device = <span class="built_in">torch</span>.<wbr/>device(<wbr/><span class="string">"cpu"</span>)</span>
+<span class="line" style="--hanging:3ch"><span class="comment"># device = torch.device("cuda:0")  # Uncomment this to run on GPU</span></span>
+
+<span class="line" style="--hanging:3ch"><span class="comment"># Create Tensors to hold input and outputs.</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment"># By default, requires_grad=False, which indicates that we do not need to</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment"># compute gradients with respect to these Tensors during the backward pass.</span></span>
+<span class="line" style="--hanging:3ch">x = <span class="built_in">torch</span>.<wbr/>linspace(<wbr/>-math.<wbr/>pi,<wbr/> math.<wbr/>pi,<wbr/> <span class="number">2000</span>,<wbr/> device=device,<wbr/> dtype=dtype)</span>
+<span class="line" style="--hanging:3ch">y = <span class="built_in">torch</span>.<wbr/>sin(<wbr/>x)</span>
+
+<span class="line" style="--hanging:3ch"><span class="comment"># Create random Tensors for weights. For this example, we need</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment"># 4 weights: y = a + b * P3(c + d * x), these weights need to be initialized</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment"># not too far from the correct result to ensure convergence.</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment"># Setting requires_grad=True indicates that we want to compute gradients with</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment"># respect to these Tensors during the backward pass.</span></span>
+<span class="line" style="--hanging:3ch">a = <span class="built_in">torch</span>.<wbr/>full(<wbr/>(<wbr/>),<wbr/> <span class="number">0.0</span>,<wbr/> device=device,<wbr/> dtype=dtype,<wbr/> requires_grad=<span class="keyword">True</span>)</span>
+<span class="line" style="--hanging:3ch">b = <span class="built_in">torch</span>.<wbr/>full(<wbr/>(<wbr/>),<wbr/> -<span class="number">1.0</span>,<wbr/> device=device,<wbr/> dtype=dtype,<wbr/> requires_grad=<span class="keyword">True</span>)</span>
+<span class="line" style="--hanging:3ch">c = <span class="built_in">torch</span>.<wbr/>full(<wbr/>(<wbr/>),<wbr/> <span class="number">0.0</span>,<wbr/> device=device,<wbr/> dtype=dtype,<wbr/> requires_grad=<span class="keyword">True</span>)</span>
+<span class="line" style="--hanging:3ch">d = <span class="built_in">torch</span>.<wbr/>full(<wbr/>(<wbr/>),<wbr/> <span class="number">0.3</span>,<wbr/> device=device,<wbr/> dtype=dtype,<wbr/> requires_grad=<span class="keyword">True</span>)</span>
+
+<span class="line" style="--hanging:3ch">learning_rate = <span class="number">5e-6</span></span>
+<span class="line" style="--hanging:3ch"><span class="keyword">for</span> t <span class="keyword">in</span> <span class="built_in">range</span>(<wbr/><span class="number">2000</span>):</span>
+<span class="line" style="--hanging:7ch">    <span class="comment"># To apply our Function, we use Function.apply method. We alias this as 'P3'.</span></span>
+<span class="line" style="--hanging:7ch">    <span class="type">P3</span> = <span class="type">LegendrePolynomial3</span>.<wbr/>apply</span>
+
+<span class="line" style="--hanging:7ch">    <span class="comment"># Forward pass: compute predicted y using operations; we compute</span></span>
+<span class="line" style="--hanging:7ch">    <span class="comment"># P3 using our custom autograd operation.</span></span>
+<span class="line" style="--hanging:7ch">    y_pred = a + b * <span class="type">P3</span>(<wbr/>c + d * x)</span>
+
+<span class="line" style="--hanging:7ch">    <span class="comment"># Compute and print loss</span></span>
+<span class="line" style="--hanging:7ch">    loss = (<wbr/>y_pred - y).<wbr/>pow(<wbr/><span class="number">2</span>).<wbr/><span class="built_in">sum</span>(<wbr/>)</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">if</span> t % <span class="number">100</span> == <span class="number">99</span>:</span>
+<span class="line" style="--hanging:11ch">        <span class="built_in">print</span>(<wbr/>t,<wbr/> loss.<wbr/>item(<wbr/>))</span>
+
+<span class="line" style="--hanging:7ch">    <span class="comment"># Use autograd to compute the backward pass.</span></span>
+<span class="line" style="--hanging:7ch">    loss.<wbr/>backward(<wbr/>)</span>
+
+<span class="line" style="--hanging:7ch">    <span class="comment"># Update weights using gradient descent</span></span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">with</span> <span class="built_in">torch</span>.<wbr/>no_grad(<wbr/>):</span>
+<span class="line" style="--hanging:11ch">        a -= learning_rate * a.<wbr/>grad</span>
+<span class="line" style="--hanging:11ch">        b -= learning_rate * b.<wbr/>grad</span>
+<span class="line" style="--hanging:11ch">        c -= learning_rate * c.<wbr/>grad</span>
+<span class="line" style="--hanging:11ch">        d -= learning_rate * d.<wbr/>grad</span>
+
+<span class="line" style="--hanging:11ch">        <span class="comment"># Manually zero the gradients after updating weights</span></span>
+<span class="line" style="--hanging:11ch">        a.<wbr/>grad = <span class="keyword">None</span></span>
+<span class="line" style="--hanging:11ch">        b.<wbr/>grad = <span class="keyword">None</span></span>
+<span class="line" style="--hanging:11ch">        c.<wbr/>grad = <span class="keyword">None</span></span>
+<span class="line" style="--hanging:11ch">        d.<wbr/>grad = <span class="keyword">None</span></span>
+
+<span class="line" style="--hanging:3ch"><span class="built_in">print</span>(<wbr/><span class="string">f'Result: y = {a.item()} + {b.item()} * P3({c.item()} + {d.item()} x)'</span>)</span>
+</code></pre>
+</div></details>
+<details class="fold"><summary>用双精度数值差分检查局部导数</summary><div>
+<p>在上面的类定义之后运行。<code>gradcheck</code> 对输入做微小扰动，用有限差分近似 Jacobian，与自定义反向传播比较。</p>
+<pre><code class="language-python"><span class="line" style="--hanging:3ch"><span class="keyword">import</span> <span class="built_in">torch</span></span>
+<span class="line" style="--hanging:3ch">u = <span class="built_in">torch</span>.<wbr/>linspace(<wbr/>-<span class="number">1</span>,<wbr/> <span class="number">1</span>,<wbr/> <span class="number">7</span>,<wbr/> dtype=<span class="built_in">torch</span>.<wbr/>double,<wbr/> requires_grad=<span class="keyword">True</span>)</span>
+<span class="line" style="--hanging:3ch"><span class="keyword">assert</span> <span class="built_in">torch</span>.<wbr/>autograd.<wbr/>gradcheck(<wbr/><span class="type">LegendrePolynomial3</span>.<wbr/>apply,<wbr/> (<wbr/>u,<wbr/>))</span>
+</code></pre>
+</div></details><a class="continue" href="#modules">nn 与 optim →</a></section><section aria-label="nn 与 optim" class="chapter" id="modules"><h2 class="part-label">nn 与 optim</h2><h2 data-outline="" id="nn-module">用 nn.Module 组织层与状态</h2>
+<p>计算图与自动微分解决的是一个表达式如何求导。模型变大后，还需要管理层、权重、偏置、损失和内部状态。TensorFlow 生态中的 Keras、TensorFlow-Slim、TFLearn 都提供过更高层抽象。PyTorch 用 <code>torch.nn</code> 组织可调用的 Module 与常用损失函数。</p>
+<h3 data-outline="" id="section-9">构造多项式特征</h3>
+<p>回到 <span class="math inline unit">\hat y=a+bx+cx^2+dx^3</span>。把三个幂次作为特征，就能用一个线性层完成预测。</p>
+<pre><code class="language-python"><span class="line" style="--hanging:3ch"><span class="keyword">import</span> <span class="built_in">torch</span></span>
+<span class="line" style="--hanging:3ch">x = <span class="built_in">torch</span>.<wbr/>linspace(<wbr/>-<span class="built_in">torch</span>.<wbr/>pi,<wbr/> <span class="built_in">torch</span>.<wbr/>pi,<wbr/> <span class="number">2000</span>)</span>
+<span class="line" style="--hanging:3ch">p = <span class="built_in">torch</span>.<wbr/>tensor(<wbr/>[<span class="number">1</span>,<wbr/> <span class="number">2</span>,<wbr/> <span class="number">3</span>])</span>
+<span class="line" style="--hanging:3ch">xx = x.<wbr/>unsqueeze(<wbr/>-<span class="number">1</span>).<wbr/>pow(<wbr/>p)</span>
+<span class="line" style="--hanging:3ch"><span class="keyword">assert</span> xx.<wbr/>shape == (<wbr/><span class="number">2000</span>,<wbr/> <span class="number">3</span>)</span>
+</code></pre>
+<ol class="route"><li><span class="math inline unit">x:(2000,)</span></li><li><code>unsqueeze</code> → <span class="math inline unit">(2000,1)</span></li><li>广播幂运算</li><li><span class="math inline unit">[x,x^2,x^3]:(2000,3)</span></li></ol>
+<p><code>nn.Sequential</code> 顺序调用 <code>Linear(3, 1)</code> 和 <code>Flatten(0, 1)</code>。前者的一行权重对应 <span class="math inline unit">(b,c,d)</span>，偏置对应 <span class="math inline unit">a</span>，后者将 <span class="math inline unit">(2000,1)</span> 变为 <span class="math inline unit">(2000,)</span>，与目标形状对齐。否则直接相减会发生广播，产生 <span class="math inline unit">2000\times2000</span> 个误差项。</p>
+<p><code>model.zero_grad()</code> 清理已注册参数的梯度。<code>loss.backward()</code> 之后，遍历 <code>model.parameters()</code> 即可更新，无需单独写出四个变量名。训练结束从 <code>model[0].weight</code> 和 <code>model[0].bias</code> 读出系数。</p>
+<details class="fold"><summary>05 · 用 Sequential、Linear、Flatten 和 MSELoss 拟合</summary><div>
+<pre><code class="language-python"><span class="line" style="--hanging:3ch"><span class="comment"># -*- coding: utf-8 -*-</span></span>
+<span class="line" style="--hanging:3ch"><span class="keyword">import</span> <span class="built_in">torch</span></span>
+<span class="line" style="--hanging:3ch"><span class="keyword">import</span> math</span>
+
+
+<span class="line" style="--hanging:3ch"><span class="comment"># Create Tensors to hold input and outputs.</span></span>
+<span class="line" style="--hanging:3ch">x = <span class="built_in">torch</span>.<wbr/>linspace(<wbr/>-math.<wbr/>pi,<wbr/> math.<wbr/>pi,<wbr/> <span class="number">2000</span>)</span>
+<span class="line" style="--hanging:3ch">y = <span class="built_in">torch</span>.<wbr/>sin(<wbr/>x)</span>
+
+<span class="line" style="--hanging:3ch"><span class="comment"># For this example, the output y is a linear function of (x, x^2, x^3), so</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment"># we can consider it as a linear layer neural network. Let's prepare the</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment"># tensor (x, x^2, x^3).</span></span>
+<span class="line" style="--hanging:3ch">p = <span class="built_in">torch</span>.<wbr/>tensor(<wbr/>[<span class="number">1</span>,<wbr/> <span class="number">2</span>,<wbr/> <span class="number">3</span>])</span>
+<span class="line" style="--hanging:3ch">xx = x.<wbr/>unsqueeze(<wbr/>-<span class="number">1</span>).<wbr/>pow(<wbr/>p)</span>
+
+<span class="line" style="--hanging:3ch"><span class="comment"># In the above code, x.unsqueeze(-1) has shape (2000, 1), and p has shape</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment"># (3,), for this case, broadcasting semantics will apply to obtain a tensor</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment"># of shape (2000, 3) </span></span>
+
+<span class="line" style="--hanging:3ch"><span class="comment"># Use the nn package to define our model as a sequence of layers. nn.Sequential</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment"># is a Module which contains other Modules, and applies them in sequence to</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment"># produce its output. The Linear Module computes output from input using a</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment"># linear function, and holds internal Tensors for its weight and bias.</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment"># The Flatten layer flatens the output of the linear layer to a 1D tensor,</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment"># to match the shape of `y`.</span></span>
+<span class="line" style="--hanging:3ch">model = <span class="built_in">torch</span>.<wbr/><span class="built_in">nn</span>.<wbr/><span class="type">Sequential</span>(<wbr/></span>
+<span class="line" style="--hanging:7ch">    <span class="built_in">torch</span>.<wbr/><span class="built_in">nn</span>.<wbr/><span class="type">Linear</span>(<wbr/><span class="number">3</span>,<wbr/> <span class="number">1</span>),<wbr/></span>
+<span class="line" style="--hanging:7ch">    <span class="built_in">torch</span>.<wbr/><span class="built_in">nn</span>.<wbr/><span class="type">Flatten</span>(<wbr/><span class="number">0</span>,<wbr/> <span class="number">1</span>)</span>
+<span class="line" style="--hanging:3ch">)</span>
+
+<span class="line" style="--hanging:3ch"><span class="comment"># The nn package also contains definitions of popular loss functions; in this</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment"># case we will use Mean Squared Error (MSE) as our loss function.</span></span>
+<span class="line" style="--hanging:3ch">loss_fn = <span class="built_in">torch</span>.<wbr/><span class="built_in">nn</span>.<wbr/><span class="type">MSELoss</span>(<wbr/>reduction=<span class="string">'sum'</span>)</span>
+
+<span class="line" style="--hanging:3ch">learning_rate = <span class="number">1e-6</span></span>
+<span class="line" style="--hanging:3ch"><span class="keyword">for</span> t <span class="keyword">in</span> <span class="built_in">range</span>(<wbr/><span class="number">2000</span>):</span>
+
+<span class="line" style="--hanging:7ch">    <span class="comment"># Forward pass: compute predicted y by passing x to the model. Module objects</span></span>
+<span class="line" style="--hanging:7ch">    <span class="comment"># override the __call__ operator so you can call them like functions. When</span></span>
+<span class="line" style="--hanging:7ch">    <span class="comment"># doing so you pass a Tensor of input data to the Module and it produces</span></span>
+<span class="line" style="--hanging:7ch">    <span class="comment"># a Tensor of output data.</span></span>
+<span class="line" style="--hanging:7ch">    y_pred = model(<wbr/>xx)</span>
+
+<span class="line" style="--hanging:7ch">    <span class="comment"># Compute and print loss. We pass Tensors containing the predicted and true</span></span>
+<span class="line" style="--hanging:7ch">    <span class="comment"># values of y, and the loss function returns a Tensor containing the</span></span>
+<span class="line" style="--hanging:7ch">    <span class="comment"># loss.</span></span>
+<span class="line" style="--hanging:7ch">    loss = loss_fn(<wbr/>y_pred,<wbr/> y)</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">if</span> t % <span class="number">100</span> == <span class="number">99</span>:</span>
+<span class="line" style="--hanging:11ch">        <span class="built_in">print</span>(<wbr/>t,<wbr/> loss.<wbr/>item(<wbr/>))</span>
+
+<span class="line" style="--hanging:7ch">    <span class="comment"># Zero the gradients before running the backward pass.</span></span>
+<span class="line" style="--hanging:7ch">    model.<wbr/>zero_grad(<wbr/>)</span>
+
+<span class="line" style="--hanging:7ch">    <span class="comment"># Backward pass: compute gradient of the loss with respect to all the learnable</span></span>
+<span class="line" style="--hanging:7ch">    <span class="comment"># parameters of the model. Internally, the parameters of each Module are stored</span></span>
+<span class="line" style="--hanging:7ch">    <span class="comment"># in Tensors with requires_grad=True, so this call will compute gradients for</span></span>
+<span class="line" style="--hanging:7ch">    <span class="comment"># all learnable parameters in the model.</span></span>
+<span class="line" style="--hanging:7ch">    loss.<wbr/>backward(<wbr/>)</span>
+
+<span class="line" style="--hanging:7ch">    <span class="comment"># Update the weights using gradient descent. Each parameter is a Tensor, so</span></span>
+<span class="line" style="--hanging:7ch">    <span class="comment"># we can access its gradients like we did before.</span></span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">with</span> <span class="built_in">torch</span>.<wbr/>no_grad(<wbr/>):</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">for</span> param <span class="keyword">in</span> model.<wbr/>parameters(<wbr/>):</span>
+<span class="line" style="--hanging:14ch">            param -= learning_rate * param.<wbr/>grad</span>
+
+<span class="line" style="--hanging:3ch"><span class="comment"># You can access the first layer of `model` like accessing the first item of a list</span></span>
+<span class="line" style="--hanging:3ch">linear_layer = model[<span class="number">0</span>]</span>
+
+<span class="line" style="--hanging:3ch"><span class="comment"># For linear layer, its parameters are stored as `weight` and `bias`.</span></span>
+<span class="line" style="--hanging:3ch"><span class="built_in">print</span>(<wbr/><span class="string">f'Result: y = {linear_layer.bias.item()} + {linear_layer.weight[:, 0].item()} x + {linear_layer.weight[:, 1].item()} x^2 + {linear_layer.weight[:, 2].item()} x^3'</span>)</span>
+</code></pre>
+</div></details>
+<h2 data-outline="" id="PyTorch-nn"><span class="group-anchor" id="PyTorch-optim"></span>torch.optim</h2>
+<p>SGD 可直接写成一次减法。AdaGrad、RMSprop、Adam 还要维护每个参数的历史统计量。<code>torch.optim</code> 将这些状态和更新规则放在优化器内。这里保留刚才的网络，用学习率 <span class="math inline unit">10^{-3}</span> 的 RMSprop。</p>
+<div class="math equation">\begin{aligned}
+v_t&amp;=\alpha v_{t-1}+(1-\alpha)g_t^2,\\
+w_t&amp;=w_{t-1}-\eta\,\frac{g_t}{\sqrt{v_t}+\epsilon}.
+\end{aligned}</div><p>这是无动量、非中心化的逐坐标更新。近期平方梯度越大，该坐标的有效步长越小。每轮前向后，依次调用 <code>optimizer.zero_grad()</code>、<code>loss.backward()</code>、<code>optimizer.step()</code>。</p>
+<details class="fold"><summary>06 · 用 RMSprop 接管参数更新</summary><div>
+<pre><code class="language-python"><span class="line" style="--hanging:3ch"><span class="comment"># -*- coding: utf-8 -*-</span></span>
+<span class="line" style="--hanging:3ch"><span class="keyword">import</span> <span class="built_in">torch</span></span>
+<span class="line" style="--hanging:3ch"><span class="keyword">import</span> math</span>
+
+
+<span class="line" style="--hanging:3ch"><span class="comment"># Create Tensors to hold input and outputs.</span></span>
+<span class="line" style="--hanging:3ch">x = <span class="built_in">torch</span>.<wbr/>linspace(<wbr/>-math.<wbr/>pi,<wbr/> math.<wbr/>pi,<wbr/> <span class="number">2000</span>)</span>
+<span class="line" style="--hanging:3ch">y = <span class="built_in">torch</span>.<wbr/>sin(<wbr/>x)</span>
+
+<span class="line" style="--hanging:3ch"><span class="comment"># Prepare the input tensor (x, x^2, x^3).</span></span>
+<span class="line" style="--hanging:3ch">p = <span class="built_in">torch</span>.<wbr/>tensor(<wbr/>[<span class="number">1</span>,<wbr/> <span class="number">2</span>,<wbr/> <span class="number">3</span>])</span>
+<span class="line" style="--hanging:3ch">xx = x.<wbr/>unsqueeze(<wbr/>-<span class="number">1</span>).<wbr/>pow(<wbr/>p)</span>
+
+<span class="line" style="--hanging:3ch"><span class="comment"># Use the nn package to define our model and loss function.</span></span>
+<span class="line" style="--hanging:3ch">model = <span class="built_in">torch</span>.<wbr/><span class="built_in">nn</span>.<wbr/><span class="type">Sequential</span>(<wbr/></span>
+<span class="line" style="--hanging:7ch">    <span class="built_in">torch</span>.<wbr/><span class="built_in">nn</span>.<wbr/><span class="type">Linear</span>(<wbr/><span class="number">3</span>,<wbr/> <span class="number">1</span>),<wbr/></span>
+<span class="line" style="--hanging:7ch">    <span class="built_in">torch</span>.<wbr/><span class="built_in">nn</span>.<wbr/><span class="type">Flatten</span>(<wbr/><span class="number">0</span>,<wbr/> <span class="number">1</span>)</span>
+<span class="line" style="--hanging:3ch">)</span>
+<span class="line" style="--hanging:3ch">loss_fn = <span class="built_in">torch</span>.<wbr/><span class="built_in">nn</span>.<wbr/><span class="type">MSELoss</span>(<wbr/>reduction=<span class="string">'sum'</span>)</span>
+
+<span class="line" style="--hanging:3ch"><span class="comment"># Use the optim package to define an Optimizer that will update the weights of</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment"># the model for us. Here we will use RMSprop; the optim package contains many other</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment"># optimization algorithms. The first argument to the RMSprop constructor tells the</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment"># optimizer which Tensors it should update.</span></span>
+<span class="line" style="--hanging:3ch">learning_rate = <span class="number">1e-3</span></span>
+<span class="line" style="--hanging:3ch">optimizer = <span class="built_in">torch</span>.<wbr/>optim.<wbr/><span class="type">RMSprop</span>(<wbr/>model.<wbr/>parameters(<wbr/>),<wbr/> lr=learning_rate)</span>
+<span class="line" style="--hanging:3ch"><span class="keyword">for</span> t <span class="keyword">in</span> <span class="built_in">range</span>(<wbr/><span class="number">2000</span>):</span>
+<span class="line" style="--hanging:7ch">    <span class="comment"># Forward pass: compute predicted y by passing x to the model.</span></span>
+<span class="line" style="--hanging:7ch">    y_pred = model(<wbr/>xx)</span>
+
+<span class="line" style="--hanging:7ch">    <span class="comment"># Compute and print loss.</span></span>
+<span class="line" style="--hanging:7ch">    loss = loss_fn(<wbr/>y_pred,<wbr/> y)</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">if</span> t % <span class="number">100</span> == <span class="number">99</span>:</span>
+<span class="line" style="--hanging:11ch">        <span class="built_in">print</span>(<wbr/>t,<wbr/> loss.<wbr/>item(<wbr/>))</span>
+
+<span class="line" style="--hanging:7ch">    <span class="comment"># Before the backward pass, use the optimizer object to zero all of the</span></span>
+<span class="line" style="--hanging:7ch">    <span class="comment"># gradients for the variables it will update (which are the learnable</span></span>
+<span class="line" style="--hanging:7ch">    <span class="comment"># weights of the model). This is because by default, gradients are</span></span>
+<span class="line" style="--hanging:7ch">    <span class="comment"># accumulated in buffers( i.e, not overwritten) whenever .backward()</span></span>
+<span class="line" style="--hanging:7ch">    <span class="comment"># is called. Checkout docs of torch.autograd.backward for more details.</span></span>
+<span class="line" style="--hanging:7ch">    optimizer.<wbr/>zero_grad(<wbr/>)</span>
+
+<span class="line" style="--hanging:7ch">    <span class="comment"># Backward pass: compute gradient of the loss with respect to model</span></span>
+<span class="line" style="--hanging:7ch">    <span class="comment"># parameters</span></span>
+<span class="line" style="--hanging:7ch">    loss.<wbr/>backward(<wbr/>)</span>
+
+<span class="line" style="--hanging:7ch">    <span class="comment"># Calling the step function on an Optimizer makes an update to its</span></span>
+<span class="line" style="--hanging:7ch">    <span class="comment"># parameters</span></span>
+<span class="line" style="--hanging:7ch">    optimizer.<wbr/>step(<wbr/>)</span>
+
+
+<span class="line" style="--hanging:3ch">linear_layer = model[<span class="number">0</span>]</span>
+<span class="line" style="--hanging:3ch"><span class="built_in">print</span>(<wbr/><span class="string">f'Result: y = {linear_layer.bias.item()} + {linear_layer.weight[:, 0].item()} x + {linear_layer.weight[:, 1].item()} x^2 + {linear_layer.weight[:, 2].item()} x^3'</span>)</span>
+</code></pre>
+</div></details>
+<h2 data-outline="" id="PyTorch-Custom-nn-Modules">Custom nn Modules</h2>
+<p>继承 <code>nn.Module</code>，在 <code>__init__</code> 中将 <span class="math inline unit">a,b,c,d</span> 分别注册成 <code>nn.Parameter</code>。<code>forward(x)</code> 直接计算多项式，因此调用方可以传原始 <span class="math inline unit">x</span>。自定义的 <code>string()</code> 方法仅用于训练后读取模型表达式。损失函数与优化器的接口保持不变。</p>
+<details class="fold"><summary>07 · Polynomial3、四个可训练标量及 SGD</summary><div>
+<pre><code class="language-python"><span class="line" style="--hanging:3ch"><span class="comment"># -*- coding: utf-8 -*-</span></span>
+<span class="line" style="--hanging:3ch"><span class="keyword">import</span> <span class="built_in">torch</span></span>
+<span class="line" style="--hanging:3ch"><span class="keyword">import</span> math</span>
+
+
+<span class="line" style="--hanging:3ch"><span class="keyword">class</span> <span class="type">Polynomial3</span>(<wbr/><span class="built_in">torch</span>.<wbr/><span class="built_in">nn</span>.<wbr/><span class="type">Module</span>):</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">def</span> <span class="type">__init__</span>(<wbr/><span class="built_in">self</span>):</span>
+<span class="line" style="--hanging:11ch">        <span class="string">"""
+        In the constructor we instantiate four parameters and assign them as
+        member parameters.
+        """</span></span>
+<span class="line" style="--hanging:11ch">        <span class="built_in">super</span>(<wbr/>).<wbr/>__init__(<wbr/>)</span>
+<span class="line" style="--hanging:11ch">        <span class="built_in">self</span>.<wbr/>a = <span class="built_in">torch</span>.<wbr/><span class="built_in">nn</span>.<wbr/><span class="type">Parameter</span>(<wbr/><span class="built_in">torch</span>.<wbr/>randn(<wbr/>(<wbr/>)))</span>
+<span class="line" style="--hanging:11ch">        <span class="built_in">self</span>.<wbr/>b = <span class="built_in">torch</span>.<wbr/><span class="built_in">nn</span>.<wbr/><span class="type">Parameter</span>(<wbr/><span class="built_in">torch</span>.<wbr/>randn(<wbr/>(<wbr/>)))</span>
+<span class="line" style="--hanging:11ch">        <span class="built_in">self</span>.<wbr/>c = <span class="built_in">torch</span>.<wbr/><span class="built_in">nn</span>.<wbr/><span class="type">Parameter</span>(<wbr/><span class="built_in">torch</span>.<wbr/>randn(<wbr/>(<wbr/>)))</span>
+<span class="line" style="--hanging:11ch">        <span class="built_in">self</span>.<wbr/>d = <span class="built_in">torch</span>.<wbr/><span class="built_in">nn</span>.<wbr/><span class="type">Parameter</span>(<wbr/><span class="built_in">torch</span>.<wbr/>randn(<wbr/>(<wbr/>)))</span>
+
+<span class="line" style="--hanging:7ch">    <span class="keyword">def</span> <span class="type">forward</span>(<wbr/><span class="built_in">self</span>,<wbr/> x):</span>
+<span class="line" style="--hanging:11ch">        <span class="string">"""
+        In the forward function we accept a Tensor of input data and we must return
+        a Tensor of output data. We can use Modules defined in the constructor as
+        well as arbitrary operators on Tensors.
+        """</span></span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">return</span> <span class="built_in">self</span>.<wbr/>a + <span class="built_in">self</span>.<wbr/>b * x + <span class="built_in">self</span>.<wbr/>c * x ** <span class="number">2</span> + <span class="built_in">self</span>.<wbr/>d * x ** <span class="number">3</span></span>
+
+<span class="line" style="--hanging:7ch">    <span class="keyword">def</span> <span class="type">string</span>(<wbr/><span class="built_in">self</span>):</span>
+<span class="line" style="--hanging:11ch">        <span class="string">"""
+        Just like any class in Python, you can also define custom method on PyTorch modules
+        """</span></span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">return</span> <span class="string">f'y = {self.a.item()} + {self.b.item()} x + {self.c.item()} x^2 + {self.d.item()} x^3'</span></span>
+
+
+<span class="line" style="--hanging:3ch"><span class="comment"># Create Tensors to hold input and outputs.</span></span>
+<span class="line" style="--hanging:3ch">x = <span class="built_in">torch</span>.<wbr/>linspace(<wbr/>-math.<wbr/>pi,<wbr/> math.<wbr/>pi,<wbr/> <span class="number">2000</span>)</span>
+<span class="line" style="--hanging:3ch">y = <span class="built_in">torch</span>.<wbr/>sin(<wbr/>x)</span>
+
+<span class="line" style="--hanging:3ch"><span class="comment"># Construct our model by instantiating the class defined above</span></span>
+<span class="line" style="--hanging:3ch">model = <span class="type">Polynomial3</span>(<wbr/>)</span>
+
+<span class="line" style="--hanging:3ch"><span class="comment"># Construct our loss function and an Optimizer. The call to model.parameters()</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment"># in the SGD constructor will contain the learnable parameters (defined </span></span>
+<span class="line" style="--hanging:3ch"><span class="comment"># with torch.nn.Parameter) which are members of the model.</span></span>
+<span class="line" style="--hanging:3ch">criterion = <span class="built_in">torch</span>.<wbr/><span class="built_in">nn</span>.<wbr/><span class="type">MSELoss</span>(<wbr/>reduction=<span class="string">'sum'</span>)</span>
+<span class="line" style="--hanging:3ch">optimizer = <span class="built_in">torch</span>.<wbr/>optim.<wbr/><span class="type">SGD</span>(<wbr/>model.<wbr/>parameters(<wbr/>),<wbr/> lr=<span class="number">1e-6</span>)</span>
+<span class="line" style="--hanging:3ch"><span class="keyword">for</span> t <span class="keyword">in</span> <span class="built_in">range</span>(<wbr/><span class="number">2000</span>):</span>
+<span class="line" style="--hanging:7ch">    <span class="comment"># Forward pass: Compute predicted y by passing x to the model</span></span>
+<span class="line" style="--hanging:7ch">    y_pred = model(<wbr/>x)</span>
+
+<span class="line" style="--hanging:7ch">    <span class="comment"># Compute and print loss</span></span>
+<span class="line" style="--hanging:7ch">    loss = criterion(<wbr/>y_pred,<wbr/> y)</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">if</span> t % <span class="number">100</span> == <span class="number">99</span>:</span>
+<span class="line" style="--hanging:11ch">        <span class="built_in">print</span>(<wbr/>t,<wbr/> loss.<wbr/>item(<wbr/>))</span>
+
+<span class="line" style="--hanging:7ch">    <span class="comment"># Zero gradients, perform a backward pass, and update the weights.</span></span>
+<span class="line" style="--hanging:7ch">    optimizer.<wbr/>zero_grad(<wbr/>)</span>
+<span class="line" style="--hanging:7ch">    loss.<wbr/>backward(<wbr/>)</span>
+<span class="line" style="--hanging:7ch">    optimizer.<wbr/>step(<wbr/>)</span>
+
+<span class="line" style="--hanging:3ch"><span class="built_in">print</span>(<wbr/><span class="string">f'Result: {model.string()}'</span>)</span>
+</code></pre>
+</div></details><a class="continue" href="#dynamic">动态图与共享权重 →</a></section><section aria-label="动态图与共享权重" class="chapter" id="dynamic"><h2 class="part-label">动态图与共享权重</h2><h2 data-outline="" id="PyTorch-Control-Flow-Weight-Sharing">Control Flow + Weight Sharing</h2>
+<p>最后一个模型每次前向随机选择三、四或五次多项式。固定三次主干 <span class="math inline unit">p(x)=a+bx+cx^2+dx^3</span>，额外的四次项和五次项共享同一个参数 <span class="math inline unit">e</span>。</p>
+<div class="math equation">\hat y=\begin{cases}
+p(x),&amp;r=4,\\
+p(x)+ex^4,&amp;r=5,\\
+p(x)+ex^4+ex^5,&amp;r=6 .
+\end{cases}</div><p><code>random.randint(4, 6)</code> 包含两端，<code>range(4, r)</code> 不含右端点。因此选到 4 时循环体一次也不执行。Python 循环本身决定本次前向创建哪些运算结点。</p>
+<div class="pair">
+<div class="text">
+<h3 data-outline="" id="section-13">同一参数的两条路径</h3>
+<p>若 <span class="math inline unit">g=\partial L/\partial\hat y</span>，五次分支对共享参数的梯度为</p>
+<div class="math equation">\frac{\partial L}{\partial e}=gx^4+gx^5.</div><p>两条路径的贡献加在同一份 <code>e.grad</code> 上。取 <span class="math inline unit">x=-1</span>，四次项贡献 <span class="math inline unit">g</span>，五次项贡献 <span class="math inline unit">-g</span>，恰好相消。若三次分支根本没有使用 <span class="math inline unit">e</span>，清空梯度后它的 <code>grad</code> 可以保持为 <code>None</code>。这与参与计算后数值恰好为零有区别。</p>
+</div>
+<div class="sketch" data-args="" data-panel="degreeShare"></div>
+</div>
+<p>原例用含动量的 SGD，学习率 <span class="math inline unit">10^{-8}</span>、动量 0.9，训练 30000 次，每 2000 次记录损失。由于每轮可能改变模型阶数，打印的表达式保留两个可选项。</p>
+<details class="fold"><summary>08 · DynamicNet 中的随机循环和参数复用</summary><div>
+<pre><code class="language-python"><span class="line" style="--hanging:3ch"><span class="comment"># -*- coding: utf-8 -*-</span></span>
+<span class="line" style="--hanging:3ch"><span class="keyword">import</span> random</span>
+<span class="line" style="--hanging:3ch"><span class="keyword">import</span> <span class="built_in">torch</span></span>
+<span class="line" style="--hanging:3ch"><span class="keyword">import</span> math</span>
+
+
+<span class="line" style="--hanging:3ch"><span class="keyword">class</span> <span class="type">DynamicNet</span>(<wbr/><span class="built_in">torch</span>.<wbr/><span class="built_in">nn</span>.<wbr/><span class="type">Module</span>):</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">def</span> <span class="type">__init__</span>(<wbr/><span class="built_in">self</span>):</span>
+<span class="line" style="--hanging:11ch">        <span class="string">"""
+        In the constructor we instantiate five parameters and assign them as members.
+        """</span></span>
+<span class="line" style="--hanging:11ch">        <span class="built_in">super</span>(<wbr/>).<wbr/>__init__(<wbr/>)</span>
+<span class="line" style="--hanging:11ch">        <span class="built_in">self</span>.<wbr/>a = <span class="built_in">torch</span>.<wbr/><span class="built_in">nn</span>.<wbr/><span class="type">Parameter</span>(<wbr/><span class="built_in">torch</span>.<wbr/>randn(<wbr/>(<wbr/>)))</span>
+<span class="line" style="--hanging:11ch">        <span class="built_in">self</span>.<wbr/>b = <span class="built_in">torch</span>.<wbr/><span class="built_in">nn</span>.<wbr/><span class="type">Parameter</span>(<wbr/><span class="built_in">torch</span>.<wbr/>randn(<wbr/>(<wbr/>)))</span>
+<span class="line" style="--hanging:11ch">        <span class="built_in">self</span>.<wbr/>c = <span class="built_in">torch</span>.<wbr/><span class="built_in">nn</span>.<wbr/><span class="type">Parameter</span>(<wbr/><span class="built_in">torch</span>.<wbr/>randn(<wbr/>(<wbr/>)))</span>
+<span class="line" style="--hanging:11ch">        <span class="built_in">self</span>.<wbr/>d = <span class="built_in">torch</span>.<wbr/><span class="built_in">nn</span>.<wbr/><span class="type">Parameter</span>(<wbr/><span class="built_in">torch</span>.<wbr/>randn(<wbr/>(<wbr/>)))</span>
+<span class="line" style="--hanging:11ch">        <span class="built_in">self</span>.<wbr/>e = <span class="built_in">torch</span>.<wbr/><span class="built_in">nn</span>.<wbr/><span class="type">Parameter</span>(<wbr/><span class="built_in">torch</span>.<wbr/>randn(<wbr/>(<wbr/>)))</span>
+
+<span class="line" style="--hanging:7ch">    <span class="keyword">def</span> <span class="type">forward</span>(<wbr/><span class="built_in">self</span>,<wbr/> x):</span>
+<span class="line" style="--hanging:11ch">        <span class="string">"""
+        For the forward pass of the model, we randomly choose either 4, 5
+        and reuse the e parameter to compute the contribution of these orders.
+
+        Since each forward pass builds a dynamic computation graph, we can use normal
+        Python control-flow operators like loops or conditional statements when
+        defining the forward pass of the model.
+
+        Here we also see that it is perfectly safe to reuse the same parameter many
+        times when defining a computational graph.
+        """</span></span>
+<span class="line" style="--hanging:11ch">        y = <span class="built_in">self</span>.<wbr/>a + <span class="built_in">self</span>.<wbr/>b * x + <span class="built_in">self</span>.<wbr/>c * x ** <span class="number">2</span> + <span class="built_in">self</span>.<wbr/>d * x ** <span class="number">3</span></span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">for</span> exp <span class="keyword">in</span> <span class="built_in">range</span>(<wbr/><span class="number">4</span>,<wbr/> random.<wbr/>randint(<wbr/><span class="number">4</span>,<wbr/> <span class="number">6</span>)):</span>
+<span class="line" style="--hanging:14ch">            y = y + <span class="built_in">self</span>.<wbr/>e * x ** exp</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">return</span> y</span>
+
+<span class="line" style="--hanging:7ch">    <span class="keyword">def</span> <span class="type">string</span>(<wbr/><span class="built_in">self</span>):</span>
+<span class="line" style="--hanging:11ch">        <span class="string">"""
+        Just like any class in Python, you can also define custom method on PyTorch modules
+        """</span></span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">return</span> <span class="string">f'y = {self.a.item()} + {self.b.item()} x + {self.c.item()} x^2 + {self.d.item()} x^3 + {self.e.item()} x^4 ? + {self.e.item()} x^5 ?'</span></span>
+
+
+<span class="line" style="--hanging:3ch"><span class="comment"># Create Tensors to hold input and outputs.</span></span>
+<span class="line" style="--hanging:3ch">x = <span class="built_in">torch</span>.<wbr/>linspace(<wbr/>-math.<wbr/>pi,<wbr/> math.<wbr/>pi,<wbr/> <span class="number">2000</span>)</span>
+<span class="line" style="--hanging:3ch">y = <span class="built_in">torch</span>.<wbr/>sin(<wbr/>x)</span>
+
+<span class="line" style="--hanging:3ch"><span class="comment"># Construct our model by instantiating the class defined above</span></span>
+<span class="line" style="--hanging:3ch">model = <span class="type">DynamicNet</span>(<wbr/>)</span>
+
+<span class="line" style="--hanging:3ch"><span class="comment"># Construct our loss function and an Optimizer. Training this strange model with</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment"># vanilla stochastic gradient descent is tough, so we use momentum</span></span>
+<span class="line" style="--hanging:3ch">criterion = <span class="built_in">torch</span>.<wbr/><span class="built_in">nn</span>.<wbr/><span class="type">MSELoss</span>(<wbr/>reduction=<span class="string">'sum'</span>)</span>
+<span class="line" style="--hanging:3ch">optimizer = <span class="built_in">torch</span>.<wbr/>optim.<wbr/><span class="type">SGD</span>(<wbr/>model.<wbr/>parameters(<wbr/>),<wbr/> lr=<span class="number">1e-8</span>,<wbr/> momentum=<span class="number">0.9</span>)</span>
+<span class="line" style="--hanging:3ch"><span class="keyword">for</span> t <span class="keyword">in</span> <span class="built_in">range</span>(<wbr/><span class="number">30000</span>):</span>
+<span class="line" style="--hanging:7ch">    <span class="comment"># Forward pass: Compute predicted y by passing x to the model</span></span>
+<span class="line" style="--hanging:7ch">    y_pred = model(<wbr/>x)</span>
+
+<span class="line" style="--hanging:7ch">    <span class="comment"># Compute and print loss</span></span>
+<span class="line" style="--hanging:7ch">    loss = criterion(<wbr/>y_pred,<wbr/> y)</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">if</span> t % <span class="number">2000</span> == <span class="number">1999</span>:</span>
+<span class="line" style="--hanging:11ch">        <span class="built_in">print</span>(<wbr/>t,<wbr/> loss.<wbr/>item(<wbr/>))</span>
+
+<span class="line" style="--hanging:7ch">    <span class="comment"># Zero gradients, perform a backward pass, and update the weights.</span></span>
+<span class="line" style="--hanging:7ch">    optimizer.<wbr/>zero_grad(<wbr/>)</span>
+<span class="line" style="--hanging:7ch">    loss.<wbr/>backward(<wbr/>)</span>
+<span class="line" style="--hanging:7ch">    optimizer.<wbr/>step(<wbr/>)</span>
+
+<span class="line" style="--hanging:3ch"><span class="built_in">print</span>(<wbr/><span class="string">f'Result: {model.string()}'</span>)</span>
+</code></pre>
+</div></details>
+<h3 data-outline="" id="section-14">八份实现的分工</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>实现范围</th>
+<th>保留的工作</th>
+<th>新交给框架的工作</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>NumPy → Tensor</td>
+<td data-col="保留的工作">手工前向、反向、更新</td>
+<td data-col="新交给框架的工作">张量的设备调度</td>
+</tr>
+<tr>
+<td>Autograd → 自定义 Function</td>
+<td data-col="保留的工作">指定前向和特殊算子的局部导数</td>
+<td data-col="新交给框架的工作">组合各条梯度路径</td>
+</tr>
+<tr>
+<td>nn → optim</td>
+<td data-col="保留的工作">定义层与损失</td>
+<td data-col="新交给框架的工作">收集参数、保存优化状态并更新</td>
+</tr>
+<tr>
+<td>自定义 Module → DynamicNet</td>
+<td data-col="保留的工作">使用 Python 描述网络结构</td>
+<td data-col="新交给框架的工作">根据实际分支生成求导图</td>
+</tr>
+</tbody>
+</table></div>
+<p>对应 <a href="https://docs.pytorch.org/tutorials/beginner/pytorch_with_examples.html">Learning PyTorch with Examples</a>。</p>
+<div class="related"><a href="/post/660339e0.html">PyTorch 自学笔记 · 一小时入门 PyTorch ↗</a><a href="/post/c9144437.html">PyTorch 自学笔记 · 拆解 torch.nn ↗</a><a href="/post/29366c6d.html">机器学习概论 · 线性回归与神经网络 ↗</a></div>
+</section></div></article><nav aria-label="前后篇" class="neighbours"><a href="/post/660339e0.html">← 一小时入门 PyTorch</a><a href="/post/da7420b3.html">从零实现自然语言处理 →</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
+<a aria-label="回到开头" class="up" hidden="" href="#top">↑</a>
+<dialog aria-label="查看插图" id="zoom"><div class="zoom-body"><img alt=""/></div><div class="zoom-tools"><button aria-label="上一张" data-move="-1">←</button><span></span><button aria-label="下一张" data-move="1">→</button><button aria-label="切换原尺寸" id="actual">放大</button><button aria-label="关闭插图" id="exit">×</button></div></dialog></body></html>

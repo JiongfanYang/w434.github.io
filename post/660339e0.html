@@ -1,335 +1,1010 @@
-<!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!DOCTYPE html>
+
+<html lang="zh-CN"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
 <title>Deep Learning with PyTorch: A 60 Minute Blitz 自学笔记 · w434</title>
-<meta name="theme-color" content="#fbf7ef"><link rel="icon" href="/favicon.svg">
-<link rel="stylesheet" href="/design.css?v=18fa3490e7"><script defer src="/site.js?v=57789d0f14"></script><link rel="stylesheet" href="/read.css?v=48001b0671"><script defer src="/read.js?v=ca457b8b08"></script></head>
-<body class="article-page bound"><nav id="top" aria-label="站点"><div><a class="brand" href="/"><svg viewBox="0 0 48 42" width="40" height="35" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"/><path fill="#bc744a" stroke="none" d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0"/></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a href="/notes/" aria-current="page">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a href="/notes/?search" aria-label="搜索笔记" class="find"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.9"/><path d="m16 16 5.2 5.2"/></svg></a></div></div></nav><main id="reader"><article class="study"><h1>Deep Learning with PyTorch: A 60 Minute Blitz 自学笔记</h1><details class="toc"><summary>目录</summary><a class="main" href="#Tensor">Tensor</a><a class="sub" href="#Tensor-Initialization">Tensor Initialization</a><a class="sub" href="#Tensor-Attributes">Tensor Attributes</a><a class="sub" href="#Tensor-Operations">Tensor Operations</a><a class="sub" href="#Bridge-with-NumPy">Bridge with NumPy</a><a class="main" href="#A-Gentle-Introduction-to-torch-autograd">A Gentle Introduction to torch.autograd</a><a class="sub" href="#Background">Background</a><a class="sub" href="#Usage-in-PyTorch">Usage in PyTorch</a><a class="sub" href="#Differentiation-in-Autograd">Differentiation in Autograd</a><a class="sub" href="#Optional-Reading-Vector-Calculus-using-autograd">Optional Reading - Vector Calculus using autograd</a><a class="sub" href="#Computational-Graph">Computational Graph</a><a class="main" href="#Neural-Networks">Neural Networks</a><a class="sub" href="#Define-the-network">Define the network</a><a class="sub" href="#Loss-Function">Loss Function</a><a class="sub" href="#Backprop">Backprop</a><a class="sub" href="#Update-the-weights">Update the weights</a><a class="main" href="#Training-a-Classifier">Training a Classifier</a><a class="sub" href="#What-about-data">What about data?</a><a class="sub" href="#Training-an-image-classifier">Training an image classifier</a></details><h2 id="Tensor">Tensor</h2><ul>
-<li><p>张量是一种特殊的数据结构，与数组和矩阵非常相似。在PyTorch中，我们使用张量对模型的输入和输出以及模型的参数进行编码</p>
-</li>
-<li><p>张量类似于NumPy的ndarray，除了张量可以在GPU或其他专用硬件上运行以加速计算</p>
-</li>
-</ul>
-<pre><span class="line"><span class="keyword">import</span> torch</span><br/><span class="line"><span class="keyword">import</span> numpy <span class="keyword">as</span> np</span><br/></pre>
-<h3 id="Tensor-Initialization">Tensor Initialization</h3><ul>
-<li>张量可以通过多种方式初始化<ol>
-<li>张量可以直接从数据中创建。数据类型是自动推断的。torch.tensor(data)  <pre><span class="line">data = [[<span class="number">1</span>, <span class="number">2</span>], [<span class="number">3</span>, <span class="number">4</span>]]</span><br/><span class="line">x_data = torch.tensor(data)</span><br/></pre></li>
-<li>张量可以从NumPy中的arrays创建，反之亦然。torch.from_numpy(np_array)  <pre><span class="line">np_array = np.array(data)</span><br/><span class="line">x_np = torch.from_numpy(np_array)</span><br/></pre></li>
-<li>从另一个张量，新张量将保留参数张量的属性（形状、数据类型）。torch.ones_like(tensor,type) &amp; torch.rand_like(tensor,type)  <pre><span class="line">x_ones = torch.ones_like(x_data) </span><br/><span class="line"><span class="comment"># retains the properties of x_data</span></span><br/><span class="line"><span class="comment"># torch.ones_like 是 PyTorch 中的一个函数</span></span><br/><span class="line"><span class="comment"># 它根据给定的张量（tensor）创建一个与其形状、数据类型相同的新张量</span></span><br/><span class="line"><span class="comment"># 并且所有元素的值都为1</span></span><br/><span class="line"><span class="built_in">print</span>(<span class="string">f"Ones Tensor: \n <span class="subst">{x_ones}</span> \n"</span>)</span><br/><span class="line"></span><br/><span class="line">x_rand = torch.rand_like(x_data, dtype=torch.<span class="built_in">float</span>) </span><br/><span class="line"><span class="comment"># overrides the datatype of x_data</span></span><br/><span class="line"><span class="comment"># torch.rand_like 是 PyTorch 中的一个函数</span></span><br/><span class="line"><span class="comment"># 它根据给定的张量（tensor）创建一个与其形状和数据类型相同的新张量</span></span><br/><span class="line"><span class="comment"># 其中元素是从均匀分布（[0, 1)）中随机采样的浮点数</span></span><br/><span class="line"><span class="built_in">print</span>(<span class="string">f"Random Tensor: \n <span class="subst">{x_rand}</span> \n"</span>)</span><br/><span class="line"></span><br/><span class="line">out:</span><br/><span class="line">Ones Tensor:</span><br/><span class="line">tensor([[<span class="number">1</span>, <span class="number">1</span>],</span><br/><span class="line">    [<span class="number">1</span>, <span class="number">1</span>]])</span><br/><span class="line"></span><br/><span class="line">Random Tensor:</span><br/><span class="line">tensor([[<span class="number">0.8823</span>, <span class="number">0.9150</span>],</span><br/><span class="line">    [<span class="number">0.3829</span>, <span class="number">0.9593</span>]])</span><br/></pre></li>
-<li>随机或恒定值，用shape决定输出张量的维数。(shape)  <pre><span class="line">shape = (<span class="number">2</span>, <span class="number">3</span>,)</span><br/><span class="line">rand_tensor = torch.rand(shape)</span><br/><span class="line">ones_tensor = torch.ones(shape)</span><br/><span class="line">zeros_tensor = torch.zeros(shape)</span><br/><span class="line"></span><br/><span class="line"><span class="built_in">print</span>(<span class="string">f"Random Tensor: \n <span class="subst">{rand_tensor}</span> \n"</span>)</span><br/><span class="line"><span class="built_in">print</span>(<span class="string">f"Ones Tensor: \n <span class="subst">{ones_tensor}</span> \n"</span>)</span><br/><span class="line"><span class="built_in">print</span>(<span class="string">f"Zeros Tensor: \n <span class="subst">{zeros_tensor}</span>"</span>)</span><br/><span class="line"></span><br/><span class="line">out:</span><br/><span class="line">Random Tensor:</span><br/><span class="line">tensor([[<span class="number">0.3904</span>, <span class="number">0.6009</span>, <span class="number">0.2566</span>],</span><br/><span class="line">    [<span class="number">0.7936</span>, <span class="number">0.9408</span>, <span class="number">0.1332</span>]])</span><br/><span class="line"></span><br/><span class="line">Ones Tensor:</span><br/><span class="line">tensor([[<span class="number">1.</span>, <span class="number">1.</span>, <span class="number">1.</span>],</span><br/><span class="line">    [<span class="number">1.</span>, <span class="number">1.</span>, <span class="number">1.</span>]])</span><br/><span class="line"></span><br/><span class="line">Zeros Tensor:</span><br/><span class="line">tensor([[<span class="number">0.</span>, <span class="number">0.</span>, <span class="number">0.</span>],</span><br/><span class="line">    [<span class="number">0.</span>, <span class="number">0.</span>, <span class="number">0.</span>]])</span><br/></pre></li>
-</ol>
-</li>
-</ul>
-<h3 id="Tensor-Attributes">Tensor Attributes</h3><ul>
-<li>张量属性描述了它们的形状、数据类型以及存储它们的设备。tensor.shape() &amp; tensor.dtype() &amp; tensor.device()</li>
-</ul>
-<pre><span class="line">tensor = torch.rand(<span class="number">3</span>, <span class="number">4</span>)</span><br/><span class="line"></span><br/><span class="line"><span class="built_in">print</span>(<span class="string">f"Shape of tensor: <span class="subst">{tensor.shape}</span>"</span>)</span><br/><span class="line"><span class="built_in">print</span>(<span class="string">f"Datatype of tensor: <span class="subst">{tensor.dtype}</span>"</span>)</span><br/><span class="line"><span class="built_in">print</span>(<span class="string">f"Device tensor is stored on: <span class="subst">{tensor.device}</span>"</span>)</span><br/><span class="line"></span><br/><span class="line">out:</span><br/><span class="line">Shape of tensor: torch.Size([<span class="number">3</span>, <span class="number">4</span>])</span><br/><span class="line">Datatype of tensor: torch.float32</span><br/><span class="line">Device tensor <span class="keyword">is</span> stored on: cpu</span><br/></pre>
-<h3 id="Tensor-Operations">Tensor Operations</h3><ul>
-<li>张量操作包括转置、索引、切片、数学运算、线性代数、随机采样等。每一个都可以在GPU上运行（通常比在CPU上运行速度更快）。torch.cuda.is_available() &amp; tensor.to(‘cuda’)</li>
-</ul>
-<pre><span class="line"><span class="comment"># We move our tensor to the GPU if available</span></span><br/><span class="line"><span class="keyword">if</span> torch.cuda.is_available():</span><br/><span class="line">    tensor = tensor.to(<span class="string">'cuda'</span>)</span><br/><span class="line">    <span class="built_in">print</span>(<span class="string">f"Device tensor is stored on: <span class="subst">{tensor.device}</span>"</span>)</span><br/><span class="line"></span><br/><span class="line">out:</span><br/><span class="line">Device tensor <span class="keyword">is</span> stored on: cuda:<span class="number">0</span></span><br/></pre>
-<ul>
-<li>标准numpy类索引和切片：tensor[:,n] &amp; tensor[n,:]</li>
-</ul>
-<pre><span class="line">tensor = torch.ones(<span class="number">4</span>, <span class="number">4</span>)</span><br/><span class="line">tensor[:,<span class="number">1</span>] = <span class="number">0</span></span><br/><span class="line"><span class="comment"># tensor[:, 1] 中的 : 是一个切片操作符，表示选取张量的所有行</span></span><br/><span class="line"><span class="comment"># 1 是指第二列（索引从 0 开始），表示选择张量的第 1 列</span></span><br/><span class="line"><span class="comment"># tensor[:,1] = 0 表示对张量 tensor 的某一部分进行索引，并将这些部分的值设为 0</span></span><br/><span class="line"><span class="built_in">print</span>(tensor)</span><br/><span class="line"></span><br/><span class="line">out:</span><br/><span class="line">tensor([[<span class="number">1.</span>, <span class="number">0.</span>, <span class="number">1.</span>, <span class="number">1.</span>],</span><br/><span class="line">        [<span class="number">1.</span>, <span class="number">0.</span>, <span class="number">1.</span>, <span class="number">1.</span>],</span><br/><span class="line">        [<span class="number">1.</span>, <span class="number">0.</span>, <span class="number">1.</span>, <span class="number">1.</span>],</span><br/><span class="line">        [<span class="number">1.</span>, <span class="number">0.</span>, <span class="number">1.</span>, <span class="number">1.</span>]])</span><br/><span class="line"><span class="comment"># 对第一列置0</span></span><br/></pre>
-<ul>
-<li>连接张量：使用torch.cat沿给定维度连接一系列张量。另请参见torch.stack，与torch.cat略有不同</li>
-</ul>
-<pre><span class="line">t1 = torch.cat([tensor, tensor, tensor], dim=<span class="number">1</span>)</span><br/><span class="line"><span class="comment"># dim=1：表示沿第 1 维（即列方向）拼接张量</span></span><br/><span class="line"><span class="comment"># dim=0：表示沿第 0 维（即行方向）拼接张量</span></span><br/><span class="line"><span class="built_in">print</span>(t1)</span><br/><span class="line"></span><br/><span class="line">out:</span><br/><span class="line">tensor([[<span class="number">1.</span>, <span class="number">0.</span>, <span class="number">1.</span>, <span class="number">1.</span>, <span class="number">1.</span>, <span class="number">0.</span>, <span class="number">1.</span>, <span class="number">1.</span>, <span class="number">1.</span>, <span class="number">0.</span>, <span class="number">1.</span>, <span class="number">1.</span>],</span><br/><span class="line">        [<span class="number">1.</span>, <span class="number">0.</span>, <span class="number">1.</span>, <span class="number">1.</span>, <span class="number">1.</span>, <span class="number">0.</span>, <span class="number">1.</span>, <span class="number">1.</span>, <span class="number">1.</span>, <span class="number">0.</span>, <span class="number">1.</span>, <span class="number">1.</span>],</span><br/><span class="line">        [<span class="number">1.</span>, <span class="number">0.</span>, <span class="number">1.</span>, <span class="number">1.</span>, <span class="number">1.</span>, <span class="number">0.</span>, <span class="number">1.</span>, <span class="number">1.</span>, <span class="number">1.</span>, <span class="number">0.</span>, <span class="number">1.</span>, <span class="number">1.</span>],</span><br/><span class="line">        [<span class="number">1.</span>, <span class="number">0.</span>, <span class="number">1.</span>, <span class="number">1.</span>, <span class="number">1.</span>, <span class="number">0.</span>, <span class="number">1.</span>, <span class="number">1.</span>, <span class="number">1.</span>, <span class="number">0.</span>, <span class="number">1.</span>, <span class="number">1.</span>]])</span><br/></pre>
-<ul>
-<li>乘以张量：* &amp; @ &amp; tensor.mul(tensor) &amp; torch.matmul(tensor1, tensor2)</li>
-</ul>
-<pre><span class="line"><span class="comment"># This computes the element-wise product</span></span><br/><span class="line"><span class="built_in">print</span>(<span class="string">f"tensor.mul(tensor) \n <span class="subst">{tensor.mul(tensor)}</span> \n"</span>)</span><br/><span class="line"><span class="comment"># Alternative syntax:</span></span><br/><span class="line"><span class="built_in">print</span>(<span class="string">f"tensor * tensor \n <span class="subst">{tensor * tensor}</span>"</span>)</span><br/><span class="line"></span><br/><span class="line">out:</span><br/><span class="line">tensor.mul(tensor)</span><br/><span class="line"> tensor([[<span class="number">1.</span>, <span class="number">0.</span>, <span class="number">1.</span>, <span class="number">1.</span>],</span><br/><span class="line">        [<span class="number">1.</span>, <span class="number">0.</span>, <span class="number">1.</span>, <span class="number">1.</span>],</span><br/><span class="line">        [<span class="number">1.</span>, <span class="number">0.</span>, <span class="number">1.</span>, <span class="number">1.</span>],</span><br/><span class="line">        [<span class="number">1.</span>, <span class="number">0.</span>, <span class="number">1.</span>, <span class="number">1.</span>]])</span><br/><span class="line"></span><br/><span class="line">tensor * tensor</span><br/><span class="line"> tensor([[<span class="number">1.</span>, <span class="number">0.</span>, <span class="number">1.</span>, <span class="number">1.</span>],</span><br/><span class="line">        [<span class="number">1.</span>, <span class="number">0.</span>, <span class="number">1.</span>, <span class="number">1.</span>],</span><br/><span class="line">        [<span class="number">1.</span>, <span class="number">0.</span>, <span class="number">1.</span>, <span class="number">1.</span>],</span><br/><span class="line">        [<span class="number">1.</span>, <span class="number">0.</span>, <span class="number">1.</span>, <span class="number">1.</span>]])</span><br/><span class="line"></span><br/><span class="line"><span class="built_in">print</span>(<span class="string">f"tensor.matmul(tensor.T) \n <span class="subst">{tensor.matmul(tensor.T)}</span> \n"</span>)</span><br/><span class="line"><span class="comment"># Alternative syntax:</span></span><br/><span class="line"><span class="built_in">print</span>(<span class="string">f"tensor @ tensor.T \n <span class="subst">{tensor @ tensor.T}</span>"</span>)</span><br/><span class="line"><span class="comment"># tensor.T 是一个简洁的语法，用来表示张量的转置</span></span><br/><span class="line"></span><br/><span class="line">out:</span><br/><span class="line">tensor.matmul(tensor.T)</span><br/><span class="line"> tensor([[<span class="number">3.</span>, <span class="number">3.</span>, <span class="number">3.</span>, <span class="number">3.</span>],</span><br/><span class="line">        [<span class="number">3.</span>, <span class="number">3.</span>, <span class="number">3.</span>, <span class="number">3.</span>],</span><br/><span class="line">        [<span class="number">3.</span>, <span class="number">3.</span>, <span class="number">3.</span>, <span class="number">3.</span>],</span><br/><span class="line">        [<span class="number">3.</span>, <span class="number">3.</span>, <span class="number">3.</span>, <span class="number">3.</span>]])</span><br/><span class="line"></span><br/><span class="line">tensor @ tensor.T</span><br/><span class="line"> tensor([[<span class="number">3.</span>, <span class="number">3.</span>, <span class="number">3.</span>, <span class="number">3.</span>],</span><br/><span class="line">        [<span class="number">3.</span>, <span class="number">3.</span>, <span class="number">3.</span>, <span class="number">3.</span>],</span><br/><span class="line">        [<span class="number">3.</span>, <span class="number">3.</span>, <span class="number">3.</span>, <span class="number">3.</span>],</span><br/><span class="line">        [<span class="number">3.</span>, <span class="number">3.</span>, <span class="number">3.</span>, <span class="number">3.</span>]])</span><br/></pre>
-<ul>
-<li>In-place operation(“<em>“)：x.copy</em>(y), x.t_(), x.add(n) will change x.</li>
-</ul>
-<pre><span class="line"><span class="built_in">print</span>(tensor, <span class="string">"\n"</span>)</span><br/><span class="line">tensor.add_(<span class="number">5</span>)</span><br/><span class="line"><span class="built_in">print</span>(tensor)</span><br/><span class="line"></span><br/><span class="line">out:</span><br/><span class="line">tensor([[<span class="number">1.</span>, <span class="number">0.</span>, <span class="number">1.</span>, <span class="number">1.</span>],</span><br/><span class="line">        [<span class="number">1.</span>, <span class="number">0.</span>, <span class="number">1.</span>, <span class="number">1.</span>],</span><br/><span class="line">        [<span class="number">1.</span>, <span class="number">0.</span>, <span class="number">1.</span>, <span class="number">1.</span>],</span><br/><span class="line">        [<span class="number">1.</span>, <span class="number">0.</span>, <span class="number">1.</span>, <span class="number">1.</span>]])</span><br/><span class="line"></span><br/><span class="line">tensor([[<span class="number">6.</span>, <span class="number">5.</span>, <span class="number">6.</span>, <span class="number">6.</span>],</span><br/><span class="line">        [<span class="number">6.</span>, <span class="number">5.</span>, <span class="number">6.</span>, <span class="number">6.</span>],</span><br/><span class="line">        [<span class="number">6.</span>, <span class="number">5.</span>, <span class="number">6.</span>, <span class="number">6.</span>],</span><br/><span class="line">        [<span class="number">6.</span>, <span class="number">5.</span>, <span class="number">6.</span>, <span class="number">6.</span>]])</span><br/></pre>
-<ul>
-<li>In-place operation 可以节省一些内存，但在计算导数时可能会出现问题，因为会立即丢失历史记录。因此，不鼓励使用它们</li>
-</ul>
-<h3 id="Bridge-with-NumPy">Bridge with NumPy</h3><ul>
-<li>CPU上的tensor和NumPy数组上的张量可以共享它们的底层内存位置，改变一个就会改变另一个</li>
-</ul>
-<h4 id="Tensor-to-NumPy-array">Tensor to NumPy array</h4><ul>
-<li>t.numpy()</li>
-</ul>
-<pre><span class="line">t = torch.ones(<span class="number">5</span>)</span><br/><span class="line"><span class="built_in">print</span>(<span class="string">f"t: <span class="subst">{t}</span>"</span>)</span><br/><span class="line">n = t.numpy()</span><br/><span class="line"><span class="built_in">print</span>(<span class="string">f"n: <span class="subst">{n}</span>"</span>)</span><br/><span class="line"></span><br/><span class="line">out:</span><br/><span class="line">t: tensor([<span class="number">1.</span>, <span class="number">1.</span>, <span class="number">1.</span>, <span class="number">1.</span>, <span class="number">1.</span>])</span><br/><span class="line">n: [<span class="number">1.</span> <span class="number">1.</span> <span class="number">1.</span> <span class="number">1.</span> <span class="number">1.</span>]</span><br/><span class="line"></span><br/><span class="line">t.add_(<span class="number">1</span>)</span><br/><span class="line"><span class="built_in">print</span>(<span class="string">f"t: <span class="subst">{t}</span>"</span>)</span><br/><span class="line"><span class="built_in">print</span>(<span class="string">f"n: <span class="subst">{n}</span>"</span>)</span><br/><span class="line"></span><br/><span class="line">t: tensor([<span class="number">2.</span>, <span class="number">2.</span>, <span class="number">2.</span>, <span class="number">2.</span>, <span class="number">2.</span>])</span><br/><span class="line">n: [<span class="number">2.</span> <span class="number">2.</span> <span class="number">2.</span> <span class="number">2.</span> <span class="number">2.</span>]</span><br/></pre>
-<h4 id="NumPy-array-to-Tensor">NumPy array to Tensor</h4><ul>
-<li>torch.from_numpy(n)</li>
-</ul>
-<pre><span class="line">n = np.ones(<span class="number">5</span>)</span><br/><span class="line">t = torch.from_numpy(n)</span><br/><span class="line"></span><br/><span class="line">np.add(n, <span class="number">1</span>, out=n)</span><br/><span class="line"><span class="built_in">print</span>(<span class="string">f"t: <span class="subst">{t}</span>"</span>)</span><br/><span class="line"><span class="built_in">print</span>(<span class="string">f"n: <span class="subst">{n}</span>"</span>)</span><br/><span class="line"></span><br/><span class="line">out:</span><br/><span class="line">t: tensor([<span class="number">2.</span>, <span class="number">2.</span>, <span class="number">2.</span>, <span class="number">2.</span>, <span class="number">2.</span>], dtype=torch.float64)</span><br/><span class="line">n: [<span class="number">2.</span> <span class="number">2.</span> <span class="number">2.</span> <span class="number">2.</span> <span class="number">2.</span>]</span><br/></pre>
-<hr/>
-<h2 id="A-Gentle-Introduction-to-torch-autograd">A Gentle Introduction to torch.autograd</h2><ul>
-<li>torch.autograd是PyTorch的自动微分引擎，为神经网络训练提供动力</li>
-</ul>
-<h3 id="Background">Background</h3><ul>
-<li><p>神经网络（NN）是对某些输入数据执行的嵌套函数的集合。这些函数由参数（由权重和偏差组成）定义，这些参数在PyTorch中存储在张量中</p>
-</li>
-<li><p>训练神经网络分为两个步骤：</p>
-<ol>
-<li>正向传播：在正向传播中，神经网络对正确的输出做出最佳预测。它通过每个函数运行输入数据来进行猜测</li>
-<li>反向传播：在反向传播中，神经网络根据其猜测的误差按比例调整其参数。它通过从输出向后遍历，收集误差相对于函数参数（梯度）的导数，并使用梯度下降优化参数来实现这一点</li>
-</ol>
-</li>
-</ul>
-<h3 id="Usage-in-PyTorch">Usage in PyTorch</h3><ul>
-<li>例子：我们从torchvision加载一个预训练的resnet18模型。我们创建了一个随机数据张量来表示具有3个通道、高度和宽度为64的单个图像，并将其相应的标签初始化为一些随机值。预训练模型中的标签具有形状（1,1000）</li>
-</ul>
-<pre><span class="line"><span class="keyword">import</span> torch</span><br/><span class="line"><span class="keyword">from</span> torchvision.models <span class="keyword">import</span> resnet18, ResNet18_Weights</span><br/><span class="line">model = resnet18(weights=ResNet18_Weights.DEFAULT)</span><br/><span class="line">data = torch.rand(<span class="number">1</span>, <span class="number">3</span>, <span class="number">64</span>, <span class="number">64</span>) <span class="comment"># 四维tensor</span></span><br/><span class="line">labels = torch.rand(<span class="number">1</span>, <span class="number">1000</span>) <span class="comment"># 二维tensor</span></span><br/><span class="line"></span><br/><span class="line"><span class="comment"># forward pass：把数据输入到模型中用于预测结果</span></span><br/><span class="line">prediction = model(data) <span class="comment"># forward pass</span></span><br/><span class="line"></span><br/><span class="line"><span class="comment"># 计算误差反向传播.backward()：Autograd计算每个模型参数的梯度并将其存储在参数的.grad属性中</span></span><br/><span class="line">loss = (prediction - labels).<span class="built_in">sum</span>()</span><br/><span class="line"><span class="comment"># .sum()求和 .sum(dim = 0)是对行求和，.sum(dim = 1)是对列求和</span></span><br/><span class="line">loss.backward() <span class="comment"># backward pass</span></span><br/><span class="line"></span><br/><span class="line"><span class="comment"># 加载优化器SGD with a learning rate of 0.01 and momentum of 0.9</span></span><br/><span class="line"><span class="comment"># 优化器的任务就是根据这些梯度调整模型参数</span></span><br/><span class="line"><span class="comment"># model.parameters() 返回的是模型的所有可训练参数，这些参数需要通过优化器来进行更新</span></span><br/><span class="line">optim = torch.optim.SGD(model.parameters(), lr=<span class="number">1e-2</span>, momentum=<span class="number">0.9</span>)</span><br/><span class="line"></span><br/><span class="line"><span class="comment"># 调用.step（）来启动梯度下降。优化器根据存储在.grad中的梯度调整每个参数</span></span><br/><span class="line">optim.step() <span class="comment">#gradient descent</span></span><br/></pre>
-<h3 id="Differentiation-in-Autograd">Differentiation in Autograd</h3><ul>
-<li>autograd如何收集梯度？</li>
-</ul>
-<pre><span class="line"><span class="keyword">import</span> torch</span><br/><span class="line"></span><br/><span class="line"><span class="comment"># 2. 3.代表是浮点数，requires_grad=True说明需要为这个张量计算梯度</span></span><br/><span class="line">a = torch.tensor([<span class="number">2.</span>, <span class="number">3.</span>], requires_grad=<span class="literal">True</span>)</span><br/><span class="line">b = torch.tensor([<span class="number">6.</span>, <span class="number">4.</span>], requires_grad=<span class="literal">True</span>)</span><br/><span class="line"></span><br/><span class="line">Q = <span class="number">3</span>*a**<span class="number">3</span> - b**<span class="number">2</span></span><br/><span class="line"></span><br/><span class="line"><span class="comment"># 假设a和b是NN的参数，Q是误差</span></span><br/></pre>
-<p><img alt="Deep Learning with PyTorch: A 60 Minute Blitz 自学笔记 · 1" decoding="async" height="217" loading="lazy" src="/media/e9b140bce52461860191.png" tabindex="0" width="307"/></p>
-<pre><span class="line"><span class="comment"># 调用.backward（）时，autograd会计算这些梯度并将其存储在相应张量的.grad属性中</span></span><br/><span class="line"><span class="comment"># 需要在Q.backward（）中显式传递一个梯度参数，因为它是一个向量。</span></span><br/><span class="line"><span class="comment"># 梯度是一个与Q形状相同的张量，它表示Q相对于自身的梯度</span></span><br/><span class="line"><span class="comment"># 我们也可以将Q聚合为标量，并隐式向后调用，如Q.sum（）.backward（）</span></span><br/><span class="line">external_grad = torch.tensor([<span class="number">1.</span>, <span class="number">1.</span>])</span><br/><span class="line">Q.backward(gradient=external_grad)</span><br/><span class="line"></span><br/><span class="line"><span class="comment"># 梯度现在存放在a.grad和b.grad中</span></span><br/><span class="line"><span class="comment"># check if collected gradients are correct</span></span><br/><span class="line"><span class="built_in">print</span>(<span class="number">9</span>*a**<span class="number">2</span> == a.grad)</span><br/><span class="line"><span class="built_in">print</span>(-<span class="number">2</span>*b == b.grad)</span><br/><span class="line"></span><br/><span class="line">out:</span><br/><span class="line">tensor([<span class="literal">True</span>, <span class="literal">True</span>])</span><br/><span class="line">tensor([<span class="literal">True</span>, <span class="literal">True</span>])</span><br/></pre>
-<h3 id="Optional-Reading-Vector-Calculus-using-autograd">Optional Reading - Vector Calculus using autograd</h3><p><img alt="Deep Learning with PyTorch: A 60 Minute Blitz 自学笔记 · 2" decoding="async" height="777" loading="lazy" src="/media/8aa5baded60d34c7ff2f.png" tabindex="0" width="1305"/></p>
-<h3 id="Computational-Graph">Computational Graph</h3><ul>
-<li><p>autograd在由Function对象组成的有向无环图（DAG）中记录数据（张量）和所有执行的操作（以及由此产生的新张量）。在这个DAG中，叶子是输入张量，根是输出张量。通过从根到叶跟踪此图，您可以使用链式规则自动计算梯度</p>
-</li>
-<li><p>In a forward pass, autograd does two things simultaneously:</p>
-<ol>
-<li>运行所请求的操作以计算结果张量</li>
-<li>在DAG中保持操作的梯度函数</li>
-</ol>
-</li>
-<li><p>The backward pass kicks off when .backward() is called on the DAG root. autograd then:</p>
-<ol>
-<li>根据每个.grad_fn计算梯度</li>
-<li>将它们累积在各自张量的.grad属性中</li>
-<li>使用链式规则，一直传播到叶张量</li>
-</ol>
-</li>
-<li><p>DAG的可视化表示。在图中，箭头指向正向传递的方向。节点表示正向传递中每个操作的反向函数。蓝色的叶节点表示我们的叶张量a和b</p>
-</li>
-</ul>
-<p><img alt="Deep Learning with PyTorch: A 60 Minute Blitz 自学笔记 · 3" decoding="async" height="556" loading="lazy" src="/media/3bd0fc60dd25060aebc9.webp" tabindex="0" width="570"/><span class="scan" hidden="">自动识别，公式以原图为准
-PowBackwardO
-SubBackwardO</span></p>
-<ul>
-<li><p>DAGs在PyTorch中是动态的。每次.backward（）调用后，autograd都会开始填充一个新的图</p>
-</li>
-<li><p>torch.autograd跟踪所有requires_grad标志设置为True的张量上的操作。对于不需要梯度的张量，将此属性设置为False会将其从梯度计算DAG中排除</p>
-</li>
-</ul>
-<pre><span class="line">x = torch.rand(<span class="number">5</span>, <span class="number">5</span>)</span><br/><span class="line">y = torch.rand(<span class="number">5</span>, <span class="number">5</span>)</span><br/><span class="line">z = torch.rand((<span class="number">5</span>, <span class="number">5</span>), requires_grad=<span class="literal">True</span>)</span><br/><span class="line"></span><br/><span class="line">a = x + y</span><br/><span class="line"><span class="built_in">print</span>(<span class="string">f"Does `a` require gradients?: <span class="subst">{a.requires_grad}</span>"</span>)</span><br/><span class="line">b = x + z</span><br/><span class="line"><span class="built_in">print</span>(<span class="string">f"Does `b` require gradients?: <span class="subst">{b.requires_grad}</span>"</span>)</span><br/><span class="line"></span><br/><span class="line">out:</span><br/><span class="line">Does `a` require gradients?: <span class="literal">False</span></span><br/><span class="line">Does `b` require gradients?: <span class="literal">True</span></span><br/></pre>
-<ul>
-<li>在神经网络中，不计算梯度的参数通常被称为冻结参数。在微调中，我们冻结了大部分模型，通常只修改分类器层以对新标签进行预测</li>
-</ul>
-<pre><span class="line"><span class="keyword">from</span> torch <span class="keyword">import</span> nn, optim</span><br/><span class="line"></span><br/><span class="line">model = resnet18(weights=ResNet18_Weights.DEFAULT)</span><br/><span class="line"></span><br/><span class="line"><span class="comment"># Freeze all the parameters in the network</span></span><br/><span class="line"><span class="keyword">for</span> param <span class="keyword">in</span> model.parameters():</span><br/><span class="line">    param.requires_grad = <span class="literal">False</span></span><br/><span class="line"></span><br/><span class="line"><span class="comment"># resnet中，分类器是最后一个线性层模型fc。用一个新的线性层（未冻结）替换它，作为分类器</span></span><br/><span class="line">model.fc = nn.Linear(<span class="number">512</span>, <span class="number">10</span>)</span><br/><span class="line"></span><br/><span class="line"><span class="comment"># 除了model.fc的参数外，模型中的所有参数都被冻结了。计算梯度的唯一参数是model.fc的权重和偏差</span></span><br/><span class="line"><span class="comment"># Optimize only the classifier</span></span><br/><span class="line">optimizer = optim.SGD(model.parameters(), lr=<span class="number">1e-2</span>, momentum=<span class="number">0.9</span>)</span><br/><span class="line"><span class="comment"># 尽管我们在优化器中注册了所有参数，但计算梯度的唯一参数是分类器的权重和偏差</span></span><br/></pre>
-<hr/>
-<h2 id="Neural-Networks">Neural Networks</h2><ul>
-<li><p>神经网络可以使用 torch.nn 包来构建</p>
-</li>
-<li><p>在了解了 autograd 之后，nn 依赖于 autograd 来定义模型并对其进行微分</p>
-</li>
-<li><p>一个 nn.Module 包含层，以及一个返回输出的 forward(input) 方法</p>
-</li>
-<li><p>例如这个用于分类数字图像的神经网络：</p>
-</li>
-</ul>
-<p><img alt="Deep Learning with PyTorch: A 60 Minute Blitz 自学笔记 · 4" decoding="async" height="331" loading="lazy" src="/media/31680cc8aaaf40d453db.webp" tabindex="0" width="1357"/><span class="scan" hidden="">自动识别，公式以原图为准
-OUTPUT
-Convolutions
-Subsampling
-Full connection</span></p>
-<ul>
-<li><p>这是一个简单的前馈神经网络:它接收输入，将输入通过若干层依次传递，最后给出输出</p>
-</li>
-<li><p>神经网络的典型训练过程如下：</p>
-<ol>
-<li>定义神经网络：定义具有一些可学习参数（或权重）的神经网络。</li>
-<li>遍历输入数据集：对输入数据集进行迭代。</li>
-<li>通过网络处理输入：将输入数据通过网络传递。</li>
-<li>计算损失：计算损失（输出与正确值之间的差距）。</li>
-<li>反向传播梯度：将梯度传播回网络的参数中。</li>
-<li>网络权重：通常使用简单的更新规则来更新网络权重：weight = weight - learning_rate * gradient</li>
-</ol>
-</li>
-</ul>
-<h3 id="Define-the-network">Define the network</h3><ul>
-<li>定义神经网络：</li>
-</ul>
-<pre><span class="line"><span class="keyword">import</span> torch</span><br/><span class="line"><span class="keyword">import</span> torch.nn <span class="keyword">as</span> nn</span><br/><span class="line"><span class="keyword">import</span> torch.nn.functional <span class="keyword">as</span> F</span><br/><span class="line"></span><br/><span class="line"></span><br/><span class="line"><span class="keyword">class</span> <span class="title class_">Net</span>(nn.Module):</span><br/><span class="line"></span><br/><span class="line">    <span class="keyword">def</span> <span class="title function_">__init__</span>(<span class="params">self</span>):</span><br/><span class="line">        <span class="built_in">super</span>(Net, <span class="variable language_">self</span>).__init__()</span><br/><span class="line">        <span class="comment"># 1 input image channel, 6 output channels, 5x5 square convolution</span></span><br/><span class="line">        <span class="comment"># kernel</span></span><br/><span class="line">        <span class="comment"># 第一个参数是输入通道数，第二个参数是输出通道数</span></span><br/><span class="line">        <span class="comment"># 第三个参数是kernel_size</span></span><br/><span class="line">        <span class="comment"># 输出通道数可取任意值</span></span><br/><span class="line">        <span class="variable language_">self</span>.conv1 = nn.Conv2d(<span class="number">1</span>, <span class="number">6</span>, <span class="number">5</span>)</span><br/><span class="line">        <span class="variable language_">self</span>.conv2 = nn.Conv2d(<span class="number">6</span>, <span class="number">16</span>, <span class="number">5</span>)</span><br/><span class="line">        <span class="comment"># an affine operation: y = Wx + b</span></span><br/><span class="line">        <span class="variable language_">self</span>.fc1 = nn.Linear(<span class="number">16</span> * <span class="number">5</span> * <span class="number">5</span>, <span class="number">120</span>)  <span class="comment"># 5*5 from image dimension</span></span><br/><span class="line">        <span class="variable language_">self</span>.fc2 = nn.Linear(<span class="number">120</span>, <span class="number">84</span>)</span><br/><span class="line">        <span class="variable language_">self</span>.fc3 = nn.Linear(<span class="number">84</span>, <span class="number">10</span>)</span><br/><span class="line"></span><br/><span class="line">    <span class="keyword">def</span> <span class="title function_">forward</span>(<span class="params">self, <span class="built_in">input</span></span>):</span><br/><span class="line">        <span class="comment"># Convolution layer C1: 1 input image channel, 6 output channels,</span></span><br/><span class="line">        <span class="comment"># 5x5 square convolution, it uses RELU activation function, and</span></span><br/><span class="line">        <span class="comment"># outputs a Tensor with size (N, 6, 28, 28), where N is the size of the batch</span></span><br/><span class="line">        c1 = F.relu(<span class="variable language_">self</span>.conv1(<span class="built_in">input</span>))</span><br/><span class="line">        <span class="comment"># Subsampling layer S2: 2x2 grid, purely functional,</span></span><br/><span class="line">        <span class="comment"># this layer does not have any parameter, and outputs a (N, 6, 14, 14) Tensor</span></span><br/><span class="line">        s2 = F.max_pool2d(c1, (<span class="number">2</span>, <span class="number">2</span>))</span><br/><span class="line">        <span class="comment"># Convolution layer C3: 6 input channels, 16 output channels,</span></span><br/><span class="line">        <span class="comment"># 5x5 square convolution, it uses RELU activation function, and</span></span><br/><span class="line">        <span class="comment"># outputs a (N, 16, 10, 10) Tensor</span></span><br/><span class="line">        c3 = F.relu(<span class="variable language_">self</span>.conv2(s2))</span><br/><span class="line">        <span class="comment"># Subsampling layer S4: 2x2 grid, purely functional,</span></span><br/><span class="line">        <span class="comment"># this layer does not have any parameter, and outputs a (N, 16, 5, 5) Tensor</span></span><br/><span class="line">        s4 = F.max_pool2d(c3, <span class="number">2</span>)</span><br/><span class="line">        <span class="comment"># Flatten operation: purely functional, outputs a (N, 400) Tensor</span></span><br/><span class="line">        s4 = torch.flatten(s4, <span class="number">1</span>)</span><br/><span class="line">        <span class="comment"># Fully connected layer F5: (N, 400) Tensor input,</span></span><br/><span class="line">        <span class="comment"># and outputs a (N, 120) Tensor, it uses RELU activation function</span></span><br/><span class="line">        f5 = F.relu(<span class="variable language_">self</span>.fc1(s4))</span><br/><span class="line">        <span class="comment"># Fully connected layer F6: (N, 120) Tensor input,</span></span><br/><span class="line">        <span class="comment"># and outputs a (N, 84) Tensor, it uses RELU activation function</span></span><br/><span class="line">        f6 = F.relu(<span class="variable language_">self</span>.fc2(f5))</span><br/><span class="line">        <span class="comment"># Gaussian layer OUTPUT: (N, 84) Tensor input, and</span></span><br/><span class="line">        <span class="comment"># outputs a (N, 10) Tensor</span></span><br/><span class="line">        output = <span class="variable language_">self</span>.fc3(f6)</span><br/><span class="line">        <span class="keyword">return</span> output</span><br/><span class="line"></span><br/><span class="line">net = Net()</span><br/><span class="line"><span class="built_in">print</span>(net)</span><br/><span class="line"></span><br/><span class="line"><span class="string">'''</span></span><br/><span class="line"><span class="string">out:</span></span><br/><span class="line"><span class="string">Net(</span></span><br/><span class="line"><span class="string">  (conv1): Conv2d(1, 6, kernel_size=(5, 5), stride=(1, 1))</span></span><br/><span class="line"><span class="string">  (conv2): Conv2d(6, 16, kernel_size=(5, 5), stride=(1, 1))</span></span><br/><span class="line"><span class="string">  (fc1): Linear(in_features=400, out_features=120, bias=True)</span></span><br/><span class="line"><span class="string">  (fc2): Linear(in_features=120, out_features=84, bias=True)</span></span><br/><span class="line"><span class="string">  (fc3): Linear(in_features=84, out_features=10, bias=True)</span></span><br/><span class="line"><span class="string">)</span></span><br/><span class="line"><span class="string">'''</span></span><br/></pre>
-<ul>
-<li><p>只需要定义 forward 函数，backward 函数（用于计算梯度）会通过 autograd 自动定义</p>
-</li>
-<li><p>可以在 forward 函数中使用任何 Tensor 操作</p>
-</li>
-<li><p>模型的可学习参数可以通过 net.parameters() 返回</p>
-</li>
-</ul>
-<pre><span class="line">params = <span class="built_in">list</span>(net.parameters())</span><br/><span class="line"><span class="built_in">print</span>(<span class="built_in">len</span>(params))</span><br/><span class="line"><span class="built_in">print</span>(params[<span class="number">0</span>].size())  <span class="comment"># conv1's .weight</span></span><br/><span class="line"></span><br/><span class="line"><span class="string">'''</span></span><br/><span class="line"><span class="string">out:</span></span><br/><span class="line"><span class="string">10</span></span><br/><span class="line"><span class="string">torch.Size([6, 1, 5, 5])</span></span><br/><span class="line"><span class="string">'''</span></span><br/></pre>
-<ul>
-<li><p>让我们尝试一个随机的 32x32 输入</p>
-</li>
-<li><p>注意：这个网络（LeNet）期望的输入大小是 32x32。要在 MNIST 数据集上使用此网络，请将数据集中的图像调整为 32x32 的大小</p>
-</li>
-</ul>
-<pre><span class="line"><span class="built_in">input</span> = torch.randn(<span class="number">1</span>, <span class="number">1</span>, <span class="number">32</span>, <span class="number">32</span>)</span><br/><span class="line">out = net(<span class="built_in">input</span>)</span><br/><span class="line"><span class="built_in">print</span>(out)</span><br/><span class="line"></span><br/><span class="line"><span class="string">'''</span></span><br/><span class="line"><span class="string">out:</span></span><br/><span class="line"><span class="string">tensor([[ 0.1453, -0.0590, -0.0065,  0.0905,  0.0146, -0.0805, -0.1211, -0.0394,</span></span><br/><span class="line"><span class="string">         -0.0181, -0.0136]], grad_fn=&lt;AddmmBackward0&gt;)</span></span><br/><span class="line"><span class="string">'''</span></span><br/></pre>
-<ul>
-<li><p>将所有参数的梯度缓冲区清零，并使用随机梯度进行反向传播：</p>
-</li>
-<li><p>torch.nn 仅支持小批量（mini-batch）。整个 torch.nn 包只支持输入为小批量样本，而不支持单个样本</p>
-</li>
-<li><p>例如，nn.Conv2d 需要一个形状为 nSamples x nChannels x Height x Width 的四维张量作为输入</p>
-</li>
-<li><p>如果只有一个单个样本，可以使用 input.unsqueeze(0) 添加一个伪批量维度</p>
-</li>
-</ul>
-<pre><span class="line">net.zero_grad()</span><br/><span class="line">out.backward(torch.randn(<span class="number">1</span>, <span class="number">10</span>))</span><br/></pre>
-<ul>
-<li>summary:<ol>
-<li>torch.Tensor - 一种多维数组，支持自动求导操作，如 backward()。它还保存了相对于该张量的梯度</li>
-<li>nn.Module - 神经网络模块。封装参数的便捷方式，提供了将参数移动到 GPU、导出、加载等辅助功能</li>
-<li>nn.Parameter - 一种特殊的张量（Tensor），当作为属性分配给 Module 时，会自动注册为参数</li>
-<li>autograd.Function - 实现了自动求导操作的前向和反向定义。每个张量操作至少会创建一个 Function 节点，该节点连接到创建该张量的函数，并编码其历史记录</li>
-</ol>
-</li>
-</ul>
-<h3 id="Loss-Function">Loss Function</h3><ul>
-<li><p>损失函数 接收一对输入（输出值 output 和目标值 target），并计算一个值，用于估计输出值与目标值之间的差距</p>
-</li>
-<li><p>在 nn 模块中有多种不同的损失函数。一个简单的损失函数是：nn.MSELoss，它计算输出值与目标值之间的均方误差</p>
-</li>
-</ul>
-<pre><span class="line">output = net(<span class="built_in">input</span>)</span><br/><span class="line">target = torch.randn(<span class="number">10</span>)  <span class="comment"># a dummy target, for example</span></span><br/><span class="line">target = target.view(<span class="number">1</span>, -<span class="number">1</span>)  <span class="comment"># make it the same shape as output</span></span><br/><span class="line">criterion = nn.MSELoss()</span><br/><span class="line"></span><br/><span class="line">loss = criterion(output, target)</span><br/><span class="line"><span class="built_in">print</span>(loss)</span><br/><span class="line"></span><br/><span class="line"><span class="string">'''</span></span><br/><span class="line"><span class="string">out:</span></span><br/><span class="line"><span class="string">tensor(1.3619, grad_fn=&lt;MseLossBackward0&gt;)</span></span><br/><span class="line"><span class="string">'''</span></span><br/></pre>
-<ul>
-<li><p>如果沿着损失函数的反向传播方向（通过其 .grad_fn 属性）追踪，您会看到一个类似以下的计算图：<br/>input -&gt; conv2d -&gt; relu -&gt; maxpool2d -&gt; conv2d -&gt; relu -&gt; maxpool2d<br/>-&gt; flatten -&gt; linear -&gt; relu -&gt; linear -&gt; relu -&gt; linear<br/>-&gt; MSELoss<br/>-&gt; loss</p>
-</li>
-<li><p>当调用 loss.backward() 时，整个计算图会相对于神经网络的参数进行微分，并且图中所有 requires_grad=True 的张量都会将其梯度累加到 .grad 属性中</p>
-</li>
-<li><p>为了更直观地理解，让我们一步步反向追踪：</p>
-</li>
-</ul>
-<pre><span class="line"><span class="built_in">print</span>(loss.grad_fn)  <span class="comment"># MSELoss</span></span><br/><span class="line"><span class="built_in">print</span>(loss.grad_fn.next_functions[<span class="number">0</span>][<span class="number">0</span>])  <span class="comment"># Linear</span></span><br/><span class="line"><span class="built_in">print</span>(loss.grad_fn.next_functions[<span class="number">0</span>][<span class="number">0</span>].next_functions[<span class="number">0</span>][<span class="number">0</span>])  <span class="comment"># ReLU</span></span><br/><span class="line"></span><br/><span class="line"><span class="string">'''</span></span><br/><span class="line"><span class="string">out:</span></span><br/><span class="line"><span class="string">&lt;MseLossBackward0 object at 0x7f64a56c75b0&gt;</span></span><br/><span class="line"><span class="string">&lt;AddmmBackward0 object at 0x7f64a56c40a0&gt;</span></span><br/><span class="line"><span class="string">&lt;AccumulateGrad object at 0x7f64a56c49a0&gt;</span></span><br/><span class="line"><span class="string">'''</span></span><br/></pre>
-<h3 id="Backprop">Backprop</h3><ul>
-<li><p>要反向传播误差，我们只需要调用 loss.backward()。但在此之前需要清除现有的梯度，否则梯度会累积到现有的梯度上。</p>
-</li>
-<li><p>现在我们将调用 loss.backward()，并观察 conv1 的偏置梯度在反向传播前后的变化:</p>
-</li>
-</ul>
-<pre><span class="line">net.zero_grad()     <span class="comment"># zeroes the gradient buffers of all parameters</span></span><br/><span class="line"></span><br/><span class="line"><span class="built_in">print</span>(<span class="string">'conv1.bias.grad before backward'</span>)</span><br/><span class="line"><span class="built_in">print</span>(net.conv1.bias.grad)</span><br/><span class="line"></span><br/><span class="line">loss.backward()</span><br/><span class="line"></span><br/><span class="line"><span class="built_in">print</span>(<span class="string">'conv1.bias.grad after backward'</span>)</span><br/><span class="line"><span class="built_in">print</span>(net.conv1.bias.grad)</span><br/><span class="line"></span><br/><span class="line"><span class="string">'''</span></span><br/><span class="line"><span class="string">out:</span></span><br/><span class="line"><span class="string">conv1.bias.grad before backward</span></span><br/><span class="line"><span class="string">None</span></span><br/><span class="line"><span class="string">conv1.bias.grad after backward</span></span><br/><span class="line"><span class="string">tensor([ 0.0081, -0.0080, -0.0039,  0.0150,  0.0003, -0.0105])</span></span><br/><span class="line"><span class="string">'''</span></span><br/></pre>
-<h3 id="Update-the-weights">Update the weights</h3><ul>
-<li>在实践中使用的最简单的更新规则是随机梯度下降法（Stochastic Gradient Descent, SGD）：</li>
-</ul>
-<pre><span class="line">weight = weight - learning_rate * gradient</span><br/><span class="line"></span><br/><span class="line">learning_rate = <span class="number">0.01</span></span><br/><span class="line"><span class="keyword">for</span> f <span class="keyword">in</span> net.parameters():</span><br/><span class="line">    f.data.sub_(f.grad.data * learning_rate)</span><br/></pre>
-<ul>
-<li>其他梯度下降的方法例如 SGD、Nesterov-SGD、Adam、RMSProp 等。为了实现这一点，工具包：torch.optim，它实现了所有这些方法</li>
-</ul>
-<pre><span class="line"><span class="keyword">import</span> torch.optim <span class="keyword">as</span> optim</span><br/><span class="line"></span><br/><span class="line"><span class="comment"># create your optimizer</span></span><br/><span class="line">optimizer = optim.SGD(net.parameters(), lr=<span class="number">0.01</span>)</span><br/><span class="line"></span><br/><span class="line"><span class="comment"># in your training loop:</span></span><br/><span class="line">optimizer.zero_grad()   <span class="comment"># zero the gradient buffers</span></span><br/><span class="line">output = net(<span class="built_in">input</span>)</span><br/><span class="line">loss = criterion(output, target)</span><br/><span class="line">loss.backward()</span><br/><span class="line">optimizer.step()    <span class="comment"># Does the update</span></span><br/></pre>
-<ul>
-<li>需要注意的是，必须使用 optimizer.zero_grad() 手动将梯度缓冲区清零。这是因为梯度会累积，正如在反向传播部分所解释的那样</li>
-</ul>
-<hr/>
-<h2 id="Training-a-Classifier">Training a Classifier</h2><h3 id="What-about-data">What about data?</h3><ul>
-<li><p>通常当需要处理图像、文本、音频或视频数据时，可以使用标准的 Python 包将数据加载到 NumPy 数组中。然后可以将该数组转换为 torch.*Tensor:</p>
-<ol>
-<li>对于图像，可以使用诸如 Pillow 和 OpenCV 等包。</li>
-<li>对于音频，可以使用诸如 scipy 和 librosa 等包。</li>
-<li>对于文本，可以使用基于原始 Python 或 Cython 的加载方式，或者使用 NLTK 和 SpaCy 等工具。</li>
-</ol>
-</li>
-<li><p>对于视觉任务， torchvision 包提供了常见数据集（如 ImageNet、CIFAR10、MNIST 等）的数据加载器，以及针对图像的数据转换工具，例如 torchvision.datasets 和 torch.utils.data.DataLoader。</p>
-</li>
-<li><p>在本教程中，将使用 CIFAR10 数据集。它包含以下类别： ‘airplane’, ‘automobile’, ‘bird’, ‘cat’, ‘deer’, ‘dog’, ‘frog’, ‘horse’, ‘ship’, ‘truck’</p>
-</li>
-</ul>
-<p><img alt="Deep Learning with PyTorch: A 60 Minute Blitz 自学笔记 · 5" decoding="async" height="651" loading="lazy" src="/media/e8d9eb3333359241314a.webp" tabindex="0" width="1372"/><span class="scan" hidden="">自动识别，公式以原图为准
-airplane
-automobile
-bird
-deer
-frog
-horse
-ship
-truck
-cifar10</span></p>
-<ul>
-<li>CIFAR-10 中的图像尺寸为 3x32x32，即 32x32 像素大小的 3 通道彩色图像</li>
-</ul>
-<h3 id="Training-an-image-classifier">Training an image classifier</h3><ul>
-<li>实现步骤：<ol>
-<li>使用 torchvision 加载并标准化 CIFAR10 的训练和测试数据集</li>
-<li>定义一个卷积神经网络（Convolutional Neural Network, CNN）</li>
-<li>定义一个损失函数</li>
-<li>在训练数据上训练网络</li>
-<li>在测试数据上测试网络</li>
-</ol>
-</li>
-</ul>
-<h4 id="Load-and-normalize-CIFAR10">Load and normalize CIFAR10</h4><ul>
-<li><p>使用torchvision加载 CIFAR10</p>
-</li>
-<li><p>torchvision 数据集的输出是范围在 [0, 1] 的 PILImage 图像。我们将它们转换为范围在 [-1, 1] 的归一化张量</p>
-</li>
-<li><p>注意：如果在 Windows 上运行并遇到 BrokenPipeError 错误，可以尝试将 torch.utils.data.DataLoader() 的 num_worker 参数设置为 0</p>
-</li>
-</ul>
-<pre><span class="line"><span class="keyword">import</span> torch</span><br/><span class="line"><span class="keyword">import</span> torchvision</span><br/><span class="line"><span class="keyword">import</span> torchvision.transforms <span class="keyword">as</span> transforms</span><br/><span class="line"></span><br/><span class="line">transform = transforms.Compose(</span><br/><span class="line">    [transforms.ToTensor(),</span><br/><span class="line">     transforms.Normalize((<span class="number">0.5</span>, <span class="number">0.5</span>, <span class="number">0.5</span>), (<span class="number">0.5</span>, <span class="number">0.5</span>, <span class="number">0.5</span>))])</span><br/><span class="line"></span><br/><span class="line">batch_size = <span class="number">4</span></span><br/><span class="line"></span><br/><span class="line">trainset = torchvision.datasets.CIFAR10(root=<span class="string">'./data'</span>, train=<span class="literal">True</span>,</span><br/><span class="line">                                        download=<span class="literal">True</span>, transform=transform)</span><br/><span class="line">trainloader = torch.utils.data.DataLoader(trainset, batch_size=batch_size,</span><br/><span class="line">                                          shuffle=<span class="literal">True</span>, num_workers=<span class="number">2</span>)</span><br/><span class="line"></span><br/><span class="line">testset = torchvision.datasets.CIFAR10(root=<span class="string">'./data'</span>, train=<span class="literal">False</span>,</span><br/><span class="line">                                       download=<span class="literal">True</span>, transform=transform)</span><br/><span class="line">testloader = torch.utils.data.DataLoader(testset, batch_size=batch_size,</span><br/><span class="line">                                         shuffle=<span class="literal">False</span>, num_workers=<span class="number">2</span>)</span><br/><span class="line"></span><br/><span class="line">classes = (<span class="string">'plane'</span>, <span class="string">'car'</span>, <span class="string">'bird'</span>, <span class="string">'cat'</span>,</span><br/><span class="line">           <span class="string">'deer'</span>, <span class="string">'dog'</span>, <span class="string">'frog'</span>, <span class="string">'horse'</span>, <span class="string">'ship'</span>, <span class="string">'truck'</span>)</span><br/><span class="line"></span><br/><span class="line"><span class="string">'''</span></span><br/><span class="line"><span class="string">out:</span></span><br/><span class="line"><span class="string">  0%|          | 0.00/170M [00:00&lt;?, ?B/s]</span></span><br/><span class="line"><span class="string">  0%|          | 688k/170M [00:00&lt;00:24, 6.88MB/s]</span></span><br/><span class="line"><span class="string">  5%|4         | 7.93M/170M [00:00&lt;00:03, 45.4MB/s]</span></span><br/><span class="line"><span class="string"> 11%|#         | 18.5M/170M [00:00&lt;00:02, 73.0MB/s]</span></span><br/><span class="line"><span class="string"> 17%|#6        | 28.4M/170M [00:00&lt;00:01, 83.1MB/s]</span></span><br/><span class="line"><span class="string"> 22%|##2       | 38.2M/170M [00:00&lt;00:01, 88.4MB/s]</span></span><br/><span class="line"><span class="string"> 28%|##8       | 48.3M/170M [00:00&lt;00:01, 92.6MB/s]</span></span><br/><span class="line"><span class="string"> 34%|###4      | 58.0M/170M [00:00&lt;00:01, 94.0MB/s]</span></span><br/><span class="line"><span class="string"> 40%|###9      | 67.9M/170M [00:00&lt;00:01, 95.5MB/s]</span></span><br/><span class="line"><span class="string"> 46%|####5     | 78.3M/170M [00:00&lt;00:00, 98.1MB/s]</span></span><br/><span class="line"><span class="string"> 52%|#####1    | 88.1M/170M [00:01&lt;00:00, 97.8MB/s]</span></span><br/><span class="line"><span class="string"> 57%|#####7    | 98.0M/170M [00:01&lt;00:00, 98.1MB/s]</span></span><br/><span class="line"><span class="string"> 63%|######3   | 108M/170M [00:01&lt;00:00, 98.6MB/s]</span></span><br/><span class="line"><span class="string"> 69%|######9   | 118M/170M [00:01&lt;00:00, 98.1MB/s]</span></span><br/><span class="line"><span class="string"> 75%|#######4  | 128M/170M [00:01&lt;00:00, 98.6MB/s]</span></span><br/><span class="line"><span class="string"> 81%|########  | 138M/170M [00:01&lt;00:00, 97.3MB/s]</span></span><br/><span class="line"><span class="string"> 87%|########6 | 148M/170M [00:01&lt;00:00, 98.7MB/s]</span></span><br/><span class="line"><span class="string"> 93%|#########2| 158M/170M [00:01&lt;00:00, 97.9MB/s]</span></span><br/><span class="line"><span class="string"> 98%|#########8| 168M/170M [00:01&lt;00:00, 98.5MB/s]</span></span><br/><span class="line"><span class="string">100%|##########| 170M/170M [00:01&lt;00:00, 92.7MB/s]</span></span><br/><span class="line"><span class="string">'''</span></span><br/></pre>
-<ul>
-<li>可以通过如下方法打印训练图片：</li>
-</ul>
-<pre><span class="line"><span class="keyword">import</span> matplotlib.pyplot <span class="keyword">as</span> plt</span><br/><span class="line"><span class="keyword">import</span> numpy <span class="keyword">as</span> np</span><br/><span class="line"></span><br/><span class="line"><span class="comment"># functions to show an image</span></span><br/><span class="line"></span><br/><span class="line"><span class="keyword">def</span> <span class="title function_">imshow</span>(<span class="params">img</span>):</span><br/><span class="line">    img = img / <span class="number">2</span> + <span class="number">0.5</span>     <span class="comment"># unnormalize</span></span><br/><span class="line">    npimg = img.numpy()</span><br/><span class="line">    plt.imshow(np.transpose(npimg, (<span class="number">1</span>, <span class="number">2</span>, <span class="number">0</span>)))</span><br/><span class="line">    plt.show()</span><br/><span class="line"></span><br/><span class="line"><span class="comment"># get some random training images</span></span><br/><span class="line">dataiter = <span class="built_in">iter</span>(trainloader)</span><br/><span class="line">images, labels = <span class="built_in">next</span>(dataiter)</span><br/><span class="line"></span><br/><span class="line"><span class="comment"># show images</span></span><br/><span class="line">imshow(torchvision.utils.make_grid(images))</span><br/><span class="line"><span class="comment"># print labels</span></span><br/><span class="line"><span class="built_in">print</span>(<span class="string">' '</span>.join(<span class="string">f'<span class="subst">{classes[labels[j]]:5s}</span>'</span> <span class="keyword">for</span> j <span class="keyword">in</span> <span class="built_in">range</span>(batch_size)))</span><br/><span class="line"></span><br/><span class="line"><span class="string">'''</span></span><br/><span class="line"><span class="string">out:</span></span><br/><span class="line"><span class="string">frog  plane deer  car</span></span><br/><span class="line"><span class="string">'''</span></span><br/></pre>
-<p><img alt="Deep Learning with PyTorch: A 60 Minute Blitz 自学笔记 · 6" decoding="async" height="407" loading="lazy" src="/media/39cdcd3fa7234023c581.webp" tabindex="0" width="1288"/></p>
-<h4 id="Define-a-Convolutional-Neural-Network">Define a Convolutional Neural Network</h4><ul>
-<li>将之前 神经网络部分 的神经网络代码复制过来，并修改它以处理 3 通道图像（而不是原本定义的 1 通道图像）</li>
-</ul>
-<pre><span class="line"><span class="keyword">import</span> torch.nn <span class="keyword">as</span> nn</span><br/><span class="line"><span class="keyword">import</span> torch.nn.functional <span class="keyword">as</span> F</span><br/><span class="line"></span><br/><span class="line"></span><br/><span class="line"><span class="keyword">class</span> <span class="title class_">Net</span>(nn.Module):</span><br/><span class="line">    <span class="keyword">def</span> <span class="title function_">__init__</span>(<span class="params">self</span>):</span><br/><span class="line">        <span class="built_in">super</span>().__init__()</span><br/><span class="line">        <span class="variable language_">self</span>.conv1 = nn.Conv2d(<span class="number">3</span>, <span class="number">6</span>, <span class="number">5</span>)</span><br/><span class="line">        <span class="variable language_">self</span>.pool = nn.MaxPool2d(<span class="number">2</span>, <span class="number">2</span>)</span><br/><span class="line">        <span class="variable language_">self</span>.conv2 = nn.Conv2d(<span class="number">6</span>, <span class="number">16</span>, <span class="number">5</span>)</span><br/><span class="line">        <span class="variable language_">self</span>.fc1 = nn.Linear(<span class="number">16</span> * <span class="number">5</span> * <span class="number">5</span>, <span class="number">120</span>)</span><br/><span class="line">        <span class="variable language_">self</span>.fc2 = nn.Linear(<span class="number">120</span>, <span class="number">84</span>)</span><br/><span class="line">        <span class="variable language_">self</span>.fc3 = nn.Linear(<span class="number">84</span>, <span class="number">10</span>)</span><br/><span class="line"></span><br/><span class="line">    <span class="keyword">def</span> <span class="title function_">forward</span>(<span class="params">self, x</span>):</span><br/><span class="line">        x = <span class="variable language_">self</span>.pool(F.relu(<span class="variable language_">self</span>.conv1(x)))</span><br/><span class="line">        x = <span class="variable language_">self</span>.pool(F.relu(<span class="variable language_">self</span>.conv2(x)))</span><br/><span class="line">        x = torch.flatten(x, <span class="number">1</span>) <span class="comment"># flatten all dimensions except batch</span></span><br/><span class="line">        x = F.relu(<span class="variable language_">self</span>.fc1(x))</span><br/><span class="line">        x = F.relu(<span class="variable language_">self</span>.fc2(x))</span><br/><span class="line">        x = <span class="variable language_">self</span>.fc3(x)</span><br/><span class="line">        <span class="keyword">return</span> x</span><br/><span class="line"></span><br/><span class="line"></span><br/><span class="line">net = Net()</span><br/></pre>
-<h4 id="Define-a-Loss-function-and-optimizer">Define a Loss function and optimizer</h4><ul>
-<li>使用Classification Cross-Entropy loss and SGD with momentum</li>
-</ul>
-<pre><span class="line"><span class="keyword">import</span> torch.optim <span class="keyword">as</span> optim</span><br/><span class="line"></span><br/><span class="line">criterion = nn.CrossEntropyLoss()</span><br/><span class="line">optimizer = optim.SGD(net.parameters(), lr=<span class="number">0.001</span>, momentum=<span class="number">0.9</span>)</span><br/></pre>
-<h4 id="Train-the-network">Train the network</h4><ul>
-<li>只需要遍历数据迭代器，将输入数据传递给网络并进行优化即可:</li>
-</ul>
-<pre><span class="line"><span class="keyword">for</span> epoch <span class="keyword">in</span> <span class="built_in">range</span>(<span class="number">2</span>):  <span class="comment"># loop over the dataset multiple times</span></span><br/><span class="line"></span><br/><span class="line">    running_loss = <span class="number">0.0</span></span><br/><span class="line">    <span class="keyword">for</span> i, data <span class="keyword">in</span> <span class="built_in">enumerate</span>(trainloader, <span class="number">0</span>):</span><br/><span class="line">        <span class="comment"># get the inputs; data is a list of [inputs, labels]</span></span><br/><span class="line">        inputs, labels = data</span><br/><span class="line"></span><br/><span class="line">        <span class="comment"># zero the parameter gradients</span></span><br/><span class="line">        optimizer.zero_grad()</span><br/><span class="line"></span><br/><span class="line">        <span class="comment"># forward + backward + optimize</span></span><br/><span class="line">        outputs = net(inputs)</span><br/><span class="line">        loss = criterion(outputs, labels)</span><br/><span class="line">        loss.backward()</span><br/><span class="line">        optimizer.step()</span><br/><span class="line"></span><br/><span class="line">        <span class="comment"># print statistics</span></span><br/><span class="line">        running_loss += loss.item()</span><br/><span class="line">        <span class="keyword">if</span> i % <span class="number">2000</span> == <span class="number">1999</span>:    <span class="comment"># print every 2000 mini-batches</span></span><br/><span class="line">            <span class="built_in">print</span>(<span class="string">f'[<span class="subst">{epoch + <span class="number">1</span>}</span>, <span class="subst">{i + <span class="number">1</span>:5d}</span>] loss: <span class="subst">{running_loss / <span class="number">2000</span>:<span class="number">.3</span>f}</span>'</span>)</span><br/><span class="line">            running_loss = <span class="number">0.0</span></span><br/><span class="line"></span><br/><span class="line"><span class="built_in">print</span>(<span class="string">'Finished Training'</span>)</span><br/><span class="line"></span><br/><span class="line"><span class="string">'''</span></span><br/><span class="line"><span class="string">out:</span></span><br/><span class="line"><span class="string">[1,  2000] loss: 2.144</span></span><br/><span class="line"><span class="string">[1,  4000] loss: 1.835</span></span><br/><span class="line"><span class="string">[1,  6000] loss: 1.677</span></span><br/><span class="line"><span class="string">[1,  8000] loss: 1.573</span></span><br/><span class="line"><span class="string">[1, 10000] loss: 1.526</span></span><br/><span class="line"><span class="string">[1, 12000] loss: 1.447</span></span><br/><span class="line"><span class="string">[2,  2000] loss: 1.405</span></span><br/><span class="line"><span class="string">[2,  4000] loss: 1.363</span></span><br/><span class="line"><span class="string">[2,  6000] loss: 1.341</span></span><br/><span class="line"><span class="string">[2,  8000] loss: 1.340</span></span><br/><span class="line"><span class="string">[2, 10000] loss: 1.315</span></span><br/><span class="line"><span class="string">[2, 12000] loss: 1.281</span></span><br/><span class="line"><span class="string">Finished Training</span></span><br/><span class="line"><span class="string">'''</span></span><br/></pre>
-<ul>
-<li>可以通过下面的代码保存模型：</li>
-</ul>
-<pre><span class="line">PATH = <span class="string">'./cifar_net.pth'</span></span><br/><span class="line">torch.save(net.state_dict(), PATH)</span><br/></pre>
-<h4 id="Test-the-network-on-the-test-data">Test the network on the test data</h4><ul>
-<li><p>我们已经让网络在训练数据集上训练了 2 轮。但我们需要检查网络是否学到了任何东西</p>
-</li>
-<li><p>通过预测神经网络输出的类别标签，并将其与真实标签进行比较来验证这一点。如果预测正确，我们将该样本添加到正确预测的列表中</p>
-</li>
-<li><p>第一步:从测试集中显示一张图像，以便熟悉数据</p>
-</li>
-</ul>
-<pre><span class="line">dataiter = <span class="built_in">iter</span>(testloader)</span><br/><span class="line">images, labels = <span class="built_in">next</span>(dataiter)</span><br/><span class="line"></span><br/><span class="line"><span class="comment"># print images</span></span><br/><span class="line">imshow(torchvision.utils.make_grid(images))</span><br/><span class="line"><span class="built_in">print</span>(<span class="string">'GroundTruth: '</span>, <span class="string">' '</span>.join(<span class="string">f'<span class="subst">{classes[labels[j]]:5s}</span>'</span> <span class="keyword">for</span> j <span class="keyword">in</span> <span class="built_in">range</span>(<span class="number">4</span>)))</span><br/><span class="line"></span><br/><span class="line"><span class="string">'''</span></span><br/><span class="line"><span class="string">out:</span></span><br/><span class="line"><span class="string">GroundTruth:  cat   ship  ship  plane</span></span><br/><span class="line"><span class="string">'''</span></span><br/></pre>
-<p><img alt="Deep Learning with PyTorch: A 60 Minute Blitz 自学笔记 · 7" decoding="async" height="378" loading="lazy" src="/media/941b3cb95fc0fa0f6bbd.webp" tabindex="0" width="1343"/></p>
-<ul>
-<li>加载之前保存的模型（注意：在这里保存和重新加载模型并不是必需的，我们只是为了演示如何操作）</li>
-</ul>
-<pre><span class="line">net = Net()</span><br/><span class="line">net.load_state_dict(torch.load(PATH, weights_only=<span class="literal">True</span>))</span><br/><span class="line"></span><br/><span class="line"><span class="string">'''</span></span><br/><span class="line"><span class="string">out:</span></span><br/><span class="line"><span class="string">&lt;All keys matched successfully&gt;</span></span><br/><span class="line"><span class="string">'''</span></span><br/></pre>
-<ul>
-<li>现在让我们看看神经网络认为上述示例属于哪些类别，输出是 10 个类别的值。某个类别的值越高，网络就越认为图像属于该特定类别</li>
-</ul>
-<pre><span class="line">outputs = net(images)</span><br/><span class="line">_, predicted = torch.<span class="built_in">max</span>(outputs, <span class="number">1</span>)</span><br/><span class="line"></span><br/><span class="line"><span class="built_in">print</span>(<span class="string">'Predicted: '</span>, <span class="string">' '</span>.join(<span class="string">f'<span class="subst">{classes[predicted[j]]:5s}</span>'</span></span><br/><span class="line">                              <span class="keyword">for</span> j <span class="keyword">in</span> <span class="built_in">range</span>(<span class="number">4</span>)))</span><br/><span class="line"></span><br/><span class="line"><span class="string">'''</span></span><br/><span class="line"><span class="string">out:</span></span><br/><span class="line"><span class="string">Predicted:  cat   ship  truck ship</span></span><br/><span class="line"><span class="string">'''</span></span><br/></pre>
-<ul>
-<li>神经网络在整个数据集上的操作：</li>
-</ul>
-<pre><span class="line">correct = <span class="number">0</span></span><br/><span class="line">total = <span class="number">0</span></span><br/><span class="line"><span class="comment"># since we're not training, we don't need to calculate the gradients for our outputs</span></span><br/><span class="line"><span class="keyword">with</span> torch.no_grad():</span><br/><span class="line">    <span class="keyword">for</span> data <span class="keyword">in</span> testloader:</span><br/><span class="line">        images, labels = data</span><br/><span class="line">        <span class="comment"># calculate outputs by running images through the network</span></span><br/><span class="line">        outputs = net(images)</span><br/><span class="line">        <span class="comment"># the class with the highest energy is what we choose as prediction</span></span><br/><span class="line">        _, predicted = torch.<span class="built_in">max</span>(outputs, <span class="number">1</span>)</span><br/><span class="line">        total += labels.size(<span class="number">0</span>)</span><br/><span class="line">        correct += (predicted == labels).<span class="built_in">sum</span>().item()</span><br/><span class="line"></span><br/><span class="line"><span class="built_in">print</span>(<span class="string">f'Accuracy of the network on the 10000 test images: <span class="subst">{<span class="number">100</span> * correct // total}</span> %'</span>)</span><br/><span class="line"></span><br/><span class="line"><span class="string">'''</span></span><br/><span class="line"><span class="string">out:</span></span><br/><span class="line"><span class="string">Accuracy of the network on the 10000 test images: 54 %</span></span><br/><span class="line"><span class="string">'''</span></span><br/></pre>
-<ul>
-<li><p>看起来比随机猜测要好得多，随机猜测的准确率是 10%（从 10 个类别中随机选择一个类别）。看来网络确实学到了一些东西</p>
-</li>
-<li><p>下面来看看神经网络在各个类别上的预测</p>
-</li>
-</ul>
-<pre><span class="line"><span class="comment"># prepare to count predictions for each class</span></span><br/><span class="line">correct_pred = {classname: <span class="number">0</span> <span class="keyword">for</span> classname <span class="keyword">in</span> classes}</span><br/><span class="line">total_pred = {classname: <span class="number">0</span> <span class="keyword">for</span> classname <span class="keyword">in</span> classes}</span><br/><span class="line"></span><br/><span class="line"><span class="comment"># again no gradients needed</span></span><br/><span class="line"><span class="keyword">with</span> torch.no_grad():</span><br/><span class="line">    <span class="keyword">for</span> data <span class="keyword">in</span> testloader:</span><br/><span class="line">        images, labels = data</span><br/><span class="line">        outputs = net(images)</span><br/><span class="line">        _, predictions = torch.<span class="built_in">max</span>(outputs, <span class="number">1</span>)</span><br/><span class="line">        <span class="comment"># collect the correct predictions for each class</span></span><br/><span class="line">        <span class="keyword">for</span> label, prediction <span class="keyword">in</span> <span class="built_in">zip</span>(labels, predictions):</span><br/><span class="line">            <span class="keyword">if</span> label == prediction:</span><br/><span class="line">                correct_pred[classes[label]] += <span class="number">1</span></span><br/><span class="line">            total_pred[classes[label]] += <span class="number">1</span></span><br/><span class="line"></span><br/><span class="line"><span class="comment"># print accuracy for each class</span></span><br/><span class="line"><span class="keyword">for</span> classname, correct_count <span class="keyword">in</span> correct_pred.items():</span><br/><span class="line">    accuracy = <span class="number">100</span> * <span class="built_in">float</span>(correct_count) / total_pred[classname]</span><br/><span class="line">    <span class="built_in">print</span>(<span class="string">f'Accuracy for class: <span class="subst">{classname:5s}</span> is <span class="subst">{accuracy:<span class="number">.1</span>f}</span> %'</span>)</span><br/><span class="line"></span><br/><span class="line"><span class="string">'''</span></span><br/><span class="line"><span class="string">out:</span></span><br/><span class="line"><span class="string">Accuracy for class: plane is 37.9 %</span></span><br/><span class="line"><span class="string">Accuracy for class: car   is 62.2 %</span></span><br/><span class="line"><span class="string">Accuracy for class: bird  is 45.6 %</span></span><br/><span class="line"><span class="string">Accuracy for class: cat   is 29.2 %</span></span><br/><span class="line"><span class="string">Accuracy for class: deer  is 50.3 %</span></span><br/><span class="line"><span class="string">Accuracy for class: dog   is 45.9 %</span></span><br/><span class="line"><span class="string">Accuracy for class: frog  is 60.1 %</span></span><br/><span class="line"><span class="string">Accuracy for class: horse is 70.3 %</span></span><br/><span class="line"><span class="string">Accuracy for class: ship  is 82.9 %</span></span><br/><span class="line"><span class="string">Accuracy for class: truck is 63.1 %</span></span><br/><span class="line"><span class="string">'''</span></span><br/></pre>
-<h4 id="Training-on-GPU">Training on GPU</h4><ul>
-<li><p>就像将张量（Tensor）转移到 GPU 上一样，也可以将神经网络转移到 GPU 上</p>
-</li>
-<li><p>首先，如果我们有可用的 CUDA 设备，我们将设备定义为第一个可见的 CUDA 设备</p>
-</li>
-</ul>
-<pre><span class="line">device = torch.device(<span class="string">'cuda:0'</span> <span class="keyword">if</span> torch.cuda.is_available() <span class="keyword">else</span> <span class="string">'cpu'</span>)</span><br/><span class="line"></span><br/><span class="line"><span class="comment"># Assuming that we are on a CUDA machine, this should print a CUDA device:</span></span><br/><span class="line"></span><br/><span class="line"><span class="built_in">print</span>(device)</span><br/><span class="line"></span><br/><span class="line"><span class="string">'''</span></span><br/><span class="line"><span class="string">out:</span></span><br/><span class="line"><span class="string">cuda:0</span></span><br/><span class="line"><span class="string">'''</span></span><br/></pre>
-<ul>
-<li><p>本节的其余部分假设 device 是一个 CUDA 设备。然后，这些方法会递归地遍历所有模块，并将它们的参数和缓冲区转换为 CUDA 张量</p>
-</li>
-<li><p>请记住还需要在每一步将输入和目标数据也发送到 GPU：</p>
-</li>
-</ul>
-<pre><span class="line">net.to(device)</span><br/><span class="line"></span><br/><span class="line">inputs, labels = data[<span class="number">0</span>].to(device), data[<span class="number">1</span>].to(device)</span><br/></pre>
-<hr/>
-</article><nav class="neighbours" aria-label="前后篇"><a href="/notes/#pytorch">PyTorch 自学笔记目录</a><a href="/post/b801ffcc.html">从张量到自动求导 →</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
- <a class="up" href="#top" hidden aria-label="回到开头">↑</a>
- <dialog id="zoom" aria-label="查看插图"><div class="zoom-body"><img alt=""></div><div class="zoom-tools"><button data-move="-1" aria-label="上一张">←</button><span></span><button data-move="1" aria-label="下一张">→</button><button id="actual" aria-label="切换原尺寸">放大</button><button id="exit" aria-label="关闭插图">×</button></div></dialog></body></html>
+<meta content="#fbf7ef" name="theme-color"/><link href="/favicon.svg" rel="icon"/>
+<link href="/design.css?v=18fa3490e7" rel="stylesheet"/><script defer="" src="/site.js?v=57789d0f14"></script><link href="/read.css?v=48001b0671" rel="stylesheet"/><link href="/math/katex.min.css" rel="stylesheet"/><script defer="" src="/math/katex.min.js"></script><link href="/sketches.css?v=e00c1d3fc5" rel="stylesheet"/><script defer="" src="/draw-pytorch.js?v=418588652f"></script><script defer="" src="/notebook.js?v=78896fb0fb"></script><script defer="" src="/read.js?v=ca457b8b08"></script><link href="/lecture.css?v=2f2e0a0f9c" rel="stylesheet"/><link href="/volumes.css?v=e4a6028856" rel="stylesheet"/></head>
+<body class="article-page learn lectures"><nav aria-label="站点" id="top"><div><a class="brand" href="/"><svg aria-hidden="true" fill="none" height="35" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85" viewbox="0 0 48 42" width="40"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"></path><path d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0" fill="#bc744a" stroke="none"></path></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a aria-current="page" href="/notes/">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a aria-label="搜索笔记" class="find" href="/notes/?search"><svg aria-hidden="true" fill="none" height="21" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" viewbox="0 0 24 24" width="21"><circle cx="10.5" cy="10.5" r="6.9"></circle><path d="m16 16 5.2 5.2"></path></svg></a></div></div></nav><main id="reader"><article data-course="pytorch" data-slug="660339e0"><header class="mast"><div><div class="crumb"><a href="/notes/#pytorch">← PyTorch 自学笔记</a></div><h1>一小时入门 PyTorch <em>A 60 Minute Blitz</em></h1></div><i aria-hidden="true" class="stamp" style="--x:50%;--y:25%"></i></header><nav aria-label="本篇目录" class="tabs"><div><div class="tablinks"><a href="#tensors">Tensors</a><a href="#autograd">自动微分</a><a href="#network">神经网络</a><a href="#classifier">CIFAR-10</a></div><button aria-pressed="false" class="spread" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section aria-label="Tensors" class="chapter" id="tensors"><h2 class="part-label">Tensors</h2><h2 data-outline="" id="section-1">张量与数组</h2>
+<p>张量（Tensor）是 PyTorch 表示模型输入、输出和参数的基本数据结构。标量、向量、矩阵分别是零维、一维、二维张量。与 NumPy 的 <code>ndarray</code> 类似，张量也可以做索引、切片和线性代数运算，还能放到 GPU 等设备上计算。</p>
+<details class="fold"><summary>导入 torch 与 NumPy</summary><div>
+<pre><code class="language-python"><span class="line" style="--hanging:3ch"><span class="keyword">import</span> <span class="built_in">torch</span></span>
+<span class="line" style="--hanging:3ch"><span class="keyword">import</span> numpy <span class="keyword">as</span> np</span>
+</code></pre>
+</div></details>
+<h2 data-outline="" id="Tensor"><span class="group-anchor" id="Tensor-Initialization"></span>Tensor Initialization</h2>
+<p>以 <code>data = [[1, 2], [3, 4]]</code> 为例。从 Python 序列创建张量时，<code>torch.tensor</code> 根据数据推断类型。若从已有的 NumPy 数组构造，可用 <code>torch.from_numpy</code>。</p>
+<details class="fold"><summary>直接从嵌套列表构造</summary><div>
+<pre><code class="language-python"><span class="line" style="--hanging:3ch">data = [[<span class="number">1</span>,<wbr/> <span class="number">2</span>],<wbr/> [<span class="number">3</span>,<wbr/> <span class="number">4</span>]]</span>
+<span class="line" style="--hanging:3ch">x_data = <span class="built_in">torch</span>.<wbr/>tensor(<wbr/>data)</span>
+</code></pre>
+</div></details>
+<details class="fold"><summary>从 NumPy 数组构造</summary><div>
+<pre><code class="language-python"><span class="line" style="--hanging:3ch">np_array = np.<wbr/>array(<wbr/>data)</span>
+<span class="line" style="--hanging:3ch">x_np = <span class="built_in">torch</span>.<wbr/>from_numpy(<wbr/>np_array)</span>
+</code></pre>
+</div></details>
+<div class="twin">
+<div class="text">
+<h3 id="section-3">沿用另一个张量的属性</h3>
+<p><code>torch.ones_like(x_data)</code> 继承原张量的形状、类型和设备。<code>rand_like</code> 生成 <span class="math inline unit">[0,1)</span> 上的均匀随机数。这里的输入是整数张量，需要显式指定浮点类型。</p>
+<details class="fold"><summary>ones_like 与 rand_like 的输出</summary><div>
+<pre><code class="language-python"><span class="line" style="--hanging:3ch">x_ones = <span class="built_in">torch</span>.<wbr/>ones_like(<wbr/>x_data) </span>
+<span class="line" style="--hanging:3ch"><span class="comment"># retains the properties of x_data</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment"># torch.ones_like 是 PyTorch 中的一个函数</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment"># 它根据给定的张量（tensor）创建一个与其形状、数据类型相同的新张量</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment"># 并且所有元素的值都为1</span></span>
+<span class="line" style="--hanging:3ch"><span class="built_in">print</span>(<wbr/><span class="string">f"Ones Tensor: \n {x_ones} \n"</span>)</span>
+
+<span class="line" style="--hanging:3ch">x_rand = <span class="built_in">torch</span>.<wbr/>rand_like(<wbr/>x_data,<wbr/> dtype=<span class="built_in">torch</span>.<wbr/><span class="built_in">float</span>) </span>
+<span class="line" style="--hanging:3ch"><span class="comment"># overrides the datatype of x_data</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment"># torch.rand_like 是 PyTorch 中的一个函数</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment"># 它根据给定的张量（tensor）创建一个与其形状和数据类型相同的新张量</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment"># 其中元素是从均匀分布（[0, 1)）中随机采样的浮点数</span></span>
+<span class="line" style="--hanging:3ch"><span class="built_in">print</span>(<wbr/><span class="string">f"Random Tensor: \n {x_rand} \n"</span>)</span>
+
+<span class="line" style="--hanging:3ch"><span class="comment"># out:</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment"># Ones Tensor:</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment"># tensor([[1, 1],</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#     [1, 1]])</span></span>
+
+<span class="line" style="--hanging:3ch"><span class="comment"># Random Tensor:</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment"># tensor([[0.8823, 0.9150],</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#     [0.3829, 0.9593]])</span></span>
+</code></pre>
+</div></details>
+</div>
+<div class="text">
+<h3 id="section-4">显式给出 shape</h3>
+<p><code>shape = (2, 3)</code> 指定两行三列。<code>rand</code>、<code>ones</code>、<code>zeros</code> 分别用均匀随机值、常数 1、常数 0 填充。形状一样，初始化规则不同。</p>
+<details class="fold"><summary>三种 2 × 3 张量的初始化</summary><div>
+<pre><code class="language-python"><span class="line" style="--hanging:3ch">shape = (<wbr/><span class="number">2</span>,<wbr/> <span class="number">3</span>,<wbr/>)</span>
+<span class="line" style="--hanging:3ch">rand_tensor = <span class="built_in">torch</span>.<wbr/>rand(<wbr/>shape)</span>
+<span class="line" style="--hanging:3ch">ones_tensor = <span class="built_in">torch</span>.<wbr/>ones(<wbr/>shape)</span>
+<span class="line" style="--hanging:3ch">zeros_tensor = <span class="built_in">torch</span>.<wbr/>zeros(<wbr/>shape)</span>
+
+<span class="line" style="--hanging:3ch"><span class="built_in">print</span>(<wbr/><span class="string">f"Random Tensor: \n {rand_tensor} \n"</span>)</span>
+<span class="line" style="--hanging:3ch"><span class="built_in">print</span>(<wbr/><span class="string">f"Ones Tensor: \n {ones_tensor} \n"</span>)</span>
+<span class="line" style="--hanging:3ch"><span class="built_in">print</span>(<wbr/><span class="string">f"Zeros Tensor: \n {zeros_tensor}"</span>)</span>
+
+<span class="line" style="--hanging:3ch"><span class="comment"># out:</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment"># Random Tensor:</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment"># tensor([[0.3904, 0.6009, 0.2566],</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#     [0.7936, 0.9408, 0.1332]])</span></span>
+
+<span class="line" style="--hanging:3ch"><span class="comment"># Ones Tensor:</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment"># tensor([[1., 1., 1.],</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#     [1., 1., 1.]])</span></span>
+
+<span class="line" style="--hanging:3ch"><span class="comment"># Zeros Tensor:</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment"># tensor([[0., 0., 0.],</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#     [0., 0., 0.]])</span></span>
+</code></pre>
+</div></details>
+</div>
+</div>
+<h2 data-outline="" id="Tensor-Attributes">Tensor Attributes 与设备</h2>
+<p><code>tensor.shape</code>、<code>tensor.dtype</code>、<code>tensor.device</code> 是属性。对 <code>torch.rand(3, 4)</code>，常规默认配置下得到 <code>torch.Size([3, 4])</code>、<code>torch.float32</code> 和 <code>cpu</code>。也可以用方法 <code>tensor.size()</code> 读取形状。</p>
+<details class="fold"><summary>查看形状、类型和设备</summary><div>
+<pre><code class="language-python"><span class="line" style="--hanging:3ch">tensor = <span class="built_in">torch</span>.<wbr/>rand(<wbr/><span class="number">3</span>,<wbr/> <span class="number">4</span>)</span>
+
+<span class="line" style="--hanging:3ch"><span class="built_in">print</span>(<wbr/><span class="string">f"Shape of tensor: {tensor.shape}"</span>)</span>
+<span class="line" style="--hanging:3ch"><span class="built_in">print</span>(<wbr/><span class="string">f"Datatype of tensor: {tensor.dtype}"</span>)</span>
+<span class="line" style="--hanging:3ch"><span class="built_in">print</span>(<wbr/><span class="string">f"Device tensor is stored on: {tensor.device}"</span>)</span>
+
+<span class="line" style="--hanging:3ch"><span class="comment"># out:</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment"># Shape of tensor: torch.Size([3, 4])</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment"># Datatype of tensor: torch.float32</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment"># Device tensor is stored on: cpu</span></span>
+</code></pre>
+</div></details>
+<p>转置、索引、数学运算、随机采样等都有相应的设备实现。<code>torch.cuda.is_available()</code> 为真时，用 <code>tensor = tensor.to('cuda')</code> 接住迁移后的返回值。计算规模较小时，设备间的数据搬运和内核启动开销可能超过加速收益。</p>
+<details class="fold"><summary>检查 CUDA 并移动张量</summary><div>
+<pre><code class="language-python"><span class="line" style="--hanging:3ch"><span class="comment"># We move our tensor to the GPU if available</span></span>
+<span class="line" style="--hanging:3ch"><span class="keyword">if</span> <span class="built_in">torch</span>.<wbr/>cuda.<wbr/>is_available(<wbr/>):</span>
+<span class="line" style="--hanging:7ch">    tensor = tensor.<wbr/>to(<wbr/><span class="string">'cuda'</span>)</span>
+<span class="line" style="--hanging:7ch">    <span class="built_in">print</span>(<wbr/><span class="string">f"Device tensor is stored on: {tensor.device}"</span>)</span>
+
+<span class="line" style="--hanging:3ch"><span class="comment"># out:</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment"># Device tensor is stored on: cuda:0</span></span>
+</code></pre>
+</div></details>
+<h2 data-outline="" id="Tensor-Operations">Tensor Operations</h2>
+<h3 id="section-7">Indexing 与 Slicing</h3>
+<p><code>tensor[:, n]</code> 取第 <span class="math inline unit">n</span> 列，<code>tensor[n, :]</code> 取第 <span class="math inline unit">n</span> 行，下标从 0 开始。给 <span class="math inline unit">4\times4</span> 的全 1 张量执行 <code>tensor[:, 1] = 0</code>，置零的是<strong>第二列</strong>。各行都变成 <span class="math inline unit">(1,0,1,1)</span>。</p>
+<details class="fold"><summary>按列赋值并查看结果</summary><div>
+<pre><code class="language-python"><span class="line" style="--hanging:3ch">tensor = <span class="built_in">torch</span>.<wbr/>ones(<wbr/><span class="number">4</span>,<wbr/> <span class="number">4</span>)</span>
+<span class="line" style="--hanging:3ch">tensor[:,<wbr/><span class="number">1</span>] = <span class="number">0</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment"># tensor[:, 1] 中的 : 是一个切片操作符，表示选取张量的所有行</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment"># 1 是指第二列（索引从 0 开始），表示索引为 1 的列</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment"># tensor[:,1] = 0 表示对张量 tensor 的某一部分进行索引，并将这些部分的值设为 0</span></span>
+<span class="line" style="--hanging:3ch"><span class="built_in">print</span>(<wbr/>tensor)</span>
+
+<span class="line" style="--hanging:3ch"><span class="comment"># out:</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment"># tensor([[1., 0., 1., 1.],</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#         [1., 0., 1., 1.],</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#         [1., 0., 1., 1.],</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#         [1., 0., 1., 1.]])</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment"># # 将第二列置零</span></span>
+</code></pre>
+</div></details>
+<h3 id="section-8">cat 与 stack</h3>
+<p><code>torch.cat</code> 在已有维度上连接，除该维外其余长度要一致。<code>torch.stack</code> 在新维度堆叠，要求各输入形状相同。对三个 <span class="math inline unit">4\times4</span> 的张量，</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>操作</th>
+<th>输出形状</th>
+<th>轴的变化</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>cat(dim=0)</code></td>
+<td data-col="输出形状"><span class="math inline unit">(12,4)</span></td>
+<td data-col="轴的变化">增加行数</td>
+</tr>
+<tr>
+<td><code>cat(dim=1)</code></td>
+<td data-col="输出形状"><span class="math inline unit">(4,12)</span></td>
+<td data-col="轴的变化">增加列数</td>
+</tr>
+<tr>
+<td><code>stack(dim=0)</code></td>
+<td data-col="输出形状"><span class="math inline unit">(3,4,4)</span></td>
+<td data-col="轴的变化">新增最外层索引</td>
+</tr>
+<tr>
+<td><code>stack(dim=1)</code></td>
+<td data-col="输出形状"><span class="math inline unit">(4,3,4)</span></td>
+<td data-col="轴的变化">在行列之间增加一维</td>
+</tr>
+</tbody>
+</table></div>
+<details class="fold"><summary>复现三次横向拼接</summary><div>
+<pre><code class="language-python"><span class="line" style="--hanging:3ch">t1 = <span class="built_in">torch</span>.<wbr/>cat(<wbr/>[tensor,<wbr/> tensor,<wbr/> tensor],<wbr/> dim=<span class="number">1</span>)</span>
+<span class="line" style="--hanging:3ch"><span class="comment"># dim=1：表示沿第 1 维（即列方向）拼接张量</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment"># dim=0：表示沿第 0 维（即行方向）拼接张量</span></span>
+<span class="line" style="--hanging:3ch"><span class="built_in">print</span>(<wbr/>t1)</span>
+
+<span class="line" style="--hanging:3ch"><span class="comment"># out:</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment"># tensor([[1., 0., 1., 1., 1., 0., 1., 1., 1., 0., 1., 1.],</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#         [1., 0., 1., 1., 1., 0., 1., 1., 1., 0., 1., 1.],</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#         [1., 0., 1., 1., 1., 0., 1., 1., 1., 0., 1., 1.],</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#         [1., 0., 1., 1., 1., 0., 1., 1., 1., 0., 1., 1.]])</span></span>
+</code></pre>
+</div></details>
+<div class="pair">
+<div class="text">
+<h3 id="section-9">逐元素乘法与矩阵乘法</h3>
+<p>记刚才的张量为 <span class="math inline unit">T</span>。<code>T * T</code> 等同 <code>T.mul(T)</code>，按位置相乘，因各元素为 0 或 1，结果仍为 <span class="math inline unit">T</span>。<code>T @ T.T</code> 等同 <code>T.matmul(T.T)</code>，计算行向量两两之间的内积。</p>
+<div class="math equation">\begin{aligned}
+(TT^\top)_{ij}&amp;=\sum_k T_{ik}T_{jk}\\
+&amp;=1^2+0^2+1^2+1^2=3.
+\end{aligned}</div><p>图中保留原例，可切换运算并选择输出元素，核对它依赖的输入。</p>
+</div>
+<div class="sketch" data-args="" data-panel="productTorch"></div>
+</div>
+<details class="fold"><summary>四种乘法写法及输出</summary><div>
+<pre><code class="language-python"><span class="line" style="--hanging:3ch"><span class="comment"># This computes the element-wise product</span></span>
+<span class="line" style="--hanging:3ch"><span class="built_in">print</span>(<wbr/><span class="string">f"tensor.mul(tensor) \n {tensor.mul(tensor)} \n"</span>)</span>
+<span class="line" style="--hanging:3ch"><span class="comment"># Alternative syntax:</span></span>
+<span class="line" style="--hanging:3ch"><span class="built_in">print</span>(<wbr/><span class="string">f"tensor * tensor \n {tensor * tensor}"</span>)</span>
+
+<span class="line" style="--hanging:3ch"><span class="comment"># out:</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment"># tensor.mul(tensor)</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#  tensor([[1., 0., 1., 1.],</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#         [1., 0., 1., 1.],</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#         [1., 0., 1., 1.],</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#         [1., 0., 1., 1.]])</span></span>
+
+<span class="line" style="--hanging:3ch"><span class="comment"># tensor * tensor</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#  tensor([[1., 0., 1., 1.],</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#         [1., 0., 1., 1.],</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#         [1., 0., 1., 1.],</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#         [1., 0., 1., 1.]])</span></span>
+
+<span class="line" style="--hanging:3ch"><span class="built_in">print</span>(<wbr/><span class="string">f"tensor.matmul(tensor.T) \n {tensor.matmul(tensor.T)} \n"</span>)</span>
+<span class="line" style="--hanging:3ch"><span class="comment"># Alternative syntax:</span></span>
+<span class="line" style="--hanging:3ch"><span class="built_in">print</span>(<wbr/><span class="string">f"tensor @ tensor.T \n {tensor @ tensor.T}"</span>)</span>
+<span class="line" style="--hanging:3ch"><span class="comment"># tensor.T 是一个简洁的语法，用来表示张量的转置</span></span>
+
+<span class="line" style="--hanging:3ch"><span class="comment"># out:</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment"># tensor.matmul(tensor.T)</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#  tensor([[3., 3., 3., 3.],</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#         [3., 3., 3., 3.],</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#         [3., 3., 3., 3.],</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#         [3., 3., 3., 3.]])</span></span>
+
+<span class="line" style="--hanging:3ch"><span class="comment"># tensor @ tensor.T</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#  tensor([[3., 3., 3., 3.],</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#         [3., 3., 3., 3.],</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#         [3., 3., 3., 3.],</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#         [3., 3., 3., 3.]])</span></span>
+</code></pre>
+</div></details>
+<h3 id="Background">In-place Operations</h3>
+<p>函数名末尾的下划线常表示原地操作，例如 <code>copy_</code>、<code>t_</code>、<code>add_</code>。执行 <code>tensor.add_(5)</code> 后，同一块存储中的每行变成 <span class="math inline unit">(6,5,6,6)</span>。</p>
+<details class="fold"><summary>原地加 5 前后的张量</summary><div>
+<pre><code class="language-python"><span class="line" style="--hanging:3ch"><span class="built_in">print</span>(<wbr/>tensor,<wbr/> <span class="string">"\n"</span>)</span>
+<span class="line" style="--hanging:3ch">tensor.<wbr/>add_(<wbr/><span class="number">5</span>)</span>
+<span class="line" style="--hanging:3ch"><span class="built_in">print</span>(<wbr/>tensor)</span>
+
+<span class="line" style="--hanging:3ch"><span class="comment"># out:</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment"># tensor([[1., 0., 1., 1.],</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#         [1., 0., 1., 1.],</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#         [1., 0., 1., 1.],</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#         [1., 0., 1., 1.]])</span></span>
+
+<span class="line" style="--hanging:3ch"><span class="comment"># tensor([[6., 5., 6., 6.],</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#         [6., 5., 6., 6.],</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#         [6., 5., 6., 6.],</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#         [6., 5., 6., 6.]])</span></span>
+</code></pre>
+</div></details>
+<p>原地操作可能节省一次分配，也可能覆盖反向传播需要保存的中间结果。Autograd 会检查相关张量的版本。需要梯度的叶张量在普通梯度模式下也受原地写入限制。一般优先使用返回新张量的运算。</p>
+<h2 data-outline="" id="Bridge-with-NumPy">Bridge with NumPy</h2>
+<p>满足设备、布局和类型要求时，CPU 张量与 NumPy 数组可以共享底层存储。两个方向都可以观察到同一现象。</p>
+<div class="twin">
+<div class="text">
+<h3 id="Tensor-to-NumPy-array">Tensor → NumPy</h3>
+<p><code>t = torch.ones(5)</code>，<code>n = t.numpy()</code>。对 <code>t</code> 原地加 1，打印 <code>n</code> 也能看到五个 2。需要梯度的张量用于查看时，可先 <code>t.detach().cpu().numpy()</code>。</p>
+<details class="fold"><summary>从张量一侧改写</summary><div>
+<pre><code class="language-python"><span class="line" style="--hanging:3ch">t = <span class="built_in">torch</span>.<wbr/>ones(<wbr/><span class="number">5</span>)</span>
+<span class="line" style="--hanging:3ch"><span class="built_in">print</span>(<wbr/><span class="string">f"t: {t}"</span>)</span>
+<span class="line" style="--hanging:3ch">n = t.<wbr/>numpy(<wbr/>)</span>
+<span class="line" style="--hanging:3ch"><span class="built_in">print</span>(<wbr/><span class="string">f"n: {n}"</span>)</span>
+
+<span class="line" style="--hanging:3ch"><span class="comment"># out:</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment"># t: tensor([1., 1., 1., 1., 1.])</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment"># n: [1. 1. 1. 1. 1.]</span></span>
+
+<span class="line" style="--hanging:3ch">t.<wbr/>add_(<wbr/><span class="number">1</span>)</span>
+<span class="line" style="--hanging:3ch"><span class="built_in">print</span>(<wbr/><span class="string">f"t: {t}"</span>)</span>
+<span class="line" style="--hanging:3ch"><span class="built_in">print</span>(<wbr/><span class="string">f"n: {n}"</span>)</span>
+
+<span class="line" style="--hanging:3ch"><span class="comment"># t: tensor([2., 2., 2., 2., 2.])</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment"># n: [2. 2. 2. 2. 2.]</span></span>
+</code></pre>
+</div></details>
+</div>
+<div class="text">
+<h3 id="NumPy-array-to-Tensor"><span class="group-anchor" id="Usage-in-PyTorch"></span>NumPy → Tensor</h3>
+<p><code>n = np.ones(5)</code>，<code>t = torch.from_numpy(n)</code>。用 <code>np.add(n, 1, out=n)</code> 写回原数组，<code>t</code> 的值同步改变，类型也沿用 NumPy 默认的 <code>float64</code>。</p>
+<details class="fold"><summary>从数组一侧改写</summary><div>
+<pre><code class="language-python"><span class="line" style="--hanging:3ch">n = np.<wbr/>ones(<wbr/><span class="number">5</span>)</span>
+<span class="line" style="--hanging:3ch">t = <span class="built_in">torch</span>.<wbr/>from_numpy(<wbr/>n)</span>
+
+<span class="line" style="--hanging:3ch">np.<wbr/>add(<wbr/>n,<wbr/> <span class="number">1</span>,<wbr/> out=n)</span>
+<span class="line" style="--hanging:3ch"><span class="built_in">print</span>(<wbr/><span class="string">f"t: {t}"</span>)</span>
+<span class="line" style="--hanging:3ch"><span class="built_in">print</span>(<wbr/><span class="string">f"n: {n}"</span>)</span>
+
+<span class="line" style="--hanging:3ch"><span class="comment"># out:</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment"># t: tensor([2., 2., 2., 2., 2.], dtype=torch.float64)</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment"># n: [2. 2. 2. 2. 2.]</span></span>
+</code></pre>
+</div></details>
+</div>
+</div>
+<p>若希望修改彼此独立，在数组侧调用 <code>copy()</code>，或在张量侧调用 <code>clone()</code>。</p>
+<a class="continue" href="#autograd">自动微分 →</a></section><section aria-label="自动微分" class="chapter" id="autograd"><h2 class="part-label">自动微分</h2><h2 data-outline="" id="A-Gentle-Introduction-to-torch-autograd"><span class="group-anchor" id="Optional-Reading-Vector-Calculus-using-autograd"></span>A Gentle Introduction to torch.autograd</h2>
+<p>神经网络是由权重和偏置参数化的嵌套函数。前向传播（Forward Pass）依次计算各层输出，得到预测和损失。反向传播（Backward Pass）从损失出发，按链式法则求各参数的梯度。随后由优化器根据这些梯度更新参数。</p>
+<ol class="route"><li>输入 <span class="math inline unit">x</span></li><li>预测 <span class="math inline unit">f_\theta(x)</span></li><li>损失 <span class="math inline unit">L</span></li><li><code>backward()</code></li><li><code>step()</code></li></ol>
+<h3 id="section-15">ResNet-18 的一次训练更新</h3>
+<p>用 <code>torchvision</code> 加载预训练的 ResNet-18。随机输入形状为 <span class="math inline unit">(1,3,64,64)</span>，代表一张三通道图像。给它配一个 <span class="math inline unit">(1,1000)</span> 的随机目标，以匹配 1000 个输出。例中把 <code>prediction - labels</code> 求和得到标量，调用 <code>backward()</code>，再用学习率 0.01、动量 0.9 的 SGD 更新。</p>
+<details class="fold"><summary>载入预训练权重、计算梯度、执行 SGD</summary><div>
+<pre><code class="language-python"><span class="line" style="--hanging:3ch"><span class="keyword">import</span> <span class="built_in">torch</span></span>
+<span class="line" style="--hanging:3ch"><span class="keyword">from</span> torchvision.<wbr/>models <span class="keyword">import</span> resnet18,<wbr/> <span class="type">ResNet18_Weights</span></span>
+<span class="line" style="--hanging:3ch">model = resnet18(<wbr/>weights=<span class="type">ResNet18_Weights</span>.<wbr/><span class="type">DEFAULT</span>)</span>
+<span class="line" style="--hanging:3ch">data = <span class="built_in">torch</span>.<wbr/>rand(<wbr/><span class="number">1</span>,<wbr/> <span class="number">3</span>,<wbr/> <span class="number">64</span>,<wbr/> <span class="number">64</span>) <span class="comment"># 四维tensor</span></span>
+<span class="line" style="--hanging:3ch">labels = <span class="built_in">torch</span>.<wbr/>rand(<wbr/><span class="number">1</span>,<wbr/> <span class="number">1000</span>) <span class="comment"># 二维tensor</span></span>
+
+<span class="line" style="--hanging:3ch"><span class="comment"># forward pass：把数据输入到模型中用于预测结果</span></span>
+<span class="line" style="--hanging:3ch">prediction = model(<wbr/>data) <span class="comment"># forward pass</span></span>
+
+<span class="line" style="--hanging:3ch"><span class="comment"># 计算误差反向传播.backward()：Autograd计算每个模型参数的梯度并将其存储在参数的.grad属性中</span></span>
+<span class="line" style="--hanging:3ch">loss = (<wbr/>prediction - labels).<wbr/><span class="built_in">sum</span>(<wbr/>)</span>
+<span class="line" style="--hanging:3ch"><span class="comment"># .sum()求和 .sum(dim = 0)是对行求和，.sum(dim = 1)是对列求和</span></span>
+<span class="line" style="--hanging:3ch">loss.<wbr/>backward(<wbr/>) <span class="comment"># backward pass</span></span>
+
+<span class="line" style="--hanging:3ch"><span class="comment"># 加载优化器SGD with a learning rate of 0.01 and momentum of 0.9</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment"># 优化器的任务就是根据这些梯度调整模型参数</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment"># model.parameters() 返回模型注册的参数，这些参数需要通过优化器来进行更新</span></span>
+<span class="line" style="--hanging:3ch">optim = <span class="built_in">torch</span>.<wbr/>optim.<wbr/><span class="type">SGD</span>(<wbr/>model.<wbr/>parameters(<wbr/>),<wbr/> lr=<span class="number">1e-2</span>,<wbr/> momentum=<span class="number">0.9</span>)</span>
+
+<span class="line" style="--hanging:3ch"><span class="comment"># 调用.step（）来启动梯度下降。优化器根据存储在.grad中的梯度调整每个参数</span></span>
+<span class="line" style="--hanging:3ch">optim.<wbr/>step(<wbr/>) <span class="comment">#gradient descent</span></span>
+</code></pre>
+</div></details>
+<p>这个损失只演示调用顺序。由于 <span class="math inline">\partial\sum_i(\hat y_i-y_i)/\partial\hat y_j=1</span>，换一组随机目标也不会改变输出梯度。真正的图像分类训练在后面使用交叉熵。</p>
+<h2 data-outline="" id="Differentiation-in-Autograd">Differentiation in Autograd</h2>
+<p>取 <span class="math inline unit">a=(2,3)^\top</span>，<span class="math inline unit">b=(6,4)^\top</span>，两者均设置 <code>requires_grad=True</code>。幂运算按元素执行，</p>
+<div class="math equation">Q=3a^{\odot3}-b^{\odot2}=(-12,65)^\top.</div>
+<details class="fold"><summary>创建两个叶张量及向量输出 Q</summary><div>
+<pre><code class="language-python"><span class="line" style="--hanging:3ch"><span class="keyword">import</span> <span class="built_in">torch</span></span>
+
+<span class="line" style="--hanging:3ch"><span class="comment"># 2. 3.代表是浮点数，requires_grad=True说明需要为这个张量计算梯度</span></span>
+<span class="line" style="--hanging:3ch">a = <span class="built_in">torch</span>.<wbr/>tensor(<wbr/>[<span class="number">2.</span>,<wbr/> <span class="number">3.</span>],<wbr/> requires_grad=<span class="keyword">True</span>)</span>
+<span class="line" style="--hanging:3ch">b = <span class="built_in">torch</span>.<wbr/>tensor(<wbr/>[<span class="number">6.</span>,<wbr/> <span class="number">4.</span>],<wbr/> requires_grad=<span class="keyword">True</span>)</span>
+
+<span class="line" style="--hanging:3ch"><span class="type">Q</span> = <span class="number">3</span>*a**<span class="number">3</span> - b**<span class="number">2</span></span>
+
+<span class="line" style="--hanging:3ch"><span class="comment"># 假设a和b是NN的参数，Q是误差</span></span>
+</code></pre>
+</div></details>
+<div class="math equation" data-narrow="\begin{gathered}\frac{\partial Q_i}{\partial a_i}=9a_i^2,\\\frac{\partial Q_i}{\partial b_i}=-2b_i.\end{gathered}">\frac{\partial Q_i}{\partial a_i}=9a_i^2,\qquad
+\frac{\partial Q_i}{\partial b_i}=-2b_i.</div>
+<figure class="plate source-eq" id="fig-1"><img alt="图 1 · 每个输出分量对同下标输入的两条导数" data-index="1" decoding="async" height="217" loading="lazy" src="/media/e9b140bce52461860191.png" tabindex="0" width="307"/><figcaption id="figures"><em>01</em> 每个输出分量对同下标输入的两条导数</figcaption></figure>
+<p>不同下标之间的偏导为零。若最终标量是 <span class="math inline unit">L=Q_1+Q_2</span>，其对 <span class="math inline unit">Q</span> 的上游梯度是 <span class="math inline unit">(1,1)^\top</span>，所以</p>
+<div class="math equation" data-narrow="\begin{gathered}\nabla_a L=(36,81)^\top,\\\nabla_b L=(-12,-8)^\top.\end{gathered}">\nabla_a L=(36,81)^\top,\qquad \nabla_b L=(-12,-8)^\top.</div><p><code>Q.backward(gradient=external_grad)</code> 显式给出上游向量。传全 1 与重新前向后调用 <code>Q.sum().backward()</code> 等价。原例逐元素核对两组梯度，均返回两个 <code>True</code>。</p>
+<details class="fold"><summary>传入上游梯度并检查 a.grad、b.grad</summary><div>
+<pre><code class="language-python"><span class="line" style="--hanging:3ch"><span class="comment"># 调用.backward（）时，autograd会计算这些梯度并将其存储在相应张量的.grad属性中</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment"># 需要在Q.backward（）中显式传递一个梯度参数，因为它是一个向量。</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment"># 梯度是一个与Q形状相同的张量，它表示最终标量损失相对于 Q 的上游梯度</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment"># 我们也可以将Q聚合为标量，并隐式向后调用，如Q.sum（）.backward（）</span></span>
+<span class="line" style="--hanging:3ch">external_grad = <span class="built_in">torch</span>.<wbr/>tensor(<wbr/>[<span class="number">1.</span>,<wbr/> <span class="number">1.</span>])</span>
+<span class="line" style="--hanging:3ch"><span class="type">Q</span>.<wbr/>backward(<wbr/>gradient=external_grad)</span>
+
+<span class="line" style="--hanging:3ch"><span class="comment"># 梯度现在存放在a.grad和b.grad中</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment"># check if collected gradients are correct</span></span>
+<span class="line" style="--hanging:3ch"><span class="built_in">print</span>(<wbr/><span class="number">9</span>*a**<span class="number">2</span> == a.<wbr/>grad)</span>
+<span class="line" style="--hanging:3ch"><span class="built_in">print</span>(<wbr/>-<span class="number">2</span>*b == b.<wbr/>grad)</span>
+
+<span class="line" style="--hanging:3ch"><span class="comment"># out:</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment"># tensor([True, True])</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment"># tensor([True, True])</span></span>
+</code></pre>
+</div></details>
+<div class="pair">
+<div class="text">
+<h2 data-outline="" id="section-17">Vector–Jacobian Product</h2>
+<p>设 <span class="math inline unit">y=f(x)</span> 有 <span class="math inline unit">m</span> 维输出和 <span class="math inline unit">n</span> 维输入，<span class="math inline unit">J_{ij}=\partial y_i/\partial x_j</span>。对于标量 <span class="math inline unit">L=g(y)</span>，令 <span class="math inline unit">v=\nabla_y L</span>。链式法则给出</p>
+<div class="math equation">\begin{aligned}
+J&amp;=\begin{bmatrix}
+\partial y_1/\partial x_1&amp;\cdots&amp;\partial y_1/\partial x_n\\
+\vdots&amp;\ddots&amp;\vdots\\
+\partial y_m/\partial x_1&amp;\cdots&amp;\partial y_m/\partial x_n
+\end{bmatrix},\\
+\nabla_x L&amp;=J^\top v,\\
+\frac{\partial L}{\partial x_j}&amp;=\sum_i\frac{\partial y_i}{\partial x_j}v_i.
+\end{aligned}</div><p>反向模式只需算这个乘积，无需显式生成整张 Jacobian。改变图中的上游梯度就能计算新目标 <span class="math inline unit">L=v^\top Q</span> 对输入的导数。</p>
+</div>
+<div class="sketch" data-args="" data-panel="tensorVJP"></div>
+</div>
+<figure class="plate source-eq" id="fig-2"><img alt="图 2 · 从 Jacobian 到 Vector–Jacobian Product 的矩阵形式" data-index="2" decoding="async" height="777" loading="lazy" src="/media/8aa5baded60d34c7ff2f.png" tabindex="0" width="1305"/><figcaption><em>02</em> 从 Jacobian 到 Vector–Jacobian Product 的矩阵形式</figcaption></figure>
+<h2 data-outline="" id="Computational-Graph">Computational Graph</h2>
+<p>PyTorch 通过由 Function 结点组成的有向无环图（DAG）记录求导历史。前向过程既求出结果张量，也保存反向计算所需的梯度函数和中间量。</p>
+<div class="pair">
+<div class="text">
+<p>图中箭头表示前向依赖。输入 <span class="math inline unit">a,b</span> 是蓝色叶张量。左边的幂运算再乘 3，右边的幂运算直接接入减法，两条路径在 <code>SubBackward0</code> 汇合。图上的结点名称标明对应的反向操作。</p>
+<p>在输出根结点调用 <code>backward()</code> 后，Autograd 根据 <code>grad_fn</code> 沿反方向逐层应用链式法则，累加流向同一叶张量的各条贡献。需要梯度的叶张量默认将结果写入 <code>.grad</code>，中间结果若也要保留梯度，可显式调用 <code>retain_grad()</code>。</p>
+</div>
+<figure class="plate" id="fig-3"><img alt="图 3 · Q 的计算图，两个幂运算经过不同路径汇入减法" data-index="3" decoding="async" height="556" loading="lazy" src="/media/3bd0fc60dd25060aebc9.webp" tabindex="0" width="570"/><figcaption><em>03</em> Q 的计算图，两个幂运算经过不同路径汇入减法</figcaption></figure>
+</div>
+<p>每次前向都会根据实际执行的 Python 操作构造动态图。一次正常的反向结束后，保存的中间量通常被释放。下一轮重新前向，控制流也可以改变。</p>
+<h3 id="section-19">requires_grad 与冻结参数</h3>
+<p>在普通梯度模式下，<span class="math inline unit">x,y</span> 都无需梯度时，<span class="math inline unit">a=x+y</span> 通常也无需梯度。若 <span class="math inline unit">z</span> 要求梯度，则 <span class="math inline unit">b=x+z</span> 会被记录。即使 <span class="math inline unit">x</span> 本身不求梯度，其值仍可能是计算其它梯度所需的常量。</p>
+<details class="fold"><summary>对照两个加法结果的 requires_grad</summary><div>
+<pre><code class="language-python"><span class="line" style="--hanging:3ch">x = <span class="built_in">torch</span>.<wbr/>rand(<wbr/><span class="number">5</span>,<wbr/> <span class="number">5</span>)</span>
+<span class="line" style="--hanging:3ch">y = <span class="built_in">torch</span>.<wbr/>rand(<wbr/><span class="number">5</span>,<wbr/> <span class="number">5</span>)</span>
+<span class="line" style="--hanging:3ch">z = <span class="built_in">torch</span>.<wbr/>rand(<wbr/>(<wbr/><span class="number">5</span>,<wbr/> <span class="number">5</span>),<wbr/> requires_grad=<span class="keyword">True</span>)</span>
+
+<span class="line" style="--hanging:3ch">a = x + y</span>
+<span class="line" style="--hanging:3ch"><span class="built_in">print</span>(<wbr/><span class="string">f"Does `a` require gradients?: {a.requires_grad}"</span>)</span>
+<span class="line" style="--hanging:3ch">b = x + z</span>
+<span class="line" style="--hanging:3ch"><span class="built_in">print</span>(<wbr/><span class="string">f"Does `b` require gradients?: {b.requires_grad}"</span>)</span>
+
+<span class="line" style="--hanging:3ch"><span class="comment"># out:</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment"># Does `a` require gradients?: False</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment"># Does `b` require gradients?: True</span></span>
+</code></pre>
+</div></details>
+<p>微调时可先冻结原有权重，再用 <code>nn.Linear(512, 10)</code> 替换 ResNet 的 <code>fc</code>。新层的权重与偏置默认可学习，原例优化器收到所有参数，但冻结且无梯度的参数不会被更新。若还需固定 BatchNorm 的运行统计量，要单独设置相应模块的模式。</p>
+<details class="fold"><summary>冻结 ResNet-18 并替换分类层</summary><div>
+<pre><code class="language-python"><span class="line" style="--hanging:3ch"><span class="keyword">from</span> <span class="built_in">torch</span> <span class="keyword">import</span> <span class="built_in">nn</span>,<wbr/> optim</span>
+
+<span class="line" style="--hanging:3ch">model = resnet18(<wbr/>weights=<span class="type">ResNet18_Weights</span>.<wbr/><span class="type">DEFAULT</span>)</span>
+
+<span class="line" style="--hanging:3ch"><span class="comment"># Freeze all the parameters in the network</span></span>
+<span class="line" style="--hanging:3ch"><span class="keyword">for</span> param <span class="keyword">in</span> model.<wbr/>parameters(<wbr/>):</span>
+<span class="line" style="--hanging:7ch">    param.<wbr/>requires_grad = <span class="keyword">False</span></span>
+
+<span class="line" style="--hanging:3ch"><span class="comment"># resnet中，分类器是最后一个线性层模型fc。用一个新的线性层（未冻结）替换它，作为分类器</span></span>
+<span class="line" style="--hanging:3ch">model.<wbr/>fc = <span class="built_in">nn</span>.<wbr/><span class="type">Linear</span>(<wbr/><span class="number">512</span>,<wbr/> <span class="number">10</span>)</span>
+
+<span class="line" style="--hanging:3ch"><span class="comment"># 除了model.fc的参数外，模型中的所有参数都被冻结了。计算梯度的唯一参数是model.fc的权重和偏差</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment"># Optimize only the classifier</span></span>
+<span class="line" style="--hanging:3ch">optimizer = optim.<wbr/><span class="type">SGD</span>(<wbr/>model.<wbr/>parameters(<wbr/>),<wbr/> lr=<span class="number">1e-2</span>,<wbr/> momentum=<span class="number">0.9</span>)</span>
+<span class="line" style="--hanging:3ch"><span class="comment"># 尽管我们在优化器中注册了所有参数，但计算梯度的唯一参数是分类器的权重和偏差</span></span>
+</code></pre>
+</div></details>
+<p>可对照 <a href="https://docs.pytorch.org/docs/stable/notes/autograd.html">PyTorch 的 Autograd mechanics</a> 中计算图的记录与梯度模式。</p>
+<a class="continue" href="#network">神经网络 →</a></section><section aria-label="神经网络" class="chapter" id="network"><h2 class="part-label">神经网络</h2><h2 data-outline="" id="Neural-Networks">Neural Networks 与 torch.nn</h2>
+<p><code>torch.nn</code> 用模块组织参数与计算，底层依赖 Autograd 求导。一个 <code>nn.Module</code> 通常包含若干层，并在 <code>forward(input)</code> 中指定数据怎样经过这些层。</p>
+<figure class="plate" id="fig-4"><img alt="图 4 · LeNet 的前馈结构，特征图逐步缩小，最后由全连接层给出数字分类结果" data-index="4" decoding="async" height="331" loading="lazy" src="/media/31680cc8aaaf40d453db.webp" tabindex="0" width="1357"/><figcaption><em>04</em> LeNet 的前馈结构，特征图逐步缩小，最后由全连接层给出数字分类结果</figcaption></figure>
+<p>这类前馈网络接受图像，依次提取特征，最后输出各类别的分数。图示保留了经典 LeNet 的历史结构，下面的实现用 ReLU、最大池化和线性输出层。</p>
+<h3 id="section-21">训练过程</h3>
+<ol class="route"><li>定义可学习参数</li><li>遍历 Mini-batch</li><li>前向传播</li><li>计算损失</li><li>反向传播</li><li>更新参数</li></ol>
+<p>最简单的更新是 <span class="math inline">\theta\leftarrow\theta-\eta\nabla_\theta L</span>。<code>forward</code> 中可以组合已有层与可微张量运算，常规网络无需再手写相应的 <code>backward</code>。</p>
+<h2 data-outline="" id="Define-the-network"><span class="group-anchor" id="Define-a-Convolutional-Neural-Network"></span><span class="group-anchor" id="Update-the-weights"></span>Define the Network</h2>
+<details class="fold"><summary>完整 Net 定义与网络结构打印</summary><div>
+<pre><code class="language-python"><span class="line" style="--hanging:3ch"><span class="keyword">import</span> <span class="built_in">torch</span></span>
+<span class="line" style="--hanging:3ch"><span class="keyword">import</span> <span class="built_in">torch</span>.<wbr/><span class="built_in">nn</span> <span class="keyword">as</span> <span class="built_in">nn</span></span>
+<span class="line" style="--hanging:3ch"><span class="keyword">import</span> <span class="built_in">torch</span>.<wbr/><span class="built_in">nn</span>.<wbr/>functional <span class="keyword">as</span> <span class="type">F</span></span>
+
+
+<span class="line" style="--hanging:3ch"><span class="keyword">class</span> <span class="type">Net</span>(<wbr/><span class="built_in">nn</span>.<wbr/><span class="type">Module</span>):</span>
+
+<span class="line" style="--hanging:7ch">    <span class="keyword">def</span> <span class="type">__init__</span>(<wbr/><span class="built_in">self</span>):</span>
+<span class="line" style="--hanging:11ch">        <span class="built_in">super</span>(<wbr/><span class="type">Net</span>,<wbr/> <span class="built_in">self</span>).<wbr/>__init__(<wbr/>)</span>
+<span class="line" style="--hanging:11ch">        <span class="comment"># 1 input image channel, 6 output channels, 5x5 square convolution</span></span>
+<span class="line" style="--hanging:11ch">        <span class="comment"># kernel</span></span>
+<span class="line" style="--hanging:11ch">        <span class="comment"># 第一个参数是输入通道数，第二个参数是输出通道数</span></span>
+<span class="line" style="--hanging:11ch">        <span class="comment"># 第三个参数是kernel_size</span></span>
+<span class="line" style="--hanging:11ch">        <span class="comment"># 输出通道数可取任意值</span></span>
+<span class="line" style="--hanging:11ch">        <span class="built_in">self</span>.<wbr/>conv1 = <span class="built_in">nn</span>.<wbr/><span class="type">Conv2d</span>(<wbr/><span class="number">1</span>,<wbr/> <span class="number">6</span>,<wbr/> <span class="number">5</span>)</span>
+<span class="line" style="--hanging:11ch">        <span class="built_in">self</span>.<wbr/>conv2 = <span class="built_in">nn</span>.<wbr/><span class="type">Conv2d</span>(<wbr/><span class="number">6</span>,<wbr/> <span class="number">16</span>,<wbr/> <span class="number">5</span>)</span>
+<span class="line" style="--hanging:11ch">        <span class="comment"># an affine operation: y = Wx + b</span></span>
+<span class="line" style="--hanging:11ch">        <span class="built_in">self</span>.<wbr/>fc1 = <span class="built_in">nn</span>.<wbr/><span class="type">Linear</span>(<wbr/><span class="number">16</span> * <span class="number">5</span> * <span class="number">5</span>,<wbr/> <span class="number">120</span>)  <span class="comment"># 5*5 from image dimension</span></span>
+<span class="line" style="--hanging:11ch">        <span class="built_in">self</span>.<wbr/>fc2 = <span class="built_in">nn</span>.<wbr/><span class="type">Linear</span>(<wbr/><span class="number">120</span>,<wbr/> <span class="number">84</span>)</span>
+<span class="line" style="--hanging:11ch">        <span class="built_in">self</span>.<wbr/>fc3 = <span class="built_in">nn</span>.<wbr/><span class="type">Linear</span>(<wbr/><span class="number">84</span>,<wbr/> <span class="number">10</span>)</span>
+
+<span class="line" style="--hanging:7ch">    <span class="keyword">def</span> <span class="type">forward</span>(<wbr/><span class="built_in">self</span>,<wbr/> input):</span>
+<span class="line" style="--hanging:11ch">        <span class="comment"># Convolution layer C1: 1 input image channel, 6 output channels,</span></span>
+<span class="line" style="--hanging:11ch">        <span class="comment"># 5x5 square convolution, it uses RELU activation function, and</span></span>
+<span class="line" style="--hanging:11ch">        <span class="comment"># outputs a Tensor with size (N, 6, 28, 28), where N is the size of the batch</span></span>
+<span class="line" style="--hanging:11ch">        c1 = <span class="type">F</span>.<wbr/>relu(<wbr/><span class="built_in">self</span>.<wbr/>conv1(<wbr/>input))</span>
+<span class="line" style="--hanging:11ch">        <span class="comment"># Subsampling layer S2: 2x2 grid, purely functional,</span></span>
+<span class="line" style="--hanging:11ch">        <span class="comment"># this layer does not have any parameter, and outputs a (N, 6, 14, 14) Tensor</span></span>
+<span class="line" style="--hanging:11ch">        s2 = <span class="type">F</span>.<wbr/>max_pool2d(<wbr/>c1,<wbr/> (<wbr/><span class="number">2</span>,<wbr/> <span class="number">2</span>))</span>
+<span class="line" style="--hanging:11ch">        <span class="comment"># Convolution layer C3: 6 input channels, 16 output channels,</span></span>
+<span class="line" style="--hanging:11ch">        <span class="comment"># 5x5 square convolution, it uses RELU activation function, and</span></span>
+<span class="line" style="--hanging:11ch">        <span class="comment"># outputs a (N, 16, 10, 10) Tensor</span></span>
+<span class="line" style="--hanging:11ch">        c3 = <span class="type">F</span>.<wbr/>relu(<wbr/><span class="built_in">self</span>.<wbr/>conv2(<wbr/>s2))</span>
+<span class="line" style="--hanging:11ch">        <span class="comment"># Subsampling layer S4: 2x2 grid, purely functional,</span></span>
+<span class="line" style="--hanging:11ch">        <span class="comment"># this layer does not have any parameter, and outputs a (N, 16, 5, 5) Tensor</span></span>
+<span class="line" style="--hanging:11ch">        s4 = <span class="type">F</span>.<wbr/>max_pool2d(<wbr/>c3,<wbr/> <span class="number">2</span>)</span>
+<span class="line" style="--hanging:11ch">        <span class="comment"># Flatten operation: purely functional, outputs a (N, 400) Tensor</span></span>
+<span class="line" style="--hanging:11ch">        s4 = <span class="built_in">torch</span>.<wbr/>flatten(<wbr/>s4,<wbr/> <span class="number">1</span>)</span>
+<span class="line" style="--hanging:11ch">        <span class="comment"># Fully connected layer F5: (N, 400) Tensor input,</span></span>
+<span class="line" style="--hanging:11ch">        <span class="comment"># and outputs a (N, 120) Tensor, it uses RELU activation function</span></span>
+<span class="line" style="--hanging:11ch">        f5 = <span class="type">F</span>.<wbr/>relu(<wbr/><span class="built_in">self</span>.<wbr/>fc1(<wbr/>s4))</span>
+<span class="line" style="--hanging:11ch">        <span class="comment"># Fully connected layer F6: (N, 120) Tensor input,</span></span>
+<span class="line" style="--hanging:11ch">        <span class="comment"># and outputs a (N, 84) Tensor, it uses RELU activation function</span></span>
+<span class="line" style="--hanging:11ch">        f6 = <span class="type">F</span>.<wbr/>relu(<wbr/><span class="built_in">self</span>.<wbr/>fc2(<wbr/>f5))</span>
+<span class="line" style="--hanging:11ch">        <span class="comment"># Linear layer OUTPUT: (N, 84) Tensor input, and</span></span>
+<span class="line" style="--hanging:11ch">        <span class="comment"># outputs a (N, 10) Tensor</span></span>
+<span class="line" style="--hanging:11ch">        output = <span class="built_in">self</span>.<wbr/>fc3(<wbr/>f6)</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">return</span> output</span>
+
+<span class="line" style="--hanging:3ch">net = <span class="type">Net</span>(<wbr/>)</span>
+<span class="line" style="--hanging:3ch"><span class="built_in">print</span>(<wbr/>net)</span>
+
+<span class="line" style="--hanging:3ch"><span class="comment"># 运行记录</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment"># Net(</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#   (conv1): Conv2d(1, 6, kernel_size=(5, 5), stride=(1, 1))</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#   (conv2): Conv2d(6, 16, kernel_size=(5, 5), stride=(1, 1))</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#   (fc1): Linear(in_features=400, out_features=120, bias=True)</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#   (fc2): Linear(in_features=120, out_features=84, bias=True)</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#   (fc3): Linear(in_features=84, out_features=10, bias=True)</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment"># )</span></span>
+</code></pre>
+</div></details>
+<p>对输入 <span class="math inline unit">(N,1,32,32)</span>，每个无填充、步长 1 的 <span class="math inline unit">5\times5</span> 卷积使两边各缩短 4。每个 <span class="math inline unit">2\times2</span> 池化再将长宽减半。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>层</th>
+<th>除批次外的输出</th>
+<th>含偏置的参数量</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Conv1 + ReLU</td>
+<td data-col="除批次外的输出"><span class="math inline unit">6\times28\times28</span></td>
+<td data-col="含偏置的参数量"><span class="math inline unit">6(1\cdot25+1)=156</span></td>
+</tr>
+<tr>
+<td>MaxPool</td>
+<td data-col="除批次外的输出"><span class="math inline unit">6\times14\times14</span></td>
+<td data-col="含偏置的参数量">0</td>
+</tr>
+<tr>
+<td>Conv2 + ReLU</td>
+<td data-col="除批次外的输出"><span class="math inline unit">16\times10\times10</span></td>
+<td data-col="含偏置的参数量"><span class="math inline unit">16(6\cdot25+1)=2416</span></td>
+</tr>
+<tr>
+<td>MaxPool → Flatten</td>
+<td data-col="除批次外的输出"><span class="math inline unit">16\times5\times5\to400</span></td>
+<td data-col="含偏置的参数量">0</td>
+</tr>
+<tr>
+<td>FC1 + ReLU</td>
+<td data-col="除批次外的输出">120</td>
+<td data-col="含偏置的参数量"><span class="math inline unit">120(400+1)=48120</span></td>
+</tr>
+<tr>
+<td>FC2 + ReLU</td>
+<td data-col="除批次外的输出">84</td>
+<td data-col="含偏置的参数量"><span class="math inline unit">84(120+1)=10164</span></td>
+</tr>
+<tr>
+<td>FC3</td>
+<td data-col="除批次外的输出">10</td>
+<td data-col="含偏置的参数量"><span class="math inline unit">10(84+1)=850</span></td>
+</tr>
+</tbody>
+</table></div>
+<p><code>list(net.parameters())</code> 返回 10 个参数张量，对应 5 层各一份权重和偏置。第一份权重形状为 <span class="math inline unit">(6,1,5,5)</span>，各张量的标量参数共 61,706 个。随机输入一张 <span class="math inline unit">32\times32</span> 的图像会得到形状 <span class="math inline unit">(1,10)</span> 的输出。若直接沿用该网络处理原始 <span class="math inline unit">28\times28</span> 的 MNIST，应先调整图像大小或修改首个全连接层。</p>
+<details class="fold"><summary>数参数张量，查看第一层卷积核</summary><div>
+<pre><code class="language-python"><span class="line" style="--hanging:3ch">params = <span class="built_in">list</span>(<wbr/>net.<wbr/>parameters(<wbr/>))</span>
+<span class="line" style="--hanging:3ch"><span class="built_in">print</span>(<wbr/><span class="built_in">len</span>(<wbr/>params))</span>
+<span class="line" style="--hanging:3ch"><span class="built_in">print</span>(<wbr/>params[<span class="number">0</span>].<wbr/>size(<wbr/>))  <span class="comment"># conv1's .weight</span></span>
+
+<span class="line" style="--hanging:3ch"><span class="comment"># 运行记录</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment"># 10</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment"># torch.Size([6, 1, 5, 5])</span></span>
+</code></pre>
+</div></details>
+<details class="fold"><summary>一张随机图像的前向传播</summary><div>
+<pre><code class="language-python"><span class="line" style="--hanging:3ch">input = <span class="built_in">torch</span>.<wbr/>randn(<wbr/><span class="number">1</span>,<wbr/> <span class="number">1</span>,<wbr/> <span class="number">32</span>,<wbr/> <span class="number">32</span>)</span>
+<span class="line" style="--hanging:3ch">out = net(<wbr/>input)</span>
+<span class="line" style="--hanging:3ch"><span class="built_in">print</span>(<wbr/>out)</span>
+
+<span class="line" style="--hanging:3ch"><span class="comment"># 运行记录</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment"># tensor([[ 0.1453, -0.0590, -0.0065,  0.0905,  0.0146, -0.0805, -0.1211, -0.0394,</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#          -0.0181, -0.0136]], grad_fn=&lt;AddmmBackward0&gt;)</span></span>
+</code></pre>
+</div></details>
+<h3 id="section-23">批次与梯度缓冲区</h3>
+<p>对这个网络，批量输入采用 <span class="math inline unit">(N,C,H,W)</span>。单张图像 <span class="math inline unit">(C,H,W)</span> 可用 <code>unsqueeze(0)</code> 显式增加批次维。当前 <a href="https://docs.pytorch.org/docs/stable/generated/torch.nn.Conv2d.html">Conv2d</a> 也支持无批次的三维输入，但本例的 <code>flatten(x, 1)</code> 特意保留第 0 维，应传批量格式。先清空梯度，再对 10 维输出指定同形状的随机上游梯度。</p>
+<details class="fold"><summary>以随机向量启动一次反传</summary><div>
+<pre><code class="language-python"><span class="line" style="--hanging:3ch">net.<wbr/>zero_grad(<wbr/>)</span>
+<span class="line" style="--hanging:3ch">out.<wbr/>backward(<wbr/><span class="built_in">torch</span>.<wbr/>randn(<wbr/><span class="number">1</span>,<wbr/> <span class="number">10</span>))</span>
+</code></pre>
+</div></details>
+<div class="table"><table>
+<thead>
+<tr>
+<th>对象</th>
+<th>在训练中的作用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>torch.Tensor</code></td>
+<td data-col="">存数据，支持自动微分，可通过 <code>.grad</code> 查看已保留的梯度</td>
+</tr>
+<tr>
+<td><code>nn.Module</code></td>
+<td data-col="">组织子层与状态，提供设备迁移、导出、保存与载入等接口</td>
+</tr>
+<tr>
+<td><code>nn.Parameter</code></td>
+<td data-col="">特殊 Tensor，作为模块属性赋值后会注册成参数</td>
+</tr>
+<tr>
+<td><code>autograd.Function</code></td>
+<td data-col="">定义可微操作的前向与反向逻辑，为记录求导历史提供结点</td>
+</tr>
+</tbody>
+</table></div>
+<h2 data-outline="" id="Loss-Function"><span class="group-anchor" id="Define-a-Loss-function-and-optimizer"></span>Loss Function</h2>
+<p>损失函数比较网络的 <code>output</code> 和监督信号 <code>target</code>。本例用 <code>view(1, -1)</code> 将 10 个目标值整理成与输出一致的形状，再用 <code>nn.MSELoss()</code> 计算</p>
+<div class="math equation">L=\tfrac1{10}\sum_{i=1}^{10}(\hat y_i-y_i)^2.</div>
+<details class="fold"><summary>构造虚拟目标并计算 MSE</summary><div>
+<pre><code class="language-python"><span class="line" style="--hanging:3ch">output = net(<wbr/>input)</span>
+<span class="line" style="--hanging:3ch">target = <span class="built_in">torch</span>.<wbr/>randn(<wbr/><span class="number">10</span>)  <span class="comment"># a dummy target, for example</span></span>
+<span class="line" style="--hanging:3ch">target = target.<wbr/>view(<wbr/><span class="number">1</span>,<wbr/> -<span class="number">1</span>)  <span class="comment"># make it the same shape as output</span></span>
+<span class="line" style="--hanging:3ch">criterion = <span class="built_in">nn</span>.<wbr/><span class="type">MSELoss</span>(<wbr/>)</span>
+
+<span class="line" style="--hanging:3ch">loss = criterion(<wbr/>output,<wbr/> target)</span>
+<span class="line" style="--hanging:3ch"><span class="built_in">print</span>(<wbr/>loss)</span>
+
+<span class="line" style="--hanging:3ch"><span class="comment"># 运行记录</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment"># tensor(1.3619, grad_fn=&lt;MseLossBackward0&gt;)</span></span>
+</code></pre>
+</div></details>
+<p>沿前向依赖可将整个图写成</p>
+<ol class="route"><li>Input</li><li>Conv → ReLU → MaxPool</li><li>Conv → ReLU → MaxPool</li><li>Flatten</li></ol>
+<ol class="route"><li>Linear → ReLU</li><li>Linear → ReLU</li><li>Linear</li><li>MSELoss</li><li>Loss</li></ol>
+<p>反向读取 <code>loss.grad_fn.next_functions</code>，首先经过 <code>MseLossBackward</code>，随后可能看到最后线性层的 <code>AddmmBackward</code>。线性层有多个输入，沿第一个分支继续走，原输出显示 <code>AccumulateGrad</code>，对应偏置叶子。沿激活输入的分支才会回到前一层 ReLU。</p>
+<details class="fold"><summary>从损失向前追踪三个结点</summary><div>
+<pre><code class="language-python"><span class="line" style="--hanging:3ch"><span class="built_in">print</span>(<wbr/>loss.<wbr/>grad_fn)  <span class="comment"># MSELoss</span></span>
+<span class="line" style="--hanging:3ch"><span class="built_in">print</span>(<wbr/>loss.<wbr/>grad_fn.<wbr/>next_functions[<span class="number">0</span>][<span class="number">0</span>])  <span class="comment"># Linear</span></span>
+<span class="line" style="--hanging:3ch"><span class="built_in">print</span>(<wbr/>loss.<wbr/>grad_fn.<wbr/>next_functions[<span class="number">0</span>][<span class="number">0</span>].<wbr/>next_functions[<span class="number">0</span>][<span class="number">0</span>])  <span class="comment"># 此路径常通向 bias 的 AccumulateGrad</span></span>
+
+<span class="line" style="--hanging:3ch"><span class="comment"># 运行记录</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment"># &lt;MseLossBackward0 object at 0x7f64a56c75b0&gt;</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment"># &lt;AddmmBackward0 object at 0x7f64a56c40a0&gt;</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment"># &lt;AccumulateGrad object at 0x7f64a56c49a0&gt;</span></span>
+</code></pre>
+</div></details>
+<h2 data-outline="" id="Backprop">Backprop 与参数更新</h2>
+<p>清除旧梯度后，第一层卷积偏置的 <code>grad</code> 可为 <code>None</code>。执行 <code>loss.backward()</code> 后，六个输出通道各得到一个梯度。若每轮都做新的前向与反向却不清空缓冲区，梯度会在原有数值上继续累加。</p>
+<details class="fold"><summary>对照 conv1.bias.grad 在反向前后的变化</summary><div>
+<pre><code class="language-python"><span class="line" style="--hanging:3ch">net.<wbr/>zero_grad(<wbr/>)     <span class="comment"># zeroes the gradient buffers of all parameters</span></span>
+
+<span class="line" style="--hanging:3ch"><span class="built_in">print</span>(<wbr/><span class="string">'conv1.bias.grad before backward'</span>)</span>
+<span class="line" style="--hanging:3ch"><span class="built_in">print</span>(<wbr/>net.<wbr/>conv1.<wbr/>bias.<wbr/>grad)</span>
+
+<span class="line" style="--hanging:3ch">loss.<wbr/>backward(<wbr/>)</span>
+
+<span class="line" style="--hanging:3ch"><span class="built_in">print</span>(<wbr/><span class="string">'conv1.bias.grad after backward'</span>)</span>
+<span class="line" style="--hanging:3ch"><span class="built_in">print</span>(<wbr/>net.<wbr/>conv1.<wbr/>bias.<wbr/>grad)</span>
+
+<span class="line" style="--hanging:3ch"><span class="comment"># 运行记录</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment"># conv1.bias.grad before backward</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment"># None</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment"># conv1.bias.grad after backward</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment"># tensor([ 0.0081, -0.0080, -0.0039,  0.0150,  0.0003, -0.0105])</span></span>
+</code></pre>
+</div></details>
+<h3 id="What-about-data">Stochastic Gradient Descent</h3>
+<p>手工更新时用 <code>torch.no_grad()</code> 保护参数写入，避免把更新本身留在下一次求导历史中。也可以把更新交给 <code>torch.optim</code>。下面是两种等价写法，训练时选择其中一种。</p>
+<details class="fold"><summary>不经过优化器的原地 SGD 更新</summary><div>
+<pre><code class="language-python"><span class="line" style="--hanging:3ch"><span class="comment"># weight = weight - learning_rate * gradient</span></span>
+<span class="line" style="--hanging:3ch">learning_rate = <span class="number">0.01</span></span>
+<span class="line" style="--hanging:3ch"><span class="keyword">with</span> <span class="built_in">torch</span>.<wbr/>no_grad(<wbr/>):</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">for</span> f <span class="keyword">in</span> net.<wbr/>parameters(<wbr/>):</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">if</span> f.<wbr/>grad <span class="keyword">is</span> <span class="keyword">not</span> <span class="keyword">None</span>:</span>
+<span class="line" style="--hanging:14ch">            f.<wbr/>sub_(<wbr/>f.<wbr/>grad,<wbr/> alpha=learning_rate)</span>
+</code></pre>
+</div></details>
+<details class="fold"><summary>用 torch.optim.SGD 完成一轮</summary><div>
+<pre><code class="language-python"><span class="line" style="--hanging:3ch"><span class="keyword">import</span> <span class="built_in">torch</span>.<wbr/>optim <span class="keyword">as</span> optim</span>
+
+<span class="line" style="--hanging:3ch"><span class="comment"># create your optimizer</span></span>
+<span class="line" style="--hanging:3ch">optimizer = optim.<wbr/><span class="type">SGD</span>(<wbr/>net.<wbr/>parameters(<wbr/>),<wbr/> lr=<span class="number">0.01</span>)</span>
+
+<span class="line" style="--hanging:3ch"><span class="comment"># in your training loop:</span></span>
+<span class="line" style="--hanging:3ch">optimizer.<wbr/>zero_grad(<wbr/>)   <span class="comment"># zero the gradient buffers</span></span>
+<span class="line" style="--hanging:3ch">output = net(<wbr/>input)</span>
+<span class="line" style="--hanging:3ch">loss = criterion(<wbr/>output,<wbr/> target)</span>
+<span class="line" style="--hanging:3ch">loss.<wbr/>backward(<wbr/>)</span>
+<span class="line" style="--hanging:3ch">optimizer.<wbr/>step(<wbr/>)    <span class="comment"># Does the update</span></span>
+</code></pre>
+</div></details>
+<p>SGD、Nesterov-SGD、Adam、RMSprop 等优化器都遵循类似的调用结构。除非有意跨批次累积梯度，每轮反传前调用 <code>optimizer.zero_grad()</code>。</p>
+<a class="continue" href="#classifier">CIFAR-10 →</a></section><section aria-label="CIFAR-10" class="chapter" id="classifier"><h2 class="part-label">CIFAR-10</h2><h2 data-outline="" id="Training-a-Classifier"><span class="group-anchor" id="Training-an-image-classifier"></span>Training a Classifier</h2>
+<p>数据常先用 Python 工具读成数组，再转换成 Tensor。图像可用 Pillow 或 OpenCV，音频可用 SciPy 或 librosa，文本可用 Python、Cython、NLTK 或 spaCy。视觉任务中，<code>torchvision.datasets</code> 封装 ImageNet、CIFAR-10、MNIST 等数据集，配合图像变换和 <code>torch.utils.data.DataLoader</code> 分批读取。</p>
+<div class="pair">
+<div class="text">
+<h3 id="section-28">CIFAR-10</h3>
+<p>每张彩色图有 <span class="math inline unit">32\times32</span> 个像素，转换后的形状为 <span class="math inline unit">(3,32,32)</span>。按类别下标从 0 到 9，依次为 airplane、automobile、bird、cat、deer、dog、frog、horse、ship、truck。代码用 plane、car 简写前两类。</p>
+</div>
+<figure class="plate" id="fig-5"><img alt="图 5 · CIFAR-10 的十个类别，每一行是同一类别的不同样本" data-index="5" decoding="async" height="651" loading="lazy" src="/media/e8d9eb3333359241314a.webp" tabindex="0" width="1372"/><figcaption><em>05</em> CIFAR-10 的十个类别，每一行是同一类别的不同样本</figcaption></figure>
+</div>
+<ol class="route"><li>加载并标准化</li><li>定义 CNN</li><li>损失与优化器</li><li>训练</li><li>测试</li></ol>
+<h2 data-outline="" id="Load-and-normalize-CIFAR10">Load and Normalize CIFAR-10</h2>
+<p><code>ToTensor()</code> 将常见 8 位 PIL 图片转换为 <span class="math inline unit">[0,1]</span> 内的浮点张量，<code>Normalize</code> 用每通道均值 0.5、标准差 0.5 作变换，<span class="math inline unit">x'=(x-0.5)/0.5=2x-1</span>，得到 <span class="math inline unit">[-1,1]</span> 的输入。训练数据打乱，测试数据保持顺序，每批 4 张。</p>
+<details class="fold"><summary>定义变换、训练集、测试集和 DataLoader</summary><div>
+<pre><code class="language-python"><span class="line" style="--hanging:3ch"><span class="keyword">import</span> <span class="built_in">torch</span></span>
+<span class="line" style="--hanging:3ch"><span class="keyword">import</span> torchvision</span>
+<span class="line" style="--hanging:3ch"><span class="keyword">import</span> torchvision.<wbr/>transforms <span class="keyword">as</span> transforms</span>
+
+<span class="line" style="--hanging:3ch">transform = transforms.<wbr/><span class="type">Compose</span>(<wbr/></span>
+<span class="line" style="--hanging:7ch">    [transforms.<wbr/><span class="type">ToTensor</span>(<wbr/>),<wbr/></span>
+<span class="line" style="--hanging:8ch">     transforms.<wbr/><span class="type">Normalize</span>(<wbr/>(<wbr/><span class="number">0.5</span>,<wbr/> <span class="number">0.5</span>,<wbr/> <span class="number">0.5</span>),<wbr/> (<wbr/><span class="number">0.5</span>,<wbr/> <span class="number">0.5</span>,<wbr/> <span class="number">0.5</span>))])</span>
+
+<span class="line" style="--hanging:3ch">batch_size = <span class="number">4</span></span>
+
+<span class="line" style="--hanging:3ch">trainset = torchvision.<wbr/>datasets.<wbr/><span class="type">CIFAR10</span>(<wbr/>root=<span class="string">'./data'</span>,<wbr/> train=<span class="keyword">True</span>,<wbr/></span>
+<span class="line" style="--hanging:14ch">                                        download=<span class="keyword">True</span>,<wbr/> transform=transform)</span>
+<span class="line" style="--hanging:3ch">trainloader = <span class="built_in">torch</span>.<wbr/>utils.<wbr/>data.<wbr/><span class="type">DataLoader</span>(<wbr/>trainset,<wbr/> batch_size=batch_size,<wbr/></span>
+<span class="line" style="--hanging:14ch">                                          shuffle=<span class="keyword">True</span>,<wbr/> num_workers=<span class="number">2</span>)</span>
+
+<span class="line" style="--hanging:3ch">testset = torchvision.<wbr/>datasets.<wbr/><span class="type">CIFAR10</span>(<wbr/>root=<span class="string">'./data'</span>,<wbr/> train=<span class="keyword">False</span>,<wbr/></span>
+<span class="line" style="--hanging:14ch">                                       download=<span class="keyword">True</span>,<wbr/> transform=transform)</span>
+<span class="line" style="--hanging:3ch">testloader = <span class="built_in">torch</span>.<wbr/>utils.<wbr/>data.<wbr/><span class="type">DataLoader</span>(<wbr/>testset,<wbr/> batch_size=batch_size,<wbr/></span>
+<span class="line" style="--hanging:14ch">                                         shuffle=<span class="keyword">False</span>,<wbr/> num_workers=<span class="number">2</span>)</span>
+
+<span class="line" style="--hanging:3ch">classes = (<wbr/><span class="string">'plane'</span>,<wbr/> <span class="string">'car'</span>,<wbr/> <span class="string">'bird'</span>,<wbr/> <span class="string">'cat'</span>,<wbr/></span>
+<span class="line" style="--hanging:14ch">           <span class="string">'deer'</span>,<wbr/> <span class="string">'dog'</span>,<wbr/> <span class="string">'frog'</span>,<wbr/> <span class="string">'horse'</span>,<wbr/> <span class="string">'ship'</span>,<wbr/> <span class="string">'truck'</span>)</span>
+
+<span class="line" style="--hanging:3ch"><span class="comment"># 运行记录</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#   0%|          | 0.00/170M [00:00&lt;?, ?B/s]</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#   0%|          | 688k/170M [00:00&lt;00:24, 6.88MB/s]</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#   5%|4         | 7.93M/170M [00:00&lt;00:03, 45.4MB/s]</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#  11%|#         | 18.5M/170M [00:00&lt;00:02, 73.0MB/s]</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#  17%|#6        | 28.4M/170M [00:00&lt;00:01, 83.1MB/s]</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#  22%|##2       | 38.2M/170M [00:00&lt;00:01, 88.4MB/s]</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#  28%|##8       | 48.3M/170M [00:00&lt;00:01, 92.6MB/s]</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#  34%|###4      | 58.0M/170M [00:00&lt;00:01, 94.0MB/s]</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#  40%|###9      | 67.9M/170M [00:00&lt;00:01, 95.5MB/s]</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#  46%|####5     | 78.3M/170M [00:00&lt;00:00, 98.1MB/s]</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#  52%|#####1    | 88.1M/170M [00:01&lt;00:00, 97.8MB/s]</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#  57%|#####7    | 98.0M/170M [00:01&lt;00:00, 98.1MB/s]</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#  63%|######3   | 108M/170M [00:01&lt;00:00, 98.6MB/s]</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#  69%|######9   | 118M/170M [00:01&lt;00:00, 98.1MB/s]</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#  75%|#######4  | 128M/170M [00:01&lt;00:00, 98.6MB/s]</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#  81%|########  | 138M/170M [00:01&lt;00:00, 97.3MB/s]</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#  87%|########6 | 148M/170M [00:01&lt;00:00, 98.7MB/s]</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#  93%|#########2| 158M/170M [00:01&lt;00:00, 97.9MB/s]</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#  98%|#########8| 168M/170M [00:01&lt;00:00, 98.5MB/s]</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment"># 100%|##########| 170M/170M [00:01&lt;00:00, 92.7MB/s]</span></span>
+</code></pre>
+</div></details>
+<p>Windows 上多进程加载遇到 <code>BrokenPipeError</code> 时，可先把 <code>num_workers</code> 设为 0 排查。脚本的多进程入口还需放在 <code>if __name__ == "__main__"</code> 内。</p>
+<div class="pair">
+<div class="text">
+<h3 id="section-30">查看一批训练样本</h3>
+<p><code>make_grid</code> 将四张图排成一行。显示前执行 <span class="math inline unit">x=x'/2+0.5</span> 恢复像素值，用 <code>transpose(1, 2, 0)</code> 将 CHW 转为 HWC。依次打印出 frog、plane、deer、car。</p>
+<details class="fold"><summary>反归一化、显示网格并打印标签</summary><div>
+<pre><code class="language-python"><span class="line" style="--hanging:3ch"><span class="keyword">import</span> matplotlib.<wbr/>pyplot <span class="keyword">as</span> plt</span>
+<span class="line" style="--hanging:3ch"><span class="keyword">import</span> numpy <span class="keyword">as</span> np</span>
+
+<span class="line" style="--hanging:3ch"><span class="comment"># functions to show an image</span></span>
+
+<span class="line" style="--hanging:3ch"><span class="keyword">def</span> <span class="type">imshow</span>(<wbr/>img):</span>
+<span class="line" style="--hanging:7ch">    img = img / <span class="number">2</span> + <span class="number">0.5</span>     <span class="comment"># unnormalize</span></span>
+<span class="line" style="--hanging:7ch">    npimg = img.<wbr/>numpy(<wbr/>)</span>
+<span class="line" style="--hanging:7ch">    plt.<wbr/>imshow(<wbr/>np.<wbr/>transpose(<wbr/>npimg,<wbr/> (<wbr/><span class="number">1</span>,<wbr/> <span class="number">2</span>,<wbr/> <span class="number">0</span>)))</span>
+<span class="line" style="--hanging:7ch">    plt.<wbr/>show(<wbr/>)</span>
+
+<span class="line" style="--hanging:3ch"><span class="comment"># get some random training images</span></span>
+<span class="line" style="--hanging:3ch">dataiter = iter(<wbr/>trainloader)</span>
+<span class="line" style="--hanging:3ch">images,<wbr/> labels = next(<wbr/>dataiter)</span>
+
+<span class="line" style="--hanging:3ch"><span class="comment"># show images</span></span>
+<span class="line" style="--hanging:3ch">imshow(<wbr/>torchvision.<wbr/>utils.<wbr/>make_grid(<wbr/>images))</span>
+<span class="line" style="--hanging:3ch"><span class="comment"># print labels</span></span>
+<span class="line" style="--hanging:3ch"><span class="built_in">print</span>(<wbr/><span class="string">' '</span>.<wbr/>join(<wbr/><span class="string">f'{classes[labels[j]]:5s}'</span> <span class="keyword">for</span> j <span class="keyword">in</span> <span class="built_in">range</span>(<wbr/>batch_size)))</span>
+
+<span class="line" style="--hanging:3ch"><span class="comment"># 运行记录</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment"># frog  plane deer  car</span></span>
+</code></pre>
+</div></details>
+</div>
+<figure class="plate" id="fig-6"><img alt="图 6 · 同一批训练图像，依次为蛙、飞机、鹿、汽车" data-index="6" decoding="async" height="407" loading="lazy" src="/media/39cdcd3fa7234023c581.webp" tabindex="0" width="1288"/><figcaption><em>06</em> 同一批训练图像，依次为蛙、飞机、鹿、汽车</figcaption></figure>
+</div>
+<h2 data-outline="" id="section-31">从单通道 LeNet 到彩色图像</h2>
+<p>保留卷积核和池化尺寸，只把第一层改为 <code>nn.Conv2d(3, 6, 5)</code>。第一层参数量增加 <span class="math inline unit">6(3-1)5^2=300</span>，展平后仍是 400 维。最后输出 10 个原始分数（Logits）。</p>
+<details class="fold"><summary>三通道卷积分类器</summary><div>
+<pre><code class="language-python"><span class="line" style="--hanging:3ch"><span class="keyword">import</span> <span class="built_in">torch</span>.<wbr/><span class="built_in">nn</span> <span class="keyword">as</span> <span class="built_in">nn</span></span>
+<span class="line" style="--hanging:3ch"><span class="keyword">import</span> <span class="built_in">torch</span>.<wbr/><span class="built_in">nn</span>.<wbr/>functional <span class="keyword">as</span> <span class="type">F</span></span>
+
+
+<span class="line" style="--hanging:3ch"><span class="keyword">class</span> <span class="type">Net</span>(<wbr/><span class="built_in">nn</span>.<wbr/><span class="type">Module</span>):</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">def</span> <span class="type">__init__</span>(<wbr/><span class="built_in">self</span>):</span>
+<span class="line" style="--hanging:11ch">        <span class="built_in">super</span>(<wbr/>).<wbr/>__init__(<wbr/>)</span>
+<span class="line" style="--hanging:11ch">        <span class="built_in">self</span>.<wbr/>conv1 = <span class="built_in">nn</span>.<wbr/><span class="type">Conv2d</span>(<wbr/><span class="number">3</span>,<wbr/> <span class="number">6</span>,<wbr/> <span class="number">5</span>)</span>
+<span class="line" style="--hanging:11ch">        <span class="built_in">self</span>.<wbr/>pool = <span class="built_in">nn</span>.<wbr/><span class="type">MaxPool2d</span>(<wbr/><span class="number">2</span>,<wbr/> <span class="number">2</span>)</span>
+<span class="line" style="--hanging:11ch">        <span class="built_in">self</span>.<wbr/>conv2 = <span class="built_in">nn</span>.<wbr/><span class="type">Conv2d</span>(<wbr/><span class="number">6</span>,<wbr/> <span class="number">16</span>,<wbr/> <span class="number">5</span>)</span>
+<span class="line" style="--hanging:11ch">        <span class="built_in">self</span>.<wbr/>fc1 = <span class="built_in">nn</span>.<wbr/><span class="type">Linear</span>(<wbr/><span class="number">16</span> * <span class="number">5</span> * <span class="number">5</span>,<wbr/> <span class="number">120</span>)</span>
+<span class="line" style="--hanging:11ch">        <span class="built_in">self</span>.<wbr/>fc2 = <span class="built_in">nn</span>.<wbr/><span class="type">Linear</span>(<wbr/><span class="number">120</span>,<wbr/> <span class="number">84</span>)</span>
+<span class="line" style="--hanging:11ch">        <span class="built_in">self</span>.<wbr/>fc3 = <span class="built_in">nn</span>.<wbr/><span class="type">Linear</span>(<wbr/><span class="number">84</span>,<wbr/> <span class="number">10</span>)</span>
+
+<span class="line" style="--hanging:7ch">    <span class="keyword">def</span> <span class="type">forward</span>(<wbr/><span class="built_in">self</span>,<wbr/> x):</span>
+<span class="line" style="--hanging:11ch">        x = <span class="built_in">self</span>.<wbr/>pool(<wbr/><span class="type">F</span>.<wbr/>relu(<wbr/><span class="built_in">self</span>.<wbr/>conv1(<wbr/>x)))</span>
+<span class="line" style="--hanging:11ch">        x = <span class="built_in">self</span>.<wbr/>pool(<wbr/><span class="type">F</span>.<wbr/>relu(<wbr/><span class="built_in">self</span>.<wbr/>conv2(<wbr/>x)))</span>
+<span class="line" style="--hanging:11ch">        x = <span class="built_in">torch</span>.<wbr/>flatten(<wbr/>x,<wbr/> <span class="number">1</span>) <span class="comment"># flatten all dimensions except batch</span></span>
+<span class="line" style="--hanging:11ch">        x = <span class="type">F</span>.<wbr/>relu(<wbr/><span class="built_in">self</span>.<wbr/>fc1(<wbr/>x))</span>
+<span class="line" style="--hanging:11ch">        x = <span class="type">F</span>.<wbr/>relu(<wbr/><span class="built_in">self</span>.<wbr/>fc2(<wbr/>x))</span>
+<span class="line" style="--hanging:11ch">        x = <span class="built_in">self</span>.<wbr/>fc3(<wbr/>x)</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">return</span> x</span>
+
+
+<span class="line" style="--hanging:3ch">net = <span class="type">Net</span>(<wbr/>)</span>
+</code></pre>
+</div></details>
+<h3 id="section-32">Classification Cross-Entropy 与 Momentum</h3>
+<p><code>nn.CrossEntropyLoss</code> 直接接收 Logits 和类别索引。对单张图像真类 <span class="math inline unit">y</span>，</p>
+<div class="math equation">L=-z_y+\log\sum_{c=1}^{10}e^{z_c}.</div><p>用学习率 0.001、动量 0.9 的 SGD 更新。每轮遍历训练集，每 2000 个批次打印一次最近一段的平均损失。</p>
+<details class="fold"><summary>交叉熵与带动量的 SGD</summary><div>
+<pre><code class="language-python"><span class="line" style="--hanging:3ch"><span class="keyword">import</span> <span class="built_in">torch</span>.<wbr/>optim <span class="keyword">as</span> optim</span>
+
+<span class="line" style="--hanging:3ch">criterion = <span class="built_in">nn</span>.<wbr/><span class="type">CrossEntropyLoss</span>(<wbr/>)</span>
+<span class="line" style="--hanging:3ch">optimizer = optim.<wbr/><span class="type">SGD</span>(<wbr/>net.<wbr/>parameters(<wbr/>),<wbr/> lr=<span class="number">0.001</span>,<wbr/> momentum=<span class="number">0.9</span>)</span>
+</code></pre>
+</div></details>
+<details class="fold"><summary>训练两个 epoch 并记录平均损失</summary><div>
+<pre><code class="language-python"><span class="line" style="--hanging:3ch"><span class="keyword">for</span> epoch <span class="keyword">in</span> <span class="built_in">range</span>(<wbr/><span class="number">2</span>):  <span class="comment"># loop over the dataset multiple times</span></span>
+
+<span class="line" style="--hanging:7ch">    running_loss = <span class="number">0.0</span></span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">for</span> i,<wbr/> data <span class="keyword">in</span> <span class="built_in">enumerate</span>(<wbr/>trainloader,<wbr/> <span class="number">0</span>):</span>
+<span class="line" style="--hanging:11ch">        <span class="comment"># get the inputs; data is a list of [inputs, labels]</span></span>
+<span class="line" style="--hanging:11ch">        inputs,<wbr/> labels = data</span>
+
+<span class="line" style="--hanging:11ch">        <span class="comment"># zero the parameter gradients</span></span>
+<span class="line" style="--hanging:11ch">        optimizer.<wbr/>zero_grad(<wbr/>)</span>
+
+<span class="line" style="--hanging:11ch">        <span class="comment"># forward + backward + optimize</span></span>
+<span class="line" style="--hanging:11ch">        outputs = net(<wbr/>inputs)</span>
+<span class="line" style="--hanging:11ch">        loss = criterion(<wbr/>outputs,<wbr/> labels)</span>
+<span class="line" style="--hanging:11ch">        loss.<wbr/>backward(<wbr/>)</span>
+<span class="line" style="--hanging:11ch">        optimizer.<wbr/>step(<wbr/>)</span>
+
+<span class="line" style="--hanging:11ch">        <span class="comment"># print statistics</span></span>
+<span class="line" style="--hanging:11ch">        running_loss += loss.<wbr/>item(<wbr/>)</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">if</span> i % <span class="number">2000</span> == <span class="number">1999</span>:    <span class="comment"># print every 2000 mini-batches</span></span>
+<span class="line" style="--hanging:14ch">            <span class="built_in">print</span>(<wbr/><span class="string">f'[{epoch + 1}, {i + 1:5d}] loss: {running_loss / 2000:.3f}'</span>)</span>
+<span class="line" style="--hanging:14ch">            running_loss = <span class="number">0.0</span></span>
+
+<span class="line" style="--hanging:3ch"><span class="built_in">print</span>(<wbr/><span class="string">'Finished Training'</span>)</span>
+
+<span class="line" style="--hanging:3ch"><span class="comment"># 运行记录</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment"># [1,  2000] loss: 2.144</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment"># [1,  4000] loss: 1.835</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment"># [1,  6000] loss: 1.677</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment"># [1,  8000] loss: 1.573</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment"># [1, 10000] loss: 1.526</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment"># [1, 12000] loss: 1.447</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment"># [2,  2000] loss: 1.405</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment"># [2,  4000] loss: 1.363</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment"># [2,  6000] loss: 1.341</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment"># [2,  8000] loss: 1.340</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment"># [2, 10000] loss: 1.315</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment"># [2, 12000] loss: 1.281</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment"># Finished Training</span></span>
+</code></pre>
+</div></details>
+<div class="pair">
+<div class="text">
+<h3 id="section-33">原训练记录</h3>
+<p>第一次打印的平均损失为 2.144，第二轮最后一次打印为 1.281。横轴是已经处理的批次数。每轮共 <span class="math inline unit">50000/4=12500</span> 批，末尾 500 批进行了更新，但不满一次输出间隔。图中保留这段间隔。</p>
+<p>保存模型时导出 <code>state_dict()</code>，其中包含注册的参数与持久化缓冲区。</p>
+<details class="fold"><summary>将网络状态保存到 cifar_net.pth</summary><div>
+<pre><code class="language-python"><span class="line" style="--hanging:3ch"><span class="type">PATH</span> = <span class="string">'./cifar_net.pth'</span></span>
+<span class="line" style="--hanging:3ch"><span class="built_in">torch</span>.<wbr/>save(<wbr/>net.<wbr/>state_dict(<wbr/>),<wbr/> <span class="type">PATH</span>)</span>
+</code></pre>
+</div></details>
+</div>
+<div class="sketch" data-args="" data-panel="cifarProgress"></div>
+</div>
+<h2 data-outline="" id="Train-the-network"><span class="group-anchor" id="Test-the-network-on-the-test-data"></span>Test the Network</h2>
+<p>测试时从独立的测试集中取样本，比较预测标签和真实标签。为了演示存取流程，重新创建相同结构的网络，再载入刚保存的状态。同一进程中直接使用训练好的网络也可以。</p>
+<div class="pair">
+<div class="text">
+<details class="fold"><summary>读取并显示测试批次</summary><div>
+<pre><code class="language-python"><span class="line" style="--hanging:3ch">dataiter = iter(<wbr/>testloader)</span>
+<span class="line" style="--hanging:3ch">images,<wbr/> labels = next(<wbr/>dataiter)</span>
+
+<span class="line" style="--hanging:3ch"><span class="comment"># print images</span></span>
+<span class="line" style="--hanging:3ch">imshow(<wbr/>torchvision.<wbr/>utils.<wbr/>make_grid(<wbr/>images))</span>
+<span class="line" style="--hanging:3ch"><span class="built_in">print</span>(<wbr/><span class="string">'GroundTruth: '</span>,<wbr/> <span class="string">' '</span>.<wbr/>join(<wbr/><span class="string">f'{classes[labels[j]]:5s}'</span> <span class="keyword">for</span> j <span class="keyword">in</span> <span class="built_in">range</span>(<wbr/><span class="number">4</span>)))</span>
+
+<span class="line" style="--hanging:3ch"><span class="comment"># 运行记录</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment"># GroundTruth:  cat   ship  ship  plane</span></span>
+</code></pre>
+</div></details>
+<details class="fold"><summary>创建网络并加载 state_dict</summary><div>
+<pre><code class="language-python"><span class="line" style="--hanging:3ch">net = <span class="type">Net</span>(<wbr/>)</span>
+<span class="line" style="--hanging:3ch">net.<wbr/>load_state_dict(<wbr/><span class="built_in">torch</span>.<wbr/>load(<wbr/><span class="type">PATH</span>,<wbr/> weights_only=<span class="keyword">True</span>))</span>
+
+<span class="line" style="--hanging:3ch"><span class="comment"># 运行记录</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment"># &lt;All keys matched successfully&gt;</span></span>
+</code></pre>
+</div></details>
+<details class="fold"><summary>在 10 个分数中选择最大值的类别</summary><div>
+<pre><code class="language-python"><span class="line" style="--hanging:3ch">net.<wbr/>eval(<wbr/>)</span>
+<span class="line" style="--hanging:3ch">outputs = net(<wbr/>images)</span>
+<span class="line" style="--hanging:3ch">_,<wbr/> predicted = <span class="built_in">torch</span>.<wbr/><span class="built_in">max</span>(<wbr/>outputs,<wbr/> <span class="number">1</span>)</span>
+
+<span class="line" style="--hanging:3ch"><span class="built_in">print</span>(<wbr/><span class="string">'Predicted: '</span>,<wbr/> <span class="string">' '</span>.<wbr/>join(<wbr/><span class="string">f'{classes[predicted[j]]:5s}'</span></span>
+<span class="line" style="--hanging:14ch">                              <span class="keyword">for</span> j <span class="keyword">in</span> <span class="built_in">range</span>(<wbr/><span class="number">4</span>)))</span>
+
+<span class="line" style="--hanging:3ch"><span class="comment"># 运行记录</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment"># Predicted:  cat   ship  truck ship</span></span>
+</code></pre>
+</div></details>
+<div class="table"><table>
+<thead>
+<tr>
+<th>图像</th>
+<th>真值</th>
+<th>预测</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td data-col="真值">cat</td>
+<td data-col="预测">cat</td>
+</tr>
+<tr>
+<td>2</td>
+<td data-col="真值">ship</td>
+<td data-col="预测">ship</td>
+</tr>
+<tr>
+<td>3</td>
+<td data-col="真值">ship</td>
+<td data-col="预测">truck</td>
+</tr>
+<tr>
+<td>4</td>
+<td data-col="真值">plane</td>
+<td data-col="预测">ship</td>
+</tr>
+</tbody>
+</table></div>
+</div>
+<figure class="plate" id="fig-7"><img alt="图 7 · 测试样本中的猫、两艘船和飞机" data-index="7" decoding="async" height="378" loading="lazy" src="/media/941b3cb95fc0fa0f6bbd.webp" tabindex="0" width="1343"/><figcaption><em>07</em> 测试样本中的猫、两艘船和飞机</figcaption></figure>
+</div>
+<h3 id="section-35">整体准确率与分类别结果</h3>
+<p>在 <code>eval()</code> 模式中用 <code>no_grad()</code> 关闭梯度记录。<code>torch.max(outputs, 1)</code> 同时返回最大分数和类别下标。把正确的预测数相加，再除以测试样本数。</p>
+<details class="fold"><summary>遍历全部 10,000 张测试图像</summary><div>
+<pre><code class="language-python"><span class="line" style="--hanging:3ch">net.<wbr/>eval(<wbr/>)</span>
+<span class="line" style="--hanging:3ch">correct = <span class="number">0</span></span>
+<span class="line" style="--hanging:3ch">total = <span class="number">0</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment"># since we're not training, we don't need to calculate the gradients for our outputs</span></span>
+<span class="line" style="--hanging:3ch"><span class="keyword">with</span> <span class="built_in">torch</span>.<wbr/>no_grad(<wbr/>):</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">for</span> data <span class="keyword">in</span> testloader:</span>
+<span class="line" style="--hanging:11ch">        images,<wbr/> labels = data</span>
+<span class="line" style="--hanging:11ch">        <span class="comment"># calculate outputs by running images through the network</span></span>
+<span class="line" style="--hanging:11ch">        outputs = net(<wbr/>images)</span>
+<span class="line" style="--hanging:11ch">        <span class="comment"># the class with the highest energy is what we choose as prediction</span></span>
+<span class="line" style="--hanging:11ch">        _,<wbr/> predicted = <span class="built_in">torch</span>.<wbr/><span class="built_in">max</span>(<wbr/>outputs,<wbr/> <span class="number">1</span>)</span>
+<span class="line" style="--hanging:11ch">        total += labels.<wbr/>size(<wbr/><span class="number">0</span>)</span>
+<span class="line" style="--hanging:11ch">        correct += (<wbr/>predicted == labels).<wbr/><span class="built_in">sum</span>(<wbr/>).<wbr/>item(<wbr/>)</span>
+
+<span class="line" style="--hanging:3ch"><span class="built_in">print</span>(<wbr/><span class="string">f'Accuracy of the network on the 10000 test images: {100 * correct // total} %'</span>)</span>
+
+<span class="line" style="--hanging:3ch"><span class="comment"># 运行记录</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment"># Accuracy of the network on the 10000 test images: 54 %</span></span>
+</code></pre>
+</div></details>
+<details class="fold"><summary>按真实类别统计正确数与总数</summary><div>
+<pre><code class="language-python"><span class="line" style="--hanging:3ch">net.<wbr/>eval(<wbr/>)</span>
+<span class="line" style="--hanging:3ch"><span class="comment"># prepare to count predictions for each class</span></span>
+<span class="line" style="--hanging:3ch">correct_pred = {classname: <span class="number">0</span> <span class="keyword">for</span> classname <span class="keyword">in</span> classes}</span>
+<span class="line" style="--hanging:3ch">total_pred = {classname: <span class="number">0</span> <span class="keyword">for</span> classname <span class="keyword">in</span> classes}</span>
+
+<span class="line" style="--hanging:3ch"><span class="comment"># again no gradients needed</span></span>
+<span class="line" style="--hanging:3ch"><span class="keyword">with</span> <span class="built_in">torch</span>.<wbr/>no_grad(<wbr/>):</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">for</span> data <span class="keyword">in</span> testloader:</span>
+<span class="line" style="--hanging:11ch">        images,<wbr/> labels = data</span>
+<span class="line" style="--hanging:11ch">        outputs = net(<wbr/>images)</span>
+<span class="line" style="--hanging:11ch">        _,<wbr/> predictions = <span class="built_in">torch</span>.<wbr/><span class="built_in">max</span>(<wbr/>outputs,<wbr/> <span class="number">1</span>)</span>
+<span class="line" style="--hanging:11ch">        <span class="comment"># collect the correct predictions for each class</span></span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">for</span> label,<wbr/> prediction <span class="keyword">in</span> <span class="built_in">zip</span>(<wbr/>labels,<wbr/> predictions):</span>
+<span class="line" style="--hanging:14ch">            <span class="keyword">if</span> label == prediction:</span>
+<span class="line" style="--hanging:14ch">                correct_pred[classes[label]] += <span class="number">1</span></span>
+<span class="line" style="--hanging:14ch">            total_pred[classes[label]] += <span class="number">1</span></span>
+
+<span class="line" style="--hanging:3ch"><span class="comment"># print accuracy for each class</span></span>
+<span class="line" style="--hanging:3ch"><span class="keyword">for</span> classname,<wbr/> correct_count <span class="keyword">in</span> correct_pred.<wbr/>items(<wbr/>):</span>
+<span class="line" style="--hanging:7ch">    accuracy = <span class="number">100</span> * <span class="built_in">float</span>(<wbr/>correct_count) / total_pred[classname]</span>
+<span class="line" style="--hanging:7ch">    <span class="built_in">print</span>(<wbr/><span class="string">f'Accuracy for class: {classname:5s} is {accuracy:.1f} %'</span>)</span>
+
+<span class="line" style="--hanging:3ch"><span class="comment"># 运行记录</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment"># Accuracy for class: plane is 37.9 %</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment"># Accuracy for class: car   is 62.2 %</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment"># Accuracy for class: bird  is 45.6 %</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment"># Accuracy for class: cat   is 29.2 %</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment"># Accuracy for class: deer  is 50.3 %</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment"># Accuracy for class: dog   is 45.9 %</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment"># Accuracy for class: frog  is 60.1 %</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment"># Accuracy for class: horse is 70.3 %</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment"># Accuracy for class: ship  is 82.9 %</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment"># Accuracy for class: truck is 63.1 %</span></span>
+</code></pre>
+</div></details>
+<figure class="bars"><figcaption>原记录中各类别的准确率</figcaption><div class="band"><span>plane</span><div><i class="" style="--w:37.9%"></i></div><b>37.9%</b></div><div class="band"><span>car</span><div><i class="" style="--w:62.2%"></i></div><b>62.2%</b></div><div class="band"><span>bird</span><div><i class="" style="--w:45.6%"></i></div><b>45.6%</b></div><div class="band"><span>cat</span><div><i class="" style="--w:29.2%"></i></div><b>29.2%</b></div><div class="band"><span>deer</span><div><i class="" style="--w:50.3%"></i></div><b>50.3%</b></div><div class="band"><span>dog</span><div><i class="" style="--w:45.9%"></i></div><b>45.9%</b></div><div class="band"><span>frog</span><div><i class="" style="--w:60.1%"></i></div><b>60.1%</b></div><div class="band"><span>horse</span><div><i class="" style="--w:70.3%"></i></div><b>70.3%</b></div><div class="band"><span>ship</span><div><i class="on" style="--w:82.9%"></i></div><b>82.9%</b></div><div class="band"><span>truck</span><div><i class="" style="--w:63.1%"></i></div><b>63.1%</b></div></figure>
+<p>原程序用整除打印 <strong>54%</strong>，高于十类均匀猜测的 10%。测试集每类各 1000 张，按上表平均得到 54.75%。这组数字来自同一次学习记录，重新随机初始化与打乱样本后会有波动。</p>
+<h2 data-outline="" id="Training-on-GPU">Training on GPU</h2>
+<p>优先选第一张可见 CUDA 设备，没有 CUDA 时沿用 CPU。<code>net.to(device)</code> 会递归移动注册的参数和缓冲区。正式在新设备训练时，应先移动网络再创建优化器，并将每一批输入和标签送到同一设备。</p>
+<details class="fold"><summary>确定训练设备</summary><div>
+<pre><code class="language-python"><span class="line" style="--hanging:3ch">device = <span class="built_in">torch</span>.<wbr/>device(<wbr/><span class="string">'cuda:0'</span> <span class="keyword">if</span> <span class="built_in">torch</span>.<wbr/>cuda.<wbr/>is_available(<wbr/>) <span class="keyword">else</span> <span class="string">'cpu'</span>)</span>
+
+<span class="line" style="--hanging:3ch"><span class="comment"># Assuming that we are on a CUDA machine, this should print a CUDA device:</span></span>
+
+<span class="line" style="--hanging:3ch"><span class="built_in">print</span>(<wbr/>device)</span>
+
+<span class="line" style="--hanging:3ch"><span class="comment"># 运行记录</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment"># cuda:0</span></span>
+</code></pre>
+</div></details>
+<details class="fold"><summary>迁移模块、输入和目标</summary><div>
+<pre><code class="language-python"><span class="line" style="--hanging:3ch">net.<wbr/>to(<wbr/>device)</span>
+
+<span class="line" style="--hanging:3ch">inputs,<wbr/> labels = data[<span class="number">0</span>].<wbr/>to(<wbr/>device),<wbr/> data[<span class="number">1</span>].<wbr/>to(<wbr/>device)</span>
+</code></pre>
+</div></details>
+<p>本节对应 <a href="https://docs.pytorch.org/tutorials/beginner/deep_learning_60min_blitz.html">Deep Learning with PyTorch · A 60 Minute Blitz</a>。</p>
+<div class="related"><a href="/post/b801ffcc.html">PyTorch 自学笔记 · 从张量到自动求导 ↗</a><a href="/post/9e13d013.html">AI中的编程 · 用 PyTorch 写 LeNet ↗</a><a href="/post/af974a43.html">计算机视觉 · 反向传播 ↗</a></div>
+</section></div></article><nav aria-label="前后篇" class="neighbours"><a href="/notes/#pytorch">PyTorch 自学笔记目录</a><a href="/post/b801ffcc.html">从张量到自动求导 →</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
+<a aria-label="回到开头" class="up" hidden="" href="#top">↑</a>
+<dialog aria-label="查看插图" id="zoom"><div class="zoom-body"><img alt=""/></div><div class="zoom-tools"><button aria-label="上一张" data-move="-1">←</button><span></span><button aria-label="下一张" data-move="1">→</button><button aria-label="切换原尺寸" id="actual">放大</button><button aria-label="关闭插图" id="exit">×</button></div></dialog></body></html>
