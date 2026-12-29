@@ -1,268 +1,148 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>自然语言处理 lec6 sper | w434&#x27;s blog</title><link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="/design.css"><script defer src="/site.js"></script></head>
-<body><nav id="top"><a href="/">w434's blog</a><a href="/#posts">主页</a><a href="/notes/">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a></nav><main class="read"><article><h1>自然语言处理 lec6 sper</h1><details class="toc"><summary>目录</summary><a class="main" href="#HMM-POS-Tagger">HMM POS Tagger</a><a class="sub" href="#Elements-in-HMM-POS-Tagger">Elements in HMM POS Tagger</a><a class="main" href="#Feature-based-Discriminative-Models">Feature-based Discriminative Models</a><a class="main" href="#A-Perceptron-POS-Tagger">A Perceptron POS Tagger</a><a class="sub" href="#A-Simple-Perceptron-Solution-for-POS-Tagging">A Simple Perceptron Solution for POS Tagging</a><a class="main" href="#A-Structured-Perceptron-Tagger">A Structured Perceptron Tagger</a><a class="sub" href="#A-Variant-The-Structured-Perceptron-Algorithm">A Variant: The Structured Perceptron Algorithm</a><a class="sub" href="#Perceptron-v-s-Structured-Perceptron">Perceptron v.s. Structured Perceptron</a><a class="sub" href="#A-Bit-Complex-Why-We-Need-the-Viterbi-Algorithm">A Bit Complex: Why We Need the Viterbi Algorithm</a><a class="sub" href="#Decoding-the-Viterbi-Algorithm">Decoding: the Viterbi Algorithm</a><a class="sub" href="#An-Alternative-Beam-Search">An Alternative: Beam Search</a><a class="main" href="#Tagging-with-Global-Features">Tagging with Global Features</a><a class="sub" href="#Plug-into-a-Log-linear-Model">Plug into a Log-linear Model</a><a class="sub" href="#Conditional-Random-Fields">Conditional Random Fields</a><a class="main" href="#Neural-Sequence-Tagger">Neural Sequence Tagger</a><a class="sub" href="#In-Neural-Times">In Neural Times</a><a class="sub" href="#BSLTM-for-NER">BSLTM for NER</a><a class="sub" href="#Contextualized-String-Embedding">Contextualized (String) Embedding</a><a class="sub" href="#Using-Document-Level-Features">Using Document Level Features</a><a class="sub" href="#Beyond-Contextual-Embeddings">Beyond Contextual Embeddings</a></details><h2 id="HMM-POS-Tagger">HMM POS Tagger</h2><h3 id="Elements-in-HMM-POS-Tagger">Elements in HMM POS Tagger</h3><ul>
-<li><p>Elements:</p>
-<ol>
-<li>a sequence of words</li>
-<li>a sequence of POS tags</li>
-<li>the beginning and end of a sentence</li>
-</ol>
-</li>
-<li><p>参数：</p>
-<ol>
-<li>Sequences of POS tags → transition probabilities (p(yn|yn−2,yn−1))</li>
-<li>Co-occurrences of words and POS tags → emission probabilities (p(xn|yn))</li>
-</ol>
-</li>
-</ul>
-<h4 id="A-Naive-Way-to-Incorporate">A Naive Way to Incorporate</h4><ul>
-<li>可以加入先验知识</li>
-</ul>
-<p><img alt="自然语言处理 lec6 sper · 1" decoding="async" height="618" loading="lazy" src="/media/b7b42a93be28d4e1b4b2.webp" tabindex="0" width="1348"/></p>
-<ul>
-<li>考虑多种特征的方法需要优化多个lamada</li>
-</ul>
-<h4 id="Alternative-A-Classifier">Alternative: A Classifier</h4><ul>
-<li><p>每一个词进行分类，然后抽取特征，根据特征找到最好的POS标签</p>
-</li>
-<li><p>log-linear可以用于这个分类任务，但是效果并不好。问题：逐个词抽取特征，没有办法利用前后词特征</p>
-</li>
-<li><p>individual decisions v.s. a sequence of decisions，需要有一组的决策</p>
-</li>
-</ul>
-<h4 id="Another-View-Features">Another View: Features</h4><ul>
-<li><p>natural language process, e.g., POS tagging：</p>
-<ol>
-<li>词本身性质：前缀？后缀？大小写…</li>
-<li>内容：前后文，词义</li>
-<li>稠密特征</li>
-</ol>
-</li>
-<li><p>NLP 中的特征：描述观察到的数据 x 相对于预测标签 y 的某些方面的证据，通常目的是提供→判别模型的条件概率 p（y|x）</p>
-</li>
-</ul>
-<h2 id="Feature-based-Discriminative-Models">Feature-based Discriminative Models</h2><ul>
-<li>含有λf(x,y)，f(x,y)的线性分类器，其中λf(x,y)是权重。构建一个线性函数从输入x映射到输出y，对于可能的x和y，我们需要计算分数：</li>
-</ul>
-<p><img alt="自然语言处理 lec6 sper · 2" decoding="async" height="137" loading="lazy" src="/media/f0343577f81c71407db2.png" tabindex="0" width="1786"/></p>
-<ul>
-<li>线性分类器选择分数最大的：</li>
-</ul>
-<p><img alt="自然语言处理 lec6 sper · 3" decoding="async" height="129" loading="lazy" src="/media/a32dd9b64d06865d2787.png" tabindex="0" width="1790"/></p>
-<ul>
-<li>问题：如何求lamada?</li>
-</ul>
-<p><img alt="自然语言处理 lec6 sper · 4" decoding="async" height="972" loading="lazy" src="/media/eb7111acb6f648576606.png" tabindex="0" width="1774"/></p>
-<h2 id="A-Perceptron-POS-Tagger">A Perceptron POS Tagger</h2><ul>
-<li><p>输入：训练数据 (xk,yk) for k = 1,2,…,n，其中xk是数据，yk是标签</p>
-</li>
-<li><p>初始化：λ =[0,0,0…..], T(迭代次数)</p>
-</li>
-<li><p>follow Collins：GEN对于每一个数据x枚举数据的可能候选标签 ys</p>
-</li>
-</ul>
-<p><img alt="自然语言处理 lec6 sper · 5" decoding="async" height="71" loading="lazy" src="/media/a714ac83f8ab2628d4b1.webp" tabindex="0" width="1647"/></p>
-<ul>
-<li>循环：如果模型输出的词性和标准一样则不更新，若不一样则更新幅度为1，让模型判断对的特征权重+1，让模型判断错的特征权重-1</li>
-</ul>
-<p><img alt="自然语言处理 lec6 sper · 6" decoding="async" height="187" loading="lazy" src="/media/fac8e633f7a99b67c1b8.webp" tabindex="0" width="1782"/></p>
-<ul>
-<li><p>输出：权重λs</p>
-</li>
-<li><p>batch_size=1每个词更新一次，但是更新范围有限，仅限于让模型判断正确和错误的词，权重的更新只涉及加法</p>
-</li>
-</ul>
-<h3 id="A-Simple-Perceptron-Solution-for-POS-Tagging">A Simple Perceptron Solution for POS Tagging</h3><p><img alt="自然语言处理 lec6 sper · 7" decoding="async" height="1151" loading="lazy" src="/media/b22a68d03809967adcf6.png" tabindex="0" width="1783"/></p>
-<p><img alt="自然语言处理 lec6 sper · 8" decoding="async" height="1170" loading="lazy" src="/media/18dc1d8d665db983c378.webp" tabindex="0" width="1768"/></p>
-<ul>
-<li>问题：如何做decode?由于不涉及到高级特征，因而可以用贪心算法做decode</li>
-</ul>
-<h2 id="A-Structured-Perceptron-Tagger">A Structured Perceptron Tagger</h2><ul>
-<li><p>现在逐个词预测，希望能够把前一个词性也作为输入将个体决策变为序列决策</p>
-</li>
-<li><p>使用历史决策作为新的特征输入</p>
-</li>
-<li><p>Local models + new/history-based features</p>
-</li>
-<li><p>Perceptron/Log-linear + history-based features</p>
-</li>
-</ul>
-<h3 id="A-Variant-The-Structured-Perceptron-Algorithm">A Variant: The Structured Perceptron Algorithm</h3><p><img alt="自然语言处理 lec6 sper · 9" decoding="async" height="1122" loading="lazy" src="/media/1b9c3503b42291e94ef5.png" tabindex="0" width="1782"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-• Inputs：
-• Output：</span></p>
-<ul>
-<li><p>结构感知机更新的尺度变为以句子为单位而不是以词为单位，可以减少更新的次数</p>
-</li>
-<li><p>问题：前面的标签还没确定时，句子的序列难以确定</p>
-</li>
-<li><p>解决方案：建立lattice，在栅格中找最好的序列，类似于动态规划</p>
-</li>
-</ul>
-<h3 id="Perceptron-v-s-Structured-Perceptron">Perceptron v.s. Structured Perceptron</h3><p><img alt="自然语言处理 lec6 sper · 10" decoding="async" height="646" loading="lazy" src="/media/f2d57dc5338ef1729c0d.webp" tabindex="0" width="1780"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-Perceptron
-sentence as features
-decoder
-Structured Perceptron
-global-views/history-views</span></p>
-<h3 id="A-Bit-Complex-Why-We-Need-the-Viterbi-Algorithm">A Bit Complex: Why We Need the Viterbi Algorithm</h3><p><img alt="自然语言处理 lec6 sper · 11" decoding="async" height="307" loading="lazy" src="/media/f0722a36cb3aeaf71b7b.webp" tabindex="0" width="1771"/></p>
-<ul>
-<li><p>我们没有办法单独的直接的计算score(giant,N), score(giant,ADJ)</p>
-</li>
-<li><p>我们需要使用动态规划来解码整个句子的当前最佳标签序列</p>
-</li>
-</ul>
-<p><img alt="自然语言处理 lec6 sper · 12" decoding="async" height="162" loading="lazy" src="/media/40d116c9c379ccbc3f93.png" tabindex="0" width="1773"/></p>
-<h3 id="Decoding-the-Viterbi-Algorithm">Decoding: the Viterbi Algorithm</h3><p><img alt="自然语言处理 lec6 sper · 13" decoding="async" height="1115" loading="lazy" src="/media/6ef07881723e15c71010.webp" tabindex="0" width="1793"/></p>
-<ul>
-<li>问题：表太大的情况下，无法完整记录，且Viterbi可能不唯一</li>
-</ul>
-<h3 id="An-Alternative-Beam-Search">An Alternative: Beam Search</h3><ul>
-<li><p>核心思想：仅保留最佳的k个</p>
-</li>
-<li><p>输入：长度为n的句子x，trained model score(∗)，和beam_size k</p>
-</li>
-</ul>
-<p><img alt="自然语言处理 lec6 sper · 14" decoding="async" height="546" loading="lazy" src="/media/1f9b4919d21c600ce8c1.png" tabindex="0" width="1779"/></p>
-<ul>
-<li><p>输出：Hi中得分最佳的序列</p>
-</li>
-<li><p>优点：实现非常简单，较为有效</p>
-</li>
-<li><p>缺点：不能保证找到全局最优解</p>
-</li>
-<li><p>Runtime is O(n²k|y|), space is O(n²k)</p>
-</li>
-<li><p>问题：T难以确定</p>
-</li>
-<li><p>解决方案：选择某时刻n，拿出第n-2次，n-1次，n次的checkpoint结果，计算平均值或线性加和，或者做投票</p>
-</li>
-</ul>
-<h2 id="Tagging-with-Global-Features">Tagging with Global Features</h2><h3 id="Plug-into-a-Log-linear-Model">Plug into a Log-linear Model</h3><ul>
-<li>在线性的基础上加入非线性效果更好</li>
-</ul>
-<p><img alt="自然语言处理 lec6 sper · 15" decoding="async" height="1042" loading="lazy" src="/media/8ed57ccdd952d3501271.webp" tabindex="0" width="1776"/></p>
-<h3 id="Conditional-Random-Fields">Conditional Random Fields</h3><ul>
-<li><p>结构化预测统计学习中最具影响力的模型之一，尤其是序列标记</p>
-</li>
-<li><p>非线性可以得到更强的版本</p>
-</li>
-<li><p>通常采用以下形式，以 Y 为各种目标结构：</p>
-</li>
-</ul>
-<p><img alt="自然语言处理 lec6 sper · 16" decoding="async" height="700" loading="lazy" src="/media/2eadeefac0a233fba150.webp" tabindex="0" width="1784"/></p>
-<ul>
-<li>可以使用 the Forward Algorithm来进行decode，和Viterbi相似</li>
-</ul>
-<p><img alt="自然语言处理 lec6 sper · 17" decoding="async" height="756" loading="lazy" src="/media/504af0d8fb8b828d8bcd.webp" tabindex="0" width="1785"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-What we have：
-Sequential Tagger
-Tagger</span></p>
-<h2 id="Neural-Sequence-Tagger">Neural Sequence Tagger</h2><h3 id="In-Neural-Times">In Neural Times</h3><ul>
-<li><p>Traditionally: → SOTA: Conditional Random Field (CRF)</p>
-<ol>
-<li>特征工程，可能导致其他语言的问题</li>
-<li>OOA:词没见过会导致问题</li>
-<li>Label bias：过强的关联——依赖一两条特征来判断(可以用正则化缓解)</li>
-</ol>
-</li>
-<li><p>Neural Times:</p>
-<ol>
-<li>没有特征工程</li>
-<li>语言迁移容易</li>
-<li>可以在不同层次上建模</li>
-<li>各种 NN 架构，用于捕获local/长上下文，包括前向和后向：CNN, RNN, LSTM, BLSTM, BLSTM-CNN</li>
-</ol>
-</li>
-</ul>
-<h3 id="BSLTM-for-NER">BSLTM for NER</h3><p><img alt="自然语言处理 lec6 sper · 18" decoding="async" height="837" loading="lazy" src="/media/e78985d30cd11b49c844.webp" tabindex="0" width="1788"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-B-MISC
-forward
-backward
-rejects
-German
-call</span></p>
-<ul>
-<li><p>两个方向的LSTM，能看到未来与历史，然后进行拼接用于任务</p>
-</li>
-<li><p>BLSTM with CNN：</p>
-</li>
-</ul>
-<p><img alt="自然语言处理 lec6 sper · 19" decoding="async" height="1057" loading="lazy" src="/media/1cc3bdb3fd1a34509583.webp" tabindex="0" width="1773"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-Word
-Embedding
-Additional
-Word Features
-CNN-extracted
-Forward
-LSTM
-Backward
-LSTM
-Output
-Best Tag
-Sequence
-Picasso
-LSTM</span></p>
-<ul>
-<li>BLSTM with CRF (conditional random field) ：可以记住什么标签间的转移是更重要的</li>
-</ul>
-<p><img alt="自然语言处理 lec6 sper · 20" decoding="async" height="1024" loading="lazy" src="/media/4448b9f9cd4230a5a6c8.webp" tabindex="0" width="1783"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-CRF Layer
-Bi-LSTM
-encoder
-Word
-Watney</span></p>
-<h3 id="Contextualized-String-Embedding">Contextualized (String) Embedding</h3><ul>
-<li>Flair：上下文字符串嵌入，看成字母构成的序列</li>
-</ul>
-<p><img alt="自然语言处理 lec6 sper · 21" decoding="async" height="952" loading="lazy" src="/media/255e9eee4486c8884ee6.webp" tabindex="0" width="1784"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-Sequence Labeling Model</span></p>
-<ul>
-<li><p>仍然是双向LSTM，可以得到字符级别的上下文表示</p>
-</li>
-<li><p>可以得到词的性质。e.g. ~ing、大写</p>
-</li>
-<li><p>问题：如何通过字符的表示得到单词的表示？直接拼接会导致词的维度不一样。双向的LSTM从左到右和从右到左拼接</p>
-</li>
-<li><p>LUKE: transformer (BERT), masked entity predition, entity-aware self-attention, …</p>
-</li>
-</ul>
-<p><img alt="自然语言处理 lec6 sper · 22" decoding="async" height="604" loading="lazy" src="/media/5f8fd3b46920b17c3258.webp" tabindex="0" width="1777"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-Pretraining
-Predict lives
-Beyonce
-Predict Angeles
-Transformer
-［MASKI
-Predict Los_Angeles
-Beyonce
-［MASK］
-Named Entity Recognition
-Relation Classification
-ABeyonce
-Beyonce
-Entities</span></p>
-<h3 id="Using-Document-Level-Features">Using Document Level Features</h3><ul>
-<li>FLERT: Document level features for NER</li>
-</ul>
-<p><img alt="自然语言处理 lec6 sper · 23" decoding="async" height="1070" loading="lazy" src="/media/847f60fb10d3ca1ffce4.webp" tabindex="0" width="1777"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-love
-Paris
-Sentence
-concat last four
-mean
-city</span></p>
-<h3 id="Beyond-Contextual-Embeddings">Beyond Contextual Embeddings</h3><ul>
-<li><p>也许我们需要更多的机器学习/深度学习……</p>
-</li>
-<li><p>嵌入的自动串联⇒神经架构搜索</p>
-</li>
-</ul>
-<p><img alt="自然语言处理 lec6 sper · 24" decoding="async" height="379" loading="lazy" src="/media/40f41f68f485c5ee5f8f.webp" tabindex="0" width="1779"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-Previous Current
-Controller
-Flair
-ELMo
-BERT
-Choice</span></p>
-<hr/>
-</article></main><a hidden class="back" href="#top" aria-label="返回顶部">↑</a><dialog aria-label="查看原图"><button aria-label="关闭">×</button><img alt=""></dialog></body></html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>自然语言处理 lec6 sper · w434</title>
+<meta name="theme-color" content="#fbf7ef"><link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/design.css?v=18fa3490e7"><script defer src="/site.js?v=57789d0f14"></script><link rel="stylesheet" href="/read.css?v=48001b0671"><link rel="stylesheet" href="/math/katex.min.css"><script defer src="/math/katex.min.js"></script><link rel="stylesheet" href="/sketches.css?v=e00c1d3fc5"><script defer src="/sketches.js?v=c9d94ef7d1"></script><script defer src="/read.js?v=ca457b8b08"></script></head>
+<body class="article-page learn"><nav id="top" aria-label="站点"><div><a class="brand" href="/"><svg viewBox="0 0 48 42" width="40" height="35" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"/><path fill="#bc744a" stroke="none" d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0"/></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a href="/notes/" aria-current="page">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a href="/notes/?search" aria-label="搜索笔记" class="find"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.9"/><path d="m16 16 5.2 5.2"/></svg></a></div></div></nav><main id="reader"><article><header class="mast"><div><div class="crumb"><a href="/notes/#nlp">← 自然语言处理 · 6</a></div><h1>结构化感知机 <em>Structured Perceptron</em></h1><p class="question">N 得 0.40，ADJ 得 0.42。这 0.02 的差距该怎么改？</p></div><i class="stamp" aria-hidden="true" style="--x:75%;--y:0%"></i></header><nav class="tabs" aria-label="本篇目录"><div><div class="tablinks"><a href="#mistake">改哪几个权重</a><a href="#sequence">给整句话打分</a><a href="#beam">什么时候会剪错</a><a href="#crf">CRF 的分母</a><a href="#neural">表示从哪里来</a><a href="#figures">图集</a></div><button class="spread" aria-pressed="false" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section class="chapter" id="mistake" aria-label="改哪几个权重"><h2 class="part-label">改哪几个权重</h2><div class="standfirst"><p>在 “a communication giant in east Asia” 里，giant 指一家行业巨头，应该标名词。模型偏偏把形容词排在前面。可以先问谁给错了分，再问为什么这一个词要独自做决定。</p>
+</div>
+<div class="tour">
+<div class="sketch" data-demo="perceive" data-args=""></div>
+<div class="stops">
+<details class="stop" data-act="更新前" data-values=""><summary><span>先看哪些特征亮了</span></summary><div>
+<p>把讲义的总分拆成一组可复算的示意权重。名词 N 的两项相加是 <span class="math inline">0.25+0.15=0.40</span>。形容词 ADJ 为 <span class="math inline">0.30+0.12=0.42</span>。前一个词是 communication，因此“前词为 the”两项没有激活。</p>
+
+</div></details>
+<details class="stop" data-act="更新一次" data-values="1"><summary><span>只更新两边不同的证据</span></summary><div>
+<p>正确答案激活的两项各加 1，错误答案激活的两项各减 1。新分数分别是 2.40 与 −1.58。没有出现的条件不动。两种答案都以相同次数用到的特征也会抵消。</p>
+
+</div></details>
+<details class="stop" data-act="更新一次" data-values="0.02"><summary><span>少走一点</span></summary><div>
+<p>把步长改成 0.02。只需让正确标签领先，感知机就会停止对这个例子的纠错。分数大小没有直接的概率含义，下一句的训练仍可能改动共享权重。</p>
+
+</div></details>
+</div>
+</div>
+<div class="pair">
+<div class="text">
+<h2>把线索与标签成对保存</h2>
+<p>在 <code>I love Beijing</code> 里，当前位置的词、首字母、前缀 Be、上一个词 love 都是已知条件。把“首字母大写”分别和 NNP、VB、DT 组合，才有办法让同一条线索支持不同强度的判断。</p>
+<div class="math equation">s(x,y)=\sum_j\lambda_j f_j(x,y),\quad
+\hat y=\argmax_{y\in\operatorname{GEN}(x)} s(x,y).</div><p>例如给“当前词是 Beijing 且标签为 NNP”加 10，给“前缀 Be 且为 NNP”加 5，给“大写且是限定词 DT”减 10。模型从训练数据调整这些权重。</p>
+
+</div>
+<figure class="plate" id="fig-4"><img alt="图 4 · 把可观察线索与候选词性组合成稀疏特征" data-index="4" decoding="async" height="972" loading="lazy" src="/media/eb7111acb6f648576606.png" tabindex="0" width="1774"/><figcaption><em>04</em> 把可观察线索与候选词性组合成稀疏特征</figcaption></figure>
+</div>
+<p>与 HMM 定义词和标签的联合概率相比，判别打分可以使用词缀、大小写、前后文甚至神经表示。局部分类器也能读<strong>后面的词</strong>。真正让解码变难的是，特征开始引用<strong>尚未确定的其他标签</strong>。</p>
+<a class="continue" href="#sequence">给整句话打分 →</a></section><section class="chapter" id="sequence" aria-label="给整句话打分"><h2 class="part-label">给整句话打分</h2><div class="pair">
+<figure class="plate" id="fig-11"><img alt="图 11 · giant 前面若是名词，或前两个标签为 DT、N，当前名词可分别获得额外支持" data-index="11" decoding="async" height="307" loading="lazy" src="/media/f0722a36cb3aeaf71b7b.webp" tabindex="0" width="1771"/><figcaption><em>11</em> giant 前面若是名词，或前两个标签为 DT、N，当前名词可分别获得额外支持</figcaption></figure>
+<div class="text">
+<h2>从一次分类变成一条路径</h2>
+<p>记整句输入为 <span class="math inline">x</span>，一条候选标签序列为 <span class="math inline">y</span>。允许当前位置使用前两个标签。</p>
+<div class="math equation">F(x,y)=\sum_{t=1}^n f(x,t,y_{t-2},y_{t-1},y_t),</div><div class="math equation">S_\lambda(x,y)=\lambda^\top F(x,y).</div><p>从零向量开始，先求整句最高分路径，再把正确路径 <span class="math inline">y^*</span> 与预测路径 <span class="math inline">\hat y</span> 的特征计数相减。</p>
+
+</div>
+</div>
+<div class="math equation">\lambda\gets\lambda+\eta\big[F(x,y^*)-F(x,\hat y)\big].</div><p>一次改错可能涉及当前标签、进入它的转移和离开它的转移。即便一个位置的标签碰巧相同，它的历史标签也可能不同。训练中可以对经过的权重向量做时间平均来减小振荡。只拿最后几次检查点投票是另一种集成方式。参见 <a href="https://aclanthology.org/W02-1001/">Collins 的结构化感知机</a>。</p>
+
+<details class="fold"><summary>用维特比做全句推断，初始值为什么从 1 变成 0？</summary><div>
+<p>现在累加的是特征分数。令 <span class="math inline">D_0(*,*)=0</span>，不可达项为 <span class="math inline">-\infty</span>。保存末尾两个标签的最高前缀分。</p>
+<div class="math equation">D_t(u,v)=\max_q\left[D_{t-1}(q,u)+\lambda^\top f(x,t,q,u,v)\right].</div><p>同时记录最大值的来源 <span class="math inline">q</span>。加入终止特征后挑最高分，再沿指针回溯。概率连乘时单位元是 1，得分相加时是 0。只要历史依赖能装进一个小状态，任意丰富的<strong>输入</strong>特征都可以使用这套递推。若特征依赖整句标签中出现过的所有实体集合，原来的状态就不够用了。</p>
+
+</div></details><a class="continue" href="#beam">什么时候会剪错 →</a></section><section class="chapter" id="beam" aria-label="什么时候会剪错"><h2 class="part-label">什么时候会剪错</h2><div class="tour">
+<div class="sketch" data-demo="tagBeam" data-args=""></div>
+<div class="stops">
+<details class="stop" data-act="束宽 1" data-values="1.2"><summary><span>只准留一条路</span></summary><div>
+<p>只取 giant 和 in 这两个位置。沿用原例第一步的 0.40 和 0.42，再设置第二步词性 P 得 0.90，N 得 0.10。宽度 1 在第一步就删掉了 N。ADJ 接 P 最后能得 <span class="math inline">0.42+0.90-0.30=1.02</span>。</p>
+
+</div></details>
+<details class="stop" data-act="束宽 2" data-values="1.2"><summary><span>把刚才的第二名留下</span></summary><div>
+<p>N 接 P 有 1.2 的转移奖励，整段可得 <span class="math inline">0.40+0.90+1.20=2.50</span>。这条路第一步只落后 0.02，删早了却少得 1.48。这里的附加分数专为检验解码设计。</p>
+
+</div></details>
+<details class="stop" data-act="束宽 1" data-values="-0.5"><summary><span>何时贪心也够用</span></summary><div>
+<p>把转移奖励改成惩罚，ADJ 的最佳后续也可能变成全局最优。束宽为 1 有时碰巧正确，算法本身并不能据此作保证。</p>
+
+</div></details>
+</div>
+</div>
+<div class="pair">
+<aside class="case"><h3>束搜索保留前 k 条</h3>
+<p>从一个空前缀开始，每步给现有前缀各接一个候选标签，把所有新前缀放在一起排序，只保留前 <span class="math inline">k</span> 个。每步至多生成 <span class="math inline">kK</span> 项。若反复复制长度为 <span class="math inline">t</span> 的前缀，累计复制开销可到 <span class="math inline">O(n^2kK)</span>。用增量分数和回溯指针，生成的打分开销可降到 <span class="math inline">O(nkK)</span>，另计筛选开销。</p>
+
+</aside>
+<aside class="note"><h3>维特比保留各状态的第一名</h3>
+<p>全局排名靠前的前缀可能全落在同一个末尾状态。维特比会合并未来等价的前缀，并给每个末尾状态留下一条最好的路。它的正确性来自未来打分只依赖保存的状态。束搜索不做这一保证。</p>
+
+</aside>
+</div><a class="continue" href="#crf">CRF 的分母 →</a></section><section class="chapter" id="crf" aria-label="CRF 的分母"><h2 class="part-label">CRF 的分母</h2><div class="pair">
+<div class="text">
+<h2>四条路径，共用一个分母</h2>
+<p>用相同的线性分数定义条件随机场。</p>
+<div class="math equation">p_\lambda(y\mid x)=\frac{e^{S_\lambda(x,y)}}{Z(x)},\quad
+Z(x)=\sum_{y&#x27;}e^{S_\lambda(x,y&#x27;)}.</div><p>在四条示例路径里，标准答案是 N → P。把分数全乘 0，每条路径概率都是 <span class="math inline">1/4</span>。把分数倍率调大，排名不变，概率却更集中。若最高分恰好给错了路径，损失反而更大。</p>
+
+</div>
+<div class="sketch" data-demo="crfZ" data-args=""></div>
+</div>
+<div class="choice">
+<section class="choice-pane" data-name="怎么找最佳路径"><h3>怎么找最佳路径</h3>
+<p>固定输入 <span class="math inline">x</span>，分母对所有序列相同，最大化条件概率等价于最大化 <span class="math inline">S</span>。线性链结构仍用维特比求最佳标签序列。</p>
+
+</section>
+<section class="choice-pane" data-name="怎么算概率"><h3>怎么算概率</h3>
+<p>前向算法把进入同一状态的路径权重相加。对数域中用 log-sum-exp 代替 max，就能算 <span class="math inline">\log Z(x)</span>。再结合后向信息，可以得到各位置和各转移的边际概率。求和和找最高分的目的不同。</p>
+
+</section>
+<section class="choice-pane" data-name="为什么梯度会出现期望"><h3>为什么梯度会出现期望</h3>
+<div class="math equation">L=-\lambda^\top F(x,y^*)+\log Z(x),</div><div class="math equation">\nabla_\lambda L=\E_{Y\mid x}[F(x,Y)]-F(x,y^*).</div><p>对配分函数求导后，每条序列都按自己的条件概率贡献特征计数。感知机只拿当前最高分的竞争对手作比较，CRF 训练则考虑整个分布。</p>
+
+</section>
+</div>
+<p>在局部归一化的转移模型中，若某状态只有一个可行出口，它只能把全部概率转过去，后续证据很难改变这里的分配。这是标签偏置的一种直观表现。全局归一化允许整条路径的证据相互比较。详见 <a href="https://www.cs.columbia.edu/~mcollins/crf.pdf">Michael Collins 的 CRF 讲义</a>。</p>
+<a class="continue" href="#neural">表示从哪里来 →</a></section><section class="chapter" id="neural" aria-label="表示从哪里来"><h2 class="part-label">表示从哪里来</h2><div class="choice">
+<section class="choice-pane" data-name="双向 LSTM 与 CRF"><h3>双向 LSTM 与 CRF</h3>
+<div class="pair">
+<div class="text">
+<p>双向 LSTM 从两个方向读入完整句子，在同一词位拼接表示。字符 CNN 可再提供词缀和形态线索。未登录词依然能从字符获得证据。换一种语言时，分词、词形和标签规范仍需检查。</p>
+
+<figure class="plate" id="fig-18"><img alt="图 18 · 前后两个方向共同解释每个词" data-index="18" decoding="async" height="837" loading="lazy" src="/media/e78985d30cd11b49c844.webp" tabindex="0" width="1788"/><figcaption><em>18</em> 前后两个方向共同解释每个词</figcaption></figure>
+</div>
+<div class="text">
+<p><a href="https://arxiv.org/abs/1508.01991">BiLSTM-CRF</a> 将神经网络给的逐词发射分与转移分相加。解码还可显式禁止不合法的标签衔接。学习偏好本身不保证绝不违规。</p>
+
+<figure class="plate" id="fig-20"><img alt="图 20 · 上层解码器把局部分数组合成实体边界" data-index="20" decoding="async" height="1024" loading="lazy" src="/media/4448b9f9cd4230a5a6c8.webp" tabindex="0" width="1783"/><figcaption><em>20</em> 上层解码器把局部分数组合成实体边界</figcaption></figure>
+</div>
+</div>
+</section>
+<section class="choice-pane" data-name="字符与实体"><h3>字符与实体</h3>
+<div class="pair">
+<div class="text">
+<p><a href="https://aclanthology.org/C18-1139/">Flair</a> 让字符语言模型跨过词界，在词边界提取双向表示。即使单词的长度不同，也可以得到固定维度的上下文向量。</p>
+
+<figure class="plate" id="fig-21"><img alt="图 21 · 从字符流取出 George 和 Washington 的词表示" data-index="21" decoding="async" height="952" loading="lazy" src="/media/255e9eee4486c8884ee6.webp" tabindex="0" width="1784"/><figcaption><em>21</em> 从字符流取出 George 和 Washington 的词表示</figcaption></figure>
+</div>
+<div class="text">
+<p><a href="https://arxiv.org/abs/2010.01057">LUKE</a> 把实体也作为输入单元，引入实体感知注意力和被遮盖实体的预测。词与实体的相互作用可以为实体类型或关系提供线索。</p>
+
+<figure class="plate" id="fig-22"><img alt="图 22 · 同一框架里处理词与实体" data-index="22" decoding="async" height="604" loading="lazy" src="/media/5f8fd3b46920b17c3258.webp" tabindex="0" width="1777"/><figcaption><em>22</em> 同一框架里处理词与实体</figcaption></figure>
+</div>
+</div>
+</section>
+<section class="choice-pane" data-name="文档上下文和组合"><h3>文档上下文和组合</h3>
+<div class="pair">
+<div class="text">
+<p><a href="https://arxiv.org/abs/2011.06993">FLERT</a> 借用句子左右的文档上下文。单看 Paris 既可能是名字也可能是城市，邻句提到 the city 就给了新证据。</p>
+
+<figure class="plate" id="fig-23"><img alt="图 23 · 编码范围比真正需要输出标签的范围更宽" data-index="23" decoding="async" height="1070" loading="lazy" src="/media/847f60fb10d3ca1ffce4.webp" tabindex="0" width="1777"/><figcaption><em>23</em> 编码范围比真正需要输出标签的范围更宽</figcaption></figure>
+</div>
+<div class="text">
+<p><a href="https://aclanthology.org/2021.acl-long.206/">ACE</a> 把是否拼接某种嵌入也当成搜索对象。比较这类方法时，要把额外的编码器计算和验证集上的搜索开销一起记下。</p>
+
+<figure class="plate" id="fig-24"><img alt="图 24 · 控制器选择嵌入组合，任务表现提供反馈" data-index="24" decoding="async" height="379" loading="lazy" src="/media/40f41f68f485c5ee5f8f.webp" tabindex="0" width="1779"/><figcaption><em>24</em> 控制器选择嵌入组合，任务表现提供反馈</figcaption></figure>
+</div>
+</div>
+</section>
+</div>
+<div class="related"><a href="/post/7ae0a239.html">自然语言处理 · 隐马尔可夫模型 ↗</a><a href="/post/3939330f.html">自然语言处理 · 期中考试复习 ↗</a><a href="/post/b84b1ac8.html">自然语言处理 · 依存句法分析 ↗</a></div><a class="continue" href="#figures">图集 →</a></section><section class="chapter" id="figures" aria-label="图集"><h2 class="part-label">图集</h2><div class="mosaic"><figure class="plate" id="fig-1"><img alt="图 1 · 后缀、前词与后词提供不同线索" data-index="1" decoding="async" height="618" loading="lazy" src="/media/b7b42a93be28d4e1b4b2.webp" tabindex="0" width="1348"/><figcaption><em>01</em> 后缀、前词与后词提供不同线索</figcaption></figure><figure class="plate" id="fig-2"><img alt="图 2 · 线性特征得分" data-index="2" decoding="async" height="137" loading="lazy" src="/media/f0343577f81c71407db2.png" tabindex="0" width="1786"/><figcaption><em>02</em> 线性特征得分</figcaption></figure><figure class="plate" id="fig-3"><img alt="图 3 · 取最高分标签" data-index="3" decoding="async" height="129" loading="lazy" src="/media/a32dd9b64d06865d2787.png" tabindex="0" width="1790"/><figcaption><em>03</em> 取最高分标签</figcaption></figure><figure class="plate" id="fig-5"><img alt="图 5 · 候选集合 GEN 与预测" data-index="5" decoding="async" height="71" loading="lazy" src="/media/a714ac83f8ab2628d4b1.webp" tabindex="0" width="1647"/><figcaption><em>05</em> 候选集合 GEN 与预测</figcaption></figure><figure class="plate" id="fig-6"><img alt="图 6 · 感知机的一次纠错" data-index="6" decoding="async" height="187" loading="lazy" src="/media/fac8e633f7a99b67c1b8.webp" tabindex="0" width="1782"/><figcaption><em>06</em> 感知机的一次纠错</figcaption></figure><figure class="plate" id="fig-7"><img alt="图 7 · giant 的词性分数" data-index="7" decoding="async" height="1151" loading="lazy" src="/media/b22a68d03809967adcf6.png" tabindex="0" width="1783"/><figcaption><em>07</em> giant 的词性分数</figcaption></figure><figure class="plate" id="fig-8"><img alt="图 8 · 逐项找出应加减的特征" data-index="8" decoding="async" height="1170" loading="lazy" src="/media/18dc1d8d665db983c378.webp" tabindex="0" width="1768"/><figcaption><em>08</em> 逐项找出应加减的特征</figcaption></figure><figure class="plate" id="fig-9"><img alt="图 9 · 结构化感知机的整句更新" data-index="9" decoding="async" height="1122" loading="lazy" src="/media/1b9c3503b42291e94ef5.png" tabindex="0" width="1782"/><figcaption><em>09</em> 结构化感知机的整句更新</figcaption></figure><figure class="plate" id="fig-10"><img alt="图 10 · 局部与结构化判决" data-index="10" decoding="async" height="646" loading="lazy" src="/media/f2d57dc5338ef1729c0d.webp" tabindex="0" width="1780"/><figcaption><em>10</em> 局部与结构化判决</figcaption></figure><figure class="plate" id="fig-12"><img alt="图 12 · 全句分数的最大化" data-index="12" decoding="async" height="162" loading="lazy" src="/media/40d116c9c379ccbc3f93.png" tabindex="0" width="1773"/><figcaption><em>12</em> 全句分数的最大化</figcaption></figure><figure class="plate" id="fig-13"><img alt="图 13 · 最大加法维特比表" data-index="13" decoding="async" height="1115" loading="lazy" src="/media/6ef07881723e15c71010.webp" tabindex="0" width="1793"/><figcaption><em>13</em> 最大加法维特比表</figcaption></figure><figure class="plate" id="fig-14"><img alt="图 14 · 束搜索的展开与筛选" data-index="14" decoding="async" height="546" loading="lazy" src="/media/1f9b4919d21c600ce8c1.png" tabindex="0" width="1779"/><figcaption><em>14</em> 束搜索的展开与筛选</figcaption></figure><figure class="plate" id="fig-15"><img alt="图 15 · 按整句进行条件归一化" data-index="15" decoding="async" height="1042" loading="lazy" src="/media/8ed57ccdd952d3501271.webp" tabindex="0" width="1776"/><figcaption><em>15</em> 按整句进行条件归一化</figcaption></figure><figure class="plate" id="fig-16"><img alt="图 16 · 条件对数似然和配分函数" data-index="16" decoding="async" height="700" loading="lazy" src="/media/2eadeefac0a233fba150.webp" tabindex="0" width="1784"/><figcaption><em>16</em> 条件对数似然和配分函数</figcaption></figure><figure class="plate" id="fig-17"><img alt="图 17 · 局部分类与序列模型的比较" data-index="17" decoding="async" height="756" loading="lazy" src="/media/504af0d8fb8b828d8bcd.webp" tabindex="0" width="1785"/><figcaption><em>17</em> 局部分类与序列模型的比较</figcaption></figure><figure class="plate" id="fig-19"><img alt="图 19 · 加入字符和词形特征" data-index="19" decoding="async" height="1057" loading="lazy" src="/media/1cc3bdb3fd1a34509583.webp" tabindex="0" width="1773"/><figcaption><em>19</em> 加入字符和词形特征</figcaption></figure></div></section></div></article><nav class="neighbours" aria-label="前后篇"><a href="/post/7ae0a239.html">← 隐马尔可夫模型</a><a href="/post/f5256aa3.html">短语结构分析 →</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
+ <a class="up" href="#top" hidden aria-label="回到开头">↑</a>
+ <dialog id="zoom" aria-label="查看插图"><div class="zoom-body"><img alt=""></div><div class="zoom-tools"><button data-move="-1" aria-label="上一张">←</button><span></span><button data-move="1" aria-label="下一张">→</button><button id="actual" aria-label="切换原尺寸">放大</button><button id="exit" aria-label="关闭插图">×</button></div></dialog></body></html>

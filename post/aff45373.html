@@ -1,6 +1,9 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>数据结构与算法A 第八章内排序 | w434&#x27;s blog</title><link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="/design.css"><script defer src="/site.js"></script></head>
-<body><nav id="top"><a href="/">w434's blog</a><a href="/#posts">主页</a><a href="/notes/">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a></nav><main class="read"><article><h1>数据结构与算法A 第八章内排序</h1><details class="toc"><summary>目录</summary><a class="main" href="#排序问题的基本概念">排序问题的基本概念</a><a class="main" href="#插入排序-Shell-排序">插入排序 ( Shell 排序)</a><a class="sub" href="#直接插入排序">直接插入排序</a><a class="sub" href="#Shell排序">Shell排序</a><a class="main" href="#选择排序">选择排序</a><a class="sub" href="#直接选择排序">直接选择排序</a><a class="sub" href="#堆排序">堆排序</a><a class="main" href="#交换排序">交换排序</a><a class="sub" href="#冒泡排序">冒泡排序</a><a class="sub" href="#快速排序">快速排序</a><a class="main" href="#归并排序">归并排序</a><a class="main" href="#分配排序和索引排序">分配排序和索引排序</a><a class="sub" href="#桶式排序">桶式排序</a><a class="sub" href="#基数排序">基数排序</a><a class="sub" href="#索引排序">索引排序</a><a class="main" href="#排序算法的时间代价">排序算法的时间代价</a><a class="sub" href="#简单排序算法的时间代价">简单排序算法的时间代价</a><a class="sub" href="#排序算法的理论和实验时间">排序算法的理论和实验时间</a><a class="sub" href="#排序问题的下限">排序问题的下限</a></details><ul>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>数据结构与算法A 第八章内排序 · w434</title>
+<meta name="theme-color" content="#fbf7ef"><link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/design.css?v=18fa3490e7"><script defer src="/site.js?v=57789d0f14"></script><link rel="stylesheet" href="/read.css?v=48001b0671"><script defer src="/read.js?v=ca457b8b08"></script></head>
+<body class="article-page bound"><nav id="top" aria-label="站点"><div><a class="brand" href="/"><svg viewBox="0 0 48 42" width="40" height="35" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"/><path fill="#bc744a" stroke="none" d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0"/></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a href="/notes/" aria-current="page">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a href="/notes/?search" aria-label="搜索笔记" class="find"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.9"/><path d="m16 16 5.2 5.2"/></svg></a></div></div></nav><main id="reader"><article class="study"><h1>数据结构与算法A 第八章内排序</h1><details class="toc"><summary>目录</summary><a class="main" href="#排序问题的基本概念">排序问题的基本概念</a><a class="main" href="#插入排序-Shell-排序">插入排序 ( Shell 排序)</a><a class="sub" href="#直接插入排序">直接插入排序</a><a class="sub" href="#Shell排序">Shell排序</a><a class="main" href="#选择排序">选择排序</a><a class="sub" href="#直接选择排序">直接选择排序</a><a class="sub" href="#堆排序">堆排序</a><a class="main" href="#交换排序">交换排序</a><a class="sub" href="#冒泡排序">冒泡排序</a><a class="sub" href="#快速排序">快速排序</a><a class="main" href="#归并排序">归并排序</a><a class="main" href="#分配排序和索引排序">分配排序和索引排序</a><a class="sub" href="#桶式排序">桶式排序</a><a class="sub" href="#基数排序">基数排序</a><a class="sub" href="#索引排序">索引排序</a><a class="main" href="#排序算法的时间代价">排序算法的时间代价</a><a class="sub" href="#简单排序算法的时间代价">简单排序算法的时间代价</a><a class="sub" href="#排序算法的理论和实验时间">排序算法的理论和实验时间</a><a class="sub" href="#排序问题的下限">排序问题的下限</a></details><ul>
 <li><p>排序主要分为两类：内排序和外排序：</p>
 <ol>
 <li>内排序：待排序的记录个数较少，整个排序过程中所有的记录都可以直接存放在内存中</li>
@@ -245,7 +248,7 @@
 <li><p>改进方法：从序列两端交替检查空闲位置，将逆置记录移动到空闲位置上，而不是直接交换逆置记录。不同的分割方法分出来的子序列不同</p>
 </li>
 </ul>
-<p><img alt="数据结构与算法A 第八章内排序 · 8" decoding="async" height="1345" loading="lazy" src="/media/d9e355f7c237148218c0.webp" tabindex="0" width="1280"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+<p><span class="scan" hidden="">自动识别，公式以原图为准
 待分割</span></p>
 <ul>
 <li>分割完毕后分别对左边和右边的子序列进行快速排序</li>
@@ -346,7 +349,7 @@
 </ol>
 </li>
 </ul>
-<p><img alt="数据结构与算法A 第八章内排序 · 12" decoding="async" height="673" loading="lazy" src="/media/728788f8b546a71bd136.webp" tabindex="0" width="1904"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+<p><img alt="数据结构与算法A 第八章内排序 · 12" decoding="async" height="673" loading="lazy" src="/media/728788f8b546a71bd136.webp" tabindex="0" width="1904"/><span class="scan" hidden="">自动识别，公式以原图为准
 待排数组：
 每个桶count：
 累计count：</span></p>
@@ -403,9 +406,9 @@
 <li>原始输入数组 R 的长度为 n，基数为 r，排序码个数为 d。排序可以通过调用d次桶式排序来实现</li>
 </ul>
 <pre><span class="line"><span class="comment">// 基于数组的基数排序</span></span><br/><span class="line"><span class="keyword">template</span> &lt;<span class="keyword">class</span> <span class="title class_">Record</span>&gt;</span><br/><span class="line"><span class="function"><span class="type">void</span> <span class="title">RadixSort</span><span class="params">(Record Array[], <span class="type">int</span> n, <span class="type">int</span> d, <span class="type">int</span> r)</span> </span></span><br/><span class="line"><span class="function"></span>{</span><br/><span class="line">    Record *TempArray = <span class="keyword">new</span> Record[n];</span><br/><span class="line">    <span class="type">int</span> *count = <span class="keyword">new</span> <span class="type">int</span>[r]; <span class="type">int</span> i, j, k;</span><br/><span class="line">    <span class="type">int</span> Radix = <span class="number">1</span>; <span class="comment">// 模进位，用于取Array[j]的第i位</span></span><br/><span class="line">    <span class="keyword">for</span> (i = <span class="number">0</span>; i &lt;= d<span class="number">-1</span>; i++) </span><br/><span class="line">    { <span class="comment">// 对第 i 个排序码分配</span></span><br/><span class="line">        <span class="keyword">for</span> (j = <span class="number">0</span>; j &lt; r; j++)</span><br/><span class="line">            count[j] = <span class="number">0</span>; <span class="comment">// 初始计数器均为0</span></span><br/><span class="line">        <span class="keyword">for</span> (j = <span class="number">0</span>; j &lt; n; j++) </span><br/><span class="line">        {   <span class="comment">// 统计每桶记录数</span></span><br/><span class="line">            k = (Array[j] / Radix) % r; <span class="comment">// 取第i位</span></span><br/><span class="line">            count[k]++; <span class="comment">// 相应计数器加1</span></span><br/><span class="line">        }</span><br/><span class="line">        <span class="keyword">for</span> (j = <span class="number">1</span>; j &lt; r; j++) <span class="comment">// 给桶划分下标界</span></span><br/><span class="line">        count[j] = count[j<span class="number">-1</span>] + count[j]; <span class="comment">// count[i]记录了i+1桶的开始位置</span></span><br/><span class="line">        <span class="keyword">for</span> (j = n<span class="number">-1</span>; j &gt;= <span class="number">0</span>; j--) </span><br/><span class="line">        {   <span class="comment">// 从数组尾部收集</span></span><br/><span class="line">            k = (Array[j] / Radix ) % r; <span class="comment">// 取第 i 位</span></span><br/><span class="line">            count[k]--; <span class="comment">// 桶剩余量计数器减1</span></span><br/><span class="line">            TempArray[count[k]] = Array[j]; <span class="comment">// 入桶</span></span><br/><span class="line">        }</span><br/><span class="line">        <span class="keyword">for</span> (j = <span class="number">0</span>; j &lt; n; j++) <span class="comment">// 内容复制回 Array 中</span></span><br/><span class="line">            Array[j] = TempArray[j];</span><br/><span class="line">        Radix *= r; <span class="comment">// 修改模Radix</span></span><br/><span class="line">    }</span><br/><span class="line">}</span><br/></pre>
-<p><img alt="数据结构与算法A 第八章内排序 · 14" decoding="async" height="659" loading="lazy" src="/media/5daac24d7cbf99ee0f16.webp" tabindex="0" width="1809"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+<p><img alt="数据结构与算法A 第八章内排序 · 14" decoding="async" height="659" loading="lazy" src="/media/5daac24d7cbf99ee0f16.webp" tabindex="0" width="1809"/><span class="scan" hidden="">自动识别，公式以原图为准
 第一趟：count</span></p>
-<p><img alt="数据结构与算法A 第八章内排序 · 15" decoding="async" height="722" loading="lazy" src="/media/2acb2e1720ac88ff2eb3.webp" tabindex="0" width="1692"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+<p><img alt="数据结构与算法A 第八章内排序 · 15" decoding="async" height="722" loading="lazy" src="/media/2acb2e1720ac88ff2eb3.webp" tabindex="0" width="1692"/><span class="scan" hidden="">自动识别，公式以原图为准
 第二趟：count
 最终排序结果：22</span></p>
 <ul>
@@ -429,7 +432,7 @@
 </ol>
 </li>
 </ul>
-<p><img alt="数据结构与算法A 第八章内排序 · 16" decoding="async" height="1030" loading="lazy" src="/media/2a43bfe0e882375564ca.webp" tabindex="0" width="1905"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+<p><img alt="数据结构与算法A 第八章内排序 · 16" decoding="async" height="1030" loading="lazy" src="/media/2a43bfe0e882375564ca.webp" tabindex="0" width="1905"/><span class="scan" hidden="">自动识别，公式以原图为准
 （a）初始链表内容
 queue［1］
 queue［2］
@@ -437,7 +440,7 @@ queue［3］
 queue［4］
 queue［5］
 queue［9］</span></p>
-<p><img alt="数据结构与算法A 第八章内排序 · 17" decoding="async" height="1002" loading="lazy" src="/media/e9d74a5dfd5d6144ce03.webp" tabindex="0" width="1911"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+<p><img alt="数据结构与算法A 第八章内排序 · 17" decoding="async" height="1002" loading="lazy" src="/media/e9d74a5dfd5d6144ce03.webp" tabindex="0" width="1911"/><span class="scan" hidden="">自动识别，公式以原图为准
 queue［1］
 queue［3］
 queue［4］
@@ -459,7 +462,7 @@ queue［9］
 <li><p>可以看到下图中原始待排数组尚未整理，记录的序被保持在索引数组中。排序后需要根据辅助的索引数组来调整原始的待排数组，使其按照下标有序的存放记录，可以在O(n)时间内完成</p>
 </li>
 </ul>
-<p><img alt="数据结构与算法A 第八章内排序 · 18" decoding="async" height="520" loading="lazy" src="/media/6a8b078acca132f02849.webp" tabindex="0" width="1904"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+<p><img alt="数据结构与算法A 第八章内排序 · 18" decoding="async" height="520" loading="lazy" src="/media/6a8b078acca132f02849.webp" tabindex="0" width="1904"/><span class="scan" hidden="">自动识别，公式以原图为准
 交换指针，减少交换记录的次数</span></p>
 <p><img alt="数据结构与算法A 第八章内排序 · 19" decoding="async" height="560" loading="lazy" src="/media/d3b591587016c8397596.webp" tabindex="0" width="1913"/></p>
 <ul>
@@ -475,7 +478,7 @@ queue［9］
 <h2 id="排序算法的时间代价">排序算法的时间代价</h2><h3 id="简单排序算法的时间代价">简单排序算法的时间代价</h3><ul>
 <li>直接插入、直接选择和冒泡这三种排序方法思想简单而容易实现。但是时间代价都很大，时间代价为Θ(𝒏²)</li>
 </ul>
-<p><img alt="数据结构与算法A 第八章内排序 · 20" decoding="async" height="399" loading="lazy" src="/media/3fb4e4c7a095f9973cd3.webp" tabindex="0" width="1836"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+<p><img alt="数据结构与算法A 第八章内排序 · 20" decoding="async" height="399" loading="lazy" src="/media/3fb4e4c7a095f9973cd3.webp" tabindex="0" width="1836"/><span class="scan" hidden="">自动识别，公式以原图为准
 直接插入排序
 冒泡排序
 直接选择排序
@@ -490,7 +493,7 @@ queue［9］
 <li><p>n 很小或基本有序时插入排序比较有效</p>
 </li>
 </ul>
-<h3 id="排序算法的理论和实验时间">排序算法的理论和实验时间</h3><p><img alt="数据结构与算法A 第八章内排序 · 21" decoding="async" height="610" loading="lazy" src="/media/bd1d2c8af386b43051dc.webp" tabindex="0" width="1339"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+<h3 id="排序算法的理论和实验时间">排序算法的理论和实验时间</h3><p><img alt="数据结构与算法A 第八章内排序 · 21" decoding="async" height="610" loading="lazy" src="/media/bd1d2c8af386b43051dc.webp" tabindex="0" width="1339"/><span class="scan" hidden="">自动识别，公式以原图为准
 Shell
 快速排序
 归并排序
@@ -507,13 +510,13 @@ Shell
 <li>实验：利用随机函数生成一个长度为n的整形数据。用若干个随机数据来测试，取平均时间</li>
 </ul>
 <pre><span class="line"><span class="comment">// 随机生成待排序数组</span></span><br/><span class="line"><span class="function"><span class="keyword">inline</span> <span class="type">void</span> <span class="title">Randomize</span><span class="params">()</span> </span></span><br/><span class="line"><span class="function"></span>{ <span class="comment">// 设置随机种子</span></span><br/><span class="line">    <span class="built_in">srand</span>(<span class="number">1</span>);</span><br/><span class="line">}</span><br/><span class="line"><span class="comment">// 返回一个[0,n-1]之间的随机整数值</span></span><br/><span class="line"><span class="function"><span class="keyword">inline</span> <span class="type">int</span> <span class="title">Random</span><span class="params">(<span class="type">int</span> n)</span> </span></span><br/><span class="line"><span class="function"></span>{</span><br/><span class="line">    <span class="keyword">return</span> <span class="built_in">rand</span>() % (n);</span><br/><span class="line">}</span><br/><span class="line"><span class="comment">// 产生随机数组</span></span><br/><span class="line"><span class="comment">// 不能用申请静态数组ELEM sortarray[1000000];</span></span><br/><span class="line">ELEM *sortarray =<span class="keyword">new</span> ELEM[<span class="number">1000000</span>];</span><br/><span class="line"><span class="keyword">for</span>(<span class="type">int</span> i=<span class="number">0</span>; i&lt;<span class="number">1000000</span>; i++)</span><br/><span class="line">    sortarray[i] = <span class="built_in">Random</span>(<span class="number">32003</span>);</span><br/><span class="line"></span><br/><span class="line"><span class="comment">// 时间测试</span></span><br/><span class="line"><span class="meta">#<span class="keyword">include</span> <span class="string">&lt;time.h&gt;</span></span></span><br/><span class="line"><span class="meta">#<span class="keyword">define</span> CLOCKS_PER_SEC 1000</span></span><br/><span class="line"><span class="type">clock_t</span> tstart = <span class="number">0</span>; <span class="comment">// 开始的时间</span></span><br/><span class="line"><span class="comment">// 初始化计时器</span></span><br/><span class="line"><span class="function"><span class="type">void</span> <span class="title">Settime</span><span class="params">()</span> </span></span><br/><span class="line"><span class="function"></span>{</span><br/><span class="line">    tstart = <span class="built_in">clock</span>();</span><br/><span class="line">}</span><br/><span class="line"><span class="comment">// 上次 Settime() 之后经过的时间</span></span><br/><span class="line"><span class="function"><span class="type">double</span> <span class="title">Gettime</span><span class="params">()</span> </span></span><br/><span class="line"><span class="function"></span>{</span><br/><span class="line">    <span class="keyword">return</span> (<span class="type">double</span>)((<span class="type">double</span>)<span class="built_in">clock</span>() -(<span class="type">double</span>)tstart) / (<span class="type">double</span>)CLOCKS_PER_SEC;</span><br/><span class="line">}</span><br/><span class="line"></span><br/><span class="line"><span class="comment">// 排序的时间测试</span></span><br/><span class="line"><span class="built_in">Settime</span>();</span><br/><span class="line"><span class="keyword">for</span> (i=<span class="number">0</span>; i&lt;ARRAYSIZE; i+=listsize) </span><br/><span class="line">{</span><br/><span class="line">    <span class="built_in">sort</span>&lt;<span class="type">int</span>&gt;(&amp;array[i], listsize);</span><br/><span class="line">}</span><br/><span class="line">cout &lt;&lt; <span class="string">"Sort with list size "</span> &lt;&lt; listsize&lt;&lt; <span class="string">", array size "</span> &lt;&lt; ARRAYSIZE &lt;&lt; <span class="string">", and threshold "</span> &lt;&lt;THRESHOLD &lt;&lt; <span class="string">": "</span> &lt;&lt; <span class="built_in">Gettime</span>() &lt;&lt; <span class="string">" seconds\n"</span>;</span><br/></pre>
-<p><img alt="数据结构与算法A 第八章内排序 · 22" decoding="async" height="723" loading="lazy" src="/media/9052060a86806da230ef.png" tabindex="0" width="1502"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+<p><img alt="数据结构与算法A 第八章内排序 · 22" decoding="async" height="723" loading="lazy" src="/media/9052060a86806da230ef.png" tabindex="0" width="1502"/><span class="scan" hidden="">自动识别，公式以原图为准
 冒泡排序
 堆排序
 快速排序
 优化快排/16
 优化快排/28</span></p>
-<p><img alt="数据结构与算法A 第八章内排序 · 23" decoding="async" height="738" loading="lazy" src="/media/ee376fa6a2142c81b7be.png" tabindex="0" width="1451"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+<p><img alt="数据结构与算法A 第八章内排序 · 23" decoding="async" height="738" loading="lazy" src="/media/ee376fa6a2142c81b7be.png" tabindex="0" width="1451"/><span class="scan" hidden="">自动识别，公式以原图为准
 数组规模
 归并排序
 优化归并/16
@@ -546,4 +549,6 @@ Shell
 </li>
 </ul>
 <hr/>
-</article></main><a hidden class="back" href="#top" aria-label="返回顶部">↑</a><dialog aria-label="查看原图"><button aria-label="关闭">×</button><img alt=""></dialog></body></html>
+</article><nav class="neighbours" aria-label="前后篇"><a href="/post/c047bfd7.html">← 第七章图</a><a href="/post/35553e11.html">第九章文件管理和外排序 →</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
+ <a class="up" href="#top" hidden aria-label="回到开头">↑</a>
+ <dialog id="zoom" aria-label="查看插图"><div class="zoom-body"><img alt=""></div><div class="zoom-tools"><button data-move="-1" aria-label="上一张">←</button><span></span><button data-move="1" aria-label="下一张">→</button><button id="actual" aria-label="切换原尺寸">放大</button><button id="exit" aria-label="关闭插图">×</button></div></dialog></body></html>

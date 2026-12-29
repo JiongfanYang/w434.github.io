@@ -1,6 +1,9 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>大模型基础与对齐 03 DeepSeek &amp; LLaMA | w434&#x27;s blog</title><link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="/design.css"><script defer src="/site.js"></script></head>
-<body><nav id="top"><a href="/">w434's blog</a><a href="/#posts">主页</a><a href="/notes/">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a></nav><main class="read"><article><h1>大模型基础与对齐 03 DeepSeek &amp; LLaMA</h1><details class="toc"><summary>目录</summary><a class="main" href="#DeepSeek-Details">DeepSeek Details</a><a class="sub" href="#The-DeepSeek-V3-Architecture">The DeepSeek-V3 Architecture</a><a class="main" href="#The-Llama-Architecture">The Llama Architecture</a><a class="sub" href="#The-Llama-Architecture-1">The Llama Architecture</a><a class="sub" href="#The-Layer-Normalization">The Layer Normalization</a><a class="sub" href="#The-Position-Embedding">The Position Embedding</a><a class="sub" href="#KV-Cache">KV Cache</a><a class="sub" href="#Multi-head-Attention">Multi-head Attention</a><a class="sub" href="#The-Group-query-Attention">The Group-query Attention</a><a class="sub" href="#SwiGLU-Activation-Function">SwiGLU Activation Function</a><a class="sub" href="#Emergent-Capability">Emergent Capability</a><a class="sub" href="#The-grokking-effect">The grokking effect</a></details><h2 id="DeepSeek-Details">DeepSeek Details</h2><h3 id="The-DeepSeek-V3-Architecture">The DeepSeek-V3 Architecture</h3><p><img alt="大模型基础与对齐 03 DeepSeek &amp; LLaMA · 1" decoding="async" height="1134" loading="lazy" src="/media/7b2237d4c9c3a4016132.webp" tabindex="0" width="1767"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>大模型基础与对齐 03 DeepSeek &amp; LLaMA · w434</title>
+<meta name="theme-color" content="#fbf7ef"><link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/design.css?v=18fa3490e7"><script defer src="/site.js?v=57789d0f14"></script><link rel="stylesheet" href="/read.css?v=48001b0671"><script defer src="/read.js?v=ca457b8b08"></script></head>
+<body class="article-page bound"><nav id="top" aria-label="站点"><div><a class="brand" href="/"><svg viewBox="0 0 48 42" width="40" height="35" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"/><path fill="#bc744a" stroke="none" d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0"/></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a href="/notes/" aria-current="page">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a href="/notes/?search" aria-label="搜索笔记" class="find"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.9"/><path d="m16 16 5.2 5.2"/></svg></a></div></div></nav><main id="reader"><article class="study"><h1>大模型基础与对齐 03 DeepSeek &amp; LLaMA</h1><details class="toc"><summary>目录</summary><a class="main" href="#DeepSeek-Details">DeepSeek Details</a><a class="sub" href="#The-DeepSeek-V3-Architecture">The DeepSeek-V3 Architecture</a><a class="main" href="#The-Llama-Architecture">The Llama Architecture</a><a class="sub" href="#The-Llama-Architecture-1">The Llama Architecture</a><a class="sub" href="#The-Layer-Normalization">The Layer Normalization</a><a class="sub" href="#The-Position-Embedding">The Position Embedding</a><a class="sub" href="#KV-Cache">KV Cache</a><a class="sub" href="#Multi-head-Attention">Multi-head Attention</a><a class="sub" href="#The-Group-query-Attention">The Group-query Attention</a><a class="sub" href="#SwiGLU-Activation-Function">SwiGLU Activation Function</a><a class="sub" href="#Emergent-Capability">Emergent Capability</a><a class="sub" href="#The-grokking-effect">The grokking effect</a></details><h2 id="DeepSeek-Details">DeepSeek Details</h2><h3 id="The-DeepSeek-V3-Architecture">The DeepSeek-V3 Architecture</h3><p><img alt="大模型基础与对齐 03 DeepSeek &amp; LLaMA · 1" decoding="async" height="1134" loading="lazy" src="/media/7b2237d4c9c3a4016132.webp" tabindex="0" width="1767"/><span class="scan" hidden="">自动识别，公式以原图为准
 DeepSeekMoE
 Routed Expert
 Shared Expert
@@ -22,7 +25,7 @@ apply
 <li><p>总的计算量不变</p>
 </li>
 </ul>
-<p><img alt="大模型基础与对齐 03 DeepSeek &amp; LLaMA · 2" decoding="async" height="987" loading="lazy" src="/media/0095a9141631506b04c3.webp" tabindex="0" width="1754"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+<p><img alt="大模型基础与对齐 03 DeepSeek &amp; LLaMA · 2" decoding="async" height="987" loading="lazy" src="/media/0095a9141631506b04c3.webp" tabindex="0" width="1754"/><span class="scan" hidden="">自动识别，公式以原图为准
 Transfomer
 Encoder
 output
@@ -39,7 +42,7 @@ Positional embeddings</span></p>
 <ul>
 <li>专家数量增加，颗粒度越精细，同时设置shared专家</li>
 </ul>
-<p><img alt="大模型基础与对齐 03 DeepSeek &amp; LLaMA · 3" decoding="async" height="1074" loading="lazy" src="/media/5f733a1a34303d13fb72.webp" tabindex="0" width="1761"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+<p><img alt="大模型基础与对齐 03 DeepSeek &amp; LLaMA · 3" decoding="async" height="1074" loading="lazy" src="/media/5f733a1a34303d13fb72.webp" tabindex="0" width="1761"/><span class="scan" hidden="">自动识别，公式以原图为准
 Routed Expert
 Shared Expert
 Output Hidden
@@ -63,7 +66,7 @@ Input Hidden
 <ul>
 <li>为了更进一步的节约显存，也可以对query进行压缩：</li>
 </ul>
-<p><img alt="大模型基础与对齐 03 DeepSeek &amp; LLaMA · 5" decoding="async" height="343" loading="lazy" src="/media/cf0b9fdb139bc16394f6.webp" tabindex="0" width="1747"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+<p><img alt="大模型基础与对齐 03 DeepSeek &amp; LLaMA · 5" decoding="async" height="343" loading="lazy" src="/media/cf0b9fdb139bc16394f6.webp" tabindex="0" width="1747"/><span class="scan" hidden="">自动识别，公式以原图为准
 projection matrices for queries, respectively.</span></p>
 <ul>
 <li><p>降低显存可以进一步增加窗口长度，提高了对长窗口上下文的支撑能力</p>
@@ -94,7 +97,7 @@ projection matrices for queries, respectively.</span></p>
 <ul>
 <li>前置layer norm的原因：</li>
 </ul>
-<p><img alt="大模型基础与对齐 03 DeepSeek &amp; LLaMA · 8" decoding="async" height="881" loading="lazy" src="/media/5f69ae8d39c099714779.webp" tabindex="0" width="1752"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+<p><img alt="大模型基础与对齐 03 DeepSeek &amp; LLaMA · 8" decoding="async" height="881" loading="lazy" src="/media/5f69ae8d39c099714779.webp" tabindex="0" width="1752"/><span class="scan" hidden="">自动识别，公式以原图为准
 LLaMA Block
 累。到了深层以后，单层对主干的影响可以视为小量，而不同层的f统计上是相似
 的，于是有
@@ -114,7 +117,7 @@ RMS-Norm</span></p>
 </ol>
 </li>
 </ul>
-<h4 id="固定位置编码">固定位置编码</h4><p><img alt="大模型基础与对齐 03 DeepSeek &amp; LLaMA · 9" decoding="async" height="855" loading="lazy" src="/media/b45433276a9c0053c140.webp" tabindex="0" width="1748"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+<h4 id="固定位置编码">固定位置编码</h4><p><img alt="大模型基础与对齐 03 DeepSeek &amp; LLaMA · 9" decoding="async" height="855" loading="lazy" src="/media/b45433276a9c0053c140.webp" tabindex="0" width="1748"/><span class="scan" hidden="">自动识别，公式以原图为准
 个维度i，位置编码定义如下：
 其中，pos 是位置，i是嵌入维度的索引，d 是嵌入向量的总维度。正弦和余弦的不同频率使得每个位置具有
 唯一的表示，并且不同位置之间的距离关系能够通过这些编码表示出来。
@@ -145,7 +148,7 @@ Depth
 <li><p>能否找到一种内积，作用于注意力机制中使用的两个向量 q（查询）和 k（键），使其只依赖于这两个向量和它们所代表的词元之间的相对距离</p>
 </li>
 </ul>
-<p><img alt="大模型基础与对齐 03 DeepSeek &amp; LLaMA · 11" decoding="async" height="1091" loading="lazy" src="/media/cf10647a43c6aa72dd3c.webp" tabindex="0" width="1750"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+<p><img alt="大模型基础与对齐 03 DeepSeek &amp; LLaMA · 11" decoding="async" height="1091" loading="lazy" src="/media/cf10647a43c6aa72dd3c.webp" tabindex="0" width="1750"/><span class="scan" hidden="">自动识别，公式以原图为准
 Scaled-dot-Product
 RoPE</span></p>
 <ul>
@@ -157,7 +160,7 @@ RoPE</span></p>
 </li>
 </ul>
 <p><img alt="大模型基础与对齐 03 DeepSeek &amp; LLaMA · 12" decoding="async" height="615" loading="lazy" src="/media/37197b7f75c35a70cd13.webp" tabindex="0" width="1749"/></p>
-<p><img alt="大模型基础与对齐 03 DeepSeek &amp; LLaMA · 13" decoding="async" height="999" loading="lazy" src="/media/7f037535e2b5b7404b58.webp" tabindex="0" width="1755"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+<p><img alt="大模型基础与对齐 03 DeepSeek &amp; LLaMA · 13" decoding="async" height="999" loading="lazy" src="/media/7f037535e2b5b7404b58.webp" tabindex="0" width="1755"/><span class="scan" hidden="">自动识别，公式以原图为准
 n_elem=16
 单头16维度
 两个为1组
@@ -170,7 +173,7 @@ Position
 <ul>
 <li><p>ROPE实现思路：</p>
 <ol>
-<li>计算旋转因子theta:<br/> <img alt="大模型基础与对齐 03 DeepSeek &amp; LLaMA · 14" decoding="async" height="549" loading="lazy" src="/media/3337a6f7aa7af98baafb.webp" tabindex="0" width="1604"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+<li>计算旋转因子theta:<br/> <img alt="大模型基础与对齐 03 DeepSeek &amp; LLaMA · 14" decoding="async" height="549" loading="lazy" src="/media/3337a6f7aa7af98baafb.webp" tabindex="0" width="1604"/><span class="scan" hidden="">自动识别，公式以原图为准
 torch.arange（0,n_elem,2）</span></li>
 <li>计算序列索引：<br/> <img alt="大模型基础与对齐 03 DeepSeek &amp; LLaMA · 15" decoding="async" height="381" loading="lazy" src="/media/88715349bf21639cf8e4.webp" tabindex="0" width="1566"/></li>
 <li>计算旋转角度索引：<br/> <img alt="大模型基础与对齐 03 DeepSeek &amp; LLaMA · 16" decoding="async" height="385" loading="lazy" src="/media/0712e8b07d623dfe1da7.webp" tabindex="0" width="1598"/></li>
@@ -181,7 +184,7 @@ torch.arange（0,n_elem,2）</span></li>
 <li><p>应用ROPE后由于sin/cos的特性，距离越近的单词强度越大，影响越大，而距离远的单词的影响小</p>
 </li>
 </ul>
-<p><img alt="大模型基础与对齐 03 DeepSeek &amp; LLaMA · 19" decoding="async" height="415" loading="lazy" src="/media/58239369d41bfe105661.webp" tabindex="0" width="1759"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+<p><img alt="大模型基础与对齐 03 DeepSeek &amp; LLaMA · 19" decoding="async" height="415" loading="lazy" src="/media/58239369d41bfe105661.webp" tabindex="0" width="1759"/><span class="scan" hidden="">自动识别，公式以原图为准
 Scaled-dot-Product</span></p>
 <ul>
 <li><p>通过预训练或者SFT阶段进行长文本的拓展</p>
@@ -191,7 +194,7 @@ Scaled-dot-Product</span></p>
 <li><p>只需要少量的成文本微调即可</p>
 </li>
 </ul>
-<h4 id="拉长窗口">拉长窗口</h4><p><img alt="大模型基础与对齐 03 DeepSeek &amp; LLaMA · 20" decoding="async" height="1157" loading="lazy" src="/media/cfbd7682da3598c98a2b.webp" tabindex="0" width="1762"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+<h4 id="拉长窗口">拉长窗口</h4><p><img alt="大模型基础与对齐 03 DeepSeek &amp; LLaMA · 20" decoding="async" height="1157" loading="lazy" src="/media/cfbd7682da3598c98a2b.webp" tabindex="0" width="1762"/><span class="scan" hidden="">自动识别，公式以原图为准
 • 后期可以适应更长的上下文，同时利用已有参数高效调整。
 • 训练时不需要从头训练长窗口，提高计算效率。
 • 不会破坏模型已有的能力，能较好外推到更长窗口。</span></p>
@@ -205,7 +208,7 @@ Scaled-dot-Product</span></p>
 <li><p>每次计算完以后，k,v矩阵只会加一行或一列</p>
 </li>
 </ul>
-<p><img alt="大模型基础与对齐 03 DeepSeek &amp; LLaMA · 22" decoding="async" height="780" loading="lazy" src="/media/f2d8808a84589d4d3ba8.webp" tabindex="0" width="1763"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+<p><img alt="大模型基础与对齐 03 DeepSeek &amp; LLaMA · 22" decoding="async" height="780" loading="lazy" src="/media/f2d8808a84589d4d3ba8.webp" tabindex="0" width="1763"/><span class="scan" hidden="">自动识别，公式以原图为准
 Kprev
 （cached）
 Knew
@@ -218,7 +221,7 @@ Vnew</span></p>
 <li><p>也正因如此，问完问题后，第一个单词生成时间很慢，而后续单词的计算时间大幅提高</p>
 </li>
 </ul>
-<p><img alt="大模型基础与对齐 03 DeepSeek &amp; LLaMA · 23" decoding="async" height="1053" loading="lazy" src="/media/e52995bfd18c04288836.webp" tabindex="0" width="1760"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+<p><img alt="大模型基础与对齐 03 DeepSeek &amp; LLaMA · 23" decoding="async" height="1053" loading="lazy" src="/media/e52995bfd18c04288836.webp" tabindex="0" width="1760"/><span class="scan" hidden="">自动识别，公式以原图为准
 在自回归生成模型（如GPT）中，模型每生成一个新的输出标记时，都需要计算当前标记的注意力值。然
 计算的代价也会增大，尤其是在推理阶段，每次生成一个新标记时，模型必须重新计算所有先前时间步的K
 理速度。</span></p>
@@ -240,7 +243,7 @@ Vnew</span></p>
 <li><p>选择性加载：在推理过程中，模型只加载处理当前输入序列所需的页面。与加载整个 KV 缓存相比，这减少了总体内存占用</p>
 </li>
 </ul>
-<p><img alt="大模型基础与对齐 03 DeepSeek &amp; LLaMA · 24" decoding="async" height="516" loading="lazy" src="/media/41892a5b754677709dd5.webp" tabindex="0" width="1758"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+<p><img alt="大模型基础与对齐 03 DeepSeek &amp; LLaMA · 24" decoding="async" height="516" loading="lazy" src="/media/41892a5b754677709dd5.webp" tabindex="0" width="1758"/><span class="scan" hidden="">自动识别，公式以原图为准
 Request
 years
 Logical KV blocks
@@ -277,7 +280,7 @@ best</span></p>
 <li><p>相辅相成：KV cache可以在Page attention中被利用，以提高对长序列的处理效率。Page attention可以将长序列分段处理，同时使用KV cache来避免重复计算，从而加速整体推理过程</p>
 </li>
 </ul>
-<h3 id="Multi-head-Attention">Multi-head Attention</h3><p><img alt="大模型基础与对齐 03 DeepSeek &amp; LLaMA · 26" decoding="async" height="879" loading="lazy" src="/media/a67228f93b7e34722166.webp" tabindex="0" width="1756"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+<h3 id="Multi-head-Attention">Multi-head Attention</h3><p><img alt="大模型基础与对齐 03 DeepSeek &amp; LLaMA · 26" decoding="async" height="879" loading="lazy" src="/media/a67228f93b7e34722166.webp" tabindex="0" width="1756"/><span class="scan" hidden="">自动识别，公式以原图为准
 Thinking
 Machines
 Q/K/V matrices</span></p>
@@ -285,9 +288,9 @@ Q/K/V matrices</span></p>
 <li>问题：<ol>
 <li>计算复杂度高</li>
 <li>数据传输多，通讯效率低</li>
-<li>存储墙问题<br/> <img alt="大模型基础与对齐 03 DeepSeek &amp; LLaMA · 27" decoding="async" height="858" loading="lazy" src="/media/d31d39ef281b13c4ae21.webp" tabindex="0" width="1762"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+<li>存储墙问题<br/> <img alt="大模型基础与对齐 03 DeepSeek &amp; LLaMA · 27" decoding="async" height="858" loading="lazy" src="/media/d31d39ef281b13c4ae21.webp" tabindex="0" width="1762"/><span class="scan" hidden="">自动识别，公式以原图为准
 储带宽的限制，而不是计算能力本身的限制。
-1.存储墙问题</span><br/> <img alt="大模型基础与对齐 03 DeepSeek &amp; LLaMA · 28" decoding="async" height="336" loading="lazy" src="/media/320c7fd93f493b52796a.webp" tabindex="0" width="1486"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+1.存储墙问题</span><br/> <img alt="大模型基础与对齐 03 DeepSeek &amp; LLaMA · 28" decoding="async" height="336" loading="lazy" src="/media/320c7fd93f493b52796a.webp" tabindex="0" width="1486"/><span class="scan" hidden="">自动识别，公式以原图为准
 FLOPs</span></li>
 </ol>
 </li>
@@ -303,13 +306,13 @@ FLOPs</span></li>
 <ul>
 <li>将k和v复制多份，并没有降低性能，因为仍是多头注意力机制</li>
 </ul>
-<h3 id="The-Group-query-Attention">The Group-query Attention</h3><p><img alt="大模型基础与对齐 03 DeepSeek &amp; LLaMA · 31" decoding="async" height="638" loading="lazy" src="/media/2b81003a381c2408649f.webp" tabindex="0" width="1759"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+<h3 id="The-Group-query-Attention">The Group-query Attention</h3><p><img alt="大模型基础与对齐 03 DeepSeek &amp; LLaMA · 31" decoding="async" height="638" loading="lazy" src="/media/2b81003a381c2408649f.webp" tabindex="0" width="1759"/><span class="scan" hidden="">自动识别，公式以原图为准
 Grouped-query
 Multi-query</span></p>
 <h3 id="SwiGLU-Activation-Function">SwiGLU Activation Function</h3><ul>
 <li>SwiGLU非单调，在0处连续，精度比ReLU要高</li>
 </ul>
-<p><img alt="大模型基础与对齐 03 DeepSeek &amp; LLaMA · 32" decoding="async" height="747" loading="lazy" src="/media/075cae4e688e4b4c2b48.webp" tabindex="0" width="1756"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+<p><img alt="大模型基础与对齐 03 DeepSeek &amp; LLaMA · 32" decoding="async" height="747" loading="lazy" src="/media/075cae4e688e4b4c2b48.webp" tabindex="0" width="1756"/><span class="scan" hidden="">自动识别，公式以原图为准
 LLaMA
 RMS-Norm
 SwiGLU 非单调，0处连续，精度较ReLU高
@@ -336,7 +339,7 @@ INIVERSITY</span></p>
 </ol>
 </li>
 </ul>
-<p><img alt="大模型基础与对齐 03 DeepSeek &amp; LLaMA · 34" decoding="async" height="1055" loading="lazy" src="/media/6195fc14a5f393fc88b7.webp" tabindex="0" width="1747"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+<p><img alt="大模型基础与对齐 03 DeepSeek &amp; LLaMA · 34" decoding="async" height="1055" loading="lazy" src="/media/6195fc14a5f393fc88b7.webp" tabindex="0" width="1747"/><span class="scan" hidden="">自动识别，公式以原图为准
 Model Parameters
 Distan
 GPT-3 Model Parameters
@@ -363,7 +366,7 @@ GPT-3 Model Parameters</span></p>
 <li><p>这⼀现象打破了传统的偏差-⽅差权衡理论，在模型容量⼤到⼀定程度后，增加模型的复杂性不仅不会导致过拟合，反⽽可以改善泛化性能</p>
 </li>
 </ul>
-<p><img alt="大模型基础与对齐 03 DeepSeek &amp; LLaMA · 36" decoding="async" height="475" loading="lazy" src="/media/7cfe6a76fa65d86b917c.webp" tabindex="0" width="1739"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+<p><img alt="大模型基础与对齐 03 DeepSeek &amp; LLaMA · 36" decoding="async" height="475" loading="lazy" src="/media/7cfe6a76fa65d86b917c.webp" tabindex="0" width="1739"/><span class="scan" hidden="">自动识别，公式以原图为准
 Risk
 under-parameterized
 regime
@@ -377,4 +380,6 @@ interpolation threshold</span></p>
 </li>
 </ul>
 <hr/>
-</article></main><a hidden class="back" href="#top" aria-label="返回顶部">↑</a><dialog aria-label="查看原图"><button aria-label="关闭">×</button><img alt=""></dialog></body></html>
+</article><nav class="neighbours" aria-label="前后篇"><a href="/post/139c00ec.html">← Transformer 与 GPT-3</a><a href="/notes/#llm">大模型基础与对齐目录</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
+ <a class="up" href="#top" hidden aria-label="回到开头">↑</a>
+ <dialog id="zoom" aria-label="查看插图"><div class="zoom-body"><img alt=""></div><div class="zoom-tools"><button data-move="-1" aria-label="上一张">←</button><span></span><button data-move="1" aria-label="下一张">→</button><button id="actual" aria-label="切换原尺寸">放大</button><button id="exit" aria-label="关闭插图">×</button></div></dialog></body></html>

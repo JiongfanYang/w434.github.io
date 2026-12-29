@@ -1,272 +1,173 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>计算机视觉 09 Structure from Motion | w434&#x27;s blog</title><link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="/design.css"><script defer src="/site.js"></script></head>
-<body><nav id="top"><a href="/">w434's blog</a><a href="/#posts">主页</a><a href="/notes/">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a></nav><main class="read"><article><h1>计算机视觉 09 Structure from Motion</h1><details class="toc"><summary>目录</summary><a class="main" href="#Structure-from-Motion">Structure from Motion</a><a class="sub" href="#Structure-from-Motion-vs-Calibration-Triangulation">Structure from Motion vs Calibration &amp; Triangulation</a><a class="sub" href="#Structure-from-Motion-Problem-formulation-问题设置">Structure from Motion: Problem formulation(问题设置)</a><a class="sub" href="#The-Ambiguity-of-Structure-from-Motion">The Ambiguity of Structure from Motion</a><a class="sub" href="#Affine-Structure-from-Motion">Affine Structure from Motion</a><a class="sub" href="#Eliminating-the-Affine-Ambiguity">Eliminating the Affine Ambiguity</a><a class="sub" href="#Dealing-with-Missing-Data">Dealing with Missing Data</a><a class="sub" href="#Projective-Structure-from-Motion-宽松条件下求解SFM">Projective Structure from Motion(宽松条件下求解SFM)</a><a class="main" href="#ncremental-Structure-from-Motion">ncremental Structure from Motion</a><a class="sub" href="#Incremental-SFM">Incremental SFM</a><a class="sub" href="#Bundle-Adjustment">Bundle Adjustment</a><a class="main" href="#Photo-Tourism-a-Representative-SFM-Pipeline">Photo Tourism: a Representative SFM Pipeline</a><a class="sub" href="#Feature-Detection">Feature Detection</a><a class="sub" href="#Feature-Matching">Feature Matching</a><a class="sub" href="#Incremental-SFM-1">Incremental SFM</a></details><h2 id="Structure-from-Motion">Structure from Motion</h2><ul>
-<li><p>输入：多张照片</p>
-</li>
-<li><p>输出：相机的参数以及位置和场景的3D模型</p>
-</li>
-</ul>
-<p><img alt="计算机视觉 09 Structure from Motion · 1" decoding="async" height="506" loading="lazy" src="/media/79e4027213d1e4be379e.webp" tabindex="0" width="1851"/></p>
-<h3 id="Structure-from-Motion-vs-Calibration-Triangulation">Structure from Motion vs Calibration &amp; Triangulation</h3><ul>
-<li><p>Calibration：</p>
-<ol>
-<li>输入：从 3D 到 2D 的点对</li>
-<li>输出：相机参数</li>
-</ol>
-</li>
-<li><p>Triangulation:</p>
-<ol>
-<li>输入：相机的参数和2D点对</li>
-<li>输出：3D点</li>
-</ol>
-</li>
-<li><p>Structure from Motion</p>
-<ol>
-<li>输入：2D到2D的点对</li>
-<li>输出：3D点以及相机参数</li>
-</ol>
-</li>
-</ul>
-<p><img alt="计算机视觉 09 Structure from Motion · 2" decoding="async" height="631" loading="lazy" src="/media/e1543a354b2ce7ee72ab.webp" tabindex="0" width="1047"/></p>
-<h3 id="Structure-from-Motion-Problem-formulation-问题设置">Structure from Motion: Problem formulation(问题设置)</h3><ul>
-<li>输入：n 个固定 3D 点的 m 个图像（忽略可见性），使得：Pi是第i个相机的参数，Xj是3D其次坐标，二者均为未知。Xij是第i张图片的投影点</li>
-</ul>
-<p><img alt="计算机视觉 09 Structure from Motion · 3" decoding="async" height="107" loading="lazy" src="/media/c251538b078f463f6f07.webp" tabindex="0" width="1019"/></p>
-<ul>
-<li>输出：估计 m 个投影矩阵 Pi 和 n 个 3D 点 Xj 来自 mn 对应关系Xij</li>
-</ul>
-<p><img alt="计算机视觉 09 Structure from Motion · 4" decoding="async" height="623" loading="lazy" src="/media/94e9ed7120453cdc912b.webp" tabindex="0" width="1153"/></p>
-<h3 id="The-Ambiguity-of-Structure-from-Motion">The Ambiguity of Structure from Motion</h3><ul>
-<li>SFM有歧义性是不可解的，因此必须加以约束才可解出唯一值，否则会得到一族解。例如下图对同一个场景，相机既可能来自右上方，也可能来自左下方</li>
-</ul>
-<p><img alt="计算机视觉 09 Structure from Motion · 5" decoding="async" height="499" loading="lazy" src="/media/0ac9624588f50e2b395e.webp" tabindex="0" width="1906"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-no depth cues
-Necker cube.
-Another possible
-interpretation</span></p>
-<ul>
-<li>缩放歧义性：将场景缩放 k 倍，并将摄像机矩阵缩放 1/k，然后场景的投影将保持完全相同。没有参考测量，就无法恢复场景的绝对比例，只能重建相对尺寸不变</li>
-</ul>
-<p><img alt="计算机视觉 09 Structure from Motion · 6" decoding="async" height="135" loading="lazy" src="/media/f0fc97e9384e77053636.webp" tabindex="0" width="1694"/></p>
-<ul>
-<li>如果我们使用变换 Q 变换场景并将逆变换应用于相机矩阵，则图像观测值不会改变：</li>
-</ul>
-<p><img alt="计算机视觉 09 Structure from Motion · 7" decoding="async" height="67" loading="lazy" src="/media/89730b2fe28a286ec2d2.webp" tabindex="0" width="1565"/></p>
-<h4 id="Projective-Ambiguity">Projective Ambiguity</h4><ul>
-<li>Q没有任何约束的时候，会产生投影歧义性</li>
-</ul>
-<p><img alt="计算机视觉 09 Structure from Motion · 8" decoding="async" height="427" loading="lazy" src="/media/aca51d7fd4e969384250.webp" tabindex="0" width="1910"/></p>
-<ul>
-<li>此时Q是4x4满秩矩阵</li>
-</ul>
-<h4 id="Affine-Ambiguity-仿射歧义性">Affine Ambiguity(仿射歧义性)</h4><ul>
-<li>如果我们施加并行约束，我们可以得到一个达到仿射歧义性的重建。约束Q的最后一行为[0…0,1]，仿射歧义性能保持平行关系</li>
-</ul>
-<p><img alt="计算机视觉 09 Structure from Motion · 9" decoding="async" height="559" loading="lazy" src="/media/595c62b2635ac026665c.webp" tabindex="0" width="1896"/></p>
-<p><img alt="计算机视觉 09 Structure from Motion · 10" decoding="async" height="460" loading="lazy" src="/media/1151b31b57a71c6c9c25.webp" tabindex="0" width="1906"/></p>
-<h4 id="Similarity-Ambiguity-相似歧义性">Similarity Ambiguity(相似歧义性)</h4><ul>
-<li>遵循摄像机参数和/或场景的正交性约束的重建（也称为度量重建）。限制Q只包含缩放，旋转或平移可重建达到相似歧义性。能保证直角不变，和真实世界保持相似关系</li>
-</ul>
-<p><img alt="计算机视觉 09 Structure from Motion · 11" decoding="async" height="601" loading="lazy" src="/media/c602fc1f125ded9100d5.webp" tabindex="0" width="1907"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-constraints on camera parameters and/or
-scene （a.k.a. metric reconstruction）</span></p>
-<p><img alt="计算机视觉 09 Structure from Motion · 12" decoding="async" height="431" loading="lazy" src="/media/27e215c9fc68e408c22e.webp" tabindex="0" width="1899"/></p>
-<h3 id="Affine-Structure-from-Motion">Affine Structure from Motion</h3><ul>
-<li>affine or weak perspective cameras(弱视角相机)：假设相机距离物体很远的时候，可以近似用正交矩阵估计投影矩阵以简化数学计算</li>
-</ul>
-<p><img alt="计算机视觉 09 Structure from Motion · 13" decoding="async" height="515" loading="lazy" src="/media/86b0c3d748c6872f058d.webp" tabindex="0" width="1884"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-Weak Perspective
-perspective</span></p>
-<ul>
-<li>正交矩阵：丢弃掉3D点的Z坐标</li>
-</ul>
-<p><img alt="计算机视觉 09 Structure from Motion · 14" decoding="async" height="206" loading="lazy" src="/media/2f43058ff167c016db43.webp" tabindex="0" width="994"/></p>
-<h4 id="Affine-Camera">Affine Camera</h4><ul>
-<li>在正交投影下，相机矩阵可以写成如下形式。其中第一个矩阵代表内参，即2D仿射变换，第二个矩阵为正交投影矩阵，第三个矩阵对应3D齐次坐标变换</li>
-</ul>
-<p><img alt="计算机视觉 09 Structure from Motion · 15" decoding="async" height="337" loading="lazy" src="/media/6713e82774ae726a9590.png" tabindex="0" width="1869"/></p>
-<ul>
-<li><p>将此相机称为仿射相机，将用它来执行 SFM</p>
-</li>
-<li><p>投影矩阵是 3D 到 2D 线性映射加上平移：，写成分块矩阵形式如下：其中，t是平移量</p>
-</li>
-</ul>
-<p><img alt="计算机视觉 09 Structure from Motion · 16" decoding="async" height="231" loading="lazy" src="/media/4e319947b0758868ca60.webp" tabindex="0" width="1110"/></p>
-<ul>
-<li>在非齐次坐标中：其中将第一行记为a1,第二行记为a2,则a1,a2为投影矩阵的两个基(投影轴)，写成AX+t可得t是世界坐标系的原点坐标的投影(t1,t2)</li>
-</ul>
-<p><img alt="计算机视觉 09 Structure from Motion · 17" decoding="async" height="185" loading="lazy" src="/media/e57dde0c59c7b3476f1b.webp" tabindex="0" width="1869"/></p>
-<ul>
-<li>Affine Structure from Motion给出n 个固定 3D 点的 m 张图像，使得：其中红色部分的A,X,t都是未知</li>
-</ul>
-<p><img alt="计算机视觉 09 Structure from Motion · 18" decoding="async" height="102" loading="lazy" src="/media/1714115e70cae3445979.webp" tabindex="0" width="1299"/></p>
-<ul>
-<li><p>使用 mn 对应关系 xij 估计 m 个投影矩阵 Ai 和平移向量 ti 和 n 个点 Xj</p>
-</li>
-<li><p>重建定义为具有 12 个自由度的任意仿射变换 Q：</p>
-</li>
-</ul>
-<p><img alt="计算机视觉 09 Structure from Motion · 19" decoding="async" height="165" loading="lazy" src="/media/be0bf5fa69be6333a43b.webp" tabindex="0" width="1674"/></p>
-<p><img alt="计算机视觉 09 Structure from Motion · 20" decoding="async" height="312" loading="lazy" src="/media/c45a5a4aad0a2ad44675.webp" tabindex="0" width="1890"/></p>
-<ul>
-<li><p>一个点关于x,y各得一个方程，一个点得到两个方程</p>
-</li>
-<li><p>2mn个已知变量(xij)，8m+3n个未知变量(Ai,ti和Xi)</p>
-</li>
-<li><p>为了能够解决这个问题，我们必须有 2mn ≥ 8m + 3n − 12，因为仿射歧义性带走了 12 个自由度</p>
-</li>
-<li><p>而对于两个图片，即m=2，可得n≥4，至少需要4个对应点</p>
-</li>
-<li><p>化简技巧1: centering:通过减去每个视图中图像点的质心来使数据居中，即将投影点归一化。先计算平均点，再将原点平移到平均点的位置</p>
-</li>
-</ul>
-<p><img alt="计算机视觉 09 Structure from Motion · 21" decoding="async" height="528" loading="lazy" src="/media/50e2db3aa960c866feb6.webp" tabindex="0" width="1888"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-2D centroid</span></p>
-<p><img alt="计算机视觉 09 Structure from Motion · 22" decoding="async" height="207" loading="lazy" src="/media/4be471527572cbae664c.png" tabindex="0" width="1019"/></p>
-<ul>
-<li>通过将世界坐标系的原点定义为 3D 点的质心，无需将 3D 数据居中（和平移歧义）</li>
-</ul>
-<p><img alt="计算机视觉 09 Structure from Motion · 23" decoding="async" height="545" loading="lazy" src="/media/d5df618f0248fd997fe9.webp" tabindex="0" width="1901"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-Dzmxn</span></p>
-<ul>
-<li><p>上述公式展开中：m是相机索引，n是点的索引，Ai是投影矩阵，Xi是投影坐标点</p>
-</li>
-<li><p>根据矩阵秩将 M、S 从 D 分解：D = MS。D的秩一定为3，因为M的秩为3，且D的秩为3</p>
-</li>
-</ul>
-<h4 id="Factorizing-the-Measurement-Matrix">Factorizing the Measurement Matrix</h4><ul>
-<li>根据矩阵秩从 D 分解 M、S:SVD 分解：Mm×n = Um×m ⋅ Σm×n⋅ Vn×n.T</li>
-</ul>
-<p><img alt="计算机视觉 09 Structure from Motion · 24" decoding="async" height="534" loading="lazy" src="/media/a68d0a1da777f4e741cf.webp" tabindex="0" width="1890"/></p>
-<ul>
-<li>求得U,V,利用SVD低秩近似，可以只取前K(3)个大的奇异值，将小的置为0</li>
-</ul>
-<p><img alt="计算机视觉 09 Structure from Motion · 25" decoding="async" height="527" loading="lazy" src="/media/97c60f7cf36c878d1850.webp" tabindex="0" width="1902"/></p>
-<h3 id="Eliminating-the-Affine-Ambiguity">Eliminating the Affine Ambiguity</h3><ul>
-<li><p>加入其他约束可以消除仿射歧义，但仍有其他歧义</p>
-</li>
-<li><p>添加约束：使每个相机矩阵 AiQ 代表一个正交投影，即具有正交轴（行），即保直角</p>
-</li>
-</ul>
-<p><img alt="计算机视觉 09 Structure from Motion · 26" decoding="async" height="461" loading="lazy" src="/media/1f774488f646031781b9.webp" tabindex="0" width="1253"/></p>
-<ul>
-<li>设 a1 和 a2 是 2 × 3 正交投影矩阵的行：通过投影轴正交可得m个约束，从而使Q变得唯一可解</li>
-</ul>
-<p><img alt="计算机视觉 09 Structure from Motion · 27" decoding="async" height="513" loading="lazy" src="/media/97c7e08502634f6dcc4a.webp" tabindex="0" width="2213"/></p>
-<ul>
-<li>但是限制并非是线性的，所以需要设L = QQ.T得到关于L的等式且L是线性的。可以通过最小二乘法的到L，然后再通过Cholesky分解得到Q</li>
-</ul>
-<p><img alt="计算机视觉 09 Structure from Motion · 28" decoding="async" height="798" loading="lazy" src="/media/3627248154aecb0a46e4.webp" tabindex="0" width="2227"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-Output</span></p>
-<h3 id="Dealing-with-Missing-Data">Dealing with Missing Data</h3><ul>
-<li><p>到目前为止，我们假设所有点在所有视图中都可见</p>
-</li>
-<li><p>实际上，测量矩阵通常如下所示：由于有遮挡，是稀疏的，不可能看到所有点</p>
-</li>
-</ul>
-<p><img alt="计算机视觉 09 Structure from Motion · 29" decoding="async" height="383" loading="lazy" src="/media/1351fb6f2a384f590fea.webp" tabindex="0" width="2215"/></p>
-<ul>
-<li><p>可能的解决方案：将矩阵分解为密集的子块，分解每个子块，并融合结果，逐块求解。然而在现实中却行不通</p>
-</li>
-<li><p>增量法(Incremental bilinear refinement):先求解，求解完后向右拓展一列以解决新的3D点，通过triangulation求解；再向下拓展一行以解决新的相机校准，用calibration求解，然后重复迭代此过程</p>
-</li>
-</ul>
-<p><img alt="计算机视觉 09 Structure from Motion · 30" decoding="async" height="662" loading="lazy" src="/media/b53f3c0876281ef13f2f.webp" tabindex="0" width="2238"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-cameras
-points
-Perform factorization
-triangulation
-calibration</span></p>
-<h3 id="Projective-Structure-from-Motion-宽松条件下求解SFM">Projective Structure from Motion(宽松条件下求解SFM)</h3><ul>
-<li>n 个固定 3D 点的 m 张图像，使得（忽略可见性）：</li>
-</ul>
-<p><img alt="计算机视觉 09 Structure from Motion · 31" decoding="async" height="107" loading="lazy" src="/media/4dd8d9fb44a89d126815.webp" tabindex="0" width="1278"/></p>
-<ul>
-<li><p>问题：根据 mn 对应关系 Xij 估计 m 个投影矩阵 Pi 和 n 个 3D 点 Xj</p>
-</li>
-<li><p>在没有校准信息的情况下，相机和点最多只能恢复 4 × 4 投影变换Q,Q是一族解</p>
-</li>
-<li><p>2𝑚𝑛 ≥ 11𝑚 + 3𝑛 − 15时可解，对于两个相机，至少需要7个点</p>
-</li>
-</ul>
-<h4 id="Projective-SFM-Two-Camera-Case">Projective SFM: Two-Camera Case</h4><ul>
-<li>流程：<ol>
-<li>使用归一化八点算法(normalized eight-point algorithm)估计两个视图之间的基本矩阵 F</li>
-<li>将第一个相机矩阵设置为 [I | 0]</li>
-<li>然后第二个相机矩阵由 [A | t] 给出，其中 t 是极点 （F.Tt = 0），A = −[t × ]F</li>
-</ol>
-</li>
-</ul>
-<h4 id="Cameras-from-the-Fundamental-Matrix">Cameras from the Fundamental Matrix</h4><p><img alt="计算机视觉 09 Structure from Motion · 32" decoding="async" height="728" loading="lazy" src="/media/e62947ab9aa51a660366.webp" tabindex="0" width="2219"/></p>
-<ul>
-<li><p>上述过程为基础矩阵的另一种定义方式。F与H无关，H是另一个投影矩阵</p>
-</li>
-<li><p>任务转化为：从F中分解A,b</p>
-</li>
-</ul>
-<p><img alt="计算机视觉 09 Structure from Motion · 33" decoding="async" height="716" loading="lazy" src="/media/e39f1630becee1796016.webp" tabindex="0" width="2228"/></p>
-<h4 id="Self-calibration">Self-calibration</h4><ul>
-<li><p>自校准是从透视（或仿射）重建中恢复度量重建的问题</p>
-</li>
-<li><p>可以通过对相机或者世界坐标系假设来消除歧义性完成自校准</p>
-</li>
-</ul>
-<h2 id="ncremental-Structure-from-Motion">ncremental Structure from Motion</h2><h3 id="Incremental-SFM">Incremental SFM</h3><ul>
-<li><p>核心思想：增量地增加相机的3D点</p>
-</li>
-<li><p>流程：</p>
-<ol>
-<li>使用基础矩阵初始化相机参数 Mi = [Ri ，ti]</li>
-<li>使用Triangulation初始化3D点Xj</li>
-<li>再使用校准和可见的已知点求解相机矩阵，用3D点和2D点匹配可得一个新的相机</li>
-<li>增量式的重复上述过程</li>
-</ol>
-</li>
-</ul>
-<p><img alt="计算机视觉 09 Structure from Motion · 34" decoding="async" height="685" loading="lazy" src="/media/6a665252edc357390d83.webp" tabindex="0" width="1258"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-Cameras
-Points</span></p>
-<p><img alt="计算机视觉 09 Structure from Motion · 35" decoding="async" height="684" loading="lazy" src="/media/983305135ba7924993a5.webp" tabindex="0" width="1296"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-Cameras
-Points</span></p>
-<p><img alt="计算机视觉 09 Structure from Motion · 36" decoding="async" height="670" loading="lazy" src="/media/c5082f55e07cc25f66b4.webp" tabindex="0" width="1205"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-Points</span></p>
-<p><img alt="计算机视觉 09 Structure from Motion · 37" decoding="async" height="681" loading="lazy" src="/media/4f89d69b0b8361bd422b.webp" tabindex="0" width="1227"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-Points
-Cameras</span></p>
-<ul>
-<li>问题：没有考虑3D点和相机放在一个整体进行优化</li>
-</ul>
-<h3 id="Bundle-Adjustment">Bundle Adjustment</h3><ul>
-<li>用于调整3D点和相机的非线性方法(更新P,X)：最小化重投影误差。其中，wij代表可见性，0代表不可见；1代表可见</li>
-</ul>
-<p><img alt="计算机视觉 09 Structure from Motion · 38" decoding="async" height="144" loading="lazy" src="/media/4b24598e8d69882b41de.webp" tabindex="0" width="1215"/></p>
-<h2 id="Photo-Tourism-a-Representative-SFM-Pipeline">Photo Tourism: a Representative SFM Pipeline</h2><h3 id="Feature-Detection">Feature Detection</h3><ul>
-<li>Detect SIFT features,Other popular features: SURF, ORB, BRISK, …</li>
-</ul>
-<h3 id="Feature-Matching">Feature Matching</h3><ul>
-<li><p>使用近似最近邻匹配来匹配每对影像之间的特征(高维空间上的最近邻插值)</p>
-</li>
-<li><p>使用 RANSAC 通过归一化八点法估计每对之间的基矩阵</p>
-</li>
-</ul>
-<h3 id="Incremental-SFM-1">Incremental SFM</h3><ul>
-<li><p>选择一对具有大量内部值的图像（最好是 EXIF 数据）</p>
-<ol>
-<li>从 EXIF 初始化内部参数（焦距、主点）</li>
-<li>使用五点算法估计外部参数（R 和 t）</li>
-<li>使用三角测量初始化模型点</li>
-</ol>
-</li>
-<li><p>当剩余图像存在时</p>
-<ol>
-<li>查找与模型中的图像具有许多特征匹配的图像</li>
-<li>对特征匹配运行 RANSAC 以将新图像注册到模型</li>
-<li>三角测量新点 </li>
-<li>执行bundle adjustment平差以定期重新优化所有内容 </li>
-<li>（可选）与 EXIF 数据或地面控制点的 GPS 对齐</li>
-</ol>
-</li>
-</ul>
-<hr/>
-</article></main><a hidden class="back" href="#top" aria-label="返回顶部">↑</a><dialog aria-label="查看原图"><button aria-label="关闭">×</button><img alt=""></dialog></body></html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>计算机视觉 09 Structure from Motion · w434</title>
+<meta name="theme-color" content="#fbf7ef"><link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/design.css?v=18fa3490e7"><script defer src="/site.js?v=57789d0f14"></script><link rel="stylesheet" href="/read.css?v=48001b0671"><link rel="stylesheet" href="/math/katex.min.css"><script defer src="/math/katex.min.js"></script><link rel="stylesheet" href="/sketches.css?v=e00c1d3fc5"><script defer src="/sketches.js?v=c9d94ef7d1"></script><script defer src="/read.js?v=ca457b8b08"></script></head>
+<body class="article-page learn"><nav id="top" aria-label="站点"><div><a class="brand" href="/"><svg viewBox="0 0 48 42" width="40" height="35" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"/><path fill="#bc744a" stroke="none" d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0"/></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a href="/notes/" aria-current="page">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a href="/notes/?search" aria-label="搜索笔记" class="find"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.9"/><path d="m16 16 5.2 5.2"/></svg></a></div></div></nav><main id="reader"><article><header class="mast"><div><div class="crumb"><a href="/notes/#vision">← 计算机视觉 · 09</a></div><h1>从运动恢复结构 <em>Structure from Motion</em></h1><p class="question">只拿到游客拍的照片，连相机在哪里都不知道，第一批空间点从哪儿来？</p></div><i class="stamp" aria-hidden="true" style="--x:0%;--y:0%"></i></header><nav class="tabs" aria-label="本篇目录"><div><div class="tablinks"><a href="#incremental">从两张照片起步</a><a href="#gauge">重建的歧义</a><a href="#factorization">仿射分解</a><a href="#projective">两视图射影解</a><a href="#bundle">一起调整</a><a href="#figures">图集</a></div><button class="spread" aria-pressed="false" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section class="chapter" id="incremental" aria-label="从两张照片起步"><h2 class="part-label">从两张照片起步</h2><div class="front">
+<div class="text"><div class="standfirst"><p>先挑两张有足够视差、又能找到许多可靠匹配的照片，恢复它们的相对姿态。有了第一小批三维点，就能给下一张照片定位。每加入一个视点，又有更多轨迹具备了三角化的条件。</p>
+</div>
+<h2>横着添点，竖着添相机</h2>
+<p>图中每行是一张照片，每列是同一个场景点在不同照片上的轨迹。有圆点表示这一帧看得到它，灰格表示缺测。</p>
+<p>播放到第 3 步。第三台相机只看见了已有点中的 6 个，已经有机会定位自己。它和第二张照片又都拍到了第 9、10 个点，下一步就能把两点加入模型。</p>
+
+</div>
+<div class="sketch" data-demo="sfm" data-args=""></div>
+</div>
+<div class="pair">
+<figure class="plate" id="fig-1"><img alt="图 1 · 从无序照片得到相机分布和稀疏点云" data-index="1" decoding="async" height="506" loading="lazy" src="/media/79e4027213d1e4be379e.webp" tabindex="0" width="1851"/><figcaption><em>01</em> 从无序照片得到相机分布和稀疏点云</figcaption></figure>
+<div class="text">
+<h2>三个问题用同一个投影式</h2>
+<div class="math equation">x_{ij}\sim P_iX_j.</div><p>已知空间点、求相机，是标定或相机定位。已知相机、求点，是三角化。若只有图像观测，<span class="math inline">P_i</span> 和 <span class="math inline">X_j</span> 都未知，就是从运动恢复结构，简称 SfM。</p>
+<p>所有照片需要共享足够多的静止结构。一辆移动的车在不同照片里对应不同的世界位置，强行把它串成静态轨迹会扭曲解。</p>
+
+</div>
+</div>
+<div class="choice">
+<section class="choice-pane" data-name="获得轨迹"><h3>获得轨迹</h3>
+<p>在图像间匹配 SIFT、ORB 等特征。高维描述子可用近似近邻搜索。以 RANSAC 验证几何关系，剔除明显错误的匹配，再把两两匹配连接成跨图像轨迹。留意同一轨迹里出现同一张图的两个位置，这通常意味着关联出错。</p>
+
+</section>
+<section class="choice-pane" data-name="初始化"><h3>初始化</h3>
+<p>共视点要多，也要有足够的三角化角度。相机原地转身能获得大量匹配，却几乎不提供深度。已知内参时可用五点法估计本质矩阵，检查正深度，再三角化初始点。EXIF 焦距可以帮助初始化，但需要知道传感器尺度或等效换算。</p>
+
+</section>
+<section class="choice-pane" data-name="注册下一帧"><h3>注册下一帧</h3>
+<p>从未加入的照片中，选有足够多可靠二维到三维对应的一张。内参已知时用 PnP 配合 RANSAC 恢复姿态。再找与模型中其他视图共见的新点，三角化后剔除负深度、重投影误差大或交会角很小的轨迹。</p>
+
+</section>
+</div><a class="continue" href="#gauge">重建的歧义 →</a></section><section class="chapter" id="gauge" aria-label="重建的歧义"><h2 class="part-label">重建的歧义</h2><div class="front">
+<div class="text">
+<h2>一栋楼，还是一座模型？</h2>
+<p>把两台相机的基线和建筑物的距离一起放大。下方两个像点纹丝不动。焦距 100 像素，起始基线 2 米，深度 4 米，视差恒为 50 像素。</p>
+<p>移动横坐标，两个像点会一起平移。改变倍率时，深度和基线各自都改变，图像只能约束它们的比值。</p>
+
+</div>
+<div class="sketch" data-demo="gauge" data-args=""></div>
+</div>
+<h2>为什么更一般的情形连直角都保不住？</h2>
+<p>对任意可逆的四阶矩阵 <span class="math inline">Q</span>，令 <span class="math inline">X&#x27;_j=QX_j</span>、<span class="math inline">P&#x27;_i=P_iQ^{-1}</span>，则</p>
+<div class="math equation">P&#x27;_i X&#x27;_j=P_iQ^{-1}QX_j=P_iX_j.</div><p>是否能排除某种 <span class="math inline">Q</span>，取决于相机和场景提供了多少额外约束。</p>
+
+<div class="choice">
+<section class="choice-pane" data-name="射影层次"><h3>射影层次</h3>
+<div class="pair">
+<figure class="plate" id="fig-8"><img alt="图 8 · 相同投影可以来自外形明显扭曲的房子" data-index="8" decoding="async" height="427" loading="lazy" src="/media/aca51d7fd4e969384250.webp" tabindex="0" width="1910"/><figcaption><em>08</em> 相同投影可以来自外形明显扭曲的房子</figcaption></figure>
+<div class="text">
+<p>相机没有约束时，无法区分一般的射影变换。可逆 <span class="math inline">4\times4</span> 矩阵扣掉整体尺度有 15 个自由度。点、线、面的关联保留，平行关系都可能改变。</p>
+
+</div>
+</div>
+</section>
+<section class="choice-pane" data-name="仿射层次"><h3>仿射层次</h3>
+<div class="pair">
+<figure class="plate" id="fig-10"><img alt="图 10 · 恢复平行结构后，房子仍能发生错切" data-index="10" decoding="async" height="460" loading="lazy" src="/media/1151b31b57a71c6c9c25.webp" tabindex="0" width="1906"/><figcaption><em>10</em> 恢复平行结构后，房子仍能发生错切</figcaption></figure>
+<div class="text">
+<p>若已确定无穷远平面，可把 <span class="math inline">Q</span> 的末行规范为 <span class="math inline">(0,0,0,1)</span>。其余 12 个自由度对应线性变换和平移。平行关系保留，长度和角度仍可能失真。</p>
+
+</div>
+</div>
+</section>
+<section class="choice-pane" data-name="度量层次"><h3>度量层次</h3>
+<div class="pair">
+<figure class="plate" id="fig-12"><img alt="图 12 · 加入标定或正交关系之后，形状恢复到相似变换意义下" data-index="12" decoding="async" height="431" loading="lazy" src="/media/27e215c9fc68e408c22e.webp" tabindex="0" width="1899"/><figcaption><em>12</em> 加入标定或正交关系之后，形状恢复到相似变换意义下</figcaption></figure>
+<div class="text">
+<p>满足足够的度量约束后，只剩下全局旋转、平移和统一尺度这七个连续自由度。指定原点和方向只是选择坐标系。要测出真实米数，还需引入已知尺度。</p>
+
+</div>
+</div>
+</section>
+</div>
+<details class="fold"><summary>两幅图至少需要多少点？</summary><div>
+<p>假设 <span class="math inline">m</span> 台相机都能观测同样的 <span class="math inline">n</span> 个一般位置点，共有 <span class="math inline">2mn</span> 个标量测量。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>模型</th>
+<th>未知量减去坐标歧义</th>
+<th>代入 <span class="math inline">m=2</span> 的计数下界</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>仿射</td>
+<td><span class="math inline">8m+3n-12</span></td>
+<td><span class="math inline">n\ge4</span></td>
+</tr>
+<tr>
+<td>射影</td>
+<td><span class="math inline">11m+3n-15</span></td>
+<td><span class="math inline">n\ge7</span></td>
+</tr>
+</tbody>
+</table></div>
+<p>计数只给出必要条件，不保证唯一。七点法还要利用 <span class="math inline">\det F=0</span> 的非线性约束，可能有多个候选。常用的线性八点法多要一对匹配。</p>
+
+</div></details><a class="continue" href="#factorization">仿射分解 →</a></section><section class="chapter" id="factorization" aria-label="仿射分解"><h2 class="part-label">仿射分解</h2><h2>把所有照片排成一张矩阵</h2>
+<p>拍摄距离远大于物体的深度起伏时，弱透视近似让每个相机写成</p>
+<div class="math equation">x_{ij}=A_iX_j+t_i,\qquad A_i\in\mathbb R^{2\times3}.</div><p>这里用普通二维和三维坐标。对每幅图减去所有点的二维质心，就自动消去了平移。</p>
+<div class="math equation">x_{ij}-\bar x_i=A_i(X_j-\bar X).</div>
+<div class="exhibit">
+<figure class="plate" id="fig-23"><img alt="图 23 · 每个视角贡献两行，每条轨迹贡献一列，居中的观测矩阵分成运动和形状" data-index="23" decoding="async" height="545" loading="lazy" src="/media/d5df618f0248fd997fe9.webp" tabindex="0" width="1901"/><figcaption><em>23</em> 每个视角贡献两行，每条轨迹贡献一列，居中的观测矩阵分成运动和形状</figcaption></figure>
+<div class="text">
+<p>把空间原点设在点云质心处，得到</p>
+<div class="math equation">D_{2m\times n}=M_{2m\times3}S_{3\times n}.</div><p>所以 <span class="math inline">D</span> 的秩<strong>至多</strong>为 3。所有点在平面上或视点缺少变化时，秩还可能更低。真实噪声则会令后续奇异值也不为零。</p>
+
+</div>
+</div>
+<div class="choice">
+<section class="choice-pane" data-name="第一步，截断奇异值"><h3>第一步，截断奇异值</h3>
+<p>做 <span class="math inline">D=U\Sigma V^\top</span>，保留最大的三个奇异值和对应向量。可将奇异值平方根分摊给两边。</p>
+<div class="math equation">\hat M=U_3\Sigma_3^{1/2},\qquad
+\hat S=\Sigma_3^{1/2}V_3^\top.</div><p>这个秩三近似令完整数据上的 Frobenius 残差最小。</p>
+
+<figure class="plate" id="fig-25"><img alt="图 25 · 保留主导的三个方向后，矩阵的两种因子分配方式" data-index="25" decoding="async" height="527" loading="lazy" src="/media/97c60f7cf36c878d1850.webp" tabindex="0" width="1902"/><figcaption><em>25</em> 保留主导的三个方向后，矩阵的两种因子分配方式</figcaption></figure>
+</section>
+<section class="choice-pane" data-name="第二步，找回正交坐标"><h3>第二步，找回正交坐标</h3>
+<p>即便 <span class="math inline">\hat M\hat S</span> 已经非常接近观测，<span class="math inline">\hat M Q</span> 与 <span class="math inline">Q^{-1}\hat S</span> 的乘积也完全相同。设一个正交相机对应的两行为 <span class="math inline">a,b</span>。希望校正后的两行单位且正交。令 <span class="math inline">L=QQ^\top</span>，得到</p>
+<div class="math equation">aLa^\top=1,\quad bLb^\top=1,\quad aLb^\top=0.</div><p>对称矩阵 <span class="math inline">L</span> 只有六个独立元素，这些式子对它是线性的。收集足够不同的视图求解，正定时可用 Cholesky 分解得到 <span class="math inline">Q</span>。缩放正交相机的两个行范数应相等，未必为 1。</p>
+
+<figure class="plate" id="fig-27"><img alt="图 27 · 把正交轴的二次约束改写成对称矩阵的线性约束" data-index="27" decoding="async" height="513" loading="lazy" src="/media/97c7e08502634f6dcc4a.webp" tabindex="0" width="2213"/><figcaption><em>27</em> 把正交轴的二次约束改写成对称矩阵的线性约束</figcaption></figure>
+</section>
+<section class="choice-pane" data-name="第三步，处理看不见的点"><h3>第三步，处理看不见的点</h3>
+<p>普通截断 SVD 假设矩阵填写完整。若每帧看到的点不同，直接减去各自可见点的均值，甚至未必对应同一个三维质心。</p>
+<p>可以从稠密子块起步，交替扩充相机和点，或直接优化带可见性掩模的重投影残差。把缺失位置补成零相当于捏造了许多位于坐标原点的测量。</p>
+
+<figure class="plate" id="fig-29"><img alt="图 29 · 真实可见性矩阵中大量位置没有观测" data-index="29" decoding="async" height="383" loading="lazy" src="/media/1351fb6f2a384f590fea.webp" tabindex="0" width="2215"/><figcaption><em>29</em> 真实可见性矩阵中大量位置没有观测</figcaption></figure>
+</section>
+</div><a class="continue" href="#projective">两视图射影解 →</a></section><section class="chapter" id="projective" aria-label="两视图射影解"><h2 class="part-label">两视图射影解</h2><div class="pair">
+<figure class="plate" id="fig-33"><img alt="图 33 · 从基础矩阵和右图极点构造一个相容的第二相机" data-index="33" decoding="async" height="716" loading="lazy" src="/media/e39f1630becee1796016.webp" tabindex="0" width="2228"/><figcaption><em>33</em> 从基础矩阵和右图极点构造一个相容的第二相机</figcaption></figure>
+<div class="text">
+<h2>从 <span class="math inline">F</span> 借来一组相机</h2>
+<p>如果内参未知，可以先用归一化八点法计算 <span class="math inline">F</span>，取满足 <span class="math inline">F^\top e&#x27;=0</span> 的右极点。选取</p>
+<div class="math equation">P_1=[I\mid0],\quad P_2=[A\mid e&#x27;]</div><p>其中 <span class="math inline">A=-[e&#x27;]_\times F</span>。这是众多相容射影重建中的一个代表。</p>
+
+</div>
+</div>
+<details class="fold"><summary>为什么它产生原来的基础矩阵？</summary><div>
+<p>对这组相机，基础矩阵可写成 <span class="math inline">[e&#x27;]_\times A</span>。利用向量三重积恒等式，</p>
+<div class="math equation">[e&#x27;]_\times A=(\Vert e&#x27;\Vert ^2I-e&#x27;e&#x27;^\top)F=\Vert e&#x27;\Vert ^2F.</div><p>最后一步用到了 <span class="math inline">e&#x27;^\top F=0</span>。整体尺度无关，因此极线关系相同。这组相机的左块 <span class="math inline">A</span> 一般不满足正交条件，不能直接当成真实的旋转。</p>
+
+</div></details>
+<p>如果内参随拍摄保持某些已知关系，或场景提供平行线、直角等约束，可尝试自标定，把射影重建提升到度量层次。特定相机运动或场景退化仍可能使这种提升不可辨识。</p>
+<a class="continue" href="#bundle">一起调整 →</a></section><section class="chapter" id="bundle" aria-label="一起调整"><h2 class="part-label">一起调整</h2><div class="exhibit">
+<figure class="plate" id="fig-38"><img alt="图 38 · 对所有实际看见的点计算重投影误差" data-index="38" decoding="async" height="144" loading="lazy" src="/media/4b24598e8d69882b41de.webp" tabindex="0" width="1215"/><figcaption><em>38</em> 对所有实际看见的点计算重投影误差</figcaption></figure>
+<div class="text">
+<h2>为什么要回头修改第一张？</h2>
+<p>新相机的位置是按旧点估计的，而旧点又由更早的相机确定。如果早期姿态略有偏差，后面每一步都可能继承它。光束法平差（Bundle Adjustment）给相机和空间点同时改正的机会。</p>
+
+</div>
+</div>
+<div class="math equation">\min_{\{P_i\},\{X_j\}}\sum_{i,j}w_{ij}\,
+\rho\!\left(\Vert x_{ij}-\pi(P_iX_j)\Vert ^2\right).</div><p><span class="math inline">w_{ij}</span> 只在观测存在时取 1。<span class="math inline">\rho</span> 可以是平方残差上的恒等函数，也可以降低离群观测的影响。每项残差只涉及一台相机和一个空间点，这种稀疏结构使大规模优化可行。优化时还要固定坐标系和尺度，消除等价变换带来的自由度。</p>
+
+<aside class="case"><h3>怎样判断下一步出了问题？</h3>
+<p>一帧照片的绝大多数点都偏向同一侧，先看这帧的姿态和内参。一个点在各帧中都不稳定，先检查跨帧匹配、动态物体和三角化角度。如果重投影误差已经很小而建筑绝对高度错误，应检查尺度参考。</p>
+
+</aside>
+<p>可以沿 <a href="https://www.cs.cornell.edu/~snavely/bundler/">Photo Tourism 所用的 Bundler</a> 与 <a href="https://colmap.github.io/tutorial.html">COLMAP 的重建流程</a> 对照特征提取、几何验证、增量注册和稠密重建之间的分工。</p>
+
+<fieldset class="quiz"><legend>将场景里所有三维坐标和相机中心都乘以 2，保持内参与旋转不变，像素坐标怎样变化？</legend><div><button data-answer="0">增大两倍</button><button data-answer="1">不变</button><button data-answer="0">减半</button></div><p aria-live="polite" hidden>相机坐标的三个分量同时乘 2，透视除法消掉了这个共同因子。</p></fieldset>
+<div class="related"><a href="/post/df1a2548.html">计算机视觉 · 对极几何 ↗</a><a href="/post/80ee00fd.html">计算机视觉 · 三维视觉与相机标定 ↗</a><a href="/post/7f740624.html">计算机视觉 · 多视图立体重建 ↗</a></div>
+<a class="continue" href="#figures">图集 →</a></section><section class="chapter" id="figures" aria-label="图集"><h2 class="part-label">图集</h2><div class="mosaic"><figure class="plate" id="fig-2"><img alt="图 2 · 同时求相机与三维点" data-index="2" decoding="async" height="631" loading="lazy" src="/media/e1543a354b2ce7ee72ab.webp" tabindex="0" width="1047"/><figcaption><em>02</em> 同时求相机与三维点</figcaption></figure><figure class="plate" id="fig-3"><img alt="图 3 · 齐次投影关系" data-index="3" decoding="async" height="107" loading="lazy" src="/media/c251538b078f463f6f07.webp" tabindex="0" width="1019"/><figcaption><em>03</em> 齐次投影关系</figcaption></figure><figure class="plate" id="fig-4"><img alt="图 4 · 多相机的观测束" data-index="4" decoding="async" height="623" loading="lazy" src="/media/94e9ed7120453cdc912b.webp" tabindex="0" width="1153"/><figcaption><em>04</em> 多相机的观测束</figcaption></figure><figure class="plate" id="fig-5"><img alt="图 5 · 同一投影的不同空间解释" data-index="5" decoding="async" height="499" loading="lazy" src="/media/0ac9624588f50e2b395e.webp" tabindex="0" width="1906"/><figcaption><em>05</em> 同一投影的不同空间解释</figcaption></figure><figure class="plate" id="fig-6"><img alt="图 6 · 尺度歧义" data-index="6" decoding="async" height="135" loading="lazy" src="/media/f0fc97e9384e77053636.webp" tabindex="0" width="1694"/><figcaption><em>06</em> 尺度歧义</figcaption></figure><figure class="plate" id="fig-7"><img alt="图 7 · 一般的可逆坐标变换" data-index="7" decoding="async" height="67" loading="lazy" src="/media/89730b2fe28a286ec2d2.webp" tabindex="0" width="1565"/><figcaption><em>07</em> 一般的可逆坐标变换</figcaption></figure><figure class="plate" id="fig-9"><img alt="图 9 · 仿射约束" data-index="9" decoding="async" height="559" loading="lazy" src="/media/595c62b2635ac026665c.webp" tabindex="0" width="1896"/><figcaption><em>09</em> 仿射约束</figcaption></figure><figure class="plate" id="fig-11"><img alt="图 11 · 相似变换" data-index="11" decoding="async" height="601" loading="lazy" src="/media/c602fc1f125ded9100d5.webp" tabindex="0" width="1907"/><figcaption><em>11</em> 相似变换</figcaption></figure><figure class="plate" id="fig-13"><img alt="图 13 · 透视与弱透视" data-index="13" decoding="async" height="515" loading="lazy" src="/media/86b0c3d748c6872f058d.webp" tabindex="0" width="1884"/><figcaption><em>13</em> 透视与弱透视</figcaption></figure><figure class="plate" id="fig-14"><img alt="图 14 · 正交投影" data-index="14" decoding="async" height="206" loading="lazy" src="/media/2f43058ff167c016db43.webp" tabindex="0" width="994"/><figcaption><em>14</em> 正交投影</figcaption></figure><figure class="plate" id="fig-15"><img alt="图 15 · 仿射相机的矩阵因子" data-index="15" decoding="async" height="337" loading="lazy" src="/media/6713e82774ae726a9590.png" tabindex="0" width="1869"/><figcaption><em>15</em> 仿射相机的矩阵因子</figcaption></figure><figure class="plate" id="fig-16"><img alt="图 16 · 投影矩阵分块" data-index="16" decoding="async" height="231" loading="lazy" src="/media/4e319947b0758868ca60.webp" tabindex="0" width="1110"/><figcaption><em>16</em> 投影矩阵分块</figcaption></figure><figure class="plate" id="fig-17"><img alt="图 17 · 两条投影轴" data-index="17" decoding="async" height="185" loading="lazy" src="/media/e57dde0c59c7b3476f1b.webp" tabindex="0" width="1869"/><figcaption><em>17</em> 两条投影轴</figcaption></figure><figure class="plate" id="fig-18"><img alt="图 18 · 未知运动与未知形状" data-index="18" decoding="async" height="102" loading="lazy" src="/media/1714115e70cae3445979.webp" tabindex="0" width="1299"/><figcaption><em>18</em> 未知运动与未知形状</figcaption></figure><figure class="plate" id="fig-19"><img alt="图 19 · 仿射歧义的因子插入" data-index="19" decoding="async" height="165" loading="lazy" src="/media/be0bf5fa69be6333a43b.webp" tabindex="0" width="1674"/><figcaption><em>19</em> 仿射歧义的因子插入</figcaption></figure><figure class="plate" id="fig-20"><img alt="图 20 · 投影自由度" data-index="20" decoding="async" height="312" loading="lazy" src="/media/c45a5a4aad0a2ad44675.webp" tabindex="0" width="1890"/><figcaption><em>20</em> 投影自由度</figcaption></figure><figure class="plate" id="fig-21"><img alt="图 21 · 减去各视角质心" data-index="21" decoding="async" height="528" loading="lazy" src="/media/50e2db3aa960c866feb6.webp" tabindex="0" width="1888"/><figcaption><em>21</em> 减去各视角质心</figcaption></figure><figure class="plate" id="fig-22"><img alt="图 22 · 中心化后的相机方程" data-index="22" decoding="async" height="207" loading="lazy" src="/media/4be471527572cbae664c.png" tabindex="0" width="1019"/><figcaption><em>22</em> 中心化后的相机方程</figcaption></figure><figure class="plate" id="fig-24"><img alt="图 24 · 截断 SVD" data-index="24" decoding="async" height="534" loading="lazy" src="/media/a68d0a1da777f4e741cf.webp" tabindex="0" width="1890"/><figcaption><em>24</em> 截断 SVD</figcaption></figure><figure class="plate" id="fig-26"><img alt="图 26 · 待定的三维坐标变换" data-index="26" decoding="async" height="461" loading="lazy" src="/media/1f774488f646031781b9.webp" tabindex="0" width="1253"/><figcaption><em>26</em> 待定的三维坐标变换</figcaption></figure><figure class="plate" id="fig-28"><img alt="图 28 · 恢复结构与真实形状" data-index="28" decoding="async" height="798" loading="lazy" src="/media/3627248154aecb0a46e4.webp" tabindex="0" width="2227"/><figcaption><em>28</em> 恢复结构与真实形状</figcaption></figure><figure class="plate" id="fig-30"><img alt="图 30 · 从稠密子块扩展" data-index="30" decoding="async" height="662" loading="lazy" src="/media/b53f3c0876281ef13f2f.webp" tabindex="0" width="2238"/><figcaption><em>30</em> 从稠密子块扩展</figcaption></figure><figure class="plate" id="fig-31"><img alt="图 31 · 射影相机方程" data-index="31" decoding="async" height="107" loading="lazy" src="/media/4dd8d9fb44a89d126815.webp" tabindex="0" width="1278"/><figcaption><em>31</em> 射影相机方程</figcaption></figure><figure class="plate" id="fig-32"><img alt="图 32 · 相容相机对的选择" data-index="32" decoding="async" height="728" loading="lazy" src="/media/e62947ab9aa51a660366.webp" tabindex="0" width="2219"/><figcaption><em>32</em> 相容相机对的选择</figcaption></figure><figure class="plate" id="fig-34"><img alt="图 34 · 选初始两行" data-index="34" decoding="async" height="685" loading="lazy" src="/media/6a665252edc357390d83.webp" tabindex="0" width="1258"/><figcaption><em>34</em> 选初始两行</figcaption></figure><figure class="plate" id="fig-35"><img alt="图 35 · 三角化共有列" data-index="35" decoding="async" height="684" loading="lazy" src="/media/983305135ba7924993a5.webp" tabindex="0" width="1296"/><figcaption><em>35</em> 三角化共有列</figcaption></figure><figure class="plate" id="fig-36"><img alt="图 36 · 注册新相机" data-index="36" decoding="async" height="670" loading="lazy" src="/media/c5082f55e07cc25f66b4.webp" tabindex="0" width="1205"/><figcaption><em>36</em> 注册新相机</figcaption></figure><figure class="plate" id="fig-37"><img alt="图 37 · 加入新空间点" data-index="37" decoding="async" height="681" loading="lazy" src="/media/4f89d69b0b8361bd422b.webp" tabindex="0" width="1227"/><figcaption><em>37</em> 加入新空间点</figcaption></figure></div></section></div></article><nav class="neighbours" aria-label="前后篇"><a href="/post/eb294d4.html">← 双目立体视觉</a><a href="/post/7f740624.html">多视图立体重建 →</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
+ <a class="up" href="#top" hidden aria-label="回到开头">↑</a>
+ <dialog id="zoom" aria-label="查看插图"><div class="zoom-body"><img alt=""></div><div class="zoom-tools"><button data-move="-1" aria-label="上一张">←</button><span></span><button data-move="1" aria-label="下一张">→</button><button id="actual" aria-label="切换原尺寸">放大</button><button id="exit" aria-label="关闭插图">×</button></div></dialog></body></html>

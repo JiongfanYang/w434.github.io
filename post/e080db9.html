@@ -1,87 +1,363 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LLaMA3 自学笔记 | w434&#x27;s blog</title><link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="/design.css"><script defer src="/site.js"></script></head>
-<body><nav id="top"><a href="/">w434's blog</a><a href="/#posts">主页</a><a href="/notes/">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a></nav><main class="read"><article><div class="study"><h1>Llama 3</h1><p>文本如何变成模型能处理的序列？</p><a href="https://arxiv.org/abs/2407.21783">论文原文 ↗</a></div><section class="model" data-views="[&quot;原文:预分词:片段&quot;, &quot;字节序列:按优先级合并:词元&quot;, &quot;词元:整数 ID:嵌入向量&quot;]" aria-label="方法图"><div class="stages"><button type="button" aria-pressed="true" data-detail="预分词规则先确定哪些字符可以一起参与后续切分。空格、数字与标点也会影响边界。">切分文本</button><button type="button" aria-pressed="false" data-detail="将片段表示为字节，再按已学习的优先级合并相邻单元。常用片段可以对应一个词元。">合并字节</button><button type="button" aria-pressed="false" data-detail="词元映射为整数编号，再查表得到嵌入向量。相同文本在不同词表下可能占用不同长度的上下文。">映射编号</button></div><div class="diagram" aria-hidden="true"></div><p aria-live="polite">预分词规则先确定哪些字符可以一起参与后续切分。空格、数字与标点也会影响边界。</p></section><details class="toc"><summary>章节</summary><a class="sub" href="#tokenizer改进">tokenizer改进</a><a class="main" href="#LLaMA3-tokenizer-py">LLaMA3 tokenizer.py</a></details><ul>
-<li><p>LLaMA3挑选了规模高达50TB的预训练语料，是LLaMA2的7倍之多，在性能上实现了质的飞跃，充分证明了数据的力量</p>
-</li>
-<li><p>这一语料库不仅包含丰富的代码数据以增强模型的逻辑推理能力，还涵盖了超过5%的非英文数据，覆盖30多种语言，显著扩展了模型的跨语言处理能力</p>
-</li>
-<li><p>LLaMA3还进行了与LLaMA2一样的人类反馈强化学习，这一策略已被证明能显著提升模型性能</p>
-</li>
-<li><p>在模型架构上，LLaMA3与前一代LLaMA2几乎完全相同，只是在分词（tokenizer）阶段，由sentencepiece 换成 tiktoken，将字典长度扩大了三倍，极大提升了推理效率</p>
-</li>
-<li><p>这一改进减少了文字符等语言元素被拆分为多个Token的情况，有效降低了总体Token数量，从而提高了模型处理语言的连贯性和准确性</p>
-</li>
-<li><p>另一方面，扩大的字典有助于减少对具有完整意义的语义单元进行分割，使模型在处理文本时可以更准确的捕捉词义和上下文，提高生成文本的流畅性和连贯性</p>
-</li>
-<li><p>LLaMA3均采用了分组查询注意力机制</p>
-</li>
-</ul>
-<h3 id="tokenizer改进">tokenizer改进</h3><h4 id="分词工具的更换">分词工具的更换</h4><ul>
-<li>LLaMA2 使用 SentencePiece：</li>
-</ul>
-<pre><span class="line"><span class="variable language_">self</span>.sp_model = SentencePieceProcessor(model_file=model_path)</span><br/><span class="line">...</span><br/><span class="line">t = <span class="variable language_">self</span>.sp_model.encode(s)</span><br/></pre>
-<ul>
-<li><p>LLaMA2 依赖 SentencePieceProcessor 来加载模型，并直接调用 encode 和 decode 方法进行分词与反分词</p>
-</li>
-<li><p>LLaMA3 则使用 tiktoken：</p>
-</li>
-</ul>
-<pre><span class="line">mergeable_ranks = load_tiktoken_bpe(model_path)</span><br/><span class="line">...</span><br/><span class="line"><span class="variable language_">self</span>.model = tiktoken.Encoding(</span><br/><span class="line">    name=Path(model_path).name,</span><br/><span class="line">    pat_str=<span class="variable language_">self</span>.pat_str,</span><br/><span class="line">    mergeable_ranks=mergeable_ranks,</span><br/><span class="line">    special_tokens=<span class="variable language_">self</span>.special_tokens,</span><br/><span class="line">)</span><br/><span class="line">...</span><br/><span class="line">t.extend(</span><br/><span class="line">    <span class="variable language_">self</span>.model.encode(</span><br/><span class="line">        substr,</span><br/><span class="line">        allowed_special=allowed_special,</span><br/><span class="line">        disallowed_special=disallowed_special,</span><br/><span class="line">    )</span><br/><span class="line">)</span><br/></pre>
-<ul>
-<li><p>LLaMA3 利用 tiktoken 加载 BPE 模型，并使用自定义正则表达式 pat_str 来指导文本拆分，使得分词更细粒度和灵活</p>
-</li>
-<li><p>这种改进让分词效率更高，特别是在多语言或特殊字符的处理上更准确</p>
-</li>
-</ul>
-<h4 id="词汇表（字典）的扩展">词汇表（字典）的扩展</h4><ul>
-<li>LLaMA2 的词汇表：</li>
-</ul>
-<pre><span class="line"><span class="variable language_">self</span>.n_words: <span class="built_in">int</span> = <span class="variable language_">self</span>.sp_model.vocab_size()</span><br/></pre>
-<ul>
-<li><p>词汇表大小由 SentencePiece 模型的 vocab_size() 决定，相对固定</p>
-</li>
-<li><p>LLaMA3 扩展了词汇表：</p>
-</li>
-</ul>
-<pre><span class="line">num_base_tokens = <span class="built_in">len</span>(mergeable_ranks)</span><br/><span class="line">special_tokens = [</span><br/><span class="line">    <span class="string">"&lt;|begin_of_text|&gt;"</span>,</span><br/><span class="line">    <span class="string">"&lt;|end_of_text|&gt;"</span>,</span><br/><span class="line">    <span class="string">"&lt;|reserved_special_token_0|&gt;"</span>,</span><br/><span class="line">    <span class="string">"&lt;|reserved_special_token_1|&gt;"</span>,</span><br/><span class="line">    <span class="string">"&lt;|reserved_special_token_2|&gt;"</span>,</span><br/><span class="line">    <span class="string">"&lt;|reserved_special_token_3|&gt;"</span>,</span><br/><span class="line">    <span class="string">"&lt;|start_header_id|&gt;"</span>,</span><br/><span class="line">    <span class="string">"&lt;|end_header_id|&gt;"</span>,</span><br/><span class="line">    <span class="string">"&lt;|reserved_special_token_4|&gt;"</span>,</span><br/><span class="line">    <span class="string">"&lt;|eot_id|&gt;"</span>,  <span class="comment"># end of turn</span></span><br/><span class="line">] + [</span><br/><span class="line">    <span class="string">f"&lt;|reserved_special_token_<span class="subst">{i}</span>|&gt;"</span></span><br/><span class="line">    <span class="keyword">for</span> i <span class="keyword">in</span> <span class="built_in">range</span>(<span class="number">5</span>, <span class="variable language_">self</span>.num_reserved_special_tokens - <span class="number">5</span>)</span><br/><span class="line">]</span><br/><span class="line"><span class="variable language_">self</span>.special_tokens = {</span><br/><span class="line">    token: num_base_tokens + i <span class="keyword">for</span> i, token <span class="keyword">in</span> <span class="built_in">enumerate</span>(special_tokens)</span><br/><span class="line">}</span><br/></pre>
-<ul>
-<li><p>在加载基础的 BPE 模型后，LLaMA3 动态地将大量特殊 token 添加到词汇表中，使得词汇表大小大约扩大了三倍</p>
-</li>
-<li><p>更大的词汇表可以使得常见词组被合并为一个 token，从而减少生成的 token 数量，提升推理效率</p>
-</li>
-</ul>
-<h4 id="长文本处理和拆分策略">长文本处理和拆分策略</h4><ul>
-<li>LLaMA2 的 encode 实现：</li>
-</ul>
-<pre><span class="line">t = <span class="variable language_">self</span>.sp_model.encode(s)</span><br/></pre>
-<ul>
-<li><p>直接调用 SentencePiece 模型对整个字符串进行编码，没有额外的分段处理</p>
-</li>
-<li><p>LLaMA3 的 encode 实现：</p>
-</li>
-</ul>
-<pre><span class="line">TIKTOKEN_MAX_ENCODE_CHARS = <span class="number">400_000</span></span><br/><span class="line">MAX_NO_WHITESPACES_CHARS = <span class="number">25_000</span></span><br/><span class="line"></span><br/><span class="line">substrs = (</span><br/><span class="line">    substr</span><br/><span class="line">    <span class="keyword">for</span> i <span class="keyword">in</span> <span class="built_in">range</span>(<span class="number">0</span>, <span class="built_in">len</span>(s), TIKTOKEN_MAX_ENCODE_CHARS)</span><br/><span class="line">    <span class="keyword">for</span> substr <span class="keyword">in</span> <span class="variable language_">self</span>._split_whitespaces_or_nonwhitespaces(</span><br/><span class="line">        s[i : i + TIKTOKEN_MAX_ENCODE_CHARS], MAX_NO_WHITESPACES_CHARS</span><br/><span class="line">    )</span><br/><span class="line">)</span><br/></pre>
-<ul>
-<li><p>LLaMA3 对于超长文本做了分段处理，首先按照一个最大字符数（400k）进行分块，然后在每个分块内部进一步调用 _split_whitespaces_or_nonwhitespaces 方法，防止连续字符过长</p>
-</li>
-<li><p>这种分段机制保证了在面对极长或无空格连续字符时，分词过程不会因字符数量过大而出错，同时也提高了整体编码的鲁棒性</p>
-</li>
-</ul>
-<h4 id="特殊-Token-处理的灵活性">特殊 Token 处理的灵活性</h4><ul>
-<li>LLaMA2 的 encode 参数较简单：</li>
-</ul>
-<pre><span class="line"><span class="keyword">def</span> <span class="title function_">encode</span>(<span class="params">self, s: <span class="built_in">str</span>, bos: <span class="built_in">bool</span>, eos: <span class="built_in">bool</span></span>) -&gt; <span class="type">List</span>[<span class="built_in">int</span>]:</span><br/></pre>
-<ul>
-<li><p>仅仅通过 bos（起始）和 eos（结束）参数来决定是否添加特殊 token</p>
-</li>
-<li><p>LLaMA3 的 encode 增加了更多选项：</p>
-</li>
-</ul>
-<pre><span class="line"><span class="keyword">def</span> <span class="title function_">encode</span>(<span class="params"></span></span><br/><span class="line"><span class="params">    self,</span></span><br/><span class="line"><span class="params">    s: <span class="built_in">str</span>,</span></span><br/><span class="line"><span class="params">    *,</span></span><br/><span class="line"><span class="params">    bos: <span class="built_in">bool</span>,</span></span><br/><span class="line"><span class="params">    eos: <span class="built_in">bool</span>,</span></span><br/><span class="line"><span class="params">    allowed_special: <span class="type">Union</span>[<span class="type">Literal</span>[<span class="string">"all"</span>], AbstractSet[<span class="built_in">str</span>]] = <span class="built_in">set</span>(<span class="params"></span>),</span></span><br/><span class="line"><span class="params">    disallowed_special: <span class="type">Union</span>[<span class="type">Literal</span>[<span class="string">"all"</span>], Collection[<span class="built_in">str</span>]] = (<span class="params"></span>),</span></span><br/><span class="line"><span class="params"></span>) -&gt; <span class="type">List</span>[<span class="built_in">int</span>]:</span><br/></pre>
-<ul>
-<li>除了 bos 和 eos 参数，LLaMA3 还引入了 allowed_special 和 disallowed_special 参数，用于更细致地控制特殊 token 的编码行为。这为模型提供了更高的灵活性，以应对复杂对话或多种文本格式的场景</li>
-</ul>
-<hr/>
-<h2 id="LLaMA3-tokenizer-py">LLaMA3 tokenizer.py</h2><pre><span class="line"><span class="comment"># Copyright (c) Meta Platforms, Inc. and affiliates.</span></span><br/><span class="line"><span class="comment"># This software may be used and distributed in accordance with the terms of the Llama 3 Community License Agreement.</span></span><br/><span class="line"></span><br/><span class="line"><span class="keyword">import</span> os</span><br/><span class="line"><span class="keyword">from</span> logging <span class="keyword">import</span> getLogger</span><br/><span class="line"><span class="keyword">from</span> pathlib <span class="keyword">import</span> Path</span><br/><span class="line"><span class="keyword">from</span> typing <span class="keyword">import</span> (</span><br/><span class="line">    AbstractSet,</span><br/><span class="line">    cast,</span><br/><span class="line">    Collection,</span><br/><span class="line">    <span class="type">Dict</span>,</span><br/><span class="line">    Iterator,</span><br/><span class="line">    <span class="type">List</span>,</span><br/><span class="line">    <span class="type">Literal</span>,</span><br/><span class="line">    <span class="type">Sequence</span>,</span><br/><span class="line">    TypedDict,</span><br/><span class="line">    <span class="type">Union</span>,</span><br/><span class="line">)</span><br/><span class="line"></span><br/><span class="line"><span class="keyword">import</span> tiktoken</span><br/><span class="line"><span class="keyword">from</span> tiktoken.load <span class="keyword">import</span> load_tiktoken_bpe</span><br/><span class="line"></span><br/><span class="line"></span><br/><span class="line">logger = getLogger(__name__)</span><br/><span class="line"></span><br/><span class="line"></span><br/><span class="line">Role = <span class="type">Literal</span>[<span class="string">"system"</span>, <span class="string">"user"</span>, <span class="string">"assistant"</span>]</span><br/><span class="line"></span><br/><span class="line"></span><br/><span class="line"><span class="keyword">class</span> <span class="title class_">Message</span>(<span class="title class_ inherited__">TypedDict</span>):</span><br/><span class="line">    role: Role</span><br/><span class="line">    content: <span class="built_in">str</span></span><br/><span class="line"></span><br/><span class="line"></span><br/><span class="line">Dialog = <span class="type">Sequence</span>[Message]</span><br/><span class="line"></span><br/><span class="line"></span><br/><span class="line"><span class="keyword">class</span> <span class="title class_">Tokenizer</span>:</span><br/><span class="line">    <span class="string">"""</span></span><br/><span class="line"><span class="string">    Tokenizing and encoding/decoding text using the Tiktoken tokenizer.</span></span><br/><span class="line"><span class="string">    """</span></span><br/><span class="line"></span><br/><span class="line">    special_tokens: <span class="type">Dict</span>[<span class="built_in">str</span>, <span class="built_in">int</span>]</span><br/><span class="line"></span><br/><span class="line">    num_reserved_special_tokens = <span class="number">256</span></span><br/><span class="line"></span><br/><span class="line">    pat_str = <span class="string">r"(?i:'s|'t|'re|'ve|'m|'ll|'d)|[^\r\n\p{L}\p{N}]?\p{L}+|\p{N}{1,3}| ?[^\s\p{L}\p{N}]+[\r\n]*|\s*[\r\n]+|\s+(?!\S)|\s+"</span>  <span class="comment"># noqa: E501</span></span><br/><span class="line"></span><br/><span class="line">    <span class="keyword">def</span> <span class="title function_">__init__</span>(<span class="params">self, model_path: <span class="built_in">str</span></span>):</span><br/><span class="line">        <span class="string">"""</span></span><br/><span class="line"><span class="string">        Initializes the Tokenizer with a Tiktoken model.</span></span><br/><span class="line"><span class="string"></span></span><br/><span class="line"><span class="string">        Args:</span></span><br/><span class="line"><span class="string">            model_path (str): The path to the Tiktoken model file.</span></span><br/><span class="line"><span class="string">        """</span></span><br/><span class="line">        <span class="keyword">assert</span> os.path.isfile(model_path), model_path</span><br/><span class="line"></span><br/><span class="line">        mergeable_ranks = load_tiktoken_bpe(model_path)</span><br/><span class="line">        num_base_tokens = <span class="built_in">len</span>(mergeable_ranks)</span><br/><span class="line">        special_tokens = [</span><br/><span class="line">            <span class="string">"&lt;|begin_of_text|&gt;"</span>,</span><br/><span class="line">            <span class="string">"&lt;|end_of_text|&gt;"</span>,</span><br/><span class="line">            <span class="string">"&lt;|reserved_special_token_0|&gt;"</span>,</span><br/><span class="line">            <span class="string">"&lt;|reserved_special_token_1|&gt;"</span>,</span><br/><span class="line">            <span class="string">"&lt;|reserved_special_token_2|&gt;"</span>,</span><br/><span class="line">            <span class="string">"&lt;|reserved_special_token_3|&gt;"</span>,</span><br/><span class="line">            <span class="string">"&lt;|start_header_id|&gt;"</span>,</span><br/><span class="line">            <span class="string">"&lt;|end_header_id|&gt;"</span>,</span><br/><span class="line">            <span class="string">"&lt;|reserved_special_token_4|&gt;"</span>,</span><br/><span class="line">            <span class="string">"&lt;|eot_id|&gt;"</span>,  <span class="comment"># end of turn</span></span><br/><span class="line">        ] + [</span><br/><span class="line">            <span class="string">f"&lt;|reserved_special_token_<span class="subst">{i}</span>|&gt;"</span></span><br/><span class="line">            <span class="keyword">for</span> i <span class="keyword">in</span> <span class="built_in">range</span>(<span class="number">5</span>, <span class="variable language_">self</span>.num_reserved_special_tokens - <span class="number">5</span>)</span><br/><span class="line">        ]</span><br/><span class="line">        <span class="variable language_">self</span>.special_tokens = {</span><br/><span class="line">            token: num_base_tokens + i <span class="keyword">for</span> i, token <span class="keyword">in</span> <span class="built_in">enumerate</span>(special_tokens)</span><br/><span class="line">        }</span><br/><span class="line">        <span class="variable language_">self</span>.model = tiktoken.Encoding(</span><br/><span class="line">            name=Path(model_path).name,</span><br/><span class="line">            pat_str=<span class="variable language_">self</span>.pat_str,</span><br/><span class="line">            mergeable_ranks=mergeable_ranks,</span><br/><span class="line">            special_tokens=<span class="variable language_">self</span>.special_tokens,</span><br/><span class="line">        )</span><br/><span class="line">        logger.info(<span class="string">f"Reloaded tiktoken model from <span class="subst">{model_path}</span>"</span>)</span><br/><span class="line"></span><br/><span class="line">        <span class="variable language_">self</span>.n_words: <span class="built_in">int</span> = <span class="variable language_">self</span>.model.n_vocab</span><br/><span class="line">        <span class="comment"># BOS / EOS token IDs</span></span><br/><span class="line">        <span class="variable language_">self</span>.bos_id: <span class="built_in">int</span> = <span class="variable language_">self</span>.special_tokens[<span class="string">"&lt;|begin_of_text|&gt;"</span>]</span><br/><span class="line">        <span class="variable language_">self</span>.eos_id: <span class="built_in">int</span> = <span class="variable language_">self</span>.special_tokens[<span class="string">"&lt;|end_of_text|&gt;"</span>]</span><br/><span class="line">        <span class="variable language_">self</span>.pad_id: <span class="built_in">int</span> = -<span class="number">1</span></span><br/><span class="line">        <span class="variable language_">self</span>.stop_tokens = {</span><br/><span class="line">            <span class="variable language_">self</span>.special_tokens[<span class="string">"&lt;|end_of_text|&gt;"</span>],</span><br/><span class="line">            <span class="variable language_">self</span>.special_tokens[<span class="string">"&lt;|eot_id|&gt;"</span>],</span><br/><span class="line">        }</span><br/><span class="line">        logger.info(</span><br/><span class="line">            <span class="string">f"#words: <span class="subst">{self.n_words}</span> - BOS ID: <span class="subst">{self.bos_id}</span> - EOS ID: <span class="subst">{self.eos_id}</span>"</span></span><br/><span class="line">        )</span><br/><span class="line"></span><br/><span class="line">    <span class="keyword">def</span> <span class="title function_">encode</span>(<span class="params"></span></span><br/><span class="line"><span class="params">        self,</span></span><br/><span class="line"><span class="params">        s: <span class="built_in">str</span>,</span></span><br/><span class="line"><span class="params">        *,</span></span><br/><span class="line"><span class="params">        bos: <span class="built_in">bool</span>,</span></span><br/><span class="line"><span class="params">        eos: <span class="built_in">bool</span>,</span></span><br/><span class="line"><span class="params">        allowed_special: <span class="type">Union</span>[<span class="type">Literal</span>[<span class="string">"all"</span>], AbstractSet[<span class="built_in">str</span>]] = <span class="built_in">set</span>(<span class="params"></span>),</span></span><br/><span class="line"><span class="params">        disallowed_special: <span class="type">Union</span>[<span class="type">Literal</span>[<span class="string">"all"</span>], Collection[<span class="built_in">str</span>]] = (<span class="params"></span>),</span></span><br/><span class="line"><span class="params">    </span>) -&gt; <span class="type">List</span>[<span class="built_in">int</span>]:</span><br/><span class="line">        <span class="string">"""</span></span><br/><span class="line"><span class="string">        Encodes a string into a list of token IDs.</span></span><br/><span class="line"><span class="string"></span></span><br/><span class="line"><span class="string">        Args:</span></span><br/><span class="line"><span class="string">            s (str): The input string to be encoded.</span></span><br/><span class="line"><span class="string">            bos (bool): Whether to prepend the beginning-of-sequence token.</span></span><br/><span class="line"><span class="string">            eos (bool): Whether to append the end-of-sequence token.</span></span><br/><span class="line"><span class="string">            allowed_tokens ("all"|set[str]): allowed special tokens in string</span></span><br/><span class="line"><span class="string">            disallowed_tokens ("all"|set[str]): special tokens that raise an error when in string</span></span><br/><span class="line"><span class="string"></span></span><br/><span class="line"><span class="string">        Returns:</span></span><br/><span class="line"><span class="string">            list[int]: A list of token IDs.</span></span><br/><span class="line"><span class="string"></span></span><br/><span class="line"><span class="string">        By default, setting disallowed_special=() encodes a string by ignoring</span></span><br/><span class="line"><span class="string">        special tokens. Specifically:</span></span><br/><span class="line"><span class="string">        - Setting `disallowed_special` to () will cause all text corresponding</span></span><br/><span class="line"><span class="string">          to special tokens to be encoded as natural text (insteading of raising</span></span><br/><span class="line"><span class="string">          an error).</span></span><br/><span class="line"><span class="string">        - Setting `allowed_special` to "all" will treat all text corresponding</span></span><br/><span class="line"><span class="string">          to special tokens to be encoded as special tokens.</span></span><br/><span class="line"><span class="string">        """</span></span><br/><span class="line">        <span class="keyword">assert</span> <span class="built_in">type</span>(s) <span class="keyword">is</span> <span class="built_in">str</span></span><br/><span class="line"></span><br/><span class="line">        <span class="comment"># The tiktoken tokenizer can handle &lt;=400k chars without</span></span><br/><span class="line">        <span class="comment"># pyo3_runtime.PanicException.</span></span><br/><span class="line">        TIKTOKEN_MAX_ENCODE_CHARS = <span class="number">400_000</span></span><br/><span class="line"></span><br/><span class="line">        <span class="comment"># https://github.com/openai/tiktoken/issues/195</span></span><br/><span class="line">        <span class="comment"># Here we iterate over subsequences and split if we exceed the limit</span></span><br/><span class="line">        <span class="comment"># of max consecutive non-whitespace or whitespace characters.</span></span><br/><span class="line">        MAX_NO_WHITESPACES_CHARS = <span class="number">25_000</span></span><br/><span class="line"></span><br/><span class="line">        substrs = (</span><br/><span class="line">            substr</span><br/><span class="line">            <span class="keyword">for</span> i <span class="keyword">in</span> <span class="built_in">range</span>(<span class="number">0</span>, <span class="built_in">len</span>(s), TIKTOKEN_MAX_ENCODE_CHARS)</span><br/><span class="line">            <span class="keyword">for</span> substr <span class="keyword">in</span> <span class="variable language_">self</span>._split_whitespaces_or_nonwhitespaces(</span><br/><span class="line">                s[i : i + TIKTOKEN_MAX_ENCODE_CHARS], MAX_NO_WHITESPACES_CHARS</span><br/><span class="line">            )</span><br/><span class="line">        )</span><br/><span class="line">        t: <span class="type">List</span>[<span class="built_in">int</span>] = []</span><br/><span class="line">        <span class="keyword">for</span> substr <span class="keyword">in</span> substrs:</span><br/><span class="line">            t.extend(</span><br/><span class="line">                <span class="variable language_">self</span>.model.encode(</span><br/><span class="line">                    substr,</span><br/><span class="line">                    allowed_special=allowed_special,</span><br/><span class="line">                    disallowed_special=disallowed_special,</span><br/><span class="line">                )</span><br/><span class="line">            )</span><br/><span class="line">        <span class="keyword">if</span> bos:</span><br/><span class="line">            t.insert(<span class="number">0</span>, <span class="variable language_">self</span>.bos_id)</span><br/><span class="line">        <span class="keyword">if</span> eos:</span><br/><span class="line">            t.append(<span class="variable language_">self</span>.eos_id)</span><br/><span class="line">        <span class="keyword">return</span> t</span><br/><span class="line"></span><br/><span class="line">    <span class="keyword">def</span> <span class="title function_">decode</span>(<span class="params">self, t: <span class="type">Sequence</span>[<span class="built_in">int</span>]</span>) -&gt; <span class="built_in">str</span>:</span><br/><span class="line">        <span class="string">"""</span></span><br/><span class="line"><span class="string">        Decodes a list of token IDs into a string.</span></span><br/><span class="line"><span class="string"></span></span><br/><span class="line"><span class="string">        Args:</span></span><br/><span class="line"><span class="string">            t (List[int]): The list of token IDs to be decoded.</span></span><br/><span class="line"><span class="string"></span></span><br/><span class="line"><span class="string">        Returns:</span></span><br/><span class="line"><span class="string">            str: The decoded string.</span></span><br/><span class="line"><span class="string">        """</span></span><br/><span class="line">        <span class="comment"># Typecast is safe here. Tiktoken doesn't do anything list-related with the sequence.</span></span><br/><span class="line">        <span class="keyword">return</span> <span class="variable language_">self</span>.model.decode(cast(<span class="type">List</span>[<span class="built_in">int</span>], t))</span><br/><span class="line"></span><br/><span class="line"><span class="meta">    @staticmethod</span></span><br/><span class="line">    <span class="keyword">def</span> <span class="title function_">_split_whitespaces_or_nonwhitespaces</span>(<span class="params"></span></span><br/><span class="line"><span class="params">        s: <span class="built_in">str</span>, max_consecutive_slice_len: <span class="built_in">int</span></span></span><br/><span class="line"><span class="params">    </span>) -&gt; Iterator[<span class="built_in">str</span>]:</span><br/><span class="line">        <span class="string">"""</span></span><br/><span class="line"><span class="string">        Splits the string `s` so that each substring contains no more than `max_consecutive_slice_len`</span></span><br/><span class="line"><span class="string">        consecutive whitespaces or consecutive non-whitespaces.</span></span><br/><span class="line"><span class="string">        """</span></span><br/><span class="line">        current_slice_len = <span class="number">0</span></span><br/><span class="line">        current_slice_is_space = s[<span class="number">0</span>].isspace() <span class="keyword">if</span> <span class="built_in">len</span>(s) &gt; <span class="number">0</span> <span class="keyword">else</span> <span class="literal">False</span></span><br/><span class="line">        slice_start = <span class="number">0</span></span><br/><span class="line"></span><br/><span class="line">        <span class="keyword">for</span> i <span class="keyword">in</span> <span class="built_in">range</span>(<span class="built_in">len</span>(s)):</span><br/><span class="line">            is_now_space = s[i].isspace()</span><br/><span class="line"></span><br/><span class="line">            <span class="keyword">if</span> current_slice_is_space ^ is_now_space:</span><br/><span class="line">                current_slice_len = <span class="number">1</span></span><br/><span class="line">                current_slice_is_space = is_now_space</span><br/><span class="line">            <span class="keyword">else</span>:</span><br/><span class="line">                current_slice_len += <span class="number">1</span></span><br/><span class="line">                <span class="keyword">if</span> current_slice_len &gt; max_consecutive_slice_len:</span><br/><span class="line">                    <span class="keyword">yield</span> s[slice_start:i]</span><br/><span class="line">                    slice_start = i</span><br/><span class="line">                    current_slice_len = <span class="number">1</span></span><br/><span class="line">        <span class="keyword">yield</span> s[slice_start:]</span><br/><span class="line"></span><br/><span class="line"></span><br/><span class="line"><span class="keyword">class</span> <span class="title class_">ChatFormat</span>:</span><br/><span class="line">    <span class="keyword">def</span> <span class="title function_">__init__</span>(<span class="params">self, tokenizer: Tokenizer</span>):</span><br/><span class="line">        <span class="variable language_">self</span>.tokenizer = tokenizer</span><br/><span class="line"></span><br/><span class="line">    <span class="keyword">def</span> <span class="title function_">encode_header</span>(<span class="params">self, message: Message</span>) -&gt; <span class="type">List</span>[<span class="built_in">int</span>]:</span><br/><span class="line">        tokens = []</span><br/><span class="line">        tokens.append(<span class="variable language_">self</span>.tokenizer.special_tokens[<span class="string">"&lt;|start_header_id|&gt;"</span>])</span><br/><span class="line">        tokens.extend(<span class="variable language_">self</span>.tokenizer.encode(message[<span class="string">"role"</span>], bos=<span class="literal">False</span>, eos=<span class="literal">False</span>))</span><br/><span class="line">        tokens.append(<span class="variable language_">self</span>.tokenizer.special_tokens[<span class="string">"&lt;|end_header_id|&gt;"</span>])</span><br/><span class="line">        tokens.extend(<span class="variable language_">self</span>.tokenizer.encode(<span class="string">"\n\n"</span>, bos=<span class="literal">False</span>, eos=<span class="literal">False</span>))</span><br/><span class="line">        <span class="keyword">return</span> tokens</span><br/><span class="line"></span><br/><span class="line">    <span class="keyword">def</span> <span class="title function_">encode_message</span>(<span class="params">self, message: Message</span>) -&gt; <span class="type">List</span>[<span class="built_in">int</span>]:</span><br/><span class="line">        tokens = <span class="variable language_">self</span>.encode_header(message)</span><br/><span class="line">        tokens.extend(</span><br/><span class="line">            <span class="variable language_">self</span>.tokenizer.encode(message[<span class="string">"content"</span>].strip(), bos=<span class="literal">False</span>, eos=<span class="literal">False</span>)</span><br/><span class="line">        )</span><br/><span class="line">        tokens.append(<span class="variable language_">self</span>.tokenizer.special_tokens[<span class="string">"&lt;|eot_id|&gt;"</span>])</span><br/><span class="line">        <span class="keyword">return</span> tokens</span><br/><span class="line"></span><br/><span class="line">    <span class="keyword">def</span> <span class="title function_">encode_dialog_prompt</span>(<span class="params">self, dialog: Dialog</span>) -&gt; <span class="type">List</span>[<span class="built_in">int</span>]:</span><br/><span class="line">        tokens = []</span><br/><span class="line">        tokens.append(<span class="variable language_">self</span>.tokenizer.special_tokens[<span class="string">"&lt;|begin_of_text|&gt;"</span>])</span><br/><span class="line">        <span class="keyword">for</span> message <span class="keyword">in</span> dialog:</span><br/><span class="line">            tokens.extend(<span class="variable language_">self</span>.encode_message(message))</span><br/><span class="line">        <span class="comment"># Add the start of an assistant message for the model to complete.</span></span><br/><span class="line">        tokens.extend(<span class="variable language_">self</span>.encode_header({<span class="string">"role"</span>: <span class="string">"assistant"</span>, <span class="string">"content"</span>: <span class="string">""</span>}))</span><br/><span class="line">        <span class="keyword">return</span> tokens</span><br/></pre>
-<hr/>
-</article></main><a hidden class="back" href="#top" aria-label="返回顶部">↑</a><dialog aria-label="查看原图"><button aria-label="关闭">×</button><img alt=""></dialog></body></html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LLaMA3 自学笔记 · w434</title>
+<meta name="theme-color" content="#fbf7ef"><link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/design.css?v=18fa3490e7"><script defer src="/site.js?v=57789d0f14"></script><link rel="stylesheet" href="/read.css?v=48001b0671"><link rel="stylesheet" href="/math/katex.min.css"><script defer src="/math/katex.min.js"></script><link rel="stylesheet" href="/sketches.css?v=e00c1d3fc5"><script defer src="/sketches.js?v=c9d94ef7d1"></script><script defer src="/charts.js?v=d97198591e"></script><script defer src="/read.js?v=ca457b8b08"></script></head>
+<body class="article-page project"><nav id="top" aria-label="站点"><div><a class="brand" href="/"><svg viewBox="0 0 48 42" width="40" height="35" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"/><path fill="#bc744a" stroke="none" d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0"/></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a href="/notes/">课程笔记</a><a href="/notes/?papers" aria-current="page">论文</a><a href="/notes/?books">书评</a><a href="/notes/?search" aria-label="搜索笔记" class="find"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.9"/><path d="m16 16 5.2 5.2"/></svg></a></div></div></nav><main id="reader"><article><header class="mast"><div><div class="crumb"><a href="/notes/?papers">← 论文</a><a href="https://arxiv.org/abs/2407.21783" class="source">arXiv ↗</a><a href="https://arxiv.org/pdf/2407.21783" class="source">PDF ↗</a></div><h1>Llama 3</h1><p class="paper-name" lang="en">The Llama 3 Herd of Models</p><p class="question">预算都是 4096 个词元，能读进来的文字一样多吗？</p></div><i class="stamp" aria-hidden="true" style="--x:75%;--y:25%"></i></header><nav class="tabs" aria-label="本篇目录"><div><div class="tablinks"><a href="#bpe">分词实验</a><a href="#tokenizer">词表与输入</a><a href="#evidence">模型与结果</a><a href="#programs">代码</a></div><button class="spread" aria-pressed="false" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section class="chapter" id="bpe" aria-label="分词实验"><h2 class="part-label">分词实验</h2><div class="front">
+<div class="text"><div class="standfirst"><p>如果常见的字符序列能共用一个编号，固定长度的上下文就能装入更多文字。词表大小、分词规则和模型窗口是三件独立的事。先拿一个只有六个字节的单词，把第一件事拆开看。</p>
+</div>
+<h2>一步一步合并 banana</h2>
+<p>这组自拟规则依次合并 <code>a + n</code>、<code>an + a</code>、<code>b + an</code>、<code>ban + ana</code>。第一轮有两对互不重叠的 <code>a n</code>，可以同时合并。</p>
+<p>这里特意只用 ASCII，单个字母对应一个字节。图中排名用来解释 BPE，不能用它推断 Llama 3 的实际词元编号。</p>
+
+</div>
+<div class="sketch" data-demo="bpe" data-args=""></div>
+</div>
+<div class="twin">
+<aside class="case"><h3>训练词表时</h3>
+<p>统计语料里的相邻单元，逐轮把常见组合加入词表。每次合并都会改变后面的邻接关系，规则的优先顺序也就有了意义。</p>
+
+</aside>
+<aside class="note"><h3>编码新文本时</h3>
+<p>先用预分词规则划定哪些片段可以共同处理，再按已经学好的合并优先级执行。新句子里某个组合碰巧出现很多次，也不会现场修改词表。</p>
+
+</aside>
+</div>
+<h2>平均每个词元多装了多少字符？</h2>
+<p>论文在一份英文样本上报告，Llama 2 与 Llama 3 的每词元平均字符数从 3.17 变到 3.94。若沿用相同文本分布，4096 个词元大约能从 12984 个字符增加到 16138 个字符。固定字符数时，所需词元减少的比例又不同。</p>
+<div class="math equation">\frac{3.94}{3.17}-1\approx 24.3\%,\qquad
+1-\frac{3.17}{3.94}\approx19.5\%.</div><p>两个比例的分母不同。英文样本上的平均值不能直接拿来估计中文、数学符号或源代码的长度。依据 <a href="https://arxiv.org/pdf/2407.21783#page=7">Llama 3 报告 第 3.2 节</a>。</p>
+
+<div class="related"><a href="/post/1c1af71d.html">论文 · LLaMA ↗</a><a href="/post/9307eccf.html">论文 · Llama 2 ↗</a><a href="/post/64857d47.html">自然语言处理 · 统计语言模型 ↗</a></div><a class="continue" href="#tokenizer">词表与输入 →</a></section><section class="chapter" id="tokenizer" aria-label="词表与输入"><h2 class="part-label">词表与输入</h2><h2>从 SentencePiece 到 tiktoken</h2>
+<p>第一代源码通过 SentencePiece 文件载入分词规则。笔记里的 Llama 3 版本读取可合并字节序列的排名，另行指定预切分表达式和特殊词元。二者都能实现 BPE，工具名称不能单独决定压缩率。</p>
+
+<div class="choice">
+<section class="choice-pane" data-name="词表"><h3>词表</h3>
+<p>报告描述约 12.8 万个词元，包含原有 10 万个和为非英语语言增加的约 2.8 万个。代码还会在普通编号之后保留专用位置。核对模型嵌入维度时要用实际总词表大小。</p>
+
+<details class="listing"><summary>给新增特殊标记分配编号</summary><pre><span class="line">num_base_tokens = <span class="built_in">len</span>(mergeable_ranks)</span>
+<span class="line">special_tokens = [</span>
+<span class="line">    <span class="string">"&lt;|begin_of_text|&gt;"</span>,</span>
+<span class="line">    <span class="string">"&lt;|end_of_text|&gt;"</span>,</span>
+<span class="line">    <span class="string">"&lt;|reserved_special_token_0|&gt;"</span>,</span>
+<span class="line">    <span class="string">"&lt;|reserved_special_token_1|&gt;"</span>,</span>
+<span class="line">    <span class="string">"&lt;|reserved_special_token_2|&gt;"</span>,</span>
+<span class="line">    <span class="string">"&lt;|reserved_special_token_3|&gt;"</span>,</span>
+<span class="line">    <span class="string">"&lt;|start_header_id|&gt;"</span>,</span>
+<span class="line">    <span class="string">"&lt;|end_header_id|&gt;"</span>,</span>
+<span class="line">    <span class="string">"&lt;|reserved_special_token_4|&gt;"</span>,</span>
+<span class="line">    <span class="string">"&lt;|eot_id|&gt;"</span>,  <span class="comment"># end of turn</span></span>
+<span class="line">] + [</span>
+<span class="line">    <span class="string">f"&lt;|reserved_special_token_<span class="subst">{i}</span>|&gt;"</span></span>
+<span class="line">    <span class="keyword">for</span> i <span class="keyword">in</span> <span class="built_in">range</span>(<span class="number">5</span>, <span class="variable language_">self</span>.num_reserved_special_tokens - <span class="number">5</span>)</span>
+<span class="line">]</span>
+<span class="line"><span class="variable language_">self</span>.special_tokens = {</span>
+<span class="line">    token: num_base_tokens + i <span class="keyword">for</span> i, token <span class="keyword">in</span> <span class="built_in">enumerate</span>(special_tokens)</span>
+<span class="line">}</span>
+</pre></details>
+</section>
+<section class="choice-pane" data-name="长输入的分块"><h3>长输入的分块</h3>
+<p>原笔记所附实现把超长文本先按 400,000 个字符分块，同时限制连续空白或非空白片段的长度为 25,000。这样处理是为了分词器能稳定接收超长字符串。切块边界可能改变本可跨界发生的合并。</p>
+<p>这是软件处理字符的边界。能否把分词后的编号一起输入神经网络，还要看模型支持的词元窗口。</p>
+
+<details class="listing"><summary>长字符串保护与片段编码</summary><pre><span class="line">TIKTOKEN_MAX_ENCODE_CHARS = <span class="number">400_000</span></span>
+<span class="line">MAX_NO_WHITESPACES_CHARS = <span class="number">25_000</span></span>
+<span class="line"></span>
+<span class="line">substrs = (</span>
+<span class="line">    substr</span>
+<span class="line">    <span class="keyword">for</span> i <span class="keyword">in</span> <span class="built_in">range</span>(<span class="number">0</span>, <span class="built_in">len</span>(s), TIKTOKEN_MAX_ENCODE_CHARS)</span>
+<span class="line">    <span class="keyword">for</span> substr <span class="keyword">in</span> <span class="variable language_">self</span>._split_whitespaces_or_nonwhitespaces(</span>
+<span class="line">        s[i : i + TIKTOKEN_MAX_ENCODE_CHARS], MAX_NO_WHITESPACES_CHARS</span>
+<span class="line">    )</span>
+<span class="line">)</span>
+</pre></details>
+</section>
+<section class="choice-pane" data-name="特殊标记"><h3>特殊标记</h3>
+<p>对话模板将角色、正文和轮次结束分开。序列开始只插入一次，轮次结束可以出现多次。引用一段包含标记字样的普通文本时，要区分“按字符编码”和“作为控制词元编码”。</p>
+<p><code>allowed_special</code> 指定允许解析为特殊标记的集合，<code>disallowed_special</code> 决定遇到哪些字面量要报错。边界控制交给模板，文章里保留的历史实现可在代码页查看。</p>
+
+<details class="listing"><summary>encode 的关键字参数与起止符</summary><pre><span class="line"><span class="keyword">def</span> <span class="title function_">encode</span>(<span class="params"></span></span>
+<span class="line"><span class="params">    self,</span></span>
+<span class="line"><span class="params">    s: <span class="built_in">str</span>,</span></span>
+<span class="line"><span class="params">    *,</span></span>
+<span class="line"><span class="params">    bos: <span class="built_in">bool</span>,</span></span>
+<span class="line"><span class="params">    eos: <span class="built_in">bool</span>,</span></span>
+<span class="line"><span class="params">    allowed_special: <span class="type">Union</span>[<span class="type">Literal</span>[<span class="string">"all"</span>], AbstractSet[<span class="built_in">str</span>]] = <span class="built_in">set</span>(<span class="params"></span>),</span></span>
+<span class="line"><span class="params">    disallowed_special: <span class="type">Union</span>[<span class="type">Literal</span>[<span class="string">"all"</span>], Collection[<span class="built_in">str</span>]] = (<span class="params"></span>),</span></span>
+<span class="line"><span class="params"></span>) -&gt; <span class="type">List</span>[<span class="built_in">int</span>]:</span>
+</pre></details>
+</section>
+</div>
+<ol class="route"><li>文本</li><li>预切分</li><li>字节对合并</li><li>插入模板标记</li><li>查嵌入表</li></ol>
+<fieldset class="quiz"><legend>能一次把 40 万个字符交给分词器，是否意味着模型能同时处理 40 万个词元？</legend><div><button data-answer="0">可以</button><button data-answer="1">两种上限没有这个对应关系</button></div><p aria-live="polite" hidden>字符数、词元数与模型一次能够关注的序列长度分别属于不同接口。</p></fieldset><a class="continue" href="#evidence">模型与结果 →</a></section><section class="chapter" id="evidence" aria-label="模型与结果"><h2 class="part-label">模型与结果</h2><div class="front">
+<div class="text">
+<h2>同一代还有哪些变化？</h2>
+<p>报告中的 8B、70B、405B 都使用 8 个键值头，查询头分别为 32、64、128。RoPE 基数升至 500000，并通过长上下文继续训练把窗口扩到 128K。</p>
+<p>右图出自报告的基座模型评估。报告明确说明结果对应 Llama 3.1 系列。原笔记的分词代码则是早期版本，使用时要对照各自的特殊标记表。</p>
+
+</div>
+<div class="sketch" data-chart="8B,70B,405B" data-args="预训练模型的通用任务 · 表 13|MMLU ↑,100,,66.7,79.3,85.2|MMLU-Pro ↑,100,,37.1,53.8,61.6|AGIEval ↑,100,,47.8,64.6,71.6|BB Hard ↑,100,,64.2,81.6,85.9"></div>
+</div>
+<p><a href="https://arxiv.org/pdf/2407.21783#page=31">报告表 3 与表 13</a> 展示架构与任务成绩。表 13 的 AGIEval 和 BB Hard 原表同时给了置信区间，图中显示点估计。三个模型共用这套词表，分数差距无法归因于分词器。</p>
+
+<details class="fold"><summary>有没有免费的压缩？</summary><div>
+<p>如果嵌入维度为 <span class="math inline">d</span>，增加 <span class="math inline">\Delta V</span> 个词元需要新增 <span class="math inline">d\Delta V</span> 个输入权重。若输出投影不共享，还要再加一份。更短的序列可以减少部分注意力和缓存开销，更大的词表却让预测分布更宽。应实测每秒有效字符数及端到端延迟。</p>
+
+</div></details>
+<aside class="result"><h3>一项很容易做错的比较</h3>
+<p>不同词表下，即使同一段文字的总负对数似然相近，平均到每个词元上的值也可能明显不同。比较语言模型时，可以把总损失再除以同一段文字的 UTF-8 字节数并换成以 2 为底的单位，得到每字节比特数。</p>
+
+</aside><a class="continue" href="#programs">代码 →</a></section><section class="chapter" id="programs" aria-label="代码"><h2 class="part-label">代码</h2><details class="listing"><summary>分词工具的更换 · self.sp_model = SentencePieceProcessor(model_file=model_path)</summary><pre><span class="line"><span class="variable language_">self</span>.sp_model = SentencePieceProcessor(model_file=model_path)</span>
+<span class="line">...</span>
+<span class="line">t = <span class="variable language_">self</span>.sp_model.encode(s)</span>
+</pre></details><details class="listing"><summary>分词工具的更换 · mergeable_ranks = load_tiktoken_bpe(model_path)</summary><pre><span class="line">mergeable_ranks = load_tiktoken_bpe(model_path)</span>
+<span class="line">...</span>
+<span class="line"><span class="variable language_">self</span>.model = tiktoken.Encoding(</span>
+<span class="line">    name=Path(model_path).name,</span>
+<span class="line">    pat_str=<span class="variable language_">self</span>.pat_str,</span>
+<span class="line">    mergeable_ranks=mergeable_ranks,</span>
+<span class="line">    special_tokens=<span class="variable language_">self</span>.special_tokens,</span>
+<span class="line">)</span>
+<span class="line">...</span>
+<span class="line">t.extend(</span>
+<span class="line">    <span class="variable language_">self</span>.model.encode(</span>
+<span class="line">        substr,</span>
+<span class="line">        allowed_special=allowed_special,</span>
+<span class="line">        disallowed_special=disallowed_special,</span>
+<span class="line">    )</span>
+<span class="line">)</span>
+</pre></details><details class="listing"><summary>词汇表（字典）的扩展 · self.n_words: int = self.sp_model.vocab_size()</summary><pre><span class="line"><span class="variable language_">self</span>.n_words: <span class="built_in">int</span> = <span class="variable language_">self</span>.sp_model.vocab_size()</span>
+</pre></details><details class="listing"><summary>长文本处理和拆分策略 · t = self.sp_model.encode(s)</summary><pre><span class="line">t = <span class="variable language_">self</span>.sp_model.encode(s)</span>
+</pre></details><details class="listing"><summary>特殊 Token 处理的灵活性 · def encode(self, s: str, bos: bool, eos: bool) -&gt; List[int]:</summary><pre><span class="line"><span class="keyword">def</span> <span class="title function_">encode</span>(<span class="params">self, s: <span class="built_in">str</span>, bos: <span class="built_in">bool</span>, eos: <span class="built_in">bool</span></span>) -&gt; <span class="type">List</span>[<span class="built_in">int</span>]:</span>
+</pre></details><details class="listing"><summary>LLaMA3 tokenizer.py · # Copyright (c) Meta Platforms, Inc. and affiliates.</summary><pre><span class="line"><span class="comment"># Copyright (c) Meta Platforms, Inc. and affiliates.</span></span>
+<span class="line"><span class="comment"># This software may be used and distributed in accordance with the terms of the Llama 3 Community License Agreement.</span></span>
+<span class="line"></span>
+<span class="line"><span class="keyword">import</span> os</span>
+<span class="line"><span class="keyword">from</span> logging <span class="keyword">import</span> getLogger</span>
+<span class="line"><span class="keyword">from</span> pathlib <span class="keyword">import</span> Path</span>
+<span class="line"><span class="keyword">from</span> typing <span class="keyword">import</span> (</span>
+<span class="line">    AbstractSet,</span>
+<span class="line">    cast,</span>
+<span class="line">    Collection,</span>
+<span class="line">    <span class="type">Dict</span>,</span>
+<span class="line">    Iterator,</span>
+<span class="line">    <span class="type">List</span>,</span>
+<span class="line">    <span class="type">Literal</span>,</span>
+<span class="line">    <span class="type">Sequence</span>,</span>
+<span class="line">    TypedDict,</span>
+<span class="line">    <span class="type">Union</span>,</span>
+<span class="line">)</span>
+<span class="line"></span>
+<span class="line"><span class="keyword">import</span> tiktoken</span>
+<span class="line"><span class="keyword">from</span> tiktoken.load <span class="keyword">import</span> load_tiktoken_bpe</span>
+<span class="line"></span>
+<span class="line"></span>
+<span class="line">logger = getLogger(__name__)</span>
+<span class="line"></span>
+<span class="line"></span>
+<span class="line">Role = <span class="type">Literal</span>[<span class="string">"system"</span>, <span class="string">"user"</span>, <span class="string">"assistant"</span>]</span>
+<span class="line"></span>
+<span class="line"></span>
+<span class="line"><span class="keyword">class</span> <span class="title class_">Message</span>(<span class="title class_ inherited__">TypedDict</span>):</span>
+<span class="line">    role: Role</span>
+<span class="line">    content: <span class="built_in">str</span></span>
+<span class="line"></span>
+<span class="line"></span>
+<span class="line">Dialog = <span class="type">Sequence</span>[Message]</span>
+<span class="line"></span>
+<span class="line"></span>
+<span class="line"><span class="keyword">class</span> <span class="title class_">Tokenizer</span>:</span>
+<span class="line">    <span class="string">"""</span></span>
+<span class="line"><span class="string">    Tokenizing and encoding/decoding text using the Tiktoken tokenizer.</span></span>
+<span class="line"><span class="string">    """</span></span>
+<span class="line"></span>
+<span class="line">    special_tokens: <span class="type">Dict</span>[<span class="built_in">str</span>, <span class="built_in">int</span>]</span>
+<span class="line"></span>
+<span class="line">    num_reserved_special_tokens = <span class="number">256</span></span>
+<span class="line"></span>
+<span class="line">    pat_str = <span class="string">r"(?i:'s|'t|'re|'ve|'m|'ll|'d)|[^\r\n\p{L}\p{N}]?\p{L}+|\p{N}{1,3}| ?[^\s\p{L}\p{N}]+[\r\n]*|\s*[\r\n]+|\s+(?!\S)|\s+"</span>  <span class="comment"># noqa: E501</span></span>
+<span class="line"></span>
+<span class="line">    <span class="keyword">def</span> <span class="title function_">__init__</span>(<span class="params">self, model_path: <span class="built_in">str</span></span>):</span>
+<span class="line">        <span class="string">"""</span></span>
+<span class="line"><span class="string">        Initializes the Tokenizer with a Tiktoken model.</span></span>
+<span class="line"><span class="string"></span></span>
+<span class="line"><span class="string">        Args:</span></span>
+<span class="line"><span class="string">            model_path (str): The path to the Tiktoken model file.</span></span>
+<span class="line"><span class="string">        """</span></span>
+<span class="line">        <span class="keyword">assert</span> os.path.isfile(model_path), model_path</span>
+<span class="line"></span>
+<span class="line">        mergeable_ranks = load_tiktoken_bpe(model_path)</span>
+<span class="line">        num_base_tokens = <span class="built_in">len</span>(mergeable_ranks)</span>
+<span class="line">        special_tokens = [</span>
+<span class="line">            <span class="string">"&lt;|begin_of_text|&gt;"</span>,</span>
+<span class="line">            <span class="string">"&lt;|end_of_text|&gt;"</span>,</span>
+<span class="line">            <span class="string">"&lt;|reserved_special_token_0|&gt;"</span>,</span>
+<span class="line">            <span class="string">"&lt;|reserved_special_token_1|&gt;"</span>,</span>
+<span class="line">            <span class="string">"&lt;|reserved_special_token_2|&gt;"</span>,</span>
+<span class="line">            <span class="string">"&lt;|reserved_special_token_3|&gt;"</span>,</span>
+<span class="line">            <span class="string">"&lt;|start_header_id|&gt;"</span>,</span>
+<span class="line">            <span class="string">"&lt;|end_header_id|&gt;"</span>,</span>
+<span class="line">            <span class="string">"&lt;|reserved_special_token_4|&gt;"</span>,</span>
+<span class="line">            <span class="string">"&lt;|eot_id|&gt;"</span>,  <span class="comment"># end of turn</span></span>
+<span class="line">        ] + [</span>
+<span class="line">            <span class="string">f"&lt;|reserved_special_token_<span class="subst">{i}</span>|&gt;"</span></span>
+<span class="line">            <span class="keyword">for</span> i <span class="keyword">in</span> <span class="built_in">range</span>(<span class="number">5</span>, <span class="variable language_">self</span>.num_reserved_special_tokens - <span class="number">5</span>)</span>
+<span class="line">        ]</span>
+<span class="line">        <span class="variable language_">self</span>.special_tokens = {</span>
+<span class="line">            token: num_base_tokens + i <span class="keyword">for</span> i, token <span class="keyword">in</span> <span class="built_in">enumerate</span>(special_tokens)</span>
+<span class="line">        }</span>
+<span class="line">        <span class="variable language_">self</span>.model = tiktoken.Encoding(</span>
+<span class="line">            name=Path(model_path).name,</span>
+<span class="line">            pat_str=<span class="variable language_">self</span>.pat_str,</span>
+<span class="line">            mergeable_ranks=mergeable_ranks,</span>
+<span class="line">            special_tokens=<span class="variable language_">self</span>.special_tokens,</span>
+<span class="line">        )</span>
+<span class="line">        logger.info(<span class="string">f"Reloaded tiktoken model from <span class="subst">{model_path}</span>"</span>)</span>
+<span class="line"></span>
+<span class="line">        <span class="variable language_">self</span>.n_words: <span class="built_in">int</span> = <span class="variable language_">self</span>.model.n_vocab</span>
+<span class="line">        <span class="comment"># BOS / EOS token IDs</span></span>
+<span class="line">        <span class="variable language_">self</span>.bos_id: <span class="built_in">int</span> = <span class="variable language_">self</span>.special_tokens[<span class="string">"&lt;|begin_of_text|&gt;"</span>]</span>
+<span class="line">        <span class="variable language_">self</span>.eos_id: <span class="built_in">int</span> = <span class="variable language_">self</span>.special_tokens[<span class="string">"&lt;|end_of_text|&gt;"</span>]</span>
+<span class="line">        <span class="variable language_">self</span>.pad_id: <span class="built_in">int</span> = -<span class="number">1</span></span>
+<span class="line">        <span class="variable language_">self</span>.stop_tokens = {</span>
+<span class="line">            <span class="variable language_">self</span>.special_tokens[<span class="string">"&lt;|end_of_text|&gt;"</span>],</span>
+<span class="line">            <span class="variable language_">self</span>.special_tokens[<span class="string">"&lt;|eot_id|&gt;"</span>],</span>
+<span class="line">        }</span>
+<span class="line">        logger.info(</span>
+<span class="line">            <span class="string">f"#words: <span class="subst">{self.n_words}</span> - BOS ID: <span class="subst">{self.bos_id}</span> - EOS ID: <span class="subst">{self.eos_id}</span>"</span></span>
+<span class="line">        )</span>
+<span class="line"></span>
+<span class="line">    <span class="keyword">def</span> <span class="title function_">encode</span>(<span class="params"></span></span>
+<span class="line"><span class="params">        self,</span></span>
+<span class="line"><span class="params">        s: <span class="built_in">str</span>,</span></span>
+<span class="line"><span class="params">        *,</span></span>
+<span class="line"><span class="params">        bos: <span class="built_in">bool</span>,</span></span>
+<span class="line"><span class="params">        eos: <span class="built_in">bool</span>,</span></span>
+<span class="line"><span class="params">        allowed_special: <span class="type">Union</span>[<span class="type">Literal</span>[<span class="string">"all"</span>], AbstractSet[<span class="built_in">str</span>]] = <span class="built_in">set</span>(<span class="params"></span>),</span></span>
+<span class="line"><span class="params">        disallowed_special: <span class="type">Union</span>[<span class="type">Literal</span>[<span class="string">"all"</span>], Collection[<span class="built_in">str</span>]] = (<span class="params"></span>),</span></span>
+<span class="line"><span class="params">    </span>) -&gt; <span class="type">List</span>[<span class="built_in">int</span>]:</span>
+<span class="line">        <span class="string">"""</span></span>
+<span class="line"><span class="string">        Encodes a string into a list of token IDs.</span></span>
+<span class="line"><span class="string"></span></span>
+<span class="line"><span class="string">        Args:</span></span>
+<span class="line"><span class="string">            s (str): The input string to be encoded.</span></span>
+<span class="line"><span class="string">            bos (bool): Whether to prepend the beginning-of-sequence token.</span></span>
+<span class="line"><span class="string">            eos (bool): Whether to append the end-of-sequence token.</span></span>
+<span class="line"><span class="string">            allowed_tokens ("all"|set[str]): allowed special tokens in string</span></span>
+<span class="line"><span class="string">            disallowed_tokens ("all"|set[str]): special tokens that raise an error when in string</span></span>
+<span class="line"><span class="string"></span></span>
+<span class="line"><span class="string">        Returns:</span></span>
+<span class="line"><span class="string">            list[int]: A list of token IDs.</span></span>
+<span class="line"><span class="string"></span></span>
+<span class="line"><span class="string">        By default, setting disallowed_special=() encodes a string by ignoring</span></span>
+<span class="line"><span class="string">        special tokens. Specifically:</span></span>
+<span class="line"><span class="string">        - Setting `disallowed_special` to () will cause all text corresponding</span></span>
+<span class="line"><span class="string">          to special tokens to be encoded as natural text (insteading of raising</span></span>
+<span class="line"><span class="string">          an error).</span></span>
+<span class="line"><span class="string">        - Setting `allowed_special` to "all" will treat all text corresponding</span></span>
+<span class="line"><span class="string">          to special tokens to be encoded as special tokens.</span></span>
+<span class="line"><span class="string">        """</span></span>
+<span class="line">        <span class="keyword">assert</span> <span class="built_in">type</span>(s) <span class="keyword">is</span> <span class="built_in">str</span></span>
+<span class="line"></span>
+<span class="line">        <span class="comment"># The tiktoken tokenizer can handle &lt;=400k chars without</span></span>
+<span class="line">        <span class="comment"># pyo3_runtime.PanicException.</span></span>
+<span class="line">        TIKTOKEN_MAX_ENCODE_CHARS = <span class="number">400_000</span></span>
+<span class="line"></span>
+<span class="line">        <span class="comment"># https://github.com/openai/tiktoken/issues/195</span></span>
+<span class="line">        <span class="comment"># Here we iterate over subsequences and split if we exceed the limit</span></span>
+<span class="line">        <span class="comment"># of max consecutive non-whitespace or whitespace characters.</span></span>
+<span class="line">        MAX_NO_WHITESPACES_CHARS = <span class="number">25_000</span></span>
+<span class="line"></span>
+<span class="line">        substrs = (</span>
+<span class="line">            substr</span>
+<span class="line">            <span class="keyword">for</span> i <span class="keyword">in</span> <span class="built_in">range</span>(<span class="number">0</span>, <span class="built_in">len</span>(s), TIKTOKEN_MAX_ENCODE_CHARS)</span>
+<span class="line">            <span class="keyword">for</span> substr <span class="keyword">in</span> <span class="variable language_">self</span>._split_whitespaces_or_nonwhitespaces(</span>
+<span class="line">                s[i : i + TIKTOKEN_MAX_ENCODE_CHARS], MAX_NO_WHITESPACES_CHARS</span>
+<span class="line">            )</span>
+<span class="line">        )</span>
+<span class="line">        t: <span class="type">List</span>[<span class="built_in">int</span>] = []</span>
+<span class="line">        <span class="keyword">for</span> substr <span class="keyword">in</span> substrs:</span>
+<span class="line">            t.extend(</span>
+<span class="line">                <span class="variable language_">self</span>.model.encode(</span>
+<span class="line">                    substr,</span>
+<span class="line">                    allowed_special=allowed_special,</span>
+<span class="line">                    disallowed_special=disallowed_special,</span>
+<span class="line">                )</span>
+<span class="line">            )</span>
+<span class="line">        <span class="keyword">if</span> bos:</span>
+<span class="line">            t.insert(<span class="number">0</span>, <span class="variable language_">self</span>.bos_id)</span>
+<span class="line">        <span class="keyword">if</span> eos:</span>
+<span class="line">            t.append(<span class="variable language_">self</span>.eos_id)</span>
+<span class="line">        <span class="keyword">return</span> t</span>
+<span class="line"></span>
+<span class="line">    <span class="keyword">def</span> <span class="title function_">decode</span>(<span class="params">self, t: <span class="type">Sequence</span>[<span class="built_in">int</span>]</span>) -&gt; <span class="built_in">str</span>:</span>
+<span class="line">        <span class="string">"""</span></span>
+<span class="line"><span class="string">        Decodes a list of token IDs into a string.</span></span>
+<span class="line"><span class="string"></span></span>
+<span class="line"><span class="string">        Args:</span></span>
+<span class="line"><span class="string">            t (List[int]): The list of token IDs to be decoded.</span></span>
+<span class="line"><span class="string"></span></span>
+<span class="line"><span class="string">        Returns:</span></span>
+<span class="line"><span class="string">            str: The decoded string.</span></span>
+<span class="line"><span class="string">        """</span></span>
+<span class="line">        <span class="comment"># Typecast is safe here. Tiktoken doesn't do anything list-related with the sequence.</span></span>
+<span class="line">        <span class="keyword">return</span> <span class="variable language_">self</span>.model.decode(cast(<span class="type">List</span>[<span class="built_in">int</span>], t))</span>
+<span class="line"></span>
+<span class="line"><span class="meta">    @staticmethod</span></span>
+<span class="line">    <span class="keyword">def</span> <span class="title function_">_split_whitespaces_or_nonwhitespaces</span>(<span class="params"></span></span>
+<span class="line"><span class="params">        s: <span class="built_in">str</span>, max_consecutive_slice_len: <span class="built_in">int</span></span></span>
+<span class="line"><span class="params">    </span>) -&gt; Iterator[<span class="built_in">str</span>]:</span>
+<span class="line">        <span class="string">"""</span></span>
+<span class="line"><span class="string">        Splits the string `s` so that each substring contains no more than `max_consecutive_slice_len`</span></span>
+<span class="line"><span class="string">        consecutive whitespaces or consecutive non-whitespaces.</span></span>
+<span class="line"><span class="string">        """</span></span>
+<span class="line">        current_slice_len = <span class="number">0</span></span>
+<span class="line">        current_slice_is_space = s[<span class="number">0</span>].isspace() <span class="keyword">if</span> <span class="built_in">len</span>(s) &gt; <span class="number">0</span> <span class="keyword">else</span> <span class="literal">False</span></span>
+<span class="line">        slice_start = <span class="number">0</span></span>
+<span class="line"></span>
+<span class="line">        <span class="keyword">for</span> i <span class="keyword">in</span> <span class="built_in">range</span>(<span class="built_in">len</span>(s)):</span>
+<span class="line">            is_now_space = s[i].isspace()</span>
+<span class="line"></span>
+<span class="line">            <span class="keyword">if</span> current_slice_is_space ^ is_now_space:</span>
+<span class="line">                current_slice_len = <span class="number">1</span></span>
+<span class="line">                current_slice_is_space = is_now_space</span>
+<span class="line">            <span class="keyword">else</span>:</span>
+<span class="line">                current_slice_len += <span class="number">1</span></span>
+<span class="line">                <span class="keyword">if</span> current_slice_len &gt; max_consecutive_slice_len:</span>
+<span class="line">                    <span class="keyword">yield</span> s[slice_start:i]</span>
+<span class="line">                    slice_start = i</span>
+<span class="line">                    current_slice_len = <span class="number">1</span></span>
+<span class="line">        <span class="keyword">yield</span> s[slice_start:]</span>
+<span class="line"></span>
+<span class="line"></span>
+<span class="line"><span class="keyword">class</span> <span class="title class_">ChatFormat</span>:</span>
+<span class="line">    <span class="keyword">def</span> <span class="title function_">__init__</span>(<span class="params">self, tokenizer: Tokenizer</span>):</span>
+<span class="line">        <span class="variable language_">self</span>.tokenizer = tokenizer</span>
+<span class="line"></span>
+<span class="line">    <span class="keyword">def</span> <span class="title function_">encode_header</span>(<span class="params">self, message: Message</span>) -&gt; <span class="type">List</span>[<span class="built_in">int</span>]:</span>
+<span class="line">        tokens = []</span>
+<span class="line">        tokens.append(<span class="variable language_">self</span>.tokenizer.special_tokens[<span class="string">"&lt;|start_header_id|&gt;"</span>])</span>
+<span class="line">        tokens.extend(<span class="variable language_">self</span>.tokenizer.encode(message[<span class="string">"role"</span>], bos=<span class="literal">False</span>, eos=<span class="literal">False</span>))</span>
+<span class="line">        tokens.append(<span class="variable language_">self</span>.tokenizer.special_tokens[<span class="string">"&lt;|end_header_id|&gt;"</span>])</span>
+<span class="line">        tokens.extend(<span class="variable language_">self</span>.tokenizer.encode(<span class="string">"\n\n"</span>, bos=<span class="literal">False</span>, eos=<span class="literal">False</span>))</span>
+<span class="line">        <span class="keyword">return</span> tokens</span>
+<span class="line"></span>
+<span class="line">    <span class="keyword">def</span> <span class="title function_">encode_message</span>(<span class="params">self, message: Message</span>) -&gt; <span class="type">List</span>[<span class="built_in">int</span>]:</span>
+<span class="line">        tokens = <span class="variable language_">self</span>.encode_header(message)</span>
+<span class="line">        tokens.extend(</span>
+<span class="line">            <span class="variable language_">self</span>.tokenizer.encode(message[<span class="string">"content"</span>].strip(), bos=<span class="literal">False</span>, eos=<span class="literal">False</span>)</span>
+<span class="line">        )</span>
+<span class="line">        tokens.append(<span class="variable language_">self</span>.tokenizer.special_tokens[<span class="string">"&lt;|eot_id|&gt;"</span>])</span>
+<span class="line">        <span class="keyword">return</span> tokens</span>
+<span class="line"></span>
+<span class="line">    <span class="keyword">def</span> <span class="title function_">encode_dialog_prompt</span>(<span class="params">self, dialog: Dialog</span>) -&gt; <span class="type">List</span>[<span class="built_in">int</span>]:</span>
+<span class="line">        tokens = []</span>
+<span class="line">        tokens.append(<span class="variable language_">self</span>.tokenizer.special_tokens[<span class="string">"&lt;|begin_of_text|&gt;"</span>])</span>
+<span class="line">        <span class="keyword">for</span> message <span class="keyword">in</span> dialog:</span>
+<span class="line">            tokens.extend(<span class="variable language_">self</span>.encode_message(message))</span>
+<span class="line">        <span class="comment"># Add the start of an assistant message for the model to complete.</span></span>
+<span class="line">        tokens.extend(<span class="variable language_">self</span>.encode_header({<span class="string">"role"</span>: <span class="string">"assistant"</span>, <span class="string">"content"</span>: <span class="string">""</span>}))</span>
+<span class="line">        <span class="keyword">return</span> tokens</span>
+</pre></details></section></div></article><nav class="neighbours" aria-label="前后篇"><a href="/post/9307eccf.html">← Llama 2</a><a href="/notes/?papers">论文目录</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
+ <a class="up" href="#top" hidden aria-label="回到开头">↑</a>
+ <dialog id="zoom" aria-label="查看插图"><div class="zoom-body"><img alt=""></div><div class="zoom-tools"><button data-move="-1" aria-label="上一张">←</button><span></span><button data-move="1" aria-label="下一张">→</button><button id="actual" aria-label="切换原尺寸">放大</button><button id="exit" aria-label="关闭插图">×</button></div></dialog></body></html>

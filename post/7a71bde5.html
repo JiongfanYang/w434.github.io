@@ -1,204 +1,141 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>计算机视觉 13 Image Recognition | w434&#x27;s blog</title><link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="/design.css"><script defer src="/site.js"></script></head>
-<body><nav id="top"><a href="/">w434's blog</a><a href="/#posts">主页</a><a href="/notes/">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a></nav><main class="read"><article><h1>计算机视觉 13 Image Recognition</h1><details class="toc"><summary>目录</summary><a class="main" href="#Introduction-to-Recognition">Introduction to Recognition</a><a class="main" href="#Linear-Regression-Model">Linear Regression Model</a><a class="sub" href="#Linear-Regression">Linear Regression</a><a class="sub" href="#Solve-Linear-Regression-with-Least-Squares">Solve Linear Regression with Least Squares</a><a class="sub" href="#Overfitting-and-Regularization">Overfitting and Regularization</a><a class="sub" href="#Parameters-and-Hyperparameters">Parameters and Hyperparameters</a><a class="sub" href="#Choosing-Hyperparameters">Choosing Hyperparameters</a><a class="sub" href="#多维输入线性回归">多维输入线性回归</a><a class="sub" href="#多维输入输出线性回归">多维输入输出线性回归</a><a class="sub" href="#Summary">Summary:</a><a class="main" href="#Linear-Classifier">Linear Classifier</a><a class="sub" href="#Linear-Classifier-1-Algebraic-Viewpoint-代数观点">Linear Classifier: #1 Algebraic Viewpoint(代数观点)</a><a class="sub" href="#Linear-Classifier-2-Visual-Viewpoint">Linear Classifier: #2 Visual Viewpoint</a><a class="sub" href="#Linear-Classifier-3-Geometric-Viewpoint-几何观点">Linear Classifier: #3 Geometric Viewpoint(几何观点)</a><a class="sub" href="#线性分类的局限性">线性分类的局限性</a><a class="sub" href="#Linear-Classifier-Three-Viewpoints">Linear Classifier: Three Viewpoints</a><a class="sub" href="#Summary-1">Summary</a></details><h2 id="Introduction-to-Recognition">Introduction to Recognition</h2><ul>
-<li>Recognition：从图像中重建语义</li>
-</ul>
-<p><img alt="计算机视觉 13 Image Recognition · 1" decoding="async" height="805" loading="lazy" src="/media/a65facc36506123375d4.webp" tabindex="0" width="1905"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-Object detection
-Instance segmentation</span></p>
-<ul>
-<li>Challenges: Semantic Gap(语义鸿沟)</li>
-</ul>
-<p><img alt="计算机视觉 13 Image Recognition · 2" decoding="async" height="655" loading="lazy" src="/media/3d6dfc8d2bc5e3c4fc67.webp" tabindex="0" width="1758"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-What the computer sees：</span></p>
-<ul>
-<li>从图像中重建语义，传统编程可能不使用：image可能有遮挡，并且模式不好找</li>
-</ul>
-<p><img alt="计算机视觉 13 Image Recognition · 3" decoding="async" height="559" loading="lazy" src="/media/78979617eb9708819ce8.webp" tabindex="0" width="1888"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-Human
-Input
-Algorithm
-Output
-Traditional Programming
-Much harder for recognition problems</span></p>
-<ul>
-<li>Learn Semantics from Data：训练是隐式的，让神经网络学习某种准则，完成输入到输出的映射</li>
-</ul>
-<p><img alt="计算机视觉 13 Image Recognition · 4" decoding="async" height="648" loading="lazy" src="/media/5cb54cf3d2ecba7afa39.webp" tabindex="0" width="1885"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-Human
-Data
-Algorithm
-Input
-Model
-Output</span></p>
-<ul>
-<li>输入：图像，标签</li>
-</ul>
-<p><img alt="计算机视觉 13 Image Recognition · 5" decoding="async" height="594" loading="lazy" src="/media/0ccddaf000a541195b76.webp" tabindex="0" width="1910"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-airplane
-deer
-return model</span></p>
-<ul>
-<li>有监督学习：有x有y，目的是学习一个从x到y的函数映射。可以分为两类：<ol>
-<li>分类问题：预测种类，结果是离散的</li>
-<li>回归问题：从图像中预测连续的值</li>
-</ol>
-</li>
-</ul>
-<p><img alt="计算机视觉 13 Image Recognition · 6" decoding="async" height="691" loading="lazy" src="/media/4d070e3ac9074883bb18.webp" tabindex="0" width="1901"/></p>
-<ul>
-<li>无监督学习：有x无y，目的是了解数据中重要的基础结构或者分布</li>
-</ul>
-<p><img alt="计算机视觉 13 Image Recognition · 7" decoding="async" height="708" loading="lazy" src="/media/1d2b58aaa2f1df2da68e.webp" tabindex="0" width="1895"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-Generation</span></p>
-<h2 id="Linear-Regression-Model">Linear Regression Model</h2><h3 id="Linear-Regression">Linear Regression</h3><ul>
-<li>总思想：线性回归，最小二乘求解。给定数据data，定义模型并写成点乘形式，定义损失函数。然后拟合误差，使得argmin(Loss(x))，即为训练过程</li>
-</ul>
-<p><img alt="计算机视觉 13 Image Recognition · 8" decoding="async" height="640" loading="lazy" src="/media/2f30e5c872023e2649e4.webp" tabindex="0" width="1897"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-Data：
-Model：</span></p>
-<h3 id="Solve-Linear-Regression-with-Least-Squares">Solve Linear Regression with Least Squares</h3><p><img alt="计算机视觉 13 Image Recognition · 9" decoding="async" height="578" loading="lazy" src="/media/635caec7da99a4b33bfb.png" tabindex="0" width="1901"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-Label：
-shape （N，）
-Inputs：
-Weights：
-Solution：</span></p>
-<ul>
-<li><p>问题：我们不太关心训练集的性能;我们想知道模型如何泛化到新数据。模型在训练集上表现很好，但是推广能力比较差</p>
-</li>
-<li><p>解决方法：将数据集拆分为训练集(train sets)和测试集(test sets)。拟合 train set，并在两个集合上求值</p>
-</li>
-</ul>
-<h3 id="Overfitting-and-Regularization">Overfitting and Regularization</h3><ul>
-<li><p>问题：过拟合，在训练集上误差很小但是在测试集上误差很大，说明不能很好的泛化到新的数据中</p>
-</li>
-<li><p>产生原因：从传统观念来看，过拟合是拟合到了训练集中的噪音</p>
-</li>
-<li><p>从传统机器学习的角度来看，过于灵活的模型很容易过度拟合</p>
-</li>
-<li><p>解决方法：正则化，权重衰减(weight decay)是一种常用的正则化策略</p>
-</li>
-</ul>
-<p><img alt="计算机视觉 13 Image Recognition · 10" decoding="async" height="227" loading="lazy" src="/media/0baea67e4bd57802de78.webp" tabindex="0" width="1686"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-Penalize complexity</span></p>
-<ul>
-<li>λ的几种情况：<ol>
-<li>λ=0，没有正则化，模型过拟合</li>
-<li>λ=0.1，此时λ太大会导致欠拟合：该模型与训练数据拟合不佳，训练和测试数据都存在很大的误差。模型不够灵活</li>
-</ol>
-</li>
-</ul>
-<h3 id="Parameters-and-Hyperparameters">Parameters and Hyperparameters</h3><ul>
-<li><p>参数（w）：在训练期间通过拟合训练数据进行优化</p>
-</li>
-<li><p>超参数（λ）：在训练之前选择，不依赖于训练数据</p>
-</li>
-</ul>
-<h3 id="Choosing-Hyperparameters">Choosing Hyperparameters</h3><ul>
-<li><p>idea #1：选择在整个数据集上效果最好的超参数。BAD：λ = 0 对训练数据效果最佳</p>
-</li>
-<li><p>idea #2：将数据拆分为训练和测试;选择最适合测试数据的超参数。BAD：不知道处理新数据表现如何，泛化能力低</p>
-</li>
-<li><p>idea #3：将数据拆分为 train、val 和 test;选择 Val 上的 Hyperparameters 并且测试数据评估</p>
-</li>
-<li><p>idea #4: Cross-Validation:将数据拆分为folds，尝试将每个folds作为验证并平均结果。对于小型数据集很有用，但在深度学习中使用频率不高</p>
-</li>
-</ul>
-<p><img alt="计算机视觉 13 Image Recognition · 11" decoding="async" height="299" loading="lazy" src="/media/7763cfea709a21e80308.webp" tabindex="0" width="1898"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-test</span></p>
-<h3 id="多维输入线性回归">多维输入线性回归</h3><p><img alt="计算机视觉 13 Image Recognition · 12" decoding="async" height="624" loading="lazy" src="/media/c971c2ae77e541f3e492.png" tabindex="0" width="1770"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-Label：
-Vector of
-Inputs：
-Vector of shape
-Solution：
-Least squares</span></p>
-<h3 id="多维输入输出线性回归">多维输入输出线性回归</h3><p><img alt="计算机视觉 13 Image Recognition · 13" decoding="async" height="671" loading="lazy" src="/media/a495bc620338e8762309.png" tabindex="0" width="1760"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-Label：
-Inputs：
-Weights：</span></p>
-<ul>
-<li>仍然可以用最小二乘法求解</li>
-</ul>
-<h3 id="Summary">Summary:</h3><ul>
-<li><p>机器学习是一种数据驱动编程形式：</p>
-<ol>
-<li>有监督学习将输入映射到输出</li>
-<li>无监督学习在没有标签的数据中找到一种结构和模式</li>
-</ol>
-</li>
-<li><p>最小二乘线性回归：</p>
-<ol>
-<li>正则化可以控制过拟合和欠拟合</li>
-<li>使用训练集查找最佳参数</li>
-<li>使用验证集选择超参数</li>
-<li>使用测试集一次来估计泛化水平</li>
-</ol>
-</li>
-</ul>
-<h2 id="Linear-Classifier">Linear Classifier</h2><ul>
-<li>输入：照片；输出：类别</li>
-</ul>
-<p><img alt="计算机视觉 13 Image Recognition · 14" decoding="async" height="590" loading="lazy" src="/media/09916b36c142c2bc3a5c.webp" tabindex="0" width="1759"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-bird
-deer
-truck</span></p>
-<ul>
-<li>分类问题必须使用one-hot独热编码：映射到高维空间，每一维是0或1</li>
-</ul>
-<p><img alt="计算机视觉 13 Image Recognition · 15" decoding="async" height="581" loading="lazy" src="/media/3d73a0790bdb71439531.webp" tabindex="0" width="1785"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-（3072 numbers total）</span></p>
-<h3 id="Linear-Classifier-1-Algebraic-Viewpoint-代数观点">Linear Classifier: #1 Algebraic Viewpoint(代数观点)</h3><ul>
-<li>将b拼到w右侧形成一个大矩阵，点成输入图像矩阵看哪行点乘最大</li>
-</ul>
-<p><img alt="计算机视觉 13 Image Recognition · 16" decoding="async" height="782" loading="lazy" src="/media/e7b441790d8fbad759e9.webp" tabindex="0" width="1771"/></p>
-<h3 id="Linear-Classifier-2-Visual-Viewpoint">Linear Classifier: #2 Visual Viewpoint</h3><ul>
-<li><p>等效地将W行拉伸到图像中，而不是将像素拉伸成列</p>
-</li>
-<li><p>将w换成图像形状点乘看相关性，有点类似于模板匹配</p>
-</li>
-</ul>
-<p><img alt="计算机视觉 13 Image Recognition · 17" decoding="async" height="636" loading="lazy" src="/media/0bfe7f46af82c7fb00d2.webp" tabindex="0" width="1774"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-into images！</span></p>
-<h3 id="Linear-Classifier-3-Geometric-Viewpoint-几何观点">Linear Classifier: #3 Geometric Viewpoint(几何观点)</h3><ul>
-<li>将输出每行作为线性方程画出，取最高值对应的label</li>
-</ul>
-<p><img alt="计算机视觉 13 Image Recognition · 18" decoding="async" height="677" loading="lazy" src="/media/6286d8f0980b338a6555.webp" tabindex="0" width="1774"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-Cat Score
-Car score increases</span></p>
-<h3 id="线性分类的局限性">线性分类的局限性</h3><ul>
-<li>问题：线性不可分问题，例如异或问题，高维划分问题</li>
-</ul>
-<p><img alt="计算机视觉 13 Image Recognition · 19" decoding="async" height="572" loading="lazy" src="/media/7f31ee07cf01c53cba6c.webp" tabindex="0" width="1784"/></p>
-<h3 id="Linear-Classifier-Three-Viewpoints">Linear Classifier: Three Viewpoints</h3><ul>
-<li>训练线性分类器时需要一个损失函数来优化</li>
-</ul>
-<h4 id="L2-Loss">L2 Loss</h4><ul>
-<li>使用L2损失函数和最小二乘法解决分类问题：使用回归进行分类通常是有效的</li>
-</ul>
-<p><img alt="计算机视觉 13 Image Recognition · 20" decoding="async" height="302" loading="lazy" src="/media/5da06355ad2f8823cbaa.png" tabindex="0" width="1735"/></p>
-<h4 id="Cross-Entropy-Loss">Cross-Entropy Loss</h4><ul>
-<li>cross-entropy loss：将分类器分数解释为概率并获取交叉熵损失，最大似然估计：选择权重以最大化观测数据的可能性</li>
-</ul>
-<p><img alt="计算机视觉 13 Image Recognition · 21" decoding="async" height="641" loading="lazy" src="/media/e3fcaae57f11b3127d3a.webp" tabindex="0" width="1777"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-Classifier scores
-frog
-Unnormalized log-
-Unnormalized
-probabilities
-normalize
-Cross-Entropy Loss
-Maximum Likelihood</span></p>
-<h4 id="SVM-Loss">SVM Loss</h4><ul>
-<li><p>SVM loss：正确分类的分数应至少比所有其他分数高出一点，否则进行惩罚</p>
-</li>
-<li><p>需要使用weight decay</p>
-</li>
-</ul>
-<p><img alt="计算机视觉 13 Image Recognition · 22" decoding="async" height="661" loading="lazy" src="/media/5ada2a2d204bd61e4f40.webp" tabindex="0" width="1744"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-Score for
-other classes
-Margin</span></p>
-<h3 id="Summary-1">Summary</h3><p><img alt="计算机视觉 13 Image Recognition · 23" decoding="async" height="674" loading="lazy" src="/media/88d393e347c34d2769a1.png" tabindex="0" width="1752"/></p>
-<hr/>
-</article></main><a hidden class="back" href="#top" aria-label="返回顶部">↑</a><dialog aria-label="查看原图"><button aria-label="关闭">×</button><img alt=""></dialog></body></html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>计算机视觉 13 Image Recognition · w434</title>
+<meta name="theme-color" content="#fbf7ef"><link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/design.css?v=18fa3490e7"><script defer src="/site.js?v=57789d0f14"></script><link rel="stylesheet" href="/read.css?v=48001b0671"><link rel="stylesheet" href="/math/katex.min.css"><script defer src="/math/katex.min.js"></script><link rel="stylesheet" href="/sketches.css?v=e00c1d3fc5"><script defer src="/sketches.js?v=c9d94ef7d1"></script><script defer src="/read.js?v=ca457b8b08"></script></head>
+<body class="article-page learn"><nav id="top" aria-label="站点"><div><a class="brand" href="/"><svg viewBox="0 0 48 42" width="40" height="35" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"/><path fill="#bc744a" stroke="none" d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0"/></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a href="/notes/" aria-current="page">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a href="/notes/?search" aria-label="搜索笔记" class="find"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.9"/><path d="m16 16 5.2 5.2"/></svg></a></div></div></nav><main id="reader"><article><header class="mast"><div><div class="crumb"><a href="/notes/#vision">← 计算机视觉 · 13</a></div><h1>图像识别 <em>Image Recognition</em></h1><p class="question">分类器终于认出了猫，为什么还要继续罚它？</p></div><i class="stamp" aria-hidden="true" style="--x:0%;--y:0%"></i></header><nav class="tabs" aria-label="本篇目录"><div><div class="tablinks"><a href="#scores">分数的三种读法</a><a href="#views">模型看见了什么</a><a href="#validation">泛化实验</a><a href="#split">模型怎样选</a><a href="#figures">图集</a></div><button class="spread" aria-pressed="false" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section class="chapter" id="scores" aria-label="分数的三种读法"><h2 class="part-label">分数的三种读法</h2><div class="standfirst"><p>在讲义的例子里，模型要从猫、车、蛙里面选一个。把猫的分数刚好推到第一名，准确率就从错变成了对。交叉熵和间隔损失却还会追问，猫到底领先了多少？</p>
+</div><div class="tour">
+<div class="sketch" data-demo="scores" data-args=""></div>
+<div class="stops">
+<details class="stop" data-act="误判" data-values=""><summary><span>车排在第一位</span></summary><div>
+<p>这张图的真类是猫。原始分数分别为 <span class="math inline">3.2,5.1,-1.7</span>。先转成概率，猫只有约 13%。它的交叉熵为 <span class="math inline">-\log p_{\rm cat}\approx2.0404</span>。</p>
+<p>车比猫高 1.9 分，再加上要求的 1 分安全间隔，多类合页损失为 2.9。</p>
+
+</div></details>
+<details class="stop" data-act="刚好胜出" data-values=""><summary><span>猫以微弱优势胜出</span></summary><div>
+<p>把猫从 3.2 提到 5.2。预测已经正确，但只领先汽车 0.1 分。交叉熵还有约 0.645，合页损失还剩 0.9。</p>
+<p>只看准确率看不到两者竞争得有多激烈。</p>
+
+</div></details>
+<details class="stop" data-act="跨过间隔" data-values=""><summary><span>越过安全间隔</span></summary><div>
+<p>猫比汽车刚好多 1 分，也远高于青蛙。合页损失已经降到零。继续拉开差距，交叉熵仍会变小。</p>
+
+</div></details>
+<details class="stop" data-act="很有把握" data-values=""><summary><span>更大的分差</span></summary><div>
+<p>给猫很高的分数、另外两类很低的分数，交叉熵也接近零。不过，模型输出接近 1 并不自动代表这种判断在真实世界有同等高的正确率，可靠性还需在独立样本上检查。</p>
+
+</div></details>
+</div>
+</div>
+<div class="choice">
+<section class="choice-pane" data-name="交叉熵"><h3>交叉熵</h3>
+<p>设 <span class="math inline">s</span> 是未归一化分数，真类下标为 <span class="math inline">y</span>。</p>
+<div class="math equation">p_k=\frac{e^{s_k}}{\sum_j e^{s_j}},\qquad
+L=-\log p_y=-s_y+\log\sum_j e^{s_j}.</div><p>这等价于最小化观测标签的负对数似然。所有分数一起减去最大值能减小指数溢出风险。导数为 <span class="math inline">p_k-\mathbf1[k=y]</span>。真类的概率越低，推动它上升的信号越大。</p>
+
+<figure class="plate" id="fig-21"><img alt="图 21 · 讲义中同一组分数从指数到归一化，再到负对数似然" data-index="21" decoding="async" height="641" loading="lazy" src="/media/e3fcaae57f11b3127d3a.webp" tabindex="0" width="1777"/><figcaption><em>21</em> 讲义中同一组分数从指数到归一化，再到负对数似然</figcaption></figure>
+</section>
+<section class="choice-pane" data-name="多类 SVM"><h3>多类 SVM</h3>
+<div class="math equation">L=\sum_{k\ne y}\max(0,1+s_k-s_y).</div><p>把全部分数平移同一个常数不会改变损失。若训练集线性可分，把参数整体放大就可能轻松跨过间隔。加上权重惩罚后，模型必须在扩大分差和控制参数大小之间取舍。</p>
+
+<figure class="plate" id="fig-22"><img alt="图 22 · 一个竞争类别只有进入间隔内才会产生损失" data-index="22" decoding="async" height="661" loading="lazy" src="/media/5ada2a2d204bd61e4f40.webp" tabindex="0" width="1744"/><figcaption><em>22</em> 一个竞争类别只有进入间隔内才会产生损失</figcaption></figure>
+</section>
+<section class="choice-pane" data-name="平方误差"><h3>平方误差</h3>
+<p>将目标写成独热向量 <span class="math inline">e_y</span>，也能最小化 <span class="math inline">\Vert s-e_y\Vert ^2</span>。它追求各分量贴近指定数值，即使正确类别远远领先，分数偏离 1 也会受到惩罚。相比之下，交叉熵关心归一化后的相对概率。</p>
+<p>独热向量便于写公式。单标签分类时，实际程序可以直接用整数下标表示真类。</p>
+
+<figure class="plate" id="fig-20"><img alt="图 20 · 把多输出回归用作分类器，最后取分数最高的类别" data-index="20" decoding="async" height="302" loading="lazy" src="/media/5da06355ad2f8823cbaa.png" tabindex="0" width="1735"/><figcaption><em>20</em> 把多输出回归用作分类器，最后取分数最高的类别</figcaption></figure>
+</section>
+</div><a class="continue" href="#views">模型看见了什么 →</a></section><section class="chapter" id="views" aria-label="模型看见了什么"><h2 class="part-label">模型看见了什么</h2><div class="pair">
+<figure class="plate" id="fig-2"><img alt="图 2 · 人眼直接读出一只猫，数值输入却只是一张按位置排列的通道表" data-index="2" decoding="async" height="655" loading="lazy" src="/media/3d6dfc8d2bc5e3c4fc67.webp" tabindex="0" width="1758"/><figcaption><em>02</em> 人眼直接读出一只猫，数值输入却只是一张按位置排列的通道表</figcaption></figure>
+<div class="text">
+<h2>从像素到语义</h2>
+<p>同一只猫换个姿态，在像素空间里可能比两只不同的猫差得还远。监督学习借助带标签样本寻找从外观到目标的映射。类别是离散值，回归则预测连续的坐标、角度或大小。</p>
+<p>没有人工标签时，还可以从相似性、数据分布或自建预测目标中学习表示，再用于下游识别。</p>
+
+</div>
+</div>
+<figure class="plate" id="fig-1"><img alt="图 1 · 同一幅场景可以做图像分类、目标检测、语义分割和实例分割" data-index="1" decoding="async" height="805" loading="lazy" src="/media/a65facc36506123375d4.webp" tabindex="0" width="1905"/><figcaption><em>01</em> 同一幅场景可以做图像分类、目标检测、语义分割和实例分割</figcaption></figure>
+<h2>线性层的三副面孔</h2>
+<p>一张 <span class="math inline">32\times32\times3</span> 图像展平成 3072 维。设有十类，<span class="math inline">s=Wx+b</span>，其中 <span class="math inline">W\in\mathbb R^{10\times3072}</span>，<span class="math inline">b\in\mathbb R^{10}</span>。</p>
+
+<div class="choice">
+<section class="choice-pane" data-name="一次矩阵乘法"><h3>一次矩阵乘法</h3>
+<div class="pair">
+<figure class="plate" id="fig-16"><img alt="图 16 · 给输入末尾补一个 1，偏置便可并入权重矩阵最后一列" data-index="16" decoding="async" height="782" loading="lazy" src="/media/e7b441790d8fbad759e9.webp" tabindex="0" width="1771"/><figcaption><em>16</em> 给输入末尾补一个 1，偏置便可并入权重矩阵最后一列</figcaption></figure>
+<div class="text">
+<p>第 <span class="math inline">k</span> 类分数为 <span class="math inline">w_k^\top x+b_k</span>。十行并行计算后，选择最大者。若只需要预测标签，softmax 不改变最大项所在位置。</p>
+
+</div>
+</div>
+</section>
+<section class="choice-pane" data-name="一组图像模板"><h3>一组图像模板</h3>
+<div class="pair">
+<figure class="plate" id="fig-17"><img alt="图 17 · 将权重矩阵的一行还原为图像形状，观察每个位置如何贡献" data-index="17" decoding="async" height="636" loading="lazy" src="/media/0bfe7f46af82c7fb00d2.webp" tabindex="0" width="1774"/><figcaption><em>17</em> 将权重矩阵的一行还原为图像形状，观察每个位置如何贡献</figcaption></figure>
+<div class="text">
+<p>正权重位置遇到较大的输入值，会推高该类分数。负权重位置则降低分数。一个类别只有一套固定权重时，左右不同朝向的汽车可能被迫挤进同一张模糊模板。</p>
+
+</div>
+</div>
+</section>
+<section class="choice-pane" data-name="一道决策边界"><h3>一道决策边界</h3>
+<div class="pair">
+<figure class="plate" id="fig-18"><img alt="图 18 · 两类分数相等的地方形成超平面，赢家随输入跨过边界而改变" data-index="18" decoding="async" height="677" loading="lazy" src="/media/6286d8f0980b338a6555.webp" tabindex="0" width="1774"/><figcaption><em>18</em> 两类分数相等的地方形成超平面，赢家随输入跨过边界而改变</figcaption></figure>
+<div class="text">
+<p>类别 <span class="math inline">i,j</span> 的分界满足</p>
+<div class="math equation">(w_i-w_j)^\top x+(b_i-b_j)=0.</div><p>对固定类别，把它战胜其他类别的半空间相交，得到凸区域。像异或那样的对角分布，需要改变表示或引入非线性。</p>
+
+</div>
+</div>
+</section>
+</div><a class="continue" href="#validation">泛化实验 →</a></section><section class="chapter" id="validation" aria-label="泛化实验"><h2 class="part-label">泛化实验</h2><h2>留下一批从不参与拟合的点</h2>
+<p>下图用一维回归观察同一个模型选择问题。绿圈为固定验证集，赭色点为训练集。每次改变次数或正则强度都会重新求解系数。数据为可重复的合成样本。</p>
+
+<div class="tour">
+<div class="sketch" data-demo="ridge" data-args=""></div>
+<div class="stops">
+<details class="stop" data-act="直线" data-values=""><summary><span>一条直线不够</span></summary><div>
+<p>曲线明显起伏，直线无法表达这种结构。训练均方误差约 0.205，验证均方误差约 0.146。两边都还有很大的系统偏差。</p>
+
+</div></details>
+<details class="stop" data-act="追随噪声" data-values=""><summary><span>让九次曲线穿过训练点</span></summary><div>
+<p>用十个系数去拟合十个训练样本，正则强度降到 <span class="math inline">10^{-9}</span>，几乎能逐点经过。训练误差显示为 0.0000，验证误差却升到约 0.498。观察两个稀疏区间里的剧烈弯折。</p>
+
+</div></details>
+<details class="stop" data-act="加正则" data-values=""><summary><span>保持次数，惩罚大系数</span></summary><div>
+<p>仍用九次模型，把 <span class="math inline">\lambda</span> 提到 0.01。验证误差降到约 0.0072。曲线现在不再穿过每一个训练点。换数据或改变输入尺度，合适的惩罚强度也会改变。</p>
+
+</div></details>
+<details class="stop" data-act="三次" data-values=""><summary><span>减少自由度</span></summary><div>
+<p>限制次数同样能降低拟合噪声的能力。在这批数据上，三次模型的验证误差约 0.0084。要决定是否值得为微小差别增加复杂度，最好比较不同划分下的波动。</p>
+
+</div></details>
+</div>
+</div>
+<h2>系数是怎样算出来的？</h2>
+<p>把 <span class="math inline">x</span> 映为特征 <span class="math inline">(1,x,\ldots,x^d)</span>，每个样本一行，组成 <span class="math inline">X</span>。次数再高，预测对系数 <span class="math inline">w</span> 仍是线性的。令 <span class="math inline">D=\operatorname{diag}(0,1,\ldots,1)</span>，截距不受惩罚。</p>
+<div class="math equation">\begin{aligned}
+L(w)&amp;=\Vert Xw-y\Vert ^2+\lambda w^\top Dw,\\
+\nabla L&amp;=2X^\top(Xw-y)+2\lambda Dw,\\
+(X^\top X+\lambda D)w&amp;=X^\top y.
+\end{aligned}</div><p>多输出时把 <span class="math inline">y</span> 换成矩阵 <span class="math inline">Y</span>，每一列是一项回归目标，用同一系数矩阵解多组右端项。<span class="math inline">\lambda=0</span> 时退化到普通最小二乘。多项式基在高次时容易病态，较大问题可采用带正则项的增广 QR 或 SVD。</p>
+<a class="continue" href="#split">模型怎样选 →</a></section><section class="chapter" id="split" aria-label="模型怎样选"><h2 class="part-label">模型怎样选</h2><div class="pair">
+<figure class="plate" id="fig-11"><img alt="图 11 · 每一轮用不同折作验证，右侧的最终测试集始终不参与模型选择" data-index="11" decoding="async" height="299" loading="lazy" src="/media/7763cfea709a21e80308.webp" tabindex="0" width="1898"/><figcaption><em>11</em> 每一轮用不同折作验证，右侧的最终测试集始终不参与模型选择</figcaption></figure>
+<div class="text">
+<h2>数据有三种职责</h2>
+<p>训练集决定 <span class="math inline">w</span>，验证集比较特征、次数、正则强度等超参数。测试集留给选择结束后的最终评估。反复根据测试结果修改配置，会让这个测试集承担验证集的角色。</p>
+<p>数据少时可在开发集内轮换 <span class="math inline">K</span> 折，比较平均分数和波动。标准化、降维等从数据估计的步骤也应在每折训练部分里拟合。</p>
+
+</div>
+</div>
+<aside class="pitfall"><h3>一只猫的十张连拍</h3>
+<p>若随机按照片拆分，同一只猫、同一间房、同一段光照可能同时出现在训练和验证中。若部署时需要识别从未见过的猫，应按个体分组拆分。视频还要避免相邻帧跨集合泄漏。</p>
+
+</aside>
+<fieldset class="quiz"><legend>将三类的分数全部减 100，哪些损失一定不变？</legend><div><button data-answer="0">仅平方误差</button><button data-answer="1">交叉熵和多类合页损失</button><button data-answer="0">三个都不变</button></div><p aria-live="polite" hidden>softmax 的公因子会约掉，合页损失只依赖分差。平方误差却在比较绝对数值。</p></fieldset>
+<p><a href="https://cs231n.github.io/linear-classify/">Stanford CS231n 的线性分类讲义</a> 也用图像模板和几何边界比较这几种损失。</p>
+
+<div class="related"><a href="/post/afe31b5e.html">计算机视觉 · 优化方法 ↗</a><a href="/post/d0a281de.html">计算机视觉 · 神经网络 ↗</a><a href="/post/4ff2381f.html">计算机视觉 · 图像分割 ↗</a><a href="/post/29366c6d.html">机器学习概论 · 线性回归与神经网络 ↗</a></div>
+<a class="continue" href="#figures">图集 →</a></section><section class="chapter" id="figures" aria-label="图集"><h2 class="part-label">图集</h2><div class="mosaic"><figure class="plate" id="fig-3"><img alt="图 3 · 手写分类规则的困难" data-index="3" decoding="async" height="559" loading="lazy" src="/media/78979617eb9708819ce8.webp" tabindex="0" width="1888"/><figcaption><em>03</em> 手写分类规则的困难</figcaption></figure><figure class="plate" id="fig-4"><img alt="图 4 · 用示例确定模型" data-index="4" decoding="async" height="648" loading="lazy" src="/media/5cb54cf3d2ecba7afa39.webp" tabindex="0" width="1885"/><figcaption><em>04</em> 用示例确定模型</figcaption></figure><figure class="plate" id="fig-5"><img alt="图 5 · 训练与预测两个阶段" data-index="5" decoding="async" height="594" loading="lazy" src="/media/0ccddaf000a541195b76.webp" tabindex="0" width="1910"/><figcaption><em>05</em> 训练与预测两个阶段</figcaption></figure><figure class="plate" id="fig-6"><img alt="图 6 · 分类和回归" data-index="6" decoding="async" height="691" loading="lazy" src="/media/4d070e3ac9074883bb18.webp" tabindex="0" width="1901"/><figcaption><em>06</em> 分类和回归</figcaption></figure><figure class="plate" id="fig-7"><img alt="图 7 · 无标签数据的结构" data-index="7" decoding="async" height="708" loading="lazy" src="/media/1d2b58aaa2f1df2da68e.webp" tabindex="0" width="1895"/><figcaption><em>07</em> 无标签数据的结构</figcaption></figure><figure class="plate" id="fig-8"><img alt="图 8 · 回归直线与残差" data-index="8" decoding="async" height="640" loading="lazy" src="/media/2f30e5c872023e2649e4.webp" tabindex="0" width="1897"/><figcaption><em>08</em> 回归直线与残差</figcaption></figure><figure class="plate" id="fig-9"><img alt="图 9 · 最小二乘解" data-index="9" decoding="async" height="578" loading="lazy" src="/media/635caec7da99a4b33bfb.png" tabindex="0" width="1901"/><figcaption><em>09</em> 最小二乘解</figcaption></figure><figure class="plate" id="fig-10"><img alt="图 10 · 复杂度惩罚" data-index="10" decoding="async" height="227" loading="lazy" src="/media/0baea67e4bd57802de78.webp" tabindex="0" width="1686"/><figcaption><em>10</em> 复杂度惩罚</figcaption></figure><figure class="plate" id="fig-12"><img alt="图 12 · 多维输入的设计矩阵" data-index="12" decoding="async" height="624" loading="lazy" src="/media/c971c2ae77e541f3e492.png" tabindex="0" width="1770"/><figcaption><em>12</em> 多维输入的设计矩阵</figcaption></figure><figure class="plate" id="fig-13"><img alt="图 13 · 多维输出的回归矩阵" data-index="13" decoding="async" height="671" loading="lazy" src="/media/a495bc620338e8762309.png" tabindex="0" width="1760"/><figcaption><em>13</em> 多维输出的回归矩阵</figcaption></figure><figure class="plate" id="fig-14"><img alt="图 14 · 图像分类的标签集合" data-index="14" decoding="async" height="590" loading="lazy" src="/media/09916b36c142c2bc3a5c.webp" tabindex="0" width="1759"/><figcaption><em>14</em> 图像分类的标签集合</figcaption></figure><figure class="plate" id="fig-15"><img alt="图 15 · 像素向量和类别分数" data-index="15" decoding="async" height="581" loading="lazy" src="/media/3d73a0790bdb71439531.webp" tabindex="0" width="1785"/><figcaption><em>15</em> 像素向量和类别分数</figcaption></figure><figure class="plate" id="fig-19"><img alt="图 19 · 非线性分布" data-index="19" decoding="async" height="572" loading="lazy" src="/media/7f31ee07cf01c53cba6c.webp" tabindex="0" width="1784"/><figcaption><em>19</em> 非线性分布</figcaption></figure><figure class="plate" id="fig-23"><img alt="图 23 · 三种分类目标对照" data-index="23" decoding="async" height="674" loading="lazy" src="/media/88d393e347c34d2769a1.png" tabindex="0" width="1752"/><figcaption><em>23</em> 三种分类目标对照</figcaption></figure></div></section></div></article><nav class="neighbours" aria-label="前后篇"><a href="/post/f9dac6c3.html">← 光流估计</a><a href="/post/afe31b5e.html">优化方法 →</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
+ <a class="up" href="#top" hidden aria-label="回到开头">↑</a>
+ <dialog id="zoom" aria-label="查看插图"><div class="zoom-body"><img alt=""></div><div class="zoom-tools"><button data-move="-1" aria-label="上一张">←</button><span></span><button data-move="1" aria-label="下一张">→</button><button id="actual" aria-label="切换原尺寸">放大</button><button id="exit" aria-label="关闭插图">×</button></div></dialog></body></html>

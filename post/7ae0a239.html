@@ -1,271 +1,148 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>自然语言处理 lec5 hmm | w434&#x27;s blog</title><link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="/design.css"><script defer src="/site.js"></script></head>
-<body><nav id="top"><a href="/">w434's blog</a><a href="/#posts">主页</a><a href="/notes/">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a></nav><main class="read"><article><h1>自然语言处理 lec5 hmm</h1><details class="toc"><summary>目录</summary><a class="main" href="#Sequence-Tagging-I-Hidden-Markov-Models">Sequence Tagging I- Hidden Markov Models</a><a class="sub" href="#Generative-Models-v-s-Discriminative-Models">Generative Models v.s. Discriminative Models</a><a class="sub" href="#The-Sequence-Tagging-Problem">The Sequence Tagging Problem</a><a class="sub" href="#NP-Chunking-and-Named-Entity-Recognition">NP Chunking and Named Entity Recognition</a><a class="sub" href="#Segmentation-as-Sequence-Tagging">Segmentation as Sequence Tagging</a><a class="sub" href="#Word-Segmentation">Word Segmentation</a><a class="sub" href="#Two-classes-of-words-Open-vs-Closed">Two classes of words : Open vs. Closed</a><a class="sub" href="#Tagset">Tagset</a><a class="sub" href="#The-Task-of-POS-Tagging">The Task of POS Tagging</a><a class="sub" href="#Hidden-Markov-Models-HMMs">Hidden Markov Models(HMMs)</a><a class="sub" href="#Sequence-Tagging">Sequence Tagging</a></details><h2 id="Sequence-Tagging-I-Hidden-Markov-Models">Sequence Tagging I- Hidden Markov Models</h2><h3 id="Generative-Models-v-s-Discriminative-Models">Generative Models v.s. Discriminative Models</h3><ul>
-<li>Generative Models – Naive Bayes:</li>
-</ul>
-<p><img alt="自然语言处理 lec5 hmm · 1" decoding="async" height="77" loading="lazy" src="/media/772261d9b083a4a35407.webp" tabindex="0" width="1952"/></p>
-<ul>
-<li><p>可能需要多个相关决策并且了解他们的背景，任务可以拆成小的决策，最后聚合成为大的决策：类似于抽取器，抽取特点，进行预测</p>
-</li>
-<li><p>Discriminative Models  –Log-Linear model:</p>
-</li>
-</ul>
-<p><img alt="自然语言处理 lec5 hmm · 2" decoding="async" height="230" loading="lazy" src="/media/5a632a0e1f0467d11308.webp" tabindex="0" width="1959"/></p>
-<ul>
-<li>更好地适应拥有大量标注数据的目标决策场景，找到可以区分的特征，例如狗带项圈</li>
-</ul>
-<h3 id="The-Sequence-Tagging-Problem">The Sequence Tagging Problem</h3><ul>
-<li><p>给定一个序列的项目，任务是针对序列中的每一个词标注决策对最后的任务有没有帮助，挑选出有帮助的部分</p>
-</li>
-<li><p>最终小的分类决策可以聚合成复杂结构</p>
-</li>
-<li><p>常用于语言标注、语音标注、词性标注、分词、切出名词块、大小写分析、口音恢复、信息抽取</p>
-</li>
-</ul>
-<h3 id="NP-Chunking-and-Named-Entity-Recognition">NP Chunking and Named Entity Recognition</h3><ul>
-<li>输入：一句话；输出：每个词给出词性标注</li>
-</ul>
-<p><img alt="自然语言处理 lec5 hmm · 3" decoding="async" height="402" loading="lazy" src="/media/71f5ade439ef5af89d1d.png" tabindex="0" width="1955"/></p>
-<ul>
-<li>Noun phrase chunking:找到句子中的名词短语</li>
-</ul>
-<p><img alt="自然语言处理 lec5 hmm · 4" decoding="async" height="262" loading="lazy" src="/media/0c345465e9b7f5f5c6cb.png" tabindex="0" width="1956"/></p>
-<ul>
-<li>Named entity recognition:找到命名实体，例如：名字、人物、地点、组织……</li>
-</ul>
-<p><img alt="自然语言处理 lec5 hmm · 5" decoding="async" height="344" loading="lazy" src="/media/2b3f5b1c9ee8ecc228c8.png" tabindex="0" width="1958"/></p>
-<ul>
-<li>需要自己定义标签，关键在于如何处理序列的划分</li>
-</ul>
-<h3 id="Segmentation-as-Sequence-Tagging">Segmentation as Sequence Tagging</h3><ul>
-<li>NP Chunking：3个tags:<ol>
-<li>B:beginning of a NP</li>
-<li>I:continuing NP</li>
-<li>O:other words</li>
-</ol>
-</li>
-</ul>
-<p><img alt="自然语言处理 lec5 hmm · 6" decoding="async" height="372" loading="lazy" src="/media/e3955b2ab22457bf92d7.png" tabindex="0" width="1949"/></p>
-<ul>
-<li><p>BIO(BIOE)标记模式：</p>
-<ol>
-<li>Beginning-Inside-Other</li>
-<li>Beginning-Inside-Ending-Other</li>
-</ol>
-</li>
-<li><p>问题：</p>
-<ol>
-<li>多个命名实体重叠干扰：e.g.北京市政府</li>
-<li>实体可以不连续：有一个或多个O</li>
-</ol>
-</li>
-</ul>
-<h3 id="Word-Segmentation">Word Segmentation</h3><ul>
-<li>任务：中文日语的分词问题</li>
-</ul>
-<p><img alt="自然语言处理 lec5 hmm · 7" decoding="async" height="487" loading="lazy" src="/media/849bd482047e117faab3.webp" tabindex="0" width="1952"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-我爱北京天安门</span></p>
-<ul>
-<li>问题：<ol>
-<li>分词是主观的，不同的场景应该采用不同的策略</li>
-<li>多义性</li>
-</ol>
-</li>
-</ul>
-<p><img alt="自然语言处理 lec5 hmm · 8" decoding="async" height="551" loading="lazy" src="/media/59744591b21ef9241d5b.webp" tabindex="0" width="1953"/></p>
-<ul>
-<li>核心：需要考虑上下文，和序列的性质</li>
-</ul>
-<h3 id="Two-classes-of-words-Open-vs-Closed">Two classes of words : Open vs. Closed</h3><ul>
-<li>Closed class words：词的类型比较集中，主要为功能性的词，比较短比较常用的词</li>
-</ul>
-<p><img alt="自然语言处理 lec5 hmm · 9" decoding="async" height="221" loading="lazy" src="/media/9f41a60da95ac07e3e98.png" tabindex="0" width="1949"/></p>
-<ul>
-<li>Open class words：具有实际意义的词以及一些新兴词</li>
-</ul>
-<p><img alt="自然语言处理 lec5 hmm · 10" decoding="async" height="237" loading="lazy" src="/media/94f6903bd855ff895b54.png" tabindex="0" width="1958"/></p>
-<p><img alt="自然语言处理 lec5 hmm · 11" decoding="async" height="1049" loading="lazy" src="/media/e7ffbc1c7c3acec50845.webp" tabindex="0" width="1969"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-Nouns
-Proper
-Janet
-Common
-mango
-Verbs
-went
-Determiners the some
-Conjunctions and or
-Pronouns
-Auxiliary
-Adjectives
-Adverbs
-Numbers
-Prepositions
-Particles</span></p>
-<ul>
-<li>Open class words可能具有各种变化，难以界定</li>
-</ul>
-<h3 id="Tagset">Tagset</h3><ul>
-<li>标签集：精细部分词效的标准化代码</li>
-</ul>
-<p><img alt="自然语言处理 lec5 hmm · 12" decoding="async" height="425" loading="lazy" src="/media/acfa662e16943cc2e008.webp" tabindex="0" width="1935"/></p>
-<ul>
-<li>Penn Tree Bank Tagset</li>
-</ul>
-<p><img alt="自然语言处理 lec5 hmm · 13" decoding="async" height="765" loading="lazy" src="/media/195f53d2f567cab17bd2.webp" tabindex="0" width="1958"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-Example
-Description
-Example
-infinitive to
-DT determiner
-there
-mea culpa
-eating
-preposition/
-adjective
-yellow
-adverb
-eats
-wildest
-faster
-fastest
-particle
-whose
-symbol</span></p>
-<ul>
-<li>UD Tagset</li>
-</ul>
-<p><img alt="自然语言处理 lec5 hmm · 14" decoding="async" height="1058" loading="lazy" src="/media/a92901b3f7bdda552575.webp" tabindex="0" width="1964"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-VERB
-PROPN
-Description
-words for actions and processes
-Numeral
-PART
-SCONJ
-Example</span></p>
-<h3 id="The-Task-of-POS-Tagging">The Task of POS Tagging</h3><ul>
-<li><p>给定一句话，输出这句话中词性的标记</p>
-</li>
-<li><p>training data:word sequence paired with its POS tag sequence</p>
-</li>
-</ul>
-<p><img alt="自然语言处理 lec5 hmm · 15" decoding="async" height="232" loading="lazy" src="/media/f8dbb280b3282f9edb53.png" tabindex="0" width="1945"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-east/ADJ Asia/N</span></p>
-<ul>
-<li><p>Local:apple is more likely a noun rather than a verb</p>
-</li>
-<li><p>contextual(上下文): adeterminer is usually followed by a noun rather than a verb，含有说话的习惯，例如两个冠词不太可能相连</p>
-</li>
-<li><p>输入：a sentence of any length n:x1,x2,x3,…xn</p>
-</li>
-<li><p>输出：its corresponding POS tag sequence: y1,y2,y3,…yn</p>
-</li>
-<li><p>考虑POS tag sequence的联合概率:</p>
-</li>
-</ul>
-<p><img alt="自然语言处理 lec5 hmm · 16" decoding="async" height="139" loading="lazy" src="/media/6fdf0431e4f6511fd4c4.png" tabindex="0" width="1951"/></p>
-<ul>
-<li>使POS tag sequence的联合概率最大：</li>
-</ul>
-<p><img alt="序列标注的解码" decoding="async" height="430" id="page-17" loading="lazy" src="/media/b714a2ee77436c207f15.png" tabindex="0" width="1952"/><span class="proof"><strong>序列标注的解码</strong><span class="equation">ŷ = arg maxᵧ p(y | x) = arg maxᵧ p(x,y)</span>对于给定输入 x，贝叶斯公式中的分母 p(x) 与候选标注序列 y 无关。找最大后验序列时，可以直接比较联合概率。</span></p>
-<ul>
-<li><p>核心：Two key components:</p>
-<ol>
-<li>p(y1,y2,y3,…yn)</li>
-<li>p(x1,x2,x3,…xn|y1,y2,y3,…yn)</li>
-</ol>
-</li>
-<li><p>p(y1,y2,y3,…yn)看起来像语言模型的公式：描述了什么样的词性更可能是对的p(y1,y2,y3,…yn)=p(y1)p(y2|y1)…p(yn|y1,…yn−1)。语言模型：TrigramLM:p(yn|yn−2,yn−1),BigramLM:p(yn|yn−1), …</p>
-</li>
-<li><p>如果假定独立性假设简化：</p>
-</li>
-</ul>
-<p><img alt="自然语言处理 lec5 hmm · 18" decoding="async" height="97" loading="lazy" src="/media/586c8c521b8c324ffd64.png" tabindex="0" width="1959"/></p>
-<h3 id="Hidden-Markov-Models-HMMs">Hidden Markov Models(HMMs)</h3><ul>
-<li><p>Hidden Markov Model的核心构成：</p>
-<ol>
-<li>a set of states(POS tags)</li>
-<li>a set of outputs(words)</li>
-<li>initial state(the beginning of a sentence)</li>
-</ol>
-</li>
-<li><p>参数：</p>
-<ol>
-<li>transition probabilities(转移概率)：描述观测过程中词性的转移有多常见<br/> <img alt="自然语言处理 lec5 hmm · 19" decoding="async" height="61" loading="lazy" src="/media/04732c8bce9c3be67652.png" tabindex="0" width="1949"/></li>
-<li>emission probabilities：如果是动词则选择该词的概率<br/> <img alt="自然语言处理 lec5 hmm · 20" decoding="async" height="73" loading="lazy" src="/media/7daacce14246f61e49a2.png" tabindex="0" width="1963"/></li>
-</ol>
-</li>
-</ul>
-<p><img alt="自然语言处理 lec5 hmm · 21" decoding="async" height="523" loading="lazy" src="/media/fe080c4faa69fc159314.webp" tabindex="0" width="1961"/></p>
-<h4 id="The-Generative-Story-for-HMMs">The Generative Story for HMMs</h4><ul>
-<li>生成过程如下：</li>
-</ul>
-<p><img alt="自然语言处理 lec5 hmm · 22" decoding="async" height="966" loading="lazy" src="/media/999b5b802216e86d528a.png" tabindex="0" width="1956"/></p>
-<h4 id="Parameter-Estimation">Parameter Estimation</h4><ul>
-<li><p>transition probabilities：P(ADJ|VERB)=？</p>
-</li>
-<li><p>emission probabilities：P(apple|NOUN)=？</p>
-</li>
-<li><p>可以用频率计数来估计，count/count</p>
-</li>
-<li><p>方法：MLE估计+smooth</p>
-</li>
-<li><p>得到两张非常大的表，第一张表：tag_size x tag_size;第二张表tag_size x vocabulary</p>
-</li>
-</ul>
-<h4 id="Decoding">Decoding</h4><ul>
-<li><p>如何根据这两张表找到最好的POS tag sequence：暴力搜索？不适用于非常大的表格</p>
-</li>
-<li><p>解决方法：使用动态规划的方法</p>
-</li>
-</ul>
-<p><img alt="自然语言处理 lec5 hmm · 23" decoding="async" height="682" loading="lazy" src="/media/c56c224abcbc095616ea.webp" tabindex="0" width="1953"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-Start</span></p>
-<h4 id="Dynamic-Programming-Scoring-Table">Dynamic Programming Scoring Table</h4><section class="lab"><h4>Viterbi 怎样选出整条路径？</h4><p>观察到连续三天的活动分别是散步、购物、打扫。假设开始时晴天概率为 0.4。每天从前一天的晴、雨两条路径中，分别选出到达当前天气的最高分。</p>
-<label>天气延续<input id="stay" max="99" min="1" type="range" value="70"/><b></b></label>
-<svg aria-label="最优天气序列与各节点路径分数" id="trellis" role="img" viewbox="0 0 360 176"></svg><output id="path"></output>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>自然语言处理 lec5 hmm · w434</title>
+<meta name="theme-color" content="#fbf7ef"><link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/design.css?v=18fa3490e7"><script defer src="/site.js?v=57789d0f14"></script><link rel="stylesheet" href="/read.css?v=48001b0671"><link rel="stylesheet" href="/math/katex.min.css"><script defer src="/math/katex.min.js"></script><link rel="stylesheet" href="/labs.css?v=798d70f26b"><script defer src="/labs.js?v=1c53ee5ba0"></script><link rel="stylesheet" href="/sketches.css?v=e00c1d3fc5"><script defer src="/sketches.js?v=c9d94ef7d1"></script><script defer src="/read.js?v=ca457b8b08"></script></head>
+<body class="article-page learn"><nav id="top" aria-label="站点"><div><a class="brand" href="/"><svg viewBox="0 0 48 42" width="40" height="35" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"/><path fill="#bc744a" stroke="none" d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0"/></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a href="/notes/" aria-current="page">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a href="/notes/?search" aria-label="搜索笔记" class="find"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.9"/><path d="m16 16 5.2 5.2"/></svg></a></div></div></nav><main id="reader"><article><header class="mast"><div><div class="crumb"><a href="/notes/#nlp">← 自然语言处理 · 5</a></div><h1>隐马尔可夫模型 <em>Hidden Markov Models</em></h1><p class="question">读到 flies 时像个动词，为什么读到 bananas 又改判成名词？</p></div><i class="stamp" aria-hidden="true" style="--x:75%;--y:0%"></i></header><nav class="tabs" aria-label="本篇目录"><div><div class="tablinks"><a href="#tagging">一句话，三套标签</a><a href="#model">哪里来的概率</a><a href="#viterbi">最佳路径</a><a href="#trigram">再多记一个标签</a><a href="#figures">图集</a></div><button class="spread" aria-pressed="false" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section class="chapter" id="tagging" aria-label="一句话，三套标签"><h2 class="part-label">一句话，三套标签</h2>
+<div class="front">
+<div class="text"><div class="standfirst"><p>“Fruit flies like bananas.” 可以读成“果蝇喜欢香蕉”。只看前两个词，flies 还有“飞”的读法。给每个词都挑一个眼前得分最高的标签，容易把真正连贯的解提前删掉。</p>
+</div>
+<h2>先说清楚每个标签指什么</h2>
+<p>找出句中的名词、切出名词短语、辨认公司，是三件不同的事。切换右图的任务，看 <code>China Mobile</code> 怎样从两个名词变成一个组织实体，再看 <code>east</code> 是否属于地点。</p>
+<p>标注前要说清 token 的边界、标签的含义和相邻标签的合法组合。这里沿用原例把 Asia 单独标为地点。</p>
+
+</div>
+<div class="sketch" data-demo="bio" data-args=""></div>
+</div>
+<div class="choice">
+<section class="choice-pane" data-name="POS 与标签集"><h3>POS 与标签集</h3>
+<p>词性标注为每个词指定语法类别。名词、动词、形容词常能容纳新成员，冠词、代词、介词等功能词集合相对稳定。Penn Treebank 用 NN、NNS 等细分名词。<a href="https://universaldependencies.org/u/pos/">Universal Dependencies</a> 把通用词类与数、时态等形态特征分开。标签粒度不同，准确率不能直接横比。</p>
+
+<div class="pair">
+<figure class="plate" id="fig-13"><img alt="图 13 · Penn Treebank 的英语标签" data-index="13" decoding="async" height="765" loading="lazy" src="/media/195f53d2f567cab17bd2.webp" tabindex="0" width="1958"/><figcaption><em>13</em> Penn Treebank 的英语标签</figcaption></figure>
+<figure class="plate" id="fig-14"><img alt="图 14 · UD 的通用词类" data-index="14" decoding="async" height="1058" loading="lazy" src="/media/a92901b3f7bdda552575.webp" tabindex="0" width="1964"/><figcaption><em>14</em> UD 的通用词类</figcaption></figure>
+</div>
+</section>
+<section class="choice-pane" data-name="BIO 边界"><h3>BIO 边界</h3>
+<p>B 开一段，I 延续同类型片段，O 在目标之外。按常见 BIO2 约定，句首不能直接标 I-Org，B-Loc 后也不能接 I-Org。相邻两个组织可以各自用 B 开头。还可显式标记末尾 E 和单独出现的 S。</p>
+
+<figure class="plate" id="fig-6"><img alt="图 6 · 同一句话，名词块和命名实体使用不同边界" data-index="6" decoding="async" height="372" loading="lazy" src="/media/e3955b2ab22457bf92d7.png" tabindex="0" width="1949"/><figcaption><em>06</em> 同一句话，名词块和命名实体使用不同边界</figcaption></figure>
+</section>
+<section class="choice-pane" data-name="标注也有边界"><h3>标注也有边界</h3>
+<p>例如“北京市政府”可能整体是组织，也含“北京市”这个地点。单层 BIO 很难同时保留嵌套、交叉或不连续跨度。事件抽取还要知道触发词和论元的配对，仅标出人名、地点和两个动作，不能确定谁参与了哪一个事件。</p>
+
+<figure class="plate" id="fig-27"><img alt="图 27 · 原例中的两个触发词还需要各自连接到参与者、地点等论元" data-index="27" decoding="async" height="741" loading="lazy" src="/media/b8d25efd70af640473ea.webp" tabindex="0" width="1962"/><figcaption><em>27</em> 原例中的两个触发词还需要各自连接到参与者、地点等论元</figcaption></figure>
+</section>
+</div>
+<div class="pair">
+<div class="sketch" data-demo="wordBreak" data-args=""></div>
+<div class="text">
+<h2>中文分词也能逐字决定</h2>
+<p>点一个字，把它设为下一个词的开头，再点一次合并。B、M、E、S 分别是首、中、尾和单字词。把“南京市 / 长江大桥”换成“南京 / 市长 / 江大桥”，地点、职务和可能的人名都变了。</p>
+<p>“我爱北京天安门”按“我 / 爱 / 北京 / 天安门”切分，得到 <code>S S B E B M E</code>。是否将一串字视为一个词，还取决于语境和标注规范。</p>
+
+</div>
+</div><a class="continue" href="#model">哪里来的概率 →</a></section><section class="chapter" id="model" aria-label="哪里来的概率"><h2 class="part-label">哪里来的概率</h2><div class="pair">
+<div class="text">
+<h2>在隐藏的一层走，在可见的一层发出词</h2>
+<p>设观察词为 <span class="math inline">x_{1:n}</span>，看不见的词性为 <span class="math inline">y_{1:n}</span>。给定同一个句子，所有候选的 <span class="math inline">p(x)</span> 相同。</p>
+<div class="math equation">\argmax_y p(y\mid x)=\argmax_y p(x,y).</div><p>模型先从初始分布挑一个标签，再从对应的分布生成一个词。往后重复“转移到一个新标签、生成一个词”。</p>
+
+</div>
+<figure class="plate" id="fig-21"><img alt="图 21 · 横向边给出标签依赖，竖边把词从对应标签中生成" data-index="21" decoding="async" height="523" loading="lazy" src="/media/fe080c4faa69fc159314.webp" tabindex="0" width="1961"/><figcaption><em>21</em> 横向边给出标签依赖，竖边把词从对应标签中生成</figcaption></figure>
+</div>
+<p>固定长度 <span class="math inline">n</span>，用一阶马尔可夫假设和条件独立假设，可以写成</p>
+<div class="math equation">p(x,y)=\pi_{y_1}b_{y_1}(x_1)\prod_{t=2}^n a_{y_{t-1},y_t}b_{y_t}(x_t).</div>
+<div class="pair">
+<aside class="case"><h3>转移 · 什么标签跟在后面</h3>
+<p><span class="math inline">a_{uv}=p(y_t=v\mid y_{t-1}=u)</span>。能用训练中 <span class="math inline">u</span> 后接 <span class="math inline">v</span> 的次数，除以 <span class="math inline">u</span> 后面还有标签的次数来估计。限定词后面接名词的倾向就存在这个表里。<span class="math inline">K</span> 个标签有 <span class="math inline">K^2</span> 个普通转移位置。</p>
+
+</aside>
+<aside class="note"><h3>发射 · 这个标签会用哪个词</h3>
+<p><span class="math inline">b_v(w)=p(x_t=w\mid y_t=v)</span>。用 <span class="math inline">w</span> 被标为 <span class="math inline">v</span> 的次数除以 <span class="math inline">v</span> 总数。它告诉我们名词中有多少是 apple，和“给定 apple 有多大概率是名词”方向相反。表大小约为 <span class="math inline">K\times\vert V\vert</span>。</p>
+
+</aside>
+</div>
+<p>对有标注训练数据可直接做极大似然计数。罕见转移可平滑，未登录词需要预留未知符号，也能按后缀、大小写、数字格式分组。若显式生成句尾，要在转移表中给 STOP 留概率，并在结束时乘进去。</p>
+<a class="continue" href="#viterbi">最佳路径 →</a></section><section class="chapter" id="viterbi" aria-label="最佳路径"><h2 class="part-label">最佳路径</h2><div class="tour">
+<div class="sketch" data-demo="tagPath" data-args=""></div>
+<div class="stops">
+<details class="stop" data-act="读前两个词" data-values=""><summary><span>暂时是动词</span></summary><div>
+<p>为了看清计算，只设名词 N 和动词 V。读到 <code>flies</code>，最佳前缀以 V 结尾，分数 0.03808。以 N 结尾的最高分 0.015895 也要留下。它们面向未来的转移概率不同。</p>
+
+</div></details>
+<details class="stop" data-act="最大值" data-values="3,0.44"><summary><span>第三个词改变了过去</span></summary><div>
+<p>假设 <code>like</code> 是 V。来自 N 的候选为 <span class="math inline">0.015895\times0.56\times0.54</span>，约 0.004807。来自 V 的是 <span class="math inline">0.03808\times0.14\times0.54</span>，约 0.002879。原来第二名那条路径现在胜出。</p>
+
+</div></details>
+<details class="stop" data-act="读完整句" data-values=""><summary><span>读完整句再回溯</span></summary><div>
+<p>读到 <code>bananas</code>，从最后一列最高分的 N 往回找前驱，得到 N N V N，联合概率约 0.001612。图中节点保留三位小数，内部使用未舍入的值。</p>
+
+</div></details>
+<details class="stop" data-act="求和" data-values="4,0.44"><summary><span>还有哪些解释</span></summary><div>
+<p>把每格的最大值换成求和，最后再把两个终点加起来，得到整句的观测概率约 0.002920。最佳序列的后验约为 <span class="math inline">0.001612/0.002920\approx55.2\%</span>。一条最佳路径和全部路径加起来，是两个问题。</p>
+
+</div></details>
+</div>
+</div>
+<details class="fold"><summary>完整复算用的示意参数</summary><div>
+<p>固定长度，句首 N 与 V 概率分别为 0.85 和 0.15。N 后继续 N 的概率由滑块控制，初值 0.44。V 后接 N 的概率固定为 0.86，各行其余质量都给 V。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>标签</th>
+<th>fruit</th>
+<th>flies</th>
+<th>like</th>
+<th>bananas</th>
+<th>其余词合计</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>N</td>
+<td>0.25</td>
+<td>0.17</td>
+<td>0.04</td>
+<td>0.39</td>
+<td>0.15</td>
+</tr>
+<tr>
+<td>V</td>
+<td>0.02</td>
+<td>0.32</td>
+<td>0.54</td>
+<td>0.01</td>
+<td>0.11</td>
+</tr>
+</tbody>
+</table></div>
+<p>首列 <span class="math inline">D_1(N)=0.85\times0.25=0.2125</span>，<span class="math inline">D_1(V)=0.15\times0.02=0.003</span>。第二列 V 从前一列的两条路径中取最大，<span class="math inline">D_2(V)=0.32\max(0.2125\times0.56,0.003\times0.14)=0.03808</span>。</p>
+
+</div></details>
+<h2>哪些前缀可以安全丢掉？</h2>
+<p>同一位置、同一末尾标签的两条路径，从下一步起可以乘上完全相同的后缀因子。低分前缀永远追不上高分前缀。因此保留<strong>每个末尾标签的第一名</strong>即可。</p>
+<div class="math equation">D_t(v)=b_v(x_t)\max_u D_{t-1}(u)a_{uv}.</div><p>记录达到最大值的 <span class="math inline">u</span> 作为回溯指针。原先有 <span class="math inline">K^n</span> 条序列，一阶递推时间为 <span class="math inline">O(nK^2)</span>。只求分数可滚动保存两列，恢复序列时通常还需 <span class="math inline">O(nK)</span> 个指针。长句宜在对数域计算，把连乘换成相加。详见 <a href="https://web.stanford.edu/~jurafsky/slp3/A.pdf">Hidden Markov Models</a>。</p>
+<a class="continue" href="#trigram">再多记一个标签 →</a></section><section class="chapter" id="trigram" aria-label="再多记一个标签"><h2 class="part-label">再多记一个标签</h2><div class="pair">
+<div class="text">
+<h2>如果转移还取决于上上个标签</h2>
+<p>现在 <span class="math inline">q(v\mid w,u)</span> 同时看前两个标签。只保留以 <span class="math inline">u</span> 结尾的最优前缀，可能把真正需要的 <span class="math inline">w</span> 丢掉。把表的列索引扩成有序对 <span class="math inline">(u,v)</span>。</p>
+<div class="math equation">D_0(*,*)=1.</div><p>其余初值为 0。<span class="math inline">*</span> 代表句首。每次固定 <span class="math inline">u,v</span> 后枚举要移出窗口的旧标签 <span class="math inline">w</span>。</p>
+
+</div>
+<figure class="plate" id="fig-23"><img alt="图 23 · 词性候选组成分层图。更长的依赖需要把更多历史合并进状态" data-index="23" decoding="async" height="682" loading="lazy" src="/media/c56c224abcbc095616ea.webp" tabindex="0" width="1953"/><figcaption><em>23</em> 词性候选组成分层图。更长的依赖需要把更多历史合并进状态</figcaption></figure>
+</div>
+<div class="math equation">D_i(u,v)=b_v(x_i)\max_{w\in S_{i-2}}D_{i-1}(w,u)\,q(v\mid w,u).</div><div class="math equation">B_i(u,v)=\argmax_{w\in S_{i-2}}D_{i-1}(w,u)\,q(v\mid w,u).</div><p><span class="math inline">S_j</span> 表示位置 <span class="math inline">j</span> 的合法标签集，句首前两个位置只允许 <span class="math inline">*</span>。最后取</p>
+<div class="math equation">(\hat y_{n-1},\hat y_n)=\argmax_{u,v}D_n(u,v)q(\mathrm{STOP}\mid u,v),</div><p>再令 <span class="math inline">\hat y_{i-2}=B_i(\hat y_{i-1},\hat y_i)</span> 逆序恢复。二阶表每层有 <span class="math inline">K^2</span> 项，每项枚举 <span class="math inline">K</span> 种前驱，时间增至 <span class="math inline">O(nK^3)</span>。</p>
+
+<details class="fold"><summary>换成天气，也能使用同一张表</summary><div>
+<section class="lab"><h4>Viterbi 怎样选出整条路径？</h4><p>观察到连续三天的活动分别是散步、购物、打扫。假设开始时晴天概率为 0.4。每天从前一天的晴、雨两条路径中，分别选出到达当前天气的最高分。</p>
+<label>天气延续<input type="range" id="stay" min="1" max="99" value="70"><b></b></label>
+<svg id="trellis" viewBox="0 0 360 176" role="img" aria-label="最优天气序列与各节点路径分数"></svg><output id="path"></output>
 <p>晴天三种活动的概率为 0.6、0.3、0.1，雨天为 0.1、0.4、0.5。滑块同时控制晴转晴和雨转雨的概率。每格记录最佳前驱，最后从最高分终点回溯。</p>
-<a class="ref" href="https://web.stanford.edu/~jurafsky/slp3/A.pdf">Hidden Markov Models ↗</a></section><ul>
-<li>给定任何长度的句子：n:x1,x2,x3,…xn；对应的POS tag序列：y1,y2,y3,…yn</li>
-</ul>
-<p><img alt="自然语言处理 lec5 hmm · 24" decoding="async" height="501" loading="lazy" src="/media/25677153e210ab26cbac.png" tabindex="0" width="1952"/></p>
-<h4 id="The-Viterbi-Algorithm">The Viterbi Algorithm</h4><ul>
-<li><p>初始化：π(0,START,START)=1</p>
-</li>
-<li><p>对于i=1,2,3,…,n,u∈Si−1,v∈Si,计算：</p>
-</li>
-</ul>
-<p><img alt="自然语言处理 lec5 hmm · 25" decoding="async" height="271" loading="lazy" src="/media/3aedbfc4ef4e8009f293.webp" tabindex="0" width="1964"/></p>
-<ul>
-<li>输出：</li>
-</ul>
-<p><img alt="自然语言处理 lec5 hmm · 26" decoding="async" height="91" loading="lazy" src="/media/bca6b5133d27a5647010.png" tabindex="0" width="1577"/></p>
-<ul>
-<li>覆盖best sequence:<ol>
-<li>build path(∗,∗,∗)</li>
-<li>derive yn−1,yn</li>
-<li>recover yn−2 = path(n,yn−1,yn),…</li>
-</ol>
-</li>
-</ul>
-<h3 id="Sequence-Tagging">Sequence Tagging</h3><ul>
-<li><p>become more powerful combined with other skills</p>
-</li>
-<li><p>plays an important role in NLP</p>
-</li>
-<li><p>可以应用于NLP中的多个任务</p>
-</li>
-</ul>
-<p><img alt="自然语言处理 lec5 hmm · 27" decoding="async" height="741" loading="lazy" src="/media/b8d25efd70af640473ea.webp" tabindex="0" width="1962"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-Place
-Target
-Place
-Instrument
-Target
-Instrument
-Attack</span></p>
-<ul>
-<li>上面的案例中，died和fired被称为触发词，虚线实线对应argument，argument有不同的类别</li>
-</ul>
-<hr/>
-</article></main><a hidden class="back" href="#top" aria-label="返回顶部">↑</a><dialog aria-label="查看原图"><button aria-label="关闭">×</button><img alt=""></dialog></body></html>
+<a class="ref" href="https://web.stanford.edu/~jurafsky/slp3/A.pdf">Hidden Markov Models ↗</a></section>
+</div></details>
+<fieldset class="quiz"><legend>如果要计算所见词串本身的概率，应该怎样改递推？</legend><div><button data-answer="0">只取每列第一名</button><button data-answer="1">把对前驱的最大值改为求和，结尾也求和</button><button data-answer="0">把每列乘积取对数即可</button></div><p aria-live="polite" hidden>前向算法累加互斥的隐藏路径，维特比则保留最佳路径。对数域里对应的加法是 log-sum-exp。</p></fieldset>
+<div class="related"><a href="/post/eedd8f2c.html">自然语言处理 · 结构化感知机 ↗</a><a href="/post/3939330f.html">自然语言处理 · 期中考试复习 ↗</a><a href="/post/64857d47.html">自然语言处理 · 统计语言模型 ↗</a></div><a class="continue" href="#figures">图集 →</a></section><section class="chapter" id="figures" aria-label="图集"><h2 class="part-label">图集</h2><div class="mosaic"><figure class="plate" id="fig-1"><img alt="图 1 · 生成式分类的联合概率" data-index="1" decoding="async" height="77" loading="lazy" src="/media/772261d9b083a4a35407.webp" tabindex="0" width="1952"/><figcaption><em>01</em> 生成式分类的联合概率</figcaption></figure><figure class="plate" id="fig-2"><img alt="图 2 · 对数线性分类的特征打分" data-index="2" decoding="async" height="230" loading="lazy" src="/media/5a632a0e1f0467d11308.webp" tabindex="0" width="1959"/><figcaption><em>02</em> 对数线性分类的特征打分</figcaption></figure><figure class="plate" id="fig-3"><img alt="图 3 · 同一句话的词性" data-index="3" decoding="async" height="402" loading="lazy" src="/media/71f5ade439ef5af89d1d.png" tabindex="0" width="1955"/><figcaption><em>03</em> 同一句话的词性</figcaption></figure><figure class="plate" id="fig-4"><img alt="图 4 · 名词短语块" data-index="4" decoding="async" height="262" loading="lazy" src="/media/0c345465e9b7f5f5c6cb.png" tabindex="0" width="1956"/><figcaption><em>04</em> 名词短语块</figcaption></figure><figure class="plate" id="fig-5"><img alt="图 5 · 命名实体类别" data-index="5" decoding="async" height="344" loading="lazy" src="/media/2b3f5b1c9ee8ecc228c8.png" tabindex="0" width="1958"/><figcaption><em>05</em> 命名实体类别</figcaption></figure><figure class="plate" id="fig-7"><img alt="图 7 · 我爱北京天安门的词界" data-index="7" decoding="async" height="487" loading="lazy" src="/media/849bd482047e117faab3.webp" tabindex="0" width="1952"/><figcaption><em>07</em> 我爱北京天安门的词界</figcaption></figure><figure class="plate" id="fig-8"><img alt="图 8 · 两种中文切分歧义" data-index="8" decoding="async" height="551" loading="lazy" src="/media/59744591b21ef9241d5b.webp" tabindex="0" width="1953"/><figcaption><em>08</em> 两种中文切分歧义</figcaption></figure><figure class="plate" id="fig-9"><img alt="图 9 · 封闭词类的常见成员" data-index="9" decoding="async" height="221" loading="lazy" src="/media/9f41a60da95ac07e3e98.png" tabindex="0" width="1949"/><figcaption><em>09</em> 封闭词类的常见成员</figcaption></figure><figure class="plate" id="fig-10"><img alt="图 10 · 开放词类如何增加新词" data-index="10" decoding="async" height="237" loading="lazy" src="/media/94f6903bd855ff895b54.png" tabindex="0" width="1958"/><figcaption><em>10</em> 开放词类如何增加新词</figcaption></figure><figure class="plate" id="fig-11"><img alt="图 11 · 英语词类与例词" data-index="11" decoding="async" height="1049" loading="lazy" src="/media/e7ffbc1c7c3acec50845.webp" tabindex="0" width="1969"/><figcaption><em>11</em> 英语词类与例词</figcaption></figure><figure class="plate" id="fig-12"><img alt="图 12 · 进阶标注规范" data-index="12" decoding="async" height="425" loading="lazy" src="/media/acfa662e16943cc2e008.webp" tabindex="0" width="1935"/><figcaption><em>12</em> 进阶标注规范</figcaption></figure><figure class="plate" id="fig-15"><img alt="图 15 · 用词性序列解释观察词" data-index="15" decoding="async" height="232" loading="lazy" src="/media/f8dbb280b3282f9edb53.png" tabindex="0" width="1945"/><figcaption><em>15</em> 用词性序列解释观察词</figcaption></figure><figure class="plate" id="fig-16"><img alt="图 16 · 观测和状态的联合概率" data-index="16" decoding="async" height="139" loading="lazy" src="/media/6fdf0431e4f6511fd4c4.png" tabindex="0" width="1951"/><figcaption><em>16</em> 观测和状态的联合概率</figcaption></figure><figure class="plate" id="fig-17"><img alt="图 17 · 联合概率与后验的最优序列相同" data-index="17" decoding="async" height="430" loading="lazy" src="/media/b714a2ee77436c207f15.png" tabindex="0" width="1952"/><figcaption><em>17</em> 联合概率与后验的最优序列相同</figcaption></figure><figure class="plate" id="fig-18"><img alt="图 18 · 给定标签的条件独立性" data-index="18" decoding="async" height="97" loading="lazy" src="/media/586c8c521b8c324ffd64.png" tabindex="0" width="1959"/><figcaption><em>18</em> 给定标签的条件独立性</figcaption></figure><figure class="plate" id="fig-19"><img alt="图 19 · 转移只看有限历史" data-index="19" decoding="async" height="61" loading="lazy" src="/media/04732c8bce9c3be67652.png" tabindex="0" width="1949"/><figcaption><em>19</em> 转移只看有限历史</figcaption></figure><figure class="plate" id="fig-20"><img alt="图 20 · 发射概率" data-index="20" decoding="async" height="73" loading="lazy" src="/media/7daacce14246f61e49a2.png" tabindex="0" width="1963"/><figcaption><em>20</em> 发射概率</figcaption></figure><figure class="plate" id="fig-22"><img alt="图 22 · HMM 的生成顺序" data-index="22" decoding="async" height="966" loading="lazy" src="/media/999b5b802216e86d528a.png" tabindex="0" width="1956"/><figcaption><em>22</em> HMM 的生成顺序</figcaption></figure><figure class="plate" id="fig-24"><img alt="图 24 · 用末尾两个标签合并前缀" data-index="24" decoding="async" height="501" loading="lazy" src="/media/25677153e210ab26cbac.png" tabindex="0" width="1952"/><figcaption><em>24</em> 用末尾两个标签合并前缀</figcaption></figure><figure class="plate" id="fig-25"><img alt="图 25 · 维特比递推与前驱" data-index="25" decoding="async" height="271" loading="lazy" src="/media/3aedbfc4ef4e8009f293.webp" tabindex="0" width="1964"/><figcaption><em>25</em> 维特比递推与前驱</figcaption></figure><figure class="plate" id="fig-26"><img alt="图 26 · 终止概率也要参与比较" data-index="26" decoding="async" height="91" loading="lazy" src="/media/bca6b5133d27a5647010.png" tabindex="0" width="1577"/><figcaption><em>26</em> 终止概率也要参与比较</figcaption></figure></div></section></div></article><nav class="neighbours" aria-label="前后篇"><a href="/post/b3dcc626.html">← 神经语言模型</a><a href="/post/eedd8f2c.html">结构化感知机 →</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
+ <a class="up" href="#top" hidden aria-label="回到开头">↑</a>
+ <dialog id="zoom" aria-label="查看插图"><div class="zoom-body"><img alt=""></div><div class="zoom-tools"><button data-move="-1" aria-label="上一张">←</button><span></span><button data-move="1" aria-label="下一张">→</button><button id="actual" aria-label="切换原尺寸">放大</button><button id="exit" aria-label="关闭插图">×</button></div></dialog></body></html>

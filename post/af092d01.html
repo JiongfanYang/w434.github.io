@@ -1,7 +1,108 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>人工智能基础 AI系统实践部分总结 | w434&#x27;s blog</title><link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="/design.css"><script defer src="/site.js"></script></head>
-<body><nav id="top"><a href="/">w434's blog</a><a href="/#posts">主页</a><a href="/notes/">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a></nav><main class="read"><article><h1>人工智能基础 AI系统实践部分总结</h1><details class="toc"><summary>目录</summary><a href="#page-1">1　从问题到数据</a><a href="#page-2">2　数据预处理</a><a href="#page-3">3　标注与伪标签</a><a href="#page-4">4　特征表示与泛化</a></details><p><img alt="从问题到数据" decoding="async" height="1706" id="page-1" loading="lazy" src="/media/1c92ee1757c7050e6e6f.webp" tabindex="0" width="1279"/><span class="proof"><strong>从问题到数据</strong><span class="equation">明确任务 → 获取数据 → 预处理 → 建模与评估</span>先确定模型预测什么、实际使用时能看到哪些输入，再决定采集与标注哪些数据。</span></p>
-<p><img alt="数据预处理" decoding="async" height="1706" id="page-2" loading="lazy" src="/media/c8ad1138e3041d756185.webp" tabindex="0" width="1279"/><span class="proof"><strong>数据预处理</strong><span class="equation">序列、表格和图像有不同的结构</span>序列要保留顺序，表格要区分连续值和类别值，图像要处理尺寸与通道。特征变换的参数应从训练集估计。</span></p>
-<p><img alt="标注与伪标签" decoding="async" height="1706" id="page-3" loading="lazy" src="/media/ba8afcc372df0baf5073.webp" tabindex="0" width="1279"/><span class="proof"><strong>标注与伪标签</strong><span class="equation">少量人工标注 → 初始模型 → 筛选伪标签</span>模型自身的误差也会进入伪标签。保留独立验证集，才能判断加入这些样本后泛化是否改善。</span></p>
-<p><img alt="特征表示与泛化" decoding="async" height="1706" id="page-4" loading="lazy" src="/media/dbd79d80ad118f4eae40.webp" tabindex="0" width="1279"/><span class="proof"><strong>特征表示与泛化</strong><span class="equation">训练误差与验证误差需要分开看</span>提取图像或文本特征后，若训练误差继续下降而验证误差上升，可以检查过拟合、样本划分和正则化强度。</span></p>
-</article></main><a hidden class="back" href="#top" aria-label="返回顶部">↑</a><dialog aria-label="查看原图"><button aria-label="关闭">×</button><img alt=""></dialog></body></html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>人工智能基础 AI系统实践部分总结 · w434</title>
+<meta name="theme-color" content="#fbf7ef"><link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/design.css?v=18fa3490e7"><script defer src="/site.js?v=57789d0f14"></script><link rel="stylesheet" href="/read.css?v=48001b0671"><link rel="stylesheet" href="/math/katex.min.css"><script defer src="/math/katex.min.js"></script><link rel="stylesheet" href="/sketches.css?v=e00c1d3fc5"><script defer src="/sketches.js?v=c9d94ef7d1"></script><script defer src="/read.js?v=ca457b8b08"></script></head>
+<body class="article-page learn"><nav id="top" aria-label="站点"><div><a class="brand" href="/"><svg viewBox="0 0 48 42" width="40" height="35" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"/><path fill="#bc744a" stroke="none" d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0"/></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a href="/notes/" aria-current="page">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a href="/notes/?search" aria-label="搜索笔记" class="find"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.9"/><path d="m16 16 5.2 5.2"/></svg></a></div></div></nav><main id="reader"><article><header class="mast"><div><div class="crumb"><a href="/notes/#ai">← 人工智能基础</a></div><h1>AI 系统实践</h1><p class="question">只有三张照片的标注预算，该交给人看哪三张？</p></div><i class="stamp" aria-hidden="true" style="--x:50%;--y:0%"></i></header><nav class="tabs" aria-label="本篇目录"><div><div class="tablinks"><a href="#plan">项目从哪里开始</a><a href="#clean">整理原始数据</a><a href="#labels">人该看哪张</a><a href="#generalize">什么时候停</a></div><button class="spread" aria-pressed="false" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section class="chapter" id="plan" aria-label="项目从哪里开始"><h2 class="part-label">项目从哪里开始</h2><div class="standfirst"><p>想给相册做一个“有猫”筛选器。最有把握的照片可以候选伪标签，最拿不准的照片适合交给人看。难处在于，模型也会非常自信地认错。</p>
+</div><section class="topic" id="page-1" data-num="01"><h2 data-num="01"><span>模型训练之前，什么才是一个可检验的问题？</span></h2><div class="cue" hidden>先定义输入、输出、错误的代价、数据边界和上线条件。把一部分数据留作独立验证，再选择模型。</div>
+<ol class="route"><li>明确任务</li><li>获取数据</li><li>清洗与标注</li><li>建模与评估</li><li>部署与维护</li></ol>
+<div class="choice">
+<section class="choice-pane" data-name="删照片还是检索照片"><h3>删照片还是检索照片</h3>
+<p>把一张无猫照片排进前十名，代价只是多看一眼。把一张有猫照片自动删掉，代价大得多。检索可比较前十名里命中的数量，自动决策还需要明确如何拒绝低把握的输入。问题定义会改变阈值与数据需求。</p>
+
+</section>
+<section class="choice-pane" data-name="数据从哪里来"><h3>数据从哪里来</h3>
+<p>公开研究数据、论文附带的数据集、政府开放资料、竞赛数据和企业授权数据，都要记录来源、采样范围与许可。也可自行拍摄或生成补充样本，但合成图片应单独标记，测试集要反映真实用途。</p>
+<p>若资料来自获准使用的网页，保存整页和只抽取必要字段是两件事。HTML 的 <code>img</code>、<code>ul</code>、<code>ol</code>、<code>table</code>、<code>form</code> 分别承载图像、两类列表、表格与表单，XPath 能定位节点。只收集必要字段，控制频率，遇到访问限制就停止并确认授权。</p>
+
+</section>
+<section class="choice-pane" data-name="谁来发现问题"><h3>谁来发现问题</h3>
+<p>领域专家界定边界样本，例如玩偶猫是否算猫。数据科学家检查覆盖、偏差和错误分布。机器学习工程师验证训练与推理。软件工程师安排产品接入、延迟、监控和回退。训练数据少、算力有限、部署后分布改变，分别需要不同证据来排查。</p>
+
+</section>
+</div>
+</section><a class="continue" href="#clean">整理原始数据 →</a></section><section class="chapter" id="clean" aria-label="整理原始数据"><h2 class="part-label">整理原始数据</h2><section class="topic" id="page-2" data-num="02"><h2 data-num="02"><span>一个离群点能改变多少缺失值？</span></h2><div class="cue" hidden>如果多处缺失都填同一列均值，一个离群点就会影响所有填入的数。先确认单位、来源和缺失机制，再决定舍弃、插值或估计。</div>
+<div class="pair">
+<div class="text">
+<h2>第七笔借了多久？</h2>
+<p>看一列借阅时长。前五笔为 1、2、2.5、3、4 天，第六笔可调，第七笔缺失。把第六笔从 4 拖到 48，均值显著上移，中位数仍为 2.75 天。</p>
+<p>长时间借阅可能是真实情况，也可能把小时写成了天。用箱线图发现异常只给出核查线索，没有给出删除理由。</p>
+
+</div>
+<div class="sketch" data-demo="cleanData" data-args=""></div>
+</div>
+<div class="choice">
+<section class="choice-pane" data-name="缺失与错误"><h3>缺失与错误</h3>
+<p>规则检查包括唯一编号、起止日期顺序、非负数量。同一编号若按定义只能对应一位作者，就可用函数依赖发现冲突。模式检查处理语法、编码、格式与拼写。缺失严重的行列能否删除，要看剩余样本是否还具有代表性。</p>
+
+</section>
+<section class="choice-pane" data-name="补全与泄漏"><h3>补全与泄漏</h3>
+<p>表格可用均值、中位数、邻近样本或预测模型补全。时间序列可在合适条件下用相邻点线性插值。预报未来时不能借用未来观测。应先划分训练和测试数据，再只用训练集拟合插补器和标准化器。参见 <a href="https://scikit-learn.org/stable/common_pitfalls.html">scikit-learn 的数据泄漏示例</a>。</p>
+
+</section>
+<section class="choice-pane" data-name="表示与变换"><h3>表示与变换</h3>
+<p>类别可做独热编码，连续量可按训练统计量变换为 <span class="math inline">z=(x-\mu)/\sigma</span>，常数列另行处理。图像的裁剪、压缩和降分辨率会改变可见细节。可选 SIFT 等手工特征或预训练网络特征。文本常先分词元，再做查表或上下文编码，是否提取词干或还原词形取决于任务。</p>
+
+</section>
+</div>
+</section><a class="continue" href="#labels">人该看哪张 →</a></section><section class="chapter" id="labels" aria-label="人该看哪张"><h2 class="part-label">人该看哪张</h2><section class="topic" id="page-3" data-num="03"><h2 data-num="03"><span>伪标签和主动学习，为什么偏好相反的样本？</span></h2><div class="cue" hidden>伪标签希望猜错得少，常挑高置信样本。主动学习希望一次人工标注提供较多信息，可挑接近决策边界或模型分歧大的样本。</div>
+<div class="tour">
+<div class="sketch" data-demo="labelPool" data-args=""></div>
+<div class="stops">
+<details class="stop" data-act="初始预算" data-values=""><summary><span>只有三次人工机会</span></summary><div>
+<p>每张小卡的数字代表估计的有猫概率。离 0.5 最近的 K、E、B 先送人工。对余下样本，若两类中较高的概率至少有 0.9，就暂取预测类作候选标签。</p>
+
+</div></details>
+<details class="stop" data-act="模型预测" data-values="0.8,3"><summary><span>让模型自己标</span></summary><div>
+<p>门槛降到 0.8 后，更多样本进入候选。把这批样本加入训练再预测下一批，可以利用未标注数据。若同一错误反复被当成真值，它也会被不断强化。</p>
+
+</div></details>
+<details class="stop" data-act="揭开真值" data-values=""><summary><span>查一下真值</span></summary><div>
+<p>看 H。它被赋予很高的有猫概率，真值却是无猫。调高门槛仍可能漏过这种错误。可以抽查高置信样本、校准概率，也可以让多个模型投票，检查意见分歧大的照片。</p>
+
+</div></details>
+</div>
+</div>
+<div class="pair">
+<aside class="case"><h3>人给信号</h3>
+<p>众包可让多人独立判断，按多数票汇总，争议项交给熟悉规则的人复核。主动学习把有限预算花在不确定或有代表性的样本上。多模型的委员会不必固定为奇数，比较分歧时可直接用投票分布。</p>
+
+</aside>
+<aside class="note"><h3>数据给信号</h3>
+<p>弱监督用规则、现有记录等提供可能有噪声的标签。半监督结合少量真标签和大量无标签数据。自训练使用自身预测，协同训练则让不同视角的模型交换可靠预测，两者的误差相关性很重要。</p>
+
+</aside>
+</div>
+<details class="fold"><summary>自监督如何不依赖逐张人工标签？</summary><div>
+<p>GPT 用前文预测后续词元，BERT 通过被遮盖位置构造任务，视频可以预测后续帧。对比学习如 <a href="https://arxiv.org/abs/2002.05709">SimCLR</a> 把同一张图的两次增强作为正对，常将同批其他图的视图当负对。同样是一只猫的两张不同照片可能被当作假负例，增强若裁掉主体也会让正对失去共同语义。</p>
+
+</div></details>
+</section><a class="continue" href="#generalize">什么时候停 →</a></section><section class="chapter" id="generalize" aria-label="什么时候停"><h2 class="part-label">什么时候停</h2><section class="topic" id="page-4" data-num="04"><h2 data-num="04"><span>为什么训练误差最低的轮次不一定值得保留？</span></h2><div class="cue" hidden>模型可以逐渐记住训练数据中的偶然性。用验证集选轮数和超参数，最后才用未参与选择的测试集评估。</div>
+<div class="pair">
+<div class="sketch" data-demo="earlyStop" data-args=""></div>
+<div class="text">
+<h2>别拿测试集找最低点</h2>
+<p>图中是一组示意曲线。按“验证最优”保留这一轮的参数，再让训练继续。训练误差仍在下降，验证误差已经转向。</p>
+<p>同一只猫的连拍如果被随机拆到训练和测试两边，验证集可能也过于乐观。按拍摄批次、时间或对象分组，再根据实际用途决定怎样留出。</p>
+
+</div>
+</div>
+<div class="choice">
+<section class="choice-pane" data-name="缩放影响谁"><h3>缩放影响谁</h3>
+<p>树的普通阈值分裂主要依赖排序，对严格递增缩放一般不敏感。近邻距离、带正则的线性模型和神经网络优化会受尺度影响。标准化让训练列具有相近尺度，不能把所有分布都变成正态。</p>
+
+</section>
+<section class="choice-pane" data-name="谁会筛掉特征"><h3>谁会筛掉特征</h3>
+<p>岭回归连续收缩系数，通常不会给出精确零。Lasso 的尖角约束可能让部分系数变成零。树模型按特征带来的分裂收益选变量，但高度相关的特征能互相替代，重要性排序要结合验证。</p>
+
+</section>
+<section class="choice-pane" data-name="树如何组成森林"><h3>树如何组成森林</h3>
+<p>随机森林常用有放回采样训练多棵树，每次分裂只看部分特征，再投票或平均。Boosting 则依次补偿已有模型的错误，需要控制学习率、树深和轮数。更多独立样本通常能降低估计方差，模型假设带来的系统偏差未必同步消失。参见<a href="https://scikit-learn.org/stable/modules/ensemble.html">集成方法</a>。</p>
+
+</section>
+</div>
+<fieldset class="quiz"><legend>先用全部数据的中位数填空，再划分训练集和测试集，哪里有问题？</legend><div><button data-answer="0">填空只能用均值</button><button data-answer="1">测试分布参与了预处理参数的确定</button><button data-answer="0">树模型不需要任何清洗</button></div><p aria-live="polite" hidden>先划分再拟合预处理器。每轮交叉验证也应在对应的训练折里重新拟合。</p></fieldset>
+</section>
+<div class="related"><a href="/post/8fe2d423.html">人工智能基础 · 机器学习 ↗</a><a href="/post/18cfc8b1.html">生成模型基础 · 模型调试 ↗</a><a href="/post/d8d73f1.html">机器学习概论 · 期末复习 · 回归与聚类 ↗</a></div></section></div></article><nav class="neighbours" aria-label="前后篇"><a href="/post/3538a6e1.html">← GAN、循环网络与 Transformer</a><a href="/notes/#ai">人工智能基础目录</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
+ <a class="up" href="#top" hidden aria-label="回到开头">↑</a>
+ <dialog id="zoom" aria-label="查看插图"><div class="zoom-body"><img alt=""></div><div class="zoom-tools"><button data-move="-1" aria-label="上一张">←</button><span></span><button data-move="1" aria-label="下一张">→</button><button id="actual" aria-label="切换原尺寸">放大</button><button id="exit" aria-label="关闭插图">×</button></div></dialog></body></html>

@@ -1,464 +1,252 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>生成模型基础 02 Autoencoders | w434&#x27;s blog</title><link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="/design.css"><script defer src="/site.js"></script></head>
-<body><nav id="top"><a href="/">w434's blog</a><a href="/#posts">主页</a><a href="/notes/">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a></nav><main class="read"><article><h1>生成模型基础 02 Autoencoders</h1><details class="toc"><summary>目录</summary><a class="main" href="#Autoencoders">Autoencoders</a><a class="sub" href="#Basics">Basics</a><a class="sub" href="#Variational-Autoencoder">Variational Autoencoder</a><a class="sub" href="#Extension：Denoising-autoencoder">Extension：Denoising autoencoder</a><a class="sub" href="#Extension：Vector-quantized-VAE">Extension：Vector-quantized VAE</a></details><h2 id="Autoencoders">Autoencoders</h2><h3 id="Basics">Basics</h3><h4 id="What-is-autoencoder">What is autoencoder?</h4><ul>
-<li><p>autoencoder 是一种前馈神经网络，其功能是接收输入x并预测x</p>
-</li>
-<li><p>存在 Trivial (short-cut) solutions：神经网络可以学会恒等映射 𝑥 = 𝑓(𝑥)，即输入为x，经过中间的神经网络后，输出也为x</p>
-</li>
-</ul>
-<p><img alt="生成模型基础 02 Autoencoders · 1" decoding="async" height="394" loading="lazy" src="/media/8a325287533b85556933.webp" tabindex="0" width="1700"/></p>
-<ul>
-<li>Bottleneck architecture：</li>
-</ul>
-<p><img alt="生成模型基础 02 Autoencoders · 2" decoding="async" height="254" loading="lazy" src="/media/6b6d8fc147f8a68473a1.png" tabindex="0" width="1590"/></p>
-<ul>
-<li><p>使用bottle neck结构：防止过拟合</p>
-</li>
-<li><p>可以分为encoder(编码、降维、提取特征)和decoder(解码、复原重构x)</p>
-</li>
-</ul>
-<p><img alt="生成模型基础 02 Autoencoders · 3" decoding="async" height="329" loading="lazy" src="/media/399de561472154698b50.png" tabindex="0" width="715"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-encoder
-decoder</span></p>
-<h4 id="Why-autoencoder">Why autoencoder?</h4><ul>
-<li><p>将高维数据映射至二维空间以实现可视化</p>
-</li>
-<li><p>数据压缩（降低通信成本）</p>
-</li>
-<li><p>无监督学习（预训练），通过加入扰动再去噪</p>
-</li>
-<li><p>生成模型，生成image</p>
-</li>
-</ul>
-<h4 id="The-simplest-autoencoder-线性autoencoder">The simplest autoencoder(线性autoencoder)</h4><ul>
-<li><p>最简结构的autoencoder包含单个具有linear activations的hidden layer</p>
-</li>
-<li><p>encoder通过线性投影到更小的空间，而decoder则通过线性投影还原到原来的维度，均为线性变化</p>
-</li>
-</ul>
-<p><img alt="生成模型基础 02 Autoencoders · 4" decoding="async" height="320" loading="lazy" src="/media/ae73dda35522a9189cfa.webp" tabindex="0" width="1610"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-encoder
-decoder</span></p>
-<ul>
-<li><p>具体而言x通过线性变换由dx1变成kx1，变为隐层h实现encoder。h通过线性变换由kx1复原dx1变成输出output实现decoder</p>
-</li>
-<li><p>Note:</p>
-<ol>
-<li>这个网络是线性的</li>
-<li>通常设置k &lt;&lt; d，如果k = d则可以使得VU = 1 从而为恒等变化而变得没有意义</li>
-<li>当 𝑘 ≪ 𝑑 时，实际上是对数据 𝑥 进行降维</li>
-</ol>
-</li>
-<li><p>优化目标：如何复原还原成output？output = VUx</p>
-</li>
-<li><p>如何确定V和U？可以考察 output 和 x 的 p 范数</p>
-</li>
-</ul>
-<p><img alt="生成模型基础 02 Autoencoders · 5" decoding="async" height="97" loading="lazy" src="/media/68393b2bedc0c5c9cad4.webp" tabindex="0" width="850"/></p>
-<ul>
-<li><p>这时，encoder就相当于主成分分析(PCA)，可以通过最小二乘法求解</p>
-</li>
-<li><p>Note:</p>
-<ol>
-<li>解不唯一：若 𝑈∗ 和 𝑉∗ 构成一组解，则 𝑈∗ × 2 与 𝑉∗/2 同样构成有效解</li>
-<li>无需通过gradient descent求解该问题，存在closed-form 解，即通过有限次的标准运算和函数明确表达的解</li>
-</ol>
-</li>
-<li><p>autoencoder为什么要先encode降维再decode升维：先降维再升维的核心目的，是施加一种“信息瓶颈”(类似于主成分分析PCA)，强迫网络只能选择性地通过最重要的信息，从而抛弃冗余和噪声，学习到数据的本质结构。如果不经过这个瓶颈，网络最简单的做法就是直接复制输入（恒等映射），这就完全失去了学习意义</p>
-</li>
-</ul>
-<h4 id="More-about-autoencoder">More about autoencoder</h4><ul>
-<li><p>Autoencoder 通常可表述为 𝑓(𝑔(𝑥)) = x 的数学形式：</p>
-<ol>
-<li>g函数是encoder</li>
-<li>f函数是decoder</li>
-<li>h = g(x)被称为 x 的 code / representation / latent variable</li>
-</ol>
-</li>
-<li><p>f 和 g 不应该过于复杂或者拟合能力过强：</p>
-<ol>
-<li>避免学习copy(encoder) 和 paste(decoder)</li>
-<li>避免过拟合</li>
-</ol>
-</li>
-<li><p>f 和 g 可以是浅层的神经网络：所有的参数可以通过梯度下降训练</p>
-</li>
-<li><p>Autoencoders 是可学习的以及 data-specific：</p>
-<ol>
-<li>这与 mp3 或者 jpeg 等压缩方法不同</li>
-<li>autoencoder是数据相关的，在”cat images”上训练的autoencoder，在”dog images”上可能表现失效</li>
-</ol>
-</li>
-</ul>
-<h4 id="Vanilla-autoencoder-is-not-a-generative-model">Vanilla autoencoder is not a generative model</h4><ul>
-<li><p>标准Autoencoder：它不是一个合格的“生成模型”，由于其训练目标是让输出 x̂ 无限接近输入 x，它的中间隐藏层（latent representation）确实学到了数据 x 的本质特征，但是隐藏层中的分布是“混乱的”和“未知的”</p>
-</li>
-<li><p>x 虽然服从数据分布但是数据分布是未知的，且不好假设的</p>
-</li>
-<li><p>而生成模型的定义为通过从 noise 中生成，得到去噪的结果，因此虽然AE可以压缩和解压缩，但是其没有涉及到随机分布、概率，且其分布不是可控、可建模的</p>
-</li>
-</ul>
-<p><img alt="生成模型基础 02 Autoencoders · 6" decoding="async" height="402" loading="lazy" src="/media/1f9d7f7e16fec017602f.webp" tabindex="0" width="1707"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-decoder</span></p>
-<ul>
-<li>若训练完成后 ℎ 服从已知分布（如 standard Gaussian distribution），则将达到理想状态，可以用作生成模型</li>
-</ul>
-<h4 id="How-to-modify-an-autoencoder-into-a-generative-model">How to modify an autoencoder into a generative model?</h4><ul>
-<li>当encoder被替换为random noise时，decoder即转变为generative model</li>
-</ul>
-<p><img alt="生成模型基础 02 Autoencoders · 7" decoding="async" height="351" loading="lazy" src="/media/3b7cc07d69f3c9607202.webp" tabindex="0" width="1652"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-decoder</span></p>
-<ul>
-<li><p>若保证h是已知(e.g.高斯噪音)则可去掉 encoder ，只用 decoder 作为生成模型</p>
-</li>
-<li><p>关键：如何使 h 在训练后变为已知分布？</p>
-</li>
-</ul>
-<h4 id="Stochastic-latent-representation">Stochastic latent representation</h4><ul>
-<li>在随机隐层表示中，h 是有随机性的随机变量，服从 g(x) 分布，而不是一个确定的值</li>
-</ul>
-<p><img alt="生成模型基础 02 Autoencoders · 8" decoding="async" height="579" loading="lazy" src="/media/a8119db9244ea8812198.png" tabindex="0" width="1708"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-encoder
-Variational Autoencoder
-decoder</span></p>
-<ul>
-<li><p>给出 x 后，神经网络的一部分生成均值，另一部分生成方差，根据均值和方差构建高斯分布</p>
-</li>
-<li><p>用神经网络构建的均值和方差都是可训练的参数</p>
-</li>
-</ul>
-<p><img alt="生成模型基础 02 Autoencoders · 9" decoding="async" height="290" loading="lazy" src="/media/be7df40f8e154de3d9eb.png" tabindex="0" width="1466"/></p>
-<h4 id="Examples">Examples</h4><ul>
-<li><p>在 mnist 的例子中，第一个 hidden layer 有256维，通过 encoder 后变为100维得到第二个 hidden layer</p>
-</li>
-<li><p>在第二个 hidden layer中：</p>
-<ol>
-<li>50维用来预测均值</li>
-<li>另外50维用来预测方差</li>
-</ol>
-</li>
-<li><p>从而得到可学习的均值和方差，然后再通过这个均值和方差构建高斯分布</p>
-</li>
-</ul>
-<p><img alt="生成模型基础 02 Autoencoders · 10" decoding="async" height="507" loading="lazy" src="/media/8760a57e5236af6dd5c2.webp" tabindex="0" width="1709"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-encoder</span></p>
-<pre><span class="line"><span class="comment"># encoder(incomplete)</span></span><br/><span class="line"><span class="keyword">class</span> <span class="title class_">Encoder</span>(torch.nn.Module):</span><br/><span class="line">    <span class="keyword">def</span> <span class="title function_">__init__</span>(<span class="params">self, D_in, H, latent_size</span>):</span><br/><span class="line">        <span class="variable language_">self</span>.linear1 = torch.nn.Linear(D_in, H)</span><br/><span class="line">        <span class="variable language_">self</span>.enc_mu = torch.nn.Linear(H, latent_size)</span><br/><span class="line">        <span class="variable language_">self</span>.enc_log_sigma = torch.nn.Linear(H, latent_size)</span><br/><span class="line">        <span class="comment"># 使用 log_sigma 是将[0, +inf)变为(-inf, inf)</span></span><br/><span class="line"></span><br/><span class="line">    <span class="keyword">def</span> <span class="title function_">forward</span>(<span class="params">self, x</span>):</span><br/><span class="line">        x = F.relu(<span class="variable language_">self</span>.linear1(x))</span><br/><span class="line">        mu = <span class="variable language_">self</span>.enc_mu(x)</span><br/><span class="line">        log_sigma = <span class="variable language_">self</span>.enc_log_sigma(x)</span><br/><span class="line">        sigma = torch.exp(log_sigma)</span><br/><span class="line">        <span class="keyword">return</span> torch.distributions.Normal(loc = mu, scale = sigma)</span><br/></pre>
-<p><img alt="生成模型基础 02 Autoencoders · 11" decoding="async" height="513" loading="lazy" src="/media/69bbca5b0271da9ae8ea.webp" tabindex="0" width="1713"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-encoder
-decoder</span></p>
-<pre><span class="line"><span class="comment"># decoder(incomplete)</span></span><br/><span class="line"><span class="keyword">class</span> <span class="title class_">Decoder</span>(torch.nn.Module):</span><br/><span class="line">    <span class="keyword">def</span> <span class="title function_">__init__</span>(<span class="params">self, D_in, H, D_out</span>):</span><br/><span class="line">        <span class="built_in">super</span>(Decoder, <span class="variable language_">self</span>).__init__()</span><br/><span class="line">        <span class="variable language_">self</span>.linear1 = torch.nn.Linear(D_in, H)</span><br/><span class="line">        <span class="variable language_">self</span>.linear2 = torch.nn.Linear(H, D_out)</span><br/><span class="line"></span><br/><span class="line">    <span class="keyword">def</span> <span class="title function_">forward</span>(<span class="params">self, x</span>):</span><br/><span class="line">        x = F.relu(<span class="variable language_">self</span>.linear1(x))</span><br/><span class="line">        mu = torch.tanh(<span class="variable language_">self</span>.linear2(x))</span><br/><span class="line">        <span class="keyword">return</span> mu</span><br/><span class="line"></span><br/><span class="line">    encoder = Encoder(input_dim, hidden_size. latent_size)</span><br/><span class="line">    decoder = Decoder(latent_size, hidden_size, input_dim)</span><br/></pre>
-<ul>
-<li><p>encoder与decoder不一定具有对称性</p>
-</li>
-<li><p>encoder与decoder不一定必须是MLP(多层感知机)</p>
-</li>
-</ul>
-<p><img alt="生成模型基础 02 Autoencoders · 12" decoding="async" height="640" loading="lazy" src="/media/44f39b2080a618ab3217.webp" tabindex="0" width="1711"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-Input
-Image
-Convolution
-Fully
-Connected
-Sampling
-Image
-ReLU
-Image
-Encoding
-Reshape
-Transposed
-Convolution
-Transposed
-Convolution
-Transposed
-Convolution
-Sigmoid
-https://www.mathworks.com/help/deeplearing/ug/train-a-variational-autoencoder-vae-to-generate-images.html
-Reconstructed
-Image</span></p>
-<ul>
-<li><p>encoder的作用是得到可训练参数(均值、方差)的估计，decoder的作用是得到重构的image</p>
-</li>
-<li><p>问题：如何train？如何得到可估计的均值、方差？</p>
-</li>
-</ul>
-<hr/>
-<h3 id="Variational-Autoencoder">Variational Autoencoder</h3><h4 id="Training-VAE">Training VAE</h4><ul>
-<li>pipeline：<ol>
-<li>输入：x</li>
-<li>通过encoder得到均值方差的估计，根据均值方差的估计得到分布函数</li>
-<li>根据分布函数采样h</li>
-<li>通过decoder得到重构后的output，并优化x和output的距离</li>
-</ol>
-</li>
-</ul>
-<p><img alt="生成模型基础 02 Autoencoders · 13" decoding="async" height="574" loading="lazy" src="/media/adbf0088a4e272899554.png" tabindex="0" width="1707"/></p>
-<ul>
-<li>decoder参数的更新可以通过梯度的反向传播完成(都可以通过链式法则求导得到)：</li>
-</ul>
-<p><img alt="生成模型基础 02 Autoencoders · 14" decoding="async" height="406" loading="lazy" src="/media/5cff581bcb2f949a87f3.webp" tabindex="0" width="1704"/></p>
-<ul>
-<li>encoder参数的更新无法通过梯度的反向传播完成，因为h~g(x)是采样过程，不可导，导致不可训练：</li>
-</ul>
-<p><img alt="生成模型基础 02 Autoencoders · 15" decoding="async" height="489" loading="lazy" src="/media/1d0a7ef6aff91ce99980.png" tabindex="0" width="1706"/></p>
-<ul>
-<li>VAE 的解决方法：Reparameterization trick(重参数化)</li>
-</ul>
-<h4 id="Key-tech-Reparameterization-trick-重参数化">Key tech: Reparameterization trick(重参数化)</h4><ul>
-<li><p>问题：采样过程是不可导的</p>
-</li>
-<li><p>解决方法：Reparameterization trick，将先 rescale 后 sample 变成先 sample 后 rescale，这个变化过程是完全等价的</p>
-</li>
-</ul>
-<p><img alt="生成模型基础 02 Autoencoders · 16" decoding="async" height="484" loading="lazy" src="/media/b1fc61faebe36ea2a28b.webp" tabindex="0" width="1705"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-rescale</span></p>
-<p><img alt="生成模型基础 02 Autoencoders · 17" decoding="async" height="508" loading="lazy" src="/media/bee1211e037c4dde323f.webp" tabindex="0" width="1709"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-rescale
-reparameterization
-sample</span></p>
-<ul>
-<li>此时导数不会传到 epsilon 之前，整个过程都是可导的，可以训练均值和方差</li>
-</ul>
-<p><img alt="生成模型基础 02 Autoencoders · 18" decoding="async" height="535" loading="lazy" src="/media/81b42fb888e050b45cd6.webp" tabindex="0" width="1707"/></p>
-<pre><span class="line"><span class="comment"># VAE:implementation</span></span><br/><span class="line"><span class="keyword">class</span> <span class="title class_">Encoder</span>(torch.nn.Module):</span><br/><span class="line">    <span class="keyword">def</span> <span class="title function_">__init__</span>(<span class="params">self, D_in, H, latent_size</span>):</span><br/><span class="line">        <span class="built_in">super</span>(Encoder, <span class="variable language_">self</span>).__init__()</span><br/><span class="line">        <span class="variable language_">self</span>.linear1 = torch.nn.Linear(D_in, H)</span><br/><span class="line">        <span class="variable language_">self</span>.enc_mu = torch.nn.Linear(H, latent_size)</span><br/><span class="line">        <span class="variable language_">self</span>.enc_log_sigma = torch.nn.Linear(H, latent_size)</span><br/><span class="line"></span><br/><span class="line">    <span class="keyword">def</span> <span class="title function_">forward</span>(<span class="params">self, x</span>):</span><br/><span class="line">        x = F.relu(<span class="variable language_">self</span>.linear1(x))</span><br/><span class="line">        mu = <span class="variable language_">self</span>.enc_mu(x)</span><br/><span class="line">        log_sigma = <span class="variable language_">self</span>.enc_log_sigma(x)</span><br/><span class="line">        sigma = torch.exp(log_sigma)</span><br/><span class="line">        <span class="keyword">return</span> torch.distributuins.Normal(loc = mu, scale = sigma)</span><br/></pre>
-<ul>
-<li><p>问题：如何在训练后使 h 服从已知分布？</p>
-</li>
-<li><p>解决方法：设计regulation loss</p>
-<ol>
-<li>防止过拟合</li>
-<li>迫使编码器输出的潜在变量分布 q(z∣x) 逼近标准高斯分布 N(0,I)</li>
-</ol>
-</li>
-</ul>
-<p><img alt="生成模型基础 02 Autoencoders · 19" decoding="async" height="502" loading="lazy" src="/media/f8d9eef91a532b107464.png" tabindex="0" width="1704"/></p>
-<ul>
-<li>summary:</li>
-</ul>
-<p><img alt="生成模型基础 02 Autoencoders · 20" decoding="async" height="443" loading="lazy" src="/media/e5d4399310cd61974a6c.png" tabindex="0" width="1712"/></p>
-<ul>
-<li>作为生成模型的时候，目的是从噪声恢复Image，因此只要 decoder</li>
-</ul>
-<h4 id="Probabilistic-view-of-VAE-重点、必考">Probabilistic view of VAE(重点、必考)</h4><p>问题：variational体现在哪儿</p>
-<ul>
-<li><p>假设：data分布是存在且固定的，但是是未知的(e.g. 假设独立同分布)</p>
-</li>
-<li><p>VAE假设数据生成的过程：对于任何Image x，都有latent code z(e.g. 可以类比b站视频的分类标签)</p>
-</li>
-</ul>
-<p><img alt="生成模型基础 02 Autoencoders · 21" decoding="async" height="251" loading="lazy" src="/media/b047851a1b51c5a13438.webp" tabindex="0" width="1319"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-电视剧
-纪录片
-VLOG</span></p>
-<ul>
-<li><p>latent code z 对于生成数据 x 有引导作用</p>
-</li>
-<li><p>latent code 未知，但是假设存在，可能无法解读</p>
-</li>
-<li><p>z 比 x 的 dim 小得多，可以容易得建模出 lantent code的分布</p>
-</li>
-<li><p>假设 z 服从分布 p(z)，称为：prior distribution</p>
-</li>
-<li><p>数据生成过程：假设p(z)已知，采样得到 zi，zi引导生成 x，得到xi，从而构建数据集 D = {xi}</p>
-</li>
-</ul>
-<p><img alt="生成模型基础 02 Autoencoders · 22" decoding="async" height="278" loading="lazy" src="/media/46c8418d2aa25712be9e.webp" tabindex="0" width="1674"/></p>
-<ul>
-<li><p>问题：可以假设z为任意分布，已知p(z)、D，如何求解p(x|z)</p>
-</li>
-<li><p>利用最大似然估计可得：</p>
-</li>
-</ul>
-<p><img alt="生成模型基础 02 Autoencoders · 23" decoding="async" height="95" loading="lazy" src="/media/5700248dd0c8eeb83bd3.png" tabindex="0" width="526"/></p>
-<ul>
-<li><p>问题：没有方法可以对p(x)显式建模</p>
-</li>
-<li><p>最大似然估计的本质：最优的参数实质是最大化得到数据的概率p(x)</p>
-</li>
-</ul>
-<p><img alt="生成模型基础 02 Autoencoders · 24" decoding="async" height="181" loading="lazy" src="/media/48c391260cde498024a7.png" tabindex="0" width="1435"/></p>
-<ul>
-<li><p>问题：神经网络过于复杂，无法进行估计(涉及高维积分和非线性函数)</p>
-</li>
-<li><p>根据显然事实假设：</p>
-<ol>
-<li>对于任意给定的 𝑧，在域 𝑋 中仅有小范围区域的点具有非零的 𝑝(x|z)，latent code 对应的数据 data 只有很少一部分符合</li>
-<li>假设我们有另一个函数/分布 𝑞𝜃2(z|x)，该函数/分布能够定位该区域，即给出x，可以推算出可能的z</li>
-</ol>
-</li>
-<li><p>函数/分布 𝑞𝜃2(z|x)被称为：Variational posterior distribution(变分后验分布)</p>
-</li>
-<li><p>等价化简过程：</p>
-</li>
-</ul>
-<p><img alt="生成模型基础 02 Autoencoders · 25" decoding="async" height="231" loading="lazy" src="/media/03fe83695134a0660768.webp" tabindex="0" width="1670"/></p>
-<ul>
-<li>可以将log P(x) 化简为一下两部分之和：</li>
-</ul>
-<p><img alt="生成模型基础 02 Autoencoders · 26" decoding="async" height="260" loading="lazy" src="/media/415c49b2a9142ad49017.webp" tabindex="0" width="1212"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-Evidence lower bound</span></p>
-<ul>
-<li><p>由于后面的式子显然≥0，因而前面的式子是log P(x)的lower bound 称之为：Evidence lower bound</p>
-</li>
-<li><p>虽然无法maximize log P(x)，但是由于Elbo是其下限，因而可以maximize Elbo，从而变相完成maximize log P(x)</p>
-</li>
-<li><p>将Elbo作为优化目标，进一步化简可得：</p>
-</li>
-</ul>
-<p><img alt="生成模型基础 02 Autoencoders · 27" decoding="async" height="363" loading="lazy" src="/media/905e14f44836679b73ad.webp" tabindex="0" width="1360"/></p>
-<ul>
-<li>可知log P(x)的下限可以由两部分相加得到：</li>
-</ul>
-<p><img alt="生成模型基础 02 Autoencoders · 28" decoding="async" height="258" loading="lazy" src="/media/e4ca1334aec84a24f322.webp" tabindex="0" width="1357"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
--KL divergence</span></p>
-<ul>
-<li><p>前面的式子：将q作为encoder，p作为decoder则说明能够还原出x的概率，某种程度等价于x和x’的loss</p>
-</li>
-<li><p>后面的式子：形式上与KL散度相近，某种程度等价于regularization loss</p>
-</li>
-</ul>
-<h4 id="Problems-in-VAE">Problems in VAE</h4><ul>
-<li><p>VAE 通常难以实现深度化，只能是浅层网络</p>
-</li>
-<li><p>latent code 的维度较为敏感</p>
-</li>
-<li><p>VAE 无法进行概率密度估计，即无法精确计算 p(x)</p>
-</li>
-<li><p>VAE通常只用作系统中的一部分，不单独使用</p>
-</li>
-</ul>
-<hr/>
-<h3 id="Extension：Denoising-autoencoder">Extension：Denoising autoencoder</h3><ul>
-<li>VAE 是在中间隐层 latent layer 中加入 noise，而 DAE 与之不同，是在 input 直接加入扰动</li>
-</ul>
-<p><img alt="生成模型基础 02 Autoencoders · 29" decoding="async" height="587" loading="lazy" src="/media/11d5e70fbaf7007a073e.webp" tabindex="0" width="1618"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-Denoising autoencoder （corrupted input）</span></p>
-<ul>
-<li><p>由于 DAE 不会发生过拟合问题，因而无需正则化。同时 DAE 没有显式区分 encoder 和 decoder</p>
-</li>
-<li><p>DAE 的实现流程：</p>
-<ol>
-<li>Input:x</li>
-<li>x’ = AddNoise(x)</li>
-<li>Output X’’ = f(x’ θmodel)</li>
-</ol>
-</li>
-<li><p>如何加入噪声：使用 Mask 方式</p>
-</li>
-</ul>
-<p><img alt="生成模型基础 02 Autoencoders · 30" decoding="async" height="589" loading="lazy" src="/media/26947a3d2ea4b151a96f.webp" tabindex="0" width="1611"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-Mask as noise
-input
-encoder
-decoder
-target
-masked autoencoder are scalable vision learners</span></p>
-<ul>
-<li>目标是复原 mask，一般 DAE 的 encoder 很深，而 decoder 较浅</li>
-</ul>
-<p><img alt="生成模型基础 02 Autoencoders · 31" decoding="async" height="564" loading="lazy" src="/media/484ff3b48e0c8d1f48d1.webp" tabindex="0" width="1031"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-Embedding
-softmax
-Embedding</span></p>
-<ul>
-<li>Denoising Autoencoder Summary：<ol>
-<li>DAE 几乎是唯一的 pre-training 方法</li>
-<li>标准化的加噪方式是采用 mask</li>
-<li>不受 VAE 的限制，可以并有必要训练很大的模型</li>
-<li>可以适用于任何形式的数据，只要能加噪即可</li>
-<li>虽然有一定生成能力，但是为 conditional 的生成，因而通常不被认为是生成模型，无法进行从0到1的生成</li>
-</ol>
-</li>
-</ul>
-<hr/>
-<h3 id="Extension：Vector-quantized-VAE">Extension：Vector-quantized VAE</h3><ul>
-<li><p>VQVAE 通常作为系统中的一部分，不作为单独的模型使用</p>
-</li>
-<li><p>VQVAE 常用于多模态模型的生成和理解</p>
-</li>
-</ul>
-<h4 id="Motivation">Motivation</h4><ul>
-<li><p>本质动机：image 和 text 非常不同，但是大量场景需要二者同时出现。理解、生成任务需要将两种信号有机结合</p>
-</li>
-<li><p>language 是由 tokens 组成的，拥有以下特点：</p>
-<ol>
-<li>有固定的词汇表，是有限的</li>
-<li>长度很短</li>
-<li>离散化</li>
-<li>可以通过vectors呈现：one-hot vector 或者进行 word embedding 后映射为 real vector</li>
-</ol>
-</li>
-<li><p>image 是由 pixels 组成的，拥有以下特点：</p>
-<ol>
-<li>没有词汇表</li>
-<li>长度很长(e.g. 1024 x 1024)</li>
-<li>可以被视为连续的(相邻像素间不会突变)</li>
-<li>可以通过 RGB vectors 呈现</li>
-</ol>
-</li>
-</ul>
-<h4 id="Goal-of-VQVAE">Goal of VQVAE</h4><ul>
-<li>将图像处理为一系列 “word tokens” 序列，使其带有语义信息<ol>
-<li>如何为图像构建一个小的固定词汇表 vocabulary</li>
-<li>如何定义序列的长度</li>
-<li>如何将 RGB 值转换为 tokens</li>
-</ol>
-</li>
-</ul>
-<h4 id="VQVAE-model">VQVAE model</h4><p><img alt="生成模型基础 02 Autoencoders · 32" decoding="async" height="498" loading="lazy" src="/media/5e13377c91b5cf6cdd56.webp" tabindex="0" width="1694"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-encoder</span></p>
-<ul>
-<li>encoder 得到ze(x) 后，希望能够变成离散化，有限的表达，这一步骤通过codebook查表得到：</li>
-</ul>
-<p><img alt="生成模型基础 02 Autoencoders · 33" decoding="async" height="652" loading="lazy" src="/media/d8df2dc63ff53798b692.webp" tabindex="0" width="1712"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-encoder
-codebook</span></p>
-<ul>
-<li><p>zd(x) 是 ze(x) 在 codebook 中的最近邻</p>
-</li>
-<li><p>不同于 VAE，VQVAE 的 latent 是查表后得到的</p>
-</li>
-<li><p>查表后得到的 zd(x) 为 decoder 的输入：</p>
-</li>
-</ul>
-<p><img alt="生成模型基础 02 Autoencoders · 34" decoding="async" height="652" loading="lazy" src="/media/3d8bd512353a295ecc4c.webp" tabindex="0" width="1698"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-encoder
-codebook</span></p>
-<ul>
-<li>其中蓝色区域部分的参数是需要优化的，codebook 中的参数是需要优化的</li>
-</ul>
-<h4 id="Gradient-computation">Gradient computation</h4><ul>
-<li>Gradient computation of encoder：</li>
-</ul>
-<p><img alt="生成模型基础 02 Autoencoders · 35" decoding="async" height="393" loading="lazy" src="/media/a71501ff1f7aaae6ef09.png" tabindex="0" width="1684"/></p>
-<ul>
-<li><p>关键问题：codebook 无法计算梯度，codebook 的原理是求 argmax</p>
-<ol>
-<li>若采用 |𝑥 − 𝑔(𝑧𝑑)| 作为损失函数 loss，编码器参数 encoder parameters 将无法更新</li>
-<li>若采用 |𝑥 − 𝑔(𝑧𝑒)| 作为损失函数 loss，则优化目标 objective 已发生改变，梯度 gradient 不正确，所有参数 parameters 的梯度 grad 均错误</li>
-</ol>
-</li>
-<li><p>解决方法：设置 𝑧𝑑 = 𝑧𝑒 + StopGrad(𝑧𝑑 − 𝑧𝑒)，其中StopGrad(): gradients in the argument will be never calculated</p>
-</li>
-<li><p>实质上是用另一种方法做重参数化</p>
-</li>
-<li><p>损失形式：x − 𝑔(𝑧𝑒 + StopGrad (𝑧𝑑 − 𝑧𝑒)) ||</p>
-<ol>
-<li>正确的前向传播过程</li>
-<li>decoder 参数可以正确反向传播</li>
-<li>encoder 参数可计算更新，在 d 和 e 间建立可导通路</li>
-</ol>
-</li>
-</ul>
-<p><img alt="生成模型基础 02 Autoencoders · 36" decoding="async" height="318" loading="lazy" src="/media/e56160f4515a359d4c7e.png" tabindex="0" width="660"/></p>
-<h4 id="Update-of-the-codebook">Update of the codebook</h4><ul>
-<li><p>希望 codebook 是有意义的</p>
-</li>
-<li><p>codebook loss：||𝑧𝑒 − StopGrad(𝑧𝑑)|| + 𝛽 ||𝑧𝑑 − StopGrad(𝑧𝑒)||</p>
-</li>
-<li><p>VQVAE loss = reconstruction loss + codebook loss</p>
-</li>
-</ul>
-<h4 id="Improving-capacity">Improving capacity</h4><p><img alt="生成模型基础 02 Autoencoders · 37" decoding="async" height="534" loading="lazy" src="/media/3096efd4af22dc2aaff9.webp" tabindex="0" width="1696"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-Patch-level</span></p>
-<hr/>
-</article></main><a hidden class="back" href="#top" aria-label="返回顶部">↑</a><dialog aria-label="查看原图"><button aria-label="关闭">×</button><img alt=""></dialog></body></html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>生成模型基础 02 Autoencoders · w434</title>
+<meta name="theme-color" content="#fbf7ef"><link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/design.css?v=18fa3490e7"><script defer src="/site.js?v=57789d0f14"></script><link rel="stylesheet" href="/read.css?v=48001b0671"><link rel="stylesheet" href="/math/katex.min.css"><script defer src="/math/katex.min.js"></script><link rel="stylesheet" href="/sketches.css?v=e00c1d3fc5"><script defer src="/sketches.js?v=c9d94ef7d1"></script><script defer src="/read.js?v=ca457b8b08"></script></head>
+<body class="article-page learn"><nav id="top" aria-label="站点"><div><a class="brand" href="/"><svg viewBox="0 0 48 42" width="40" height="35" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"/><path fill="#bc744a" stroke="none" d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0"/></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a href="/notes/" aria-current="page">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a href="/notes/?search" aria-label="搜索笔记" class="find"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.9"/><path d="m16 16 5.2 5.2"/></svg></a></div></div></nav><main id="reader"><article><header class="mast"><div><div class="crumb"><a href="/notes/#generative">← 生成模型基础 · 02</a></div><h1>自编码器 <em>Autoencoders</em></h1><p class="question">能把一幅画还原出来，为什么还画不出一幅新的？</p></div><i class="stamp" aria-hidden="true" style="--x:100%;--y:0%"></i></header><nav class="tabs" aria-label="本篇目录"><div><div class="tablinks"><a href="#projection">压缩实验</a><a href="#vae">随机编码</a><a href="#elbo">下界推导</a><a href="#vq">去噪与量化</a><a href="#pytorch">代码与检验</a><a href="#figures">图集</a></div><button class="spread" aria-pressed="false" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section class="chapter" id="projection" aria-label="压缩实验"><h2 class="part-label">压缩实验</h2><div class="front">
+<div class="text"><div class="standfirst"><p>压缩时，编码器已经替每张图选好了坐标。生成时，输入的那张图消失了。真正缺少的，是<strong>从哪里抽一个坐标</strong>的规则。</p>
+</div>
+<h2>只准留下一个数</h2>
+<p>把图像简化成平面上的十个点。两个人隔着一条只能传一个实数的信道。发送者把点投到直线上，报出有符号的距离 <span class="math inline">z</span>。接收者沿同一条直线走出 <span class="math inline">z</span> 步。</p>
+<p>转动投影轴，观察每条赭色虚线。它的长度就是这个样本没有传出去的那部分信息。</p>
+
+</div>
+<div class="sketch" data-demo="projection" data-args=""></div>
+</div>
+<ol class="route"><li>输入 <span class="math inline">x\in\mathbb R^d</span></li><li>编码 <span class="math inline">z=Ux</span></li><li>解码 <span class="math inline">\hat x=Vz</span></li></ol>
+<h2>为什么最优方向恰好是第一主成分？</h2>
+<p>设数据已中心化，直线的单位方向为 <span class="math inline">u</span>。编码得到一个内积，解码把这个数乘回方向向量。</p>
+<div class="math equation">z=u^\top x,\qquad \hat x=uu^\top x</div><p>垂直于直线的误差，和落在直线上的分量组成一个直角三角形。对所有样本取平均，勾股定理给出</p>
+<div class="math equation">\begin{aligned}
+\frac1n\sum_i\Vert x_i-\hat x_i\Vert ^2
+&amp;=\frac1n\sum_i\Vert x_i\Vert ^2-u^\top S u,\\
+S&amp;=\frac1n\sum_i x_i x_i^\top .
+\end{aligned}</div><p>第一项与方向无关。让误差最小，就要让 <span class="math inline">u^\top S u</span> 最大。将 <span class="math inline">u</span> 展开到 <span class="math inline">S</span> 的正交特征向量上，这个量是特征值的加权平均，权重为坐标平方。全部权重放到最大特征值上便得到第一主轴。</p>
+
+<details class="fold"><summary>从一条线推广到一个子空间</summary><div>
+<p>把 <span class="math inline">k</span> 个主方向排成矩阵 <span class="math inline">Q\in\mathbb R^{d\times k}</span>，可以取 <span class="math inline">U=Q^\top</span>、<span class="math inline">V=Q</span>。此时 <span class="math inline">VU=QQ^\top</span> 是秩为 <span class="math inline">k</span> 的投影。一般线性自编码器在平方损失下也能达到这个最优重构。</p>
+<p>编码基可以换。任取可逆的 <span class="math inline">k\times k</span> 矩阵 <span class="math inline">A</span>，<span class="math inline">(VA^{-1})(AU)=VU</span>。即使训练得到了主子空间，隐藏层里的每个神经元也未必对应一条正交的 PCA 轴。参见 <a href="https://arxiv.org/abs/1901.08168">Kunin 等对线性自编码器的分析</a>。</p>
+
+</div></details>
+<div class="twin">
+<aside class="case"><h3>瓶颈太宽</h3>
+<p>若 <span class="math inline">k=d</span>，令 <span class="math inline">U=V=I</span> 即可让重构误差归零。再看高容量非线性网络，即便维度较低，网络也可能记住有限的训练样本。要用未见数据检验压缩是否保留了有用结构。</p>
+
+</aside>
+<aside class="note"><h3>压缩有偏好</h3>
+<p>一套为猫脸训练的编码器可能拿许多维度表示胡须，却丢掉狗耳朵的细节。把潜变量画出来可以检查聚类，想拿来通信还要算量化位数与编码开销。</p>
+
+</aside>
+</div>
+<h2>两座岛之间有什么？</h2>
+<p>假设所有圆形被送到 <span class="math inline">z=-4</span> 附近，所有方形被送到 <span class="math inline">z=4</span> 附近。只要这两处解码正确，重构目标就满意了。现在从标准正态采样，大部分点偏偏落在两岛之间。解码器在这里几乎没有受过训练。</p>
+<p>可以另外给编码拟合一个分布，也可以在训练时把采样这件事一同考虑进去。后一条路通向 <a href="#vae">变分自编码器</a>。</p>
+
+<fieldset class="quiz"><legend>将编码器输出乘 2，同时让线性解码器权重减半，会怎样？</legend><div><button data-answer="0">重构损失放大四倍</button><button data-answer="1">重构不变，潜坐标改变</button><button data-answer="0">潜坐标和重构都不变</button></div><p aria-live="polite" hidden>缩放在两个矩阵相乘时抵消。重构目标单独约束不了潜坐标的尺度。</p></fieldset><a class="continue" href="#vae">随机编码 →</a></section><section class="chapter" id="vae" aria-label="随机编码"><h2 class="part-label">随机编码</h2><div class="front">
+<div class="text">
+<h2>一幅图对应一团云</h2>
+<p>编码器给出均值 <span class="math inline">\mu</span> 和标准差 <span class="math inline">\sigma</span>。固定同一份噪声 <span class="math inline">\epsilon</span>，改变均值，样本整体平移。只改变标准差，样本和中心的距离按比例伸缩。</p>
+<p>实线是给定这张图得到的近似后验，虚线是采样时用的先验。两条曲线重合时，下面的 KL 项等于零。</p>
+
+</div>
+<div class="sketch" data-demo="normal" data-args=""></div>
+</div>
+<h2>把抽样移到计算图的入口</h2>
+<p>直接写 <span class="math inline">z\sim q_\phi(z\mid x)</span>，普通反向传播看不到分布参数如何影响某次抽样。高斯分布允许我们把随机数独立抽出来，余下的变换就可以求导。</p>
+<div class="math equation">\epsilon\sim\mathcal N(0,I),\qquad
+z=\mu_\phi(x)+\sigma_\phi(x)\odot\epsilon</div><p>固定这次抽到的 <span class="math inline">\epsilon</span>，对第 <span class="math inline">j</span> 维有 <span class="math inline">\partial z_j/\partial\mu_j=1</span> 和 <span class="math inline">\partial z_j/\partial\sigma_j=\epsilon_j</span>。若网络输出 <span class="math inline">\ell_j=\log\sigma_j^2</span>，先取 <span class="math inline">\sigma_j=\exp(\ell_j/2)</span>，再把梯度传回去。</p>
+
+<div class="choice">
+<section class="choice-pane" data-name="训练时"><h3>训练时</h3>
+<ol class="route"><li>图像 <span class="math inline">x</span></li><li><span class="math inline">\mu,\log\sigma^2</span></li><li>采样 <span class="math inline">z</span></li><li>解码分布 <span class="math inline">p_\theta(x\mid z)</span></li></ol>
+<p>给定输入，使用近似后验采样。高斯解码器常输出重构均值。二值观测可以输出伯努利概率。</p>
+
+</section>
+<section class="choice-pane" data-name="生成时"><h3>生成时</h3>
+<ol class="route"><li>先验 <span class="math inline">p(z)</span></li><li>一个新坐标 <span class="math inline">z</span></li><li>解码得到图像</li></ol>
+<p>没有待编码的图像，直接采样 <span class="math inline">z\sim\mathcal N(0,I)</span>，再由解码器给出的条件分布生成。取条件均值可视化时，还省略了最后一次抽样。</p>
+
+</section>
+<section class="choice-pane" data-name="确定性重构"><h3>确定性重构</h3>
+<ol class="route"><li>输入图像</li><li>后验均值 <span class="math inline">\mu(x)</span></li><li>解码器</li></ol>
+<p>比较不同输入的重构时，经常用均值代替单次抽样，避免把随机扰动误当成内容变化。非线性解码一般使 <span class="math inline">g(\mathbb E[z])\ne\mathbb E[g(z)]</span>。</p>
+
+</section>
+</div>
+<div class="pair">
+<figure class="plate" id="fig-12"><img alt="图 12 · 手写数字从输入到重构的编码与解码网络" data-index="12" decoding="async" height="640" loading="lazy" src="/media/44f39b2080a618ab3217.webp" tabindex="0" width="1711"/><figcaption><em>12</em> 手写数字从输入到重构的编码与解码网络</figcaption></figure>
+<div class="text">
+<h3>784 → 256 → 100 → 50</h3>
+<p>一幅 <span class="math inline">28\times28</span> 的图像有 784 个像素。隐藏层输出 256 个数，再接两个各 50 维的头。网络共给出 100 个分布参数，抽到的 <span class="math inline">z</span> 只有 50 维。编码器和解码器无需镜像对称，图像任务还可换成卷积结构。</p>
+
+</div>
+</div>
+<fieldset class="quiz"><legend>固定均值与方差，反复改变噪声，哪一项不变？</legend><div><button data-answer="0">本次重构误差</button><button data-answer="1">高斯后验到先验的解析 KL</button></div><p aria-live="polite" hidden>KL 由两个分布决定。选中的样本位置可以改变一次重构，却没有改变这两个分布。</p></fieldset><a class="continue" href="#elbo">下界推导 →</a></section><section class="chapter" id="elbo" aria-label="下界推导"><h2 class="part-label">下界推导</h2><h2>先给数据一个生成故事</h2>
+<p>想象先抽一张看不见的构图草稿 <span class="math inline">z\sim p(z)</span>，再按它画一张图 <span class="math inline">x\sim p_\theta(x\mid z)</span>。给定独立样本，最大似然要提高 <span class="math inline">\sum_i\log p_\theta(x_i)</span>。但拿到成画后，我们没有那张草稿，要把所有可能性加起来。</p>
+<div class="math equation">p_\theta(x)=\int p_\theta(x\mid z)p(z)\,dz</div><p>直接采先验再平均，很多草稿与眼前这张画无关，估计容易波动。引入一个依赖 <span class="math inline">x</span> 的分布 <span class="math inline">q_\phi(z\mid x)</span>，让编码器去找更有可能的草稿。</p>
+
+<div class="choice">
+<section class="choice-pane" data-name="第一步 · 插入分布"><h3>第一步 · 插入分布</h3>
+<p>对固定的 <span class="math inline">x</span>，<span class="math inline">\log p_\theta(x)</span> 与 <span class="math inline">z</span> 无关。在后验与近似后验满足相应支撑条件时，用贝叶斯公式将它放进期望。</p>
+<div class="math equation">\log p_\theta(x)=
+\mathbb E_q\!\left[\log\frac{p_\theta(x,z)}{p_\theta(z\mid x)}\right]</div><p>接下来在分子分母同时乘上 <span class="math inline">q_\phi(z\mid x)</span>，再拆开对数。</p>
+
+</section>
+<section class="choice-pane" data-name="第二步 · 看清缺口"><h3>第二步 · 看清缺口</h3>
+<div class="math equation">\begin{aligned}
+\log p_\theta(x)
+&amp;=\underbrace{\mathbb E_q\log
+\frac{p_\theta(x,z)}{q_\phi(z\mid x)}}_{\mathcal L(x)\ \text{(ELBO)}}\\
+&amp;\quad+\mathrm{KL}\big(q_\phi(z\mid x)\,\Vert \,p_\theta(z\mid x)\big).
+\end{aligned}</div><p>KL 非负，所以第一项不超过对数边缘似然。近似后验等于真实后验时，缺口为零。有限的分布族可能始终留有缺口。</p>
+
+</section>
+<section class="choice-pane" data-name="第三步 · 展开联合分布"><h3>第三步 · 展开联合分布</h3>
+<p>将 <span class="math inline">p_\theta(x,z)</span> 写成 <span class="math inline">p_\theta(x\mid z)p(z)</span>，得到可训练的两项。</p>
+<div class="math equation">\begin{aligned}
+\mathcal L(x)&amp;=\mathbb E_q[\log p_\theta(x\mid z)]\\
+&amp;\quad-\mathrm{KL}(q_\phi(z\mid x)\,\Vert \,p(z)).
+\end{aligned}</div><p>第一项奖励解释输入的编码。第二项限制每张图的编码偏离先验的程度。训练中最小化的是这个下界的相反数。</p>
+
+</section>
+</div>
+<div class="twin">
+<aside class="case"><h3>推导里出现的 KL</h3>
+<p>比较 <span class="math inline">q_\phi(z\mid x)</span> 和真实后验 <span class="math inline">p_\theta(z\mid x)</span>。它衡量下界差多少，通常和原问题一样难算。</p>
+
+</aside>
+<aside class="note"><h3>损失里出现的 KL</h3>
+<p>比较 <span class="math inline">q_\phi(z\mid x)</span> 和先验 <span class="math inline">p(z)</span>。当两者是对角高斯与标准高斯时，它直接有解析式。</p>
+
+</aside>
+</div>
+<details class="fold"><summary>把高斯 KL 算到最后一行</summary><div>
+<p>单个维度 <span class="math inline">z\sim\mathcal N(\mu,\sigma^2)</span>。将两个高斯密度取对数相减，常数 <span class="math inline">\log(2\pi)</span> 抵消。利用 <span class="math inline">\mathbb E(z-\mu)^2=\sigma^2</span> 与 <span class="math inline">\mathbb E z^2=\sigma^2+\mu^2</span>，</p>
+<div class="math equation">\begin{aligned}
+\mathbb E_q\log(q/p)
+&amp;=-\log\sigma-\tfrac12+\tfrac12(\mu^2+\sigma^2)\\
+&amp;=\tfrac12(\mu^2+\sigma^2-1-\log\sigma^2).
+\end{aligned}</div><p>对角协方差意味着给定 <span class="math inline">x</span> 各维独立，所有维度直接相加即可。若方差是 1，均值从 0 移到 2，单维代价变为 2 nat。</p>
+
+</div></details>
+<details class="fold"><summary>重构误差何时可以写成均方误差？</summary><div>
+<p>假设 <span class="math inline">p_\theta(x\mid z)=\mathcal N(g_\theta(z),\tau^2 I)</span> 且 <span class="math inline">\tau</span> 固定。负对数似然中和网络有关的部分为 <span class="math inline">\Vert x-g_\theta(z)\Vert ^2/(2\tau^2)</span>。若像素建模为独立伯努利，得到的则是逐像素二元交叉熵。任意调高 KL 权重会改变原始下界对应的目标。</p>
+
+</div></details>
+<aside class="hint"><h3>哪些结论需要加上条件</h3>
+<p>VAE 给出了概率模型和对数似然下界，复杂网络下精确边缘化通常困难。网络深度没有“只能浅层”的限制，<a href="https://arxiv.org/abs/2007.03898">NVAE</a> 就是深层分级结构。真正需要留意的是潜变量是否被利用，例如强解码器可能忽略 <span class="math inline">z</span>，使后验趋近先验。</p>
+
+</aside>
+<p>推导可与 <a href="https://arxiv.org/abs/1312.6114">Kingma 与 Welling 的 AEVB，第 2 节</a> 对读。</p>
+<a class="continue" href="#vq">去噪与量化 →</a></section><section class="chapter" id="vq" aria-label="去噪与量化"><h2 class="part-label">去噪与量化</h2><h2>两条路，分别改变输入和中间表示</h2>
+
+<div class="choice">
+<section class="choice-pane" data-name="去噪自编码器"><h3>去噪自编码器</h3>
+<div class="pair">
+<figure class="plate" id="fig-30"><img alt="图 30 · 遮去输入的一部分，保留干净图像作为监督" data-index="30" decoding="async" height="589" loading="lazy" src="/media/26947a3d2ea4b151a96f.webp" tabindex="0" width="1611"/><figcaption><em>30</em> 遮去输入的一部分，保留干净图像作为监督</figcaption></figure>
+<div class="text">
+<h3>把缺口留在输入里</h3>
+<p>先从扰动过程采样 <span class="math inline">\tilde x\sim C(\cdot\mid x)</span>，再用 <span class="math inline">g(f(\tilde x))</span> 恢复原图。可加入高斯噪声、抹去词元或遮挡图像块。即使有足够宽的中间层，直接复制也补不上缺失内容。</p>
+
+</div>
+</div>
+<p>去噪要求模型利用上下文，仍需要验证集检查过拟合。<a href="https://arxiv.org/abs/2111.06377">MAE</a> 只把可见图块送进较重的编码器，再用较轻的解码器恢复缺失块。训练好这样一个条件恢复器，并不会自动给出从空白开始的单步采样方法。</p>
+
+</section>
+<section class="choice-pane" data-name="向量量化"><h3>向量量化</h3>
+<div class="pair">
+<figure class="plate" id="fig-32"><img alt="图 32 · 图像用有限词表中的一组向量表示" data-index="32" decoding="async" height="498" loading="lazy" src="/media/5e13377c91b5cf6cdd56.webp" tabindex="0" width="1694"/><figcaption><em>32</em> 图像用有限词表中的一组向量表示</figcaption></figure>
+<div class="text">
+<h3>把词表放在潜空间里</h3>
+<p>一张 <span class="math inline">1024\times1024</span> 的图片若每边下采样 16 倍，得到 <span class="math inline">64\times64</span> 个位置。每处只传码字编号。假设词表有 1024 项，理想定长索引每个占 10 位，共 40960 位，不含码本和模型。</p>
+
+</div>
+</div>
+<p>量化完成后，图像成为有限字母表上的序列。重构模型决定这些词元能还原出哪些细节。若想凭空生成，还要学习词元之间的联合分布。</p>
+
+</section>
+</div>
+<div class="exhibit">
+<div class="sketch" data-demo="vq" data-args=""></div>
+<div class="text">
+<h2>跨过边界才换词</h2>
+<p>点击平面，或拖动坐标。红点是编码器给出的 <span class="math inline">z_e</span>，深色点是可用的码字。距离相等时，示例取编号最小的一个。</p>
+<div class="math equation">k=\argmin_j\Vert z_e-e_j\Vert ^2,\quad z_q=e_k</div><p>红点在同一格里移动，解码器看到的向量保持不变。恰好在边界上又会发生跳变。普通链式法则在这里传不回有用的梯度。</p>
+
+</div>
+</div>
+<h2>让前向和反向各走一条路</h2>
+<p>记 <span class="math inline">\operatorname{sg}</span> 为停止梯度。前向时它返回输入值，反向时把这条路径的导数置零。把解码器的实际输入写成</p>
+<div class="math equation">z_{\rm st}=z_e+\operatorname{sg}(z_q-z_e).</div><p>前向得到 <span class="math inline">z_q</span>，反向给 <span class="math inline">z_e</span> 一个恒等映射的代理梯度。这是有偏的直通估计，与连续高斯变量的重参数化有区别。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>损失</th>
+<th>表达式</th>
+<th>更新谁</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>重构</td>
+<td><span class="math inline">-\log p_\theta(x\mid z_{\rm st})</span></td>
+<td>解码器和编码器</td>
+</tr>
+<tr>
+<td>码本</td>
+<td><span class="math inline">\Vert \operatorname{sg}(z_e)-e_k\Vert ^2</span></td>
+<td>让选中码字靠近观测</td>
+</tr>
+<tr>
+<td>承诺</td>
+<td><span class="math inline">\beta\Vert z_e-\operatorname{sg}(e_k)\Vert ^2</span></td>
+<td>让编码器留在码字附近</td>
+</tr>
+</tbody>
+</table></div>
+
+<figure class="plate" id="fig-37"><img alt="图 37 · 分块后多个位置共享同一张码本，组合数随位置数增长" data-index="37" decoding="async" height="534" loading="lazy" src="/media/3096efd4af22dc2aaff9.webp" tabindex="0" width="1696"/><figcaption><em>37</em> 分块后多个位置共享同一张码本，组合数随位置数增长</figcaption></figure>
+<p>注意码字和位置的分工。<span class="math inline">L</span> 个位置、<span class="math inline">K</span> 个码字理论上有 <span class="math inline">K^L</span> 种组合，但训练中若只用到少数码字，实际容量会小得多。可数每个码字被选中的频率，检查是否存在长期闲置的项。参见 <a href="https://arxiv.org/abs/1711.00937">VQ-VAE 原论文，第 3 节</a>。</p>
+<a class="continue" href="#pytorch">代码与检验 →</a></section><section class="chapter" id="pytorch" aria-label="代码与检验"><h2 class="part-label">代码与检验</h2>
+<h2>用一个批次跑通 VAE</h2>
+<p>取值为 0 或 1 的输入对应伯努利似然。最后一层直接输出 logits，把 sigmoid 和交叉熵合在一起算。两个损失都先对每个样本内部求和，再在批次上求平均。</p>
+<pre><code class="language-python">import torch
+from torch import nn
+from torch.nn import functional as F
+
+class VAE(nn.Module):
+    def __init__(self, d=784, h=256, k=50):
+        super().__init__()
+        self.encoder = nn.Sequential(
+            nn.Linear(d, h), nn.ReLU(), nn.Linear(h, 2 * k))
+        self.decoder = nn.Sequential(
+            nn.Linear(k, h), nn.ReLU(), nn.Linear(h, d))
+
+    def forward(self, x):
+        mu, logvar = self.encoder(x).chunk(2, dim=-1)
+        std = (0.5 * logvar).exp()
+        z = mu + std * torch.randn_like(std)
+        logits = self.decoder(z)
+        rec = F.binary_cross_entropy_with_logits(
+            logits, x, reduction=&quot;none&quot;).sum(-1)
+        kl = 0.5 * (mu.square() + logvar.exp() - 1 - logvar).sum(-1)
+        return logits, (rec + kl).mean()
+
+torch.manual_seed(7)
+net = VAE()
+x = torch.randint(0, 2, (8, 784)).float()
+logits, loss = net(x)
+loss.backward()
+assert logits.shape == x.shape
+assert torch.isfinite(loss)
+assert net.encoder[0].weight.grad.abs().sum() &gt; 0
+</code></pre>
+<p>这里用随机二值张量检查形状和梯度。要观察生成质量，还需用真实数据反复执行参数更新。若使用 <code>torch.distributions.Normal</code>，可调用 <code>rsample()</code> 保留重参数化路径。</p>
+
+<fieldset class="quiz"><legend>已经预测了 <span class="math inline">\log \sigma^2</span>，哪一步能得到标准差？</legend><div><button data-answer="0">直接取指数</button><button data-answer="1">先乘 0.5 再取指数</button><button data-answer="0">先取指数再除以 2</button></div><p aria-live="polite" hidden><span class="math inline">\exp(\log\sigma^2/2)=\sigma</span>。若网络直接给出的是 <span class="math inline">\log\sigma</span>，则不需要乘 0.5。</p></fieldset>
+<div class="related"><a href="/post/ef41028b.html">生成模型基础 · 期中考试复习 ↗</a><a href="/post/68bc60d9.html">生成模型基础 · 自回归模型 ↗</a><a href="/post/e232842e.html">论文 · Janus ↗</a></div>
+
+
+<a class="continue" href="#figures">图集 →</a></section><section class="chapter" id="figures" aria-label="图集"><h2 class="part-label">图集</h2><div class="mosaic"><figure class="plate" id="fig-1"><img alt="图 1 · 直接复制输入的捷径" data-index="1" decoding="async" height="394" loading="lazy" src="/media/8a325287533b85556933.webp" tabindex="0" width="1700"/><figcaption><em>01</em> 直接复制输入的捷径</figcaption></figure><figure class="plate" id="fig-2"><img alt="图 2 · 收窄隐层，限制信息通过" data-index="2" decoding="async" height="254" loading="lazy" src="/media/6b6d8fc147f8a68473a1.png" tabindex="0" width="1590"/><figcaption><em>02</em> 收窄隐层，限制信息通过</figcaption></figure><figure class="plate" id="fig-3"><img alt="图 3 · 编码器与解码器" data-index="3" decoding="async" height="329" loading="lazy" src="/media/399de561472154698b50.png" tabindex="0" width="715"/><figcaption><em>03</em> 编码器与解码器</figcaption></figure><figure class="plate" id="fig-4"><img alt="图 4 · 线性编码与升维" data-index="4" decoding="async" height="320" loading="lazy" src="/media/ae73dda35522a9189cfa.webp" tabindex="0" width="1610"/><figcaption><em>04</em> 线性编码与升维</figcaption></figure><figure class="plate" id="fig-5"><img alt="图 5 · 重构目标" data-index="5" decoding="async" height="97" loading="lazy" src="/media/68393b2bedc0c5c9cad4.webp" tabindex="0" width="850"/><figcaption><em>05</em> 重构目标</figcaption></figure><figure class="plate" id="fig-6"><img alt="图 6 · 普通自编码的潜分布" data-index="6" decoding="async" height="402" loading="lazy" src="/media/1f9d7f7e16fec017602f.webp" tabindex="0" width="1707"/><figcaption><em>06</em> 普通自编码的潜分布</figcaption></figure><figure class="plate" id="fig-7"><img alt="图 7 · 生成时只保留解码器" data-index="7" decoding="async" height="351" loading="lazy" src="/media/3b7cc07d69f3c9607202.webp" tabindex="0" width="1652"/><figcaption><em>07</em> 生成时只保留解码器</figcaption></figure><figure class="plate" id="fig-8"><img alt="图 8 · 引入随机潜变量" data-index="8" decoding="async" height="579" loading="lazy" src="/media/a8119db9244ea8812198.png" tabindex="0" width="1708"/><figcaption><em>08</em> 引入随机潜变量</figcaption></figure><figure class="plate" id="fig-9"><img alt="图 9 · 均值与尺度两个分支" data-index="9" decoding="async" height="290" loading="lazy" src="/media/be7df40f8e154de3d9eb.png" tabindex="0" width="1466"/><figcaption><em>09</em> 均值与尺度两个分支</figcaption></figure><figure class="plate" id="fig-10"><img alt="图 10 · 从手写数字提取特征" data-index="10" decoding="async" height="507" loading="lazy" src="/media/8760a57e5236af6dd5c2.webp" tabindex="0" width="1709"/><figcaption><em>10</em> 从手写数字提取特征</figcaption></figure><figure class="plate" id="fig-11"><img alt="图 11 · 从隐变量解码" data-index="11" decoding="async" height="513" loading="lazy" src="/media/69bbca5b0271da9ae8ea.webp" tabindex="0" width="1713"/><figcaption><em>11</em> 从隐变量解码</figcaption></figure><figure class="plate" id="fig-13"><img alt="图 13 · VAE 的训练路径" data-index="13" decoding="async" height="574" loading="lazy" src="/media/adbf0088a4e272899554.png" tabindex="0" width="1707"/><figcaption><em>13</em> VAE 的训练路径</figcaption></figure><figure class="plate" id="fig-14"><img alt="图 14 · 解码器的梯度" data-index="14" decoding="async" height="406" loading="lazy" src="/media/5cff581bcb2f949a87f3.webp" tabindex="0" width="1704"/><figcaption><em>14</em> 解码器的梯度</figcaption></figure><figure class="plate" id="fig-15"><img alt="图 15 · 采样处的梯度问题" data-index="15" decoding="async" height="489" loading="lazy" src="/media/1d0a7ef6aff91ce99980.png" tabindex="0" width="1706"/><figcaption><em>15</em> 采样处的梯度问题</figcaption></figure><figure class="plate" id="fig-16"><img alt="图 16 · 将噪声独立出来" data-index="16" decoding="async" height="484" loading="lazy" src="/media/b1fc61faebe36ea2a28b.webp" tabindex="0" width="1705"/><figcaption><em>16</em> 将噪声独立出来</figcaption></figure><figure class="plate" id="fig-17"><img alt="图 17 · 对样本缩放和平移" data-index="17" decoding="async" height="508" loading="lazy" src="/media/bee1211e037c4dde323f.webp" tabindex="0" width="1709"/><figcaption><em>17</em> 对样本缩放和平移</figcaption></figure><figure class="plate" id="fig-18"><img alt="图 18 · 重参数化后的梯度" data-index="18" decoding="async" height="535" loading="lazy" src="/media/81b42fb888e050b45cd6.webp" tabindex="0" width="1707"/><figcaption><em>18</em> 重参数化后的梯度</figcaption></figure><figure class="plate" id="fig-19"><img alt="图 19 · 正则项与标准正态" data-index="19" decoding="async" height="502" loading="lazy" src="/media/f8d9eef91a532b107464.png" tabindex="0" width="1704"/><figcaption><em>19</em> 正则项与标准正态</figcaption></figure><figure class="plate" id="fig-20"><img alt="图 20 · 训练与生成的区别" data-index="20" decoding="async" height="443" loading="lazy" src="/media/e5d4399310cd61974a6c.png" tabindex="0" width="1712"/><figcaption><em>20</em> 训练与生成的区别</figcaption></figure><figure class="plate" id="fig-21"><img alt="图 21 · 潜变量与观测" data-index="21" decoding="async" height="251" loading="lazy" src="/media/b047851a1b51c5a13438.webp" tabindex="0" width="1319"/><figcaption><em>21</em> 潜变量与观测</figcaption></figure><figure class="plate" id="fig-22"><img alt="图 22 · 先验采样与数据生成" data-index="22" decoding="async" height="278" loading="lazy" src="/media/46c8418d2aa25712be9e.webp" tabindex="0" width="1674"/><figcaption><em>22</em> 先验采样与数据生成</figcaption></figure><figure class="plate" id="fig-23"><img alt="图 23 · 边缘似然" data-index="23" decoding="async" height="95" loading="lazy" src="/media/5700248dd0c8eeb83bd3.png" tabindex="0" width="526"/><figcaption><em>23</em> 边缘似然</figcaption></figure><figure class="plate" id="fig-24"><img alt="图 24 · 最大似然目标" data-index="24" decoding="async" height="181" loading="lazy" src="/media/48c391260cde498024a7.png" tabindex="0" width="1435"/><figcaption><em>24</em> 最大似然目标</figcaption></figure><figure class="plate" id="fig-25"><img alt="图 25 · 引入变分后验" data-index="25" decoding="async" height="231" loading="lazy" src="/media/03fe83695134a0660768.webp" tabindex="0" width="1670"/><figcaption><em>25</em> 引入变分后验</figcaption></figure><figure class="plate" id="fig-26"><img alt="图 26 · 下界与差距" data-index="26" decoding="async" height="260" loading="lazy" src="/media/415c49b2a9142ad49017.webp" tabindex="0" width="1212"/><figcaption><em>26</em> 下界与差距</figcaption></figure><figure class="plate" id="fig-27"><img alt="图 27 · 分解联合概率" data-index="27" decoding="async" height="363" loading="lazy" src="/media/905e14f44836679b73ad.webp" tabindex="0" width="1360"/><figcaption><em>27</em> 分解联合概率</figcaption></figure><figure class="plate" id="fig-28"><img alt="图 28 · 期望重构与 KL" data-index="28" decoding="async" height="258" loading="lazy" src="/media/e4ca1334aec84a24f322.webp" tabindex="0" width="1357"/><figcaption><em>28</em> 期望重构与 KL</figcaption></figure><figure class="plate" id="fig-29"><img alt="图 29 · 向输入加噪" data-index="29" decoding="async" height="587" loading="lazy" src="/media/11d5e70fbaf7007a073e.webp" tabindex="0" width="1618"/><figcaption><em>29</em> 向输入加噪</figcaption></figure><figure class="plate" id="fig-31"><img alt="图 31 · 从可见部分恢复" data-index="31" decoding="async" height="564" loading="lazy" src="/media/484ff3b48e0c8d1f48d1.webp" tabindex="0" width="1031"/><figcaption><em>31</em> 从可见部分恢复</figcaption></figure><figure class="plate" id="fig-33"><img alt="图 33 · 最近邻查表" data-index="33" decoding="async" height="652" loading="lazy" src="/media/d8df2dc63ff53798b692.webp" tabindex="0" width="1712"/><figcaption><em>33</em> 最近邻查表</figcaption></figure><figure class="plate" id="fig-34"><img alt="图 34 · 离散码字进入解码器" data-index="34" decoding="async" height="652" loading="lazy" src="/media/3d8bd512353a295ecc4c.webp" tabindex="0" width="1698"/><figcaption><em>34</em> 离散码字进入解码器</figcaption></figure><figure class="plate" id="fig-35"><img alt="图 35 · 梯度经过量化结点" data-index="35" decoding="async" height="393" loading="lazy" src="/media/a71501ff1f7aaae6ef09.png" tabindex="0" width="1684"/><figcaption><em>35</em> 梯度经过量化结点</figcaption></figure><figure class="plate" id="fig-36"><img alt="图 36 · 直通估计" data-index="36" decoding="async" height="318" loading="lazy" src="/media/e56160f4515a359d4c7e.png" tabindex="0" width="660"/><figcaption><em>36</em> 直通估计</figcaption></figure></div></section></div></article><nav class="neighbours" aria-label="前后篇"><a href="/notes/#generative">生成模型基础目录</a><a href="/post/232f050.html">Transformer 的注意力机制 →</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
+ <a class="up" href="#top" hidden aria-label="回到开头">↑</a>
+ <dialog id="zoom" aria-label="查看插图"><div class="zoom-body"><img alt=""></div><div class="zoom-tools"><button data-move="-1" aria-label="上一张">←</button><span></span><button data-move="1" aria-label="下一张">→</button><button id="actual" aria-label="切换原尺寸">放大</button><button id="exit" aria-label="关闭插图">×</button></div></dialog></body></html>

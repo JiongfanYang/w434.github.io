@@ -1,297 +1,205 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>计算机视觉 04 Feature Detection | w434&#x27;s blog</title><link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="/design.css"><script defer src="/site.js"></script></head>
-<body><nav id="top"><a href="/">w434's blog</a><a href="/#posts">主页</a><a href="/notes/">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a></nav><main class="read"><article><h1>计算机视觉 04 Feature Detection</h1><details class="toc"><summary>目录</summary><a class="main" href="#Edge-Detection">Edge Detection</a><a class="sub" href="#Partial-Derivative">Partial Derivative</a><a class="sub" href="#Canny-Edge-Detector">Canny Edge Detector</a><a class="main" href="#Corners-角点检测">Corners(角点检测)</a><a class="sub" href="#Harris-Corner-Detector">Harris Corner Detector</a><a class="sub" href="#Properties-of-Corners-角点的性质">Properties of Corners(角点的性质)</a><a class="main" href="#Blobs-图像色块检测">Blobs(图像色块检测)</a><a class="sub" href="#高斯梯度下的-Edge-Detection">高斯梯度下的 Edge Detection</a><a class="sub" href="#二阶高斯梯度下的-Edge-Detection">二阶高斯梯度下的 Edge Detection</a><a class="sub" href="#二阶高斯梯度下的-Blobs-Detection">二阶高斯梯度下的 Blobs Detection</a><a class="sub" href="#2D-Blob-Detection-Laplacian-of-Gaussian">2D Blob Detection: Laplacian of Gaussian</a><a class="sub" href="#2D-Blob-Detection-Scale-Selection">2D Blob Detection: Scale Selection</a><a class="main" href="#SIFT-Feature">SIFT Feature</a><a class="sub" href="#Fast-NLoG-Approximation-DoG">Fast NLoG Approximation: DoG</a><a class="sub" href="#Blob-Detection-with-the-Image-Pyramid">Blob Detection with the Image Pyramid</a><a class="sub" href="#Blob-Keypoint-Selection">Blob Keypoint Selection</a><a class="sub" href="#Computing-the-Principal-Orientation-of-the-Feature-计算特征的主方向">Computing the Principal Orientation of the Feature(计算特征的主方向)</a><a class="sub" href="#Histogram-of-Oriented-Gradients-HoG-Feature">Histogram of Oriented Gradients (HoG) Feature</a><a class="sub" href="#HoG-Feature-for-Detection">HoG Feature for Detection</a></details><h2 id="Edge-Detection">Edge Detection</h2><ul>
-<li><p>Edge Detection: Identify sudden changes (discontinuities) in an image</p>
-</li>
-<li><p>可以用导数来描述”sudden changes”</p>
-</li>
-</ul>
-<h3 id="Partial-Derivative">Partial Derivative</h3><ul>
-<li>导数：函数 f（x） 沿某个方向在某一点上变化的速率；梯度：所有偏导数堆叠在一起而形成</li>
-</ul>
-<p><img alt="计算机视觉 04 Feature Detection · 1" decoding="async" height="751" loading="lazy" src="/media/582da3fafd64a57af33a.webp" tabindex="0" width="2361"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-Image
-Intensity function</span></p>
-<ul>
-<li>图像的偏导数(图像可以描述为2D function f(x,y)):</li>
-</ul>
-<p><img alt="中心差分" decoding="async" height="677" id="page-2" loading="lazy" src="/media/789d2818f238b022e226.webp" tabindex="0" width="2336"/><span class="proof"><strong>中心差分</strong><span class="equation">∂f / ∂x ≈ [f(x+1, y) − f(x−1, y)] / 2</span>左右各取一个像素，采样间距是 2，因此分母为 2。对应的差分核为 [−½, 0, ½]。</span></p>
-<ul>
-<li>图像的偏导数可以用图像的滤波来计算：水平竖直方向分别用滤波卷积计算</li>
-</ul>
-<p><img alt="计算机视觉 04 Feature Detection · 3" decoding="async" height="769" loading="lazy" src="/media/6616bd3a275c9f6d7abe.png" tabindex="0" width="2338"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-Operations
-Horizontal
-Prewitt
-Sobel
-Vertical</span></p>
-<ul>
-<li><p>每一个方向先前向差分再归一化，水平、竖直方向拼起来形成梯度</p>
-</li>
-<li><p>Noise Severely Affects Derivatives of an Image：求梯度的时候噪音的梯度被放大，主导图像的梯度</p>
-</li>
-</ul>
-<p><img alt="计算机视觉 04 Feature Detection · 4" decoding="async" height="903" loading="lazy" src="/media/479a3a245b913f5d5174.webp" tabindex="0" width="2356"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-True
-difference
-Gaussians</span></p>
-<ul>
-<li><p>解决办法：先对图像做平滑处理，可以先对图像用高斯滤波，然后再进行边缘检测求梯度。经过数学推导改变偏导顺序可以把这个过程变为：</p>
-<ol>
-<li>先对高斯求偏导</li>
-<li>再对函数进行滤波求梯度</li>
-<li>最后归一化<br/> <img alt="计算机视觉 04 Feature Detection · 5" decoding="async" height="971" loading="lazy" src="/media/a45d1304cf41fd2a5282.webp" tabindex="0" width="2364"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-Signal
-Convolution</span></li>
-</ol>
-</li>
-<li><p>The gradient direction is given by:</p>
-</li>
-</ul>
-<p><img alt="计算机视觉 04 Feature Detection · 6" decoding="async" height="135" loading="lazy" src="/media/e719c6eac83374e7b97c.png" tabindex="0" width="668"/></p>
-<ul>
-<li>The edge strength is given by the gradient magnitude(梯度幅度):</li>
-</ul>
-<p><img alt="计算机视觉 04 Feature Detection · 7" decoding="async" height="130" loading="lazy" src="/media/88e1e97f7bba33df6fe9.png" tabindex="0" width="769"/></p>
-<h3 id="Canny-Edge-Detector">Canny Edge Detector</h3><ul>
-<li>Canny Edge Detector的流程：<ol>
-<li>预处理: Grayscale conversion + Gaussion blur</li>
-<li>使用中心差分来计算梯度图像（而不是第一次前向差分），这样更准确。<br/>  kernelX = {1,0,-1,2,0,-2,1,0,-1}<br/>  KernelY = {1,2,1,0,0,0,-1,-2,-1}</li>
-<li>计算梯度幅度，是连续变化，需要加阈值<br/> <img alt="计算机视觉 04 Feature Detection · 8" decoding="async" height="596" loading="lazy" src="/media/5ec3cccb8fc1d874de0a.webp" tabindex="0" width="2351"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-Gradient Magnitude</span></li>
-<li>NMS非极大值抑制：消除误判导致的边界很粗现象，利用NMS使得Edge变得更细。遍历所有像素，仅保留edge detection中的最大值</li>
-<li>Double threshold(双阈值)：<ol>
-<li>高于高阈值，则置为edge(1)</li>
-<li>低于低阈值，则置为非edge(0)</li>
-<li>处于低阈值~高阈值之间的(weak edges)进入下一阶段的检测<br/> <img alt="计算机视觉 04 Feature Detection · 9" decoding="async" height="598" loading="lazy" src="/media/b7a4e1afad31d836e5e4.webp" tabindex="0" width="1244"/></li>
-</ol>
-</li>
-<li>Edge Tracking by Hysteresis(滞后现象)：<ol>
-<li>weak edges如果能连接到此前置为1的edge则置为1</li>
-<li>否则置为0</li>
-</ol>
-</li>
-</ol>
-</li>
-</ul>
-<p><img alt="计算机视觉 04 Feature Detection · 10" decoding="async" height="668" loading="lazy" src="/media/83841b8a4a657f7d1255.webp" tabindex="0" width="2276"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-Final Result</span></p>
-<h2 id="Corners-角点检测">Corners(角点检测)</h2><ul>
-<li>初步定义角点：两条或多条边的交点</li>
-</ul>
-<h3 id="Harris-Corner-Detector">Harris Corner Detector</h3><ul>
-<li>Key idea: characterize corners by measuring the intensity change when shifting a small local window，移动窗口查看变化</li>
-</ul>
-<p><img alt="计算机视觉 04 Feature Detection · 11" decoding="async" height="652" loading="lazy" src="/media/d7990ba5b340cf83e334.webp" tabindex="0" width="2350"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-the edge direction</span></p>
-<ul>
-<li><p>移动窗口 W by (u,v)(点的平移)</p>
-</li>
-<li><p>移位前后每个像素的强度变化可以通过将平方差 （SSD） 相加来定义：其中，I(x,y)是像素的值，w(x,y)是像素的权重</p>
-</li>
-</ul>
-<p><img alt="计算机视觉 04 Feature Detection · 12" decoding="async" height="191" loading="lazy" src="/media/54276be9ff48fd6bdcf7.webp" tabindex="0" width="1779"/></p>
-<ul>
-<li><p>缺点：循环遍历，精确计算所需时间很长</p>
-</li>
-<li><p>泰勒展开：一种线性化函数的方法</p>
-</li>
-</ul>
-<p><img alt="计算机视觉 04 Feature Detection · 13" decoding="async" height="176" loading="lazy" src="/media/b6d62a8d2884ff219467.png" tabindex="0" width="1529"/></p>
-<ul>
-<li>将其用于图像中(Harris Corner Detector)可得：</li>
-</ul>
-<p><img alt="计算机视觉 04 Feature Detection · 14" decoding="async" height="495" loading="lazy" src="/media/17a6da02f196ddbe666c.webp" tabindex="0" width="2190"/></p>
-<ul>
-<li>The Sum of Squared Differences with Taylor Series：形成二次型，M是半正定对称矩阵</li>
-</ul>
-<p><img alt="计算机视觉 04 Feature Detection · 15" decoding="async" height="915" loading="lazy" src="/media/21b48c7d2a8c0c47312c.webp" tabindex="0" width="2379"/></p>
-<ul>
-<li><p>对称矩阵M和向量[u,v]，假设：𝐸 [𝑢, 𝑣] = [𝑢, 𝑣] 𝑴 [𝑢, 𝑣].T。那么其等值线/切面，即是一个椭圆。𝐸 [𝑢, 𝑣]取不同值对应的椭圆面不同</p>
-</li>
-<li><p>可以通过将 M 分解为旋转 + 缩放来查看这个椭圆的形状。其中𝜆1𝜆2是特征值</p>
-</li>
-</ul>
-<p><img alt="计算机视觉 04 Feature Detection · 16" decoding="async" height="250" loading="lazy" src="/media/f5c4f2c1ce3aa4714297.webp" tabindex="0" width="1401"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-eigenvalues</span></p>
-<ul>
-<li>特征值的解释：只有当𝜆1𝜆2都很大时，R才会很大，说明E在任何方向的变化都很大，此时为角点。否则𝜆1𝜆2任意一者小，R都会很小，不判定为角点</li>
-</ul>
-<p><img alt="Harris 角点响应" decoding="async" height="982" id="page-17" loading="lazy" src="/media/4c8f5a890298c96cac65.webp" tabindex="0" width="2388"/><span class="proof"><strong>Harris 角点响应</strong><span class="equation">R = det(M) − α tr(M)²<br/>= λ₁λ₂ − α(λ₁ + λ₂)²</span>α 常取 0.04 到 0.06。若只有一个特征值大，负项占优，通常对应边缘。两个特征值都大且相近时，响应显著为正。</span></p>
-<ul>
-<li>summary:<ol>
-<li>预处理：将输入图像转换为灰度并应用高斯滤波器 </li>
-<li>求梯度：应用 Sobel 算子查找 x 和 y 渐变值 </li>
-<li>求Harris 值：对于每个像素 p，考虑其周围一个 3×3 窗口，并计算第二个矩矩阵 M 和角强度函数 R </li>
-<li>设置阈值 R 和应用非最大值抑制NMS</li>
-</ol>
-</li>
-</ul>
-<h3 id="Properties-of-Corners-角点的性质">Properties of Corners(角点的性质)</h3><ul>
-<li><p>所有操作通过卷积完成，卷积操作具有平移不变性</p>
-</li>
-<li><p>旋转只会导致角旋转发生变化，特征值保持不变。角点具有旋转不变性</p>
-</li>
-<li><p>将仿射强度变化(颜色值的变化)定义为：𝐼𝑛𝑒𝑤 = 𝛼𝐼𝑜𝑙𝑑 + β(𝛼是对比度，β是明暗)。二阶矩矩阵 M 只取决于导数，所以 β 无关。但是，α 影响图像导数的缩放，并且存在阈值。角点对仿射强度变化部分不变</p>
-</li>
-<li><p>角点不随缩放而等变。欲使角点随缩放而等变，则可以使用高斯金字塔在尺度空间中执行 Harris 检测</p>
-</li>
-</ul>
-<p><img alt="计算机视觉 04 Feature Detection · 18" decoding="async" height="873" loading="lazy" src="/media/b49f9249e47230bfda17.webp" tabindex="0" width="2112"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-Harris Detection</span></p>
-<h2 id="Blobs-图像色块检测">Blobs(图像色块检测)</h2><ul>
-<li><p>Limitations of Points and Edges：</p>
-<ol>
-<li>Edge难以被定位</li>
-<li>角点可以被定位但是描述性低</li>
-</ol>
-</li>
-<li><p>Blobs：图像色块，是数字图像中与周围区域相比在属性（如亮度或颜色）上不同的区域</p>
-</li>
-<li><p>Blob 具有固定的位置和大小，可以localized，是很好的interest points</p>
-</li>
-<li><p>Blob detection是SIFT feature的前身</p>
-</li>
-<li><p>1D Blobs：和周围不一样，有两条边夹着Blobs,可以通过Edge detection完成Blobs检测</p>
-</li>
-</ul>
-<p><img alt="计算机视觉 04 Feature Detection · 19" decoding="async" height="987" loading="lazy" src="/media/ca79e94d8a021e6fdc15.webp" tabindex="0" width="2379"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-Edge detection</span></p>
-<h3 id="高斯梯度下的-Edge-Detection">高斯梯度下的 Edge Detection</h3><ul>
-<li><p>Filtering with convolution:𝑓 ∗ ℎ = ∫ 𝑓(𝜏) ℎ(𝑥 − 𝜏) 𝑑𝜏,其中*是卷积操作</p>
-</li>
-<li><p>Calculate gradient for edge detection:</p>
-</li>
-</ul>
-<p><img alt="计算机视觉 04 Feature Detection · 20" decoding="async" height="424" loading="lazy" src="/media/4f3fb94bbeb06f7d854f.png" tabindex="0" width="1086"/></p>
-<ul>
-<li><p>Extremum of 𝑓 ∗ ℎ′ is an edge：设𝑓(𝑥) = 𝑢(𝑥 − 𝑥0)为阶跃函数,ℎ(𝑥) = 𝐺𝛿(𝑥) is a Gaussian function:𝑓 ∗ ℎ′= 𝑓 ∗ ℎ′= 𝑓′∗ ℎ= 𝐺𝛿(𝑥) ∗ 𝛿(𝑥 − 𝑥0)= 𝐺𝛿(𝑥 − 𝑥0)</p>
-</li>
-<li><p>The edge is at the location of 𝑥:</p>
-</li>
-</ul>
-<p><img alt="计算机视觉 04 Feature Detection · 21" decoding="async" height="131" loading="lazy" src="/media/2b5ef393122c311f25ab.webp" tabindex="0" width="1136"/></p>
-<ul>
-<li>使用归一化高斯导数不依赖于 δ(冲击函数，采样函数) 的极值，即 f ∗ δ Gδ’</li>
-</ul>
-<h3 id="二阶高斯梯度下的-Edge-Detection">二阶高斯梯度下的 Edge Detection</h3><ul>
-<li>Extremum of 𝑓 ∗ ℎ′ is an edge → Zero-crossing of 𝑓 ∗ ℎ′′ is an edge</li>
-</ul>
-<p><img alt="计算机视觉 04 Feature Detection · 22" decoding="async" height="897" loading="lazy" src="/media/97e8a5ac4bc46a1d03c4.webp" tabindex="0" width="2357"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-Gaussian</span></p>
-<p><img alt="计算机视觉 04 Feature Detection · 23" decoding="async" height="921" loading="lazy" src="/media/bf499214575bff578312.webp" tabindex="0" width="2362"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-Gaussian</span></p>
-<h3 id="二阶高斯梯度下的-Blobs-Detection">二阶高斯梯度下的 Blobs Detection</h3><ul>
-<li>Blob小，极值点加强。一个边两个极值。与之匹配的机制σ是Blob的大小，极值σ的位置是Blob的位置。图像随着σ的变化而变化</li>
-</ul>
-<p><img alt="计算机视觉 04 Feature Detection · 24" decoding="async" height="927" loading="lazy" src="/media/a37d2bba8e1f4d8286dd.webp" tabindex="0" width="2369"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-Blob B</span></p>
-<ul>
-<li>Summary of 1D Blob Detection：</li>
-</ul>
-<p><img alt="计算机视觉 04 Feature Detection · 25" decoding="async" height="944" loading="lazy" src="/media/ed4e9dae279ddc8ad90d.webp" tabindex="0" width="2380"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-multiscale normalized the 2nd</span></p>
-<h3 id="2D-Blob-Detection-Laplacian-of-Gaussian">2D Blob Detection: Laplacian of Gaussian</h3><ul>
-<li>直观地说，我们可以用高斯的二阶导数 G′′（x; σ） 在 x 方向上检测Blob，然后用 G′′ (y;σ) 在 y 方向上检测Blob;，然后对两个方向求和</li>
-</ul>
-<p><img alt="高斯函数的拉普拉斯算子" decoding="async" height="332" id="page-26" loading="lazy" src="/media/033052b4acdf0c9fedbe.webp" tabindex="0" width="1570"/><span class="proof"><strong>高斯函数的拉普拉斯算子</strong><span class="equation">∇²f = ∂²f/∂x² + ∂²f/∂y²<br/>∇²G = [(x² + y²)/σ⁴ − 2/σ²] G</span>沿两个坐标轴分别求二阶导数再相加，便能同时响应不同方向的灰度变化。</span></p>
-<ul>
-<li>可以使用多尺度高斯归一化拉普拉斯算力（NLoG： σ²∇²G x， y;σ ）来检测二维Blob，即过滤具有不同σ值的图像，并提取极值</li>
-</ul>
-<h3 id="2D-Blob-Detection-Scale-Selection">2D Blob Detection: Scale Selection</h3><ul>
-<li>给定一个二进制圆和尺度为 σ 的 NLoG 滤波器，我们可以将结果计算为尺度 I（x， y; σ） 的函数：</li>
-</ul>
-<p><img alt="计算机视觉 04 Feature Detection · 27" decoding="async" height="626" loading="lazy" src="/media/220a5bc4e4fdc45ea24c.webp" tabindex="0" width="2316"/></p>
-<ul>
-<li>Summary of 2D Blob Detection：</li>
-</ul>
-<p><img alt="计算机视觉 04 Feature Detection · 28" decoding="async" height="905" loading="lazy" src="/media/3c3f3f74d4af6c01a648.webp" tabindex="0" width="2370"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-with different scales
-blob.</span></p>
-<h2 id="SIFT-Feature">SIFT Feature</h2><ul>
-<li><p>尺度不变关键点的显著图像特征</p>
-</li>
-<li><p>将Blob作为尺度不变的关键点:</p>
-<ol>
-<li>通过提取多尺度 NLoG 的极值来检测Blob</li>
-<li>如果重新缩放了Blob，仍然可以在 NLoG 的移位滤波输出中检测到</li>
-<li>在缩放归一化后，我们使Blob缩放不变</li>
-<li>Blob对旋转、遮挡、杂波或噪声也很鲁棒</li>
-</ol>
-</li>
-</ul>
-<h3 id="Fast-NLoG-Approximation-DoG">Fast NLoG Approximation: DoG</h3><ul>
-<li>高斯差值 （DoG） 是高斯归一化拉普拉斯量 （LoG） 的近似值和快速实现</li>
-</ul>
-<p><img alt="计算机视觉 04 Feature Detection · 29" decoding="async" height="939" loading="lazy" src="/media/acd9ed489c30e419ff03.webp" tabindex="0" width="2367"/></p>
-<h3 id="Blob-Detection-with-the-Image-Pyramid">Blob Detection with the Image Pyramid</h3><p><img alt="计算机视觉 04 Feature Detection · 30" decoding="async" height="943" loading="lazy" src="/media/3b6010f130f794abca51.webp" tabindex="0" width="2353"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-Scale
-（next
-Scale
-（first
-octave）
-Gaussian</span></p>
-<ul>
-<li>通过在当前和相邻比例（用圆圈标记）下将像素与 3x3x3 区域中的 26 个相邻像素进行比较来检测 DoG 图像的极值</li>
-</ul>
-<p><img alt="计算机视觉 04 Feature Detection · 31" decoding="async" height="576" loading="lazy" src="/media/021291b2bc8b86af2da6.webp" tabindex="0" width="2302"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-（first
-Gaussian
-Difference of</span></p>
-<h3 id="Blob-Keypoint-Selection">Blob Keypoint Selection</h3><p><img alt="计算机视觉 04 Feature Detection · 32" decoding="async" height="1007" loading="lazy" src="/media/b4368c530e31d5f934f6.webp" tabindex="0" width="2344"/></p>
-<h3 id="Computing-the-Principal-Orientation-of-the-Feature-计算特征的主方向">Computing the Principal Orientation of the Feature(计算特征的主方向)</h3><p><img alt="计算机视觉 04 Feature Detection · 33" decoding="async" height="802" loading="lazy" src="/media/9fe0c0c6c311259114c4.webp" tabindex="0" width="2366"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-Guassian weight
-Histrogram</span></p>
-<ul>
-<li><p>通过计算梯度的方向和幅度来构建梯度方向直方图，选择梯度方向直方图中的峰值方向作为特征的主方向</p>
-</li>
-<li><p>可以用主方向来消除旋转带来的变化</p>
-</li>
-<li><p>可以使用梯度直方图作为描述符，实施细节：</p>
-<ol>
-<li>使用关键点的缩放来选择图像的高斯模糊级别</li>
-<li>预先计算金字塔所有级别的梯度以提高效率</li>
-<li>使用高斯窗口（蓝色圆圈）以避免突然变化</li>
-<li>将特征标准化为单位长度以减少照明的影响</li>
-<li>在实践中，使用 4x4 本地窗口，每个窗口有 8 个方向，因此维度为 128</li>
-</ol>
-</li>
-</ul>
-<p><img alt="计算机视觉 04 Feature Detection · 34" decoding="async" height="1058" loading="lazy" src="/media/8fcf1790a78c3d9253b2.webp" tabindex="0" width="2251"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-Keypoint descriptor</span></p>
-<ul>
-<li>Summary of SIFT：</li>
-</ul>
-<p><img alt="计算机视觉 04 Feature Detection · 35" decoding="async" height="825" loading="lazy" src="/media/884a76e2700493fd90af.webp" tabindex="0" width="2372"/></p>
-<h3 id="Histogram-of-Oriented-Gradients-HoG-Feature">Histogram of Oriented Gradients (HoG) Feature</h3><ul>
-<li><p>局部物体的外观和形状可以通过梯度分布来表征，甚至无需精确了解梯度位置：</p>
-<ol>
-<li>将图像大小调整为 128x64，并计算每个像素的梯度</li>
-<li>将无符号梯度（幅度和角度）划分为 8x8 个单元格，并计算 9 点直方图</li>
-<li>将 2x2 单元格分组，步幅为 1</li>
-<li>标准化直方图（对照明和阴影具有鲁棒性）</li>
-</ol>
-</li>
-<li><p>HoG vs SIFT：</p>
-<ol>
-<li>对于计算：<ol>
-<li>HoG 特征以单一比例在密集网格中计算，而不进行主导方向对齐</li>
-<li>SIFT 特征在一组稀疏的比例不变关键点处计算，旋转以对齐其主导方向</li>
-</ol>
-</li>
-<li>对于用法：<ol start="2">
-<li>SIFT 功能针对稀疏宽基线匹配进行了优化</li>
-<li>HOG 功能用于空间形式的密集稳健编码</li>
-</ol>
-</li>
-</ol>
-</li>
-</ul>
-<h3 id="HoG-Feature-for-Detection">HoG Feature for Detection</h3><ul>
-<li><p>提取 HoG 特征并训练线性分类器 （SVM）</p>
-</li>
-<li><p>使用具有不同尺度的滑动窗口运行分类器</p>
-</li>
-</ul>
-<hr/>
-</article></main><a hidden class="back" href="#top" aria-label="返回顶部">↑</a><dialog aria-label="查看原图"><button aria-label="关闭">×</button><img alt=""></dialog></body></html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>计算机视觉 04 Feature Detection · w434</title>
+<meta name="theme-color" content="#fbf7ef"><link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/design.css?v=18fa3490e7"><script defer src="/site.js?v=57789d0f14"></script><link rel="stylesheet" href="/read.css?v=48001b0671"><link rel="stylesheet" href="/math/katex.min.css"><script defer src="/math/katex.min.js"></script><link rel="stylesheet" href="/sketches.css?v=e00c1d3fc5"><script defer src="/sketches.js?v=c9d94ef7d1"></script><script defer src="/read.js?v=ca457b8b08"></script></head>
+<body class="article-page learn"><nav id="top" aria-label="站点"><div><a class="brand" href="/"><svg viewBox="0 0 48 42" width="40" height="35" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"/><path fill="#bc744a" stroke="none" d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0"/></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a href="/notes/" aria-current="page">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a href="/notes/?search" aria-label="搜索笔记" class="find"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.9"/><path d="m16 16 5.2 5.2"/></svg></a></div></div></nav><main id="reader"><article><header class="mast"><div><div class="crumb"><a href="/notes/#vision">← 计算机视觉 · 04</a></div><h1>特征检测与匹配 <em>Feature Detection</em></h1><p class="question">窗框的边比角更长、更显眼，为什么跟踪时反而喜欢用角？</p></div><i class="stamp" aria-hidden="true" style="--x:0%;--y:0%"></i></header><nav class="tabs" aria-label="本篇目录"><div><div class="tablinks"><a href="#canny">细化边缘</a><a href="#derivatives">导数与噪声</a><a href="#harris">Harris 角点</a><a href="#blob">选择尺度</a><a href="#descriptors">SIFT 与 HOG</a><a href="#figures">图集</a></div><button class="spread" aria-pressed="false" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section class="chapter" id="canny" aria-label="细化边缘"><h2 class="part-label">细化边缘</h2><div class="front">
+<div class="text"><div class="standfirst"><p>把一小块窗框沿边挪动，它看起来没什么变化。把窗角挪动同样的距离，两条边至少有一条会错位。边缘检测关心哪里有突变，跟踪还要求我们能在两个方向上定位。</p>
+</div>
+<h2>弱一点的线也能留下来</h2>
+<p>点“逐步检测”。示例里先假定梯度都沿水平方向，只在左右邻居中寻找局部峰。低阈值为 4、高阈值为 8 时，两条同样强的短线可能得到完全不同的结果。</p>
+<p>试着把低阈值从 4 提到 5。左侧弯曲边界中间一个值为 4 的格子断开，下面的 7 即使比它亮，也失去了连到强边缘的路。</p>
+
+</div>
+<div class="sketch" data-demo="canny" data-args=""></div>
+</div>
+<ol class="route"><li>高斯平滑</li><li>计算梯度</li><li>非极大值抑制</li><li>双阈值与滞后追踪</li></ol>
+<div class="pair">
+<figure class="plate" id="fig-8"><img alt="图 8 · 水平方向、竖直方向的梯度以及合成幅值" data-index="8" decoding="async" height="596" loading="lazy" src="/media/5ec3cccb8fc1d874de0a.webp" tabindex="0" width="2351"/><figcaption><em>08</em> 水平方向、竖直方向的梯度以及合成幅值</figcaption></figure>
+<div class="text">
+<h2>梯度朝哪里？</h2>
+<div class="math equation">\nabla I=(I_x,I_y)^\top,\quad m=\sqrt{I_x^2+I_y^2}.</div><p><span class="math inline">\theta=\operatorname{atan2}(I_y,I_x)</span> 指向灰度上升最快的方向，局部边缘大致垂直于它。<strong>沿梯度方向</strong>比较两边的幅值，只保留局部峰，才能把一条宽亮带压成细线。两侧采样点落在格子间时可做插值。</p>
+
+</div>
+</div>
+<div class="pair">
+<div class="text">
+<h2>阈值判断还差一步</h2>
+<p>超过高阈值的峰作为种子。低于低阈值的峰丢弃。中间的候选要沿八邻域追踪，能够通过一串候选点与种子连接就保留。孤立的弱响应没有这种支持。</p>
+<p>这一步体现了两个不同的先验。边缘横截面很窄，而沿切线方向通常有连续性。</p>
+
+</div>
+<figure class="plate" id="fig-9"><img alt="图 9 · 抑制宽边之后，再根据幅值区分强弱候选" data-index="9" decoding="async" height="598" loading="lazy" src="/media/b7a4e1afad31d836e5e4.webp" tabindex="0" width="1244"/><figcaption><em>09</em> 抑制宽边之后，再根据幅值区分强弱候选</figcaption></figure>
+</div><a class="continue" href="#derivatives">导数与噪声 →</a></section><section class="chapter" id="derivatives" aria-label="导数与噪声"><h2 class="part-label">导数与噪声</h2><div class="choice">
+<section class="choice-pane" data-name="一维差分"><h3>一维差分</h3>
+<div class="pair">
+<figure class="plate" id="fig-2"><img alt="图 2 · 前向差分与对称的中心差分" data-index="2" decoding="async" height="677" loading="lazy" src="/media/789d2818f238b022e226.webp" tabindex="0" width="2336"/><figcaption><em>02</em> 前向差分与对称的中心差分</figcaption></figure>
+<div class="text">
+<p>相邻采样间距为 <span class="math inline">h</span>，中心差分为</p>
+<div class="math equation">I_x(x)\approx\frac{I(x+h)-I(x-h)}{2h}.</div><p>把两端在 <span class="math inline">x</span> 处做泰勒展开，偶次项相消，光滑处截断误差为 <span class="math inline">O(h^2)</span>。前向差分的截断误差为 <span class="math inline">O(h)</span>。</p>
+
+</div>
+</div>
+</section>
+<section class="choice-pane" data-name="二维 Sobel"><h3>二维 Sobel</h3>
+<div class="pair">
+<figure class="plate" id="fig-3"><img alt="图 3 · Prewitt 与 Sobel 在垂直于差分的方向上选择了不同的平滑权重" data-index="3" decoding="async" height="769" loading="lazy" src="/media/6616bd3a275c9f6d7abe.png" tabindex="0" width="2338"/><figcaption><em>03</em> Prewitt 与 Sobel 在垂直于差分的方向上选择了不同的平滑权重</figcaption></figure>
+<div class="text">
+<p>按互相关约定，可以把横向 Sobel 核分成一次纵向平滑和一次横向差分。</p>
+<div class="math equation">K_x=\frac18\begin{bmatrix}1\\2\\1\end{bmatrix}
+\begin{bmatrix}-1&amp;0&amp;1\end{bmatrix}.</div><p>另一个核为 <span class="math inline">K_y=K_x^\top</span>。省略归一化因子时，幅值阈值也要换尺度。</p>
+
+</div>
+</div>
+</section>
+<section class="choice-pane" data-name="噪声为何抢眼"><h3>噪声为何抢眼</h3>
+<div class="pair">
+<figure class="plate" id="fig-4"><img alt="图 4 · 带噪台阶的一阶差分中，真实的突变很难辨认" data-index="4" decoding="async" height="903" loading="lazy" src="/media/479a3a245b913f5d5174.webp" tabindex="0" width="2356"/><figcaption><em>04</em> 带噪台阶的一阶差分中，真实的突变很难辨认</figcaption></figure>
+<div class="text">
+<p>若相邻噪声独立、方差都是 <span class="math inline">\sigma_n^2</span>，两点相减后的噪声方差变为 <span class="math inline">2\sigma_n^2</span>。导数还要除以采样间距。沿空间缓慢变化的信号在差分后很弱，噪声可能主导结果。</p>
+
+</div>
+</div>
+</section>
+</div>
+<h2>为什么可以先对高斯核求导？</h2>
+<p>令 <span class="math inline">L=I*G_\sigma</span>，利用卷积积分中变量的位置，把导数移到光滑的核上。</p>
+<div class="math equation">\partial_x L(x)=\int I(t)\,\partial_xG_\sigma(x-t)\,dt
+=(I*G&#x27;_\sigma)(x).</div><p>对理想阶跃 <span class="math inline">I(x)=u(x-x_0)</span>，也可把导数移到阶跃上。它的导数是冲激，卷积后恰好得到平移后的高斯 <span class="math inline">G_\sigma(x-x_0)</span>。因此一阶导数在边缘处达到峰值，二阶导数在那里过零。仅仅过零还不够，噪声也会产生大量过零点。</p>
+
+<figure class="plate" id="fig-22"><img alt="图 22 · 理想阶跃、平滑后的阶跃、一阶峰和二阶过零位置对齐" data-index="22" decoding="async" height="897" loading="lazy" src="/media/97e8a5ac4bc46a1d03c4.webp" tabindex="0" width="2357"/><figcaption><em>22</em> 理想阶跃、平滑后的阶跃、一阶峰和二阶过零位置对齐</figcaption></figure><a class="continue" href="#harris">Harris 角点 →</a></section><section class="chapter" id="harris" aria-label="Harris 角点"><h2 class="part-label">Harris 角点</h2><div class="front">
+<div class="text">
+<h2>转动位移箭头</h2>
+<p>选“直边”，再把箭头转到 90°。向上平移的误差接近零，沿水平方向却很大。换到“拐角”，同样长度的位移朝哪个方向都不便宜。</p>
+<p>右侧椭圆表示同一个代价 <span class="math inline">E=1</span>。越扁，说明某个方向可以移动很远。图中使用三组示意特征值，主轴与坐标轴重合。</p>
+
+</div>
+<div class="sketch" data-demo="harris" data-args=""></div>
+</div>
+<h2>把移动窗口变成一个二次型</h2>
+<p>窗口平移 <span class="math inline">d=(u,v)^\top</span> 后，比较每处亮度差的平方。对足够小的位移，<span class="math inline">I(p+d)-I(p)\approx\nabla I(p)^\top d</span>。</p>
+<div class="math equation">\begin{aligned}
+E(d)&amp;=\sum_p w_p[I(p+d)-I(p)]^2\\
+&amp;\approx d^\top\underbrace{\left[\sum_p w_p
+\begin{pmatrix}I_x^2&amp;I_xI_y\\I_xI_y&amp;I_y^2\end{pmatrix}\right]}_M d.
+\end{aligned}</div><p><span class="math inline">M</span> 是非负加权外积之和，因而对称半正定。旋转到主轴坐标后，<span class="math inline">E=\lambda_1 u&#x27;^2+\lambda_2 v&#x27;^2</span>。等值线的半轴长与 <span class="math inline">1/\sqrt{\lambda_i}</span> 成正比。特征值为零时，那个方向没有提供定位约束。</p>
+
+<div class="twin">
+<aside class="case"><h3>Harris 响应</h3>
+<div class="math equation">R=\det M-k(\operatorname{tr}M)^2.</div><p>取 <span class="math inline">k=0.05</span>。若 <span class="math inline">\lambda_1=5,\lambda_2=0.1</span>，<span class="math inline">R=-0.8005</span>。平坦处接近 0，两个特征值都大且量级接近时响应显著为正。阈值后做空间极大值抑制。</p>
+
+</aside>
+<aside class="note"><h3>Shi–Tomasi 的读法</h3>
+<p>最不利的单位位移代价恰好是最小特征值。</p>
+<div class="math equation">\min_{\Vert d\Vert =1}d^\top Md=\lambda_{\min}.</div><p>跟踪器担心的正是那个变化最小的方向。它若有足够大的代价，就能把两个方向的运动都约束住。</p>
+
+</aside>
+</div>
+<details class="fold"><summary>换亮度、旋转或缩放，相同的角还能找到吗？</summary><div>
+<p>忽略采样和边界，平移使响应图跟着平移。旋转使矩阵的主轴一起旋转，特征值不变。若 <span class="math inline">I&#x27;=aI+b</span>，梯度抵消了常量 <span class="math inline">b</span>，但 <span class="math inline">M&#x27;=a^2M</span>，<span class="math inline">R&#x27;=a^4R</span>，固定阈值未必继续适用。</p>
+<p>改变图像大小会改变固定窗口看到的内容。可以在不同尺度分别检测，再决定哪个尺度最适合这个点。</p>
+
+<figure class="plate" id="fig-18"><img alt="图 18 · 直接缩放与在金字塔中选择对应层的区别" data-index="18" decoding="async" height="873" loading="lazy" src="/media/b49f9249e47230bfda17.webp" tabindex="0" width="2112"/><figcaption><em>18</em> 直接缩放与在金字塔中选择对应层的区别</figcaption></figure>
+</div></details><a class="continue" href="#blob">选择尺度 →</a></section><section class="chapter" id="blob" aria-label="选择尺度"><h2 class="part-label">选择尺度</h2><div class="front">
+<div class="text">
+<h2>给圆斑挑一把合适的尺子</h2>
+<p>实心圆的半径为 <span class="math inline">R</span>，虚线是尺度归一化高斯拉普拉斯核的零交叉圆。两者重合时，核的中心区正好覆盖目标，不会让外围的相反符号抵消太多响应。</p>
+<p>把圆半径放大两倍，看看右边峰值的位置和高度各自怎么变。</p>
+
+</div>
+<div class="sketch" data-demo="blob" data-args=""></div>
+</div>
+<p>在二维中，<span class="math inline">\nabla^2G=\partial_{xx}G+\partial_{yy}G</span>。乘上尺度因子，让不同尺度的响应可以比较。</p>
+<div class="math equation">\sigma^2\nabla^2G_\sigma(x,y)
+=\left(\frac{x^2+y^2}{\sigma^2}-2\right)G_\sigma(x,y).</div>
+<details class="fold"><summary>推导圆心处的响应和最佳尺度</summary><div>
+<p>以单位亮度圆盘、零背景为例。用极坐标积分，圆对称让角度项只剩 <span class="math inline">2\pi</span>。设 <span class="math inline">a=R^2/(2\sigma^2)</span>。</p>
+<div class="math equation">\begin{aligned}
+S&amp;=\int_0^R \left(\frac{r^2}{\sigma^2}-2\right)
+ e^{-r^2/(2\sigma^2)}\frac r{\sigma^2}\,dr\\
+&amp;=2\int_0^a(t-1)e^{-t}dt=-2ae^{-a}.
+\end{aligned}</div><p>绝对值的导数是 <span class="math inline">2e^{-a}(1-a)</span>，所以 <span class="math inline">a=1</span> 时最强，即 <span class="math inline">\sigma=R/\sqrt2</span>。理想圆盘上峰高不依赖半径。对真实目标，这个对应关系只能作为尺度直觉。</p>
+
+</div></details>
+<div class="pair">
+<figure class="plate" id="fig-29"><img alt="图 29 · 两个接近尺度的高斯相减，近似尺度归一化拉普拉斯" data-index="29" decoding="async" height="939" loading="lazy" src="/media/acd9ed489c30e419ff03.webp" tabindex="0" width="2367"/><figcaption><em>29</em> 两个接近尺度的高斯相减，近似尺度归一化拉普拉斯</figcaption></figure>
+<div class="text">
+<h2>用高斯差分省掉二阶核</h2>
+<p>由 <span class="math inline">\partial_\sigma G=\sigma\nabla^2G</span>，在 <span class="math inline">\sigma</span> 附近展开，</p>
+<div class="math equation">G_{k\sigma}-G_\sigma\approx(k-1)\sigma^2\nabla^2G_\sigma.</div><p>先建高斯金字塔，同组相邻层相减便得到 DoG。寻找极值时，同时检查当前层周围 8 个点，以及上下层各 9 个点。</p>
+
+</div>
+</div><a class="continue" href="#descriptors">SIFT 与 HOG →</a></section><section class="chapter" id="descriptors" aria-label="SIFT 与 HOG"><h2 class="part-label">SIFT 与 HOG</h2><ol class="route"><li>定位极值</li><li>剔除不稳定点</li><li>确定主方向</li><li>编码邻域梯度</li></ol>
+<div class="choice">
+<section class="choice-pane" data-name="定位"><h3>定位</h3>
+<div class="pair">
+<figure class="plate" id="fig-31"><img alt="图 31 · 空间加尺度构成 3 × 3 × 3 邻域，除中心外共有 26 个候选" data-index="31" decoding="async" height="576" loading="lazy" src="/media/021291b2bc8b86af2da6.webp" tabindex="0" width="2302"/><figcaption><em>31</em> 空间加尺度构成 3 × 3 × 3 邻域，除中心外共有 26 个候选</figcaption></figure>
+<div class="text">
+<p>极值位置可以用局部二次近似精细化。去掉对比度太低的点，还要排除边缘上沿某个方向定位不稳的点。SIFT 在这里用 DoG 的空间 Hessian 检查主曲率之比。</p>
+
+</div>
+</div>
+</section>
+<section class="choice-pane" data-name="定向"><h3>定向</h3>
+<div class="pair">
+<figure class="plate" id="fig-33"><img alt="图 33 · 按幅值与高斯距离加权，把梯度投到方向直方图" data-index="33" decoding="async" height="802" loading="lazy" src="/media/9fe0c0c6c311259114c4.webp" tabindex="0" width="2366"/><figcaption><em>33</em> 按幅值与高斯距离加权，把梯度投到方向直方图</figcaption></figure>
+<div class="text">
+<p>用选中的尺度决定采样范围与模糊层。取直方图高峰作为方向基准，再把邻域坐标和梯度方向都转到这个参考系。多个显著峰可以生成多个方向版本。</p>
+
+</div>
+</div>
+</section>
+<section class="choice-pane" data-name="描述"><h3>描述</h3>
+<div class="pair">
+<figure class="plate" id="fig-34"><img alt="图 34 · 各个子区域保留自己的方向分布，兼顾形状和相对位置" data-index="34" decoding="async" height="1058" loading="lazy" src="/media/8fcf1790a78c3d9253b2.webp" tabindex="0" width="2251"/><figcaption><em>34</em> 各个子区域保留自己的方向分布，兼顾形状和相对位置</figcaption></figure>
+<div class="text">
+<p>标准 SIFT 描述子把区域划成 <span class="math inline">4\times4</span> 个格子，每格记录 8 个方向，拼出 128 维向量。归一化减弱全局对比度的影响，截断过大的分量再归一化，可限制局部强梯度的支配作用。</p>
+
+</div>
+</div>
+</section>
+</div>
+<h2>同样统计方向，为什么行人检测会选 HOG？</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>问题</th>
+<th>SIFT 的常见做法</th>
+<th>经典行人检测中的 HOG</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>在哪里算</td>
+<td>稀疏的可重复关键点</td>
+<td>在检测窗里密集分格</td>
+</tr>
+<tr>
+<td>旋转怎么处理</td>
+<td>用局部主方向对齐</td>
+<td>保留相对图像的方向</td>
+</tr>
+<tr>
+<td>如何归一化</td>
+<td>关键点邻域的描述向量</td>
+<td>相邻且重叠的小块</td>
+</tr>
+<tr>
+<td>下游任务</td>
+<td>跨视角匹配与定位</td>
+<td>多尺度滑窗加线性分类器</td>
+</tr>
+</tbody>
+</table></div>
+
+<aside class="case"><h3>一扇 64 × 128 的检测窗</h3>
+<p>每 <span class="math inline">8\times8</span> 像素为一个单元格，得到 <span class="math inline">8\times16</span> 个格子。每格有 9 个无符号方向桶。相邻 <span class="math inline">2\times2</span> 格组成一块，步长一格，共 <span class="math inline">7\times15</span> 块。总维数 <span class="math inline">7\times15\times4\times9=3780</span>。</p>
+
+</aside>
+<fieldset class="quiz"><legend>把一个理想亮圆斑的半径加倍，归一化 LoG 在哪个尺度响应最强？</legend><div><button data-answer="0">原来的尺度</button><button data-answer="1">原来尺度的两倍</button><button data-answer="0">原来尺度的四倍</button></div><p aria-live="polite" hidden>峰值条件是半径与尺度之比固定。尺度跟着目标尺寸走，对齐后再比较描述子。</p></fieldset>
+<p><a href="https://docs.opencv.org/4.x/da/df5/tutorial_py_sift_intro.html">SIFT 的图示与实现</a> 展示了如何将空间与尺度上的极值变成可匹配的向量。</p>
+
+<div class="related"><a href="/post/26185b9c.html">计算机视觉 · 图像拼接 ↗</a><a href="/post/f9dac6c3.html">计算机视觉 · 光流估计 ↗</a><a href="/post/7a71bde5.html">计算机视觉 · 图像识别 ↗</a></div>
+<a class="continue" href="#figures">图集 →</a></section><section class="chapter" id="figures" aria-label="图集"><h2 class="part-label">图集</h2><div class="mosaic"><figure class="plate" id="fig-1"><img alt="图 1 · 图像剖面与一阶差分" data-index="1" decoding="async" height="751" loading="lazy" src="/media/582da3fafd64a57af33a.webp" tabindex="0" width="2361"/><figcaption><em>01</em> 图像剖面与一阶差分</figcaption></figure><figure class="plate" id="fig-5"><img alt="图 5 · 高斯导数滤波器" data-index="5" decoding="async" height="971" loading="lazy" src="/media/a45d1304cf41fd2a5282.webp" tabindex="0" width="2364"/><figcaption><em>05</em> 高斯导数滤波器</figcaption></figure><figure class="plate" id="fig-6"><img alt="图 6 · 梯度方向" data-index="6" decoding="async" height="135" loading="lazy" src="/media/e719c6eac83374e7b97c.png" tabindex="0" width="668"/><figcaption><em>06</em> 梯度方向</figcaption></figure><figure class="plate" id="fig-7"><img alt="图 7 · 梯度幅值" data-index="7" decoding="async" height="130" loading="lazy" src="/media/88e1e97f7bba33df6fe9.png" tabindex="0" width="769"/><figcaption><em>07</em> 梯度幅值</figcaption></figure><figure class="plate" id="fig-10"><img alt="图 10 · Canny 检测结果" data-index="10" decoding="async" height="668" loading="lazy" src="/media/83841b8a4a657f7d1255.webp" tabindex="0" width="2276"/><figcaption><em>10</em> Canny 检测结果</figcaption></figure><figure class="plate" id="fig-11"><img alt="图 11 · 移动平坦区、边与角点的窗口" data-index="11" decoding="async" height="652" loading="lazy" src="/media/d7990ba5b340cf83e334.webp" tabindex="0" width="2350"/><figcaption><em>11</em> 移动平坦区、边与角点的窗口</figcaption></figure><figure class="plate" id="fig-12"><img alt="图 12 · 加权窗口平方差" data-index="12" decoding="async" height="191" loading="lazy" src="/media/54276be9ff48fd6bdcf7.webp" tabindex="0" width="1779"/><figcaption><em>12</em> 加权窗口平方差</figcaption></figure><figure class="plate" id="fig-13"><img alt="图 13 · 泰勒展开" data-index="13" decoding="async" height="176" loading="lazy" src="/media/b6d62a8d2884ff219467.png" tabindex="0" width="1529"/><figcaption><em>13</em> 泰勒展开</figcaption></figure><figure class="plate" id="fig-14"><img alt="图 14 · 图像的小位移近似" data-index="14" decoding="async" height="495" loading="lazy" src="/media/17a6da02f196ddbe666c.webp" tabindex="0" width="2190"/><figcaption><em>14</em> 图像的小位移近似</figcaption></figure><figure class="plate" id="fig-15"><img alt="图 15 · 梯度外积与二次型" data-index="15" decoding="async" height="915" loading="lazy" src="/media/21b48c7d2a8c0c47312c.webp" tabindex="0" width="2379"/><figcaption><em>15</em> 梯度外积与二次型</figcaption></figure><figure class="plate" id="fig-16"><img alt="图 16 · 主轴与特征值" data-index="16" decoding="async" height="250" loading="lazy" src="/media/f5c4f2c1ce3aa4714297.webp" tabindex="0" width="1401"/><figcaption><em>16</em> 主轴与特征值</figcaption></figure><figure class="plate" id="fig-17"><img alt="图 17 · Harris 响应判据" data-index="17" decoding="async" height="982" loading="lazy" src="/media/4c8f5a890298c96cac65.webp" tabindex="0" width="2388"/><figcaption><em>17</em> Harris 响应判据</figcaption></figure><figure class="plate" id="fig-19"><img alt="图 19 · 一维边缘与色块" data-index="19" decoding="async" height="987" loading="lazy" src="/media/ca79e94d8a021e6fdc15.webp" tabindex="0" width="2379"/><figcaption><em>19</em> 一维边缘与色块</figcaption></figure><figure class="plate" id="fig-20"><img alt="图 20 · 交换卷积和微分" data-index="20" decoding="async" height="424" loading="lazy" src="/media/4f3fb94bbeb06f7d854f.png" tabindex="0" width="1086"/><figcaption><em>20</em> 交换卷积和微分</figcaption></figure><figure class="plate" id="fig-21"><img alt="图 21 · 高斯在中心的高度" data-index="21" decoding="async" height="131" loading="lazy" src="/media/2b5ef393122c311f25ab.webp" tabindex="0" width="1136"/><figcaption><em>21</em> 高斯在中心的高度</figcaption></figure><figure class="plate" id="fig-23"><img alt="图 23 · 高斯导数的幅度与尺度" data-index="23" decoding="async" height="921" loading="lazy" src="/media/bf499214575bff578312.webp" tabindex="0" width="2362"/><figcaption><em>23</em> 高斯导数的幅度与尺度</figcaption></figure><figure class="plate" id="fig-24"><img alt="图 24 · 不同尺度下的色块响应" data-index="24" decoding="async" height="927" loading="lazy" src="/media/a37d2bba8e1f4d8286dd.webp" tabindex="0" width="2369"/><figcaption><em>24</em> 不同尺度下的色块响应</figcaption></figure><figure class="plate" id="fig-25"><img alt="图 25 · 一维尺度选择" data-index="25" decoding="async" height="944" loading="lazy" src="/media/ed4e9dae279ddc8ad90d.webp" tabindex="0" width="2380"/><figcaption><em>25</em> 一维尺度选择</figcaption></figure><figure class="plate" id="fig-26"><img alt="图 26 · 二维高斯拉普拉斯" data-index="26" decoding="async" height="332" loading="lazy" src="/media/033052b4acdf0c9fedbe.webp" tabindex="0" width="1570"/><figcaption><em>26</em> 二维高斯拉普拉斯</figcaption></figure><figure class="plate" id="fig-27"><img alt="图 27 · 圆斑与滤波器的大小" data-index="27" decoding="async" height="626" loading="lazy" src="/media/220a5bc4e4fdc45ea24c.webp" tabindex="0" width="2316"/><figcaption><em>27</em> 圆斑与滤波器的大小</figcaption></figure><figure class="plate" id="fig-28"><img alt="图 28 · 多尺度斑点检测" data-index="28" decoding="async" height="905" loading="lazy" src="/media/3c3f3f74d4af6c01a648.webp" tabindex="0" width="2370"/><figcaption><em>28</em> 多尺度斑点检测</figcaption></figure><figure class="plate" id="fig-30"><img alt="图 30 · 组内平滑与跨组降采样" data-index="30" decoding="async" height="943" loading="lazy" src="/media/3b6010f130f794abca51.webp" tabindex="0" width="2353"/><figcaption><em>30</em> 组内平滑与跨组降采样</figcaption></figure><figure class="plate" id="fig-32"><img alt="图 32 · 对比度及主曲率筛选" data-index="32" decoding="async" height="1007" loading="lazy" src="/media/b4368c530e31d5f934f6.webp" tabindex="0" width="2344"/><figcaption><em>32</em> 对比度及主曲率筛选</figcaption></figure><figure class="plate" id="fig-35"><img alt="图 35 · SIFT 的三步归一化" data-index="35" decoding="async" height="825" loading="lazy" src="/media/884a76e2700493fd90af.webp" tabindex="0" width="2372"/><figcaption><em>35</em> SIFT 的三步归一化</figcaption></figure></div></section></div></article><nav class="neighbours" aria-label="前后篇"><a href="/post/204c5630.html">← 图像处理与滤波</a><a href="/post/26185b9c.html">图像拼接 →</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
+ <a class="up" href="#top" hidden aria-label="回到开头">↑</a>
+ <dialog id="zoom" aria-label="查看插图"><div class="zoom-body"><img alt=""></div><div class="zoom-tools"><button data-move="-1" aria-label="上一张">←</button><span></span><button data-move="1" aria-label="下一张">→</button><button id="actual" aria-label="切换原尺寸">放大</button><button id="exit" aria-label="关闭插图">×</button></div></dialog></body></html>

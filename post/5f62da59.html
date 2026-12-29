@@ -1,6 +1,9 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>可视计算与交互概论 notes整理第8-11章 | w434&#x27;s blog</title><link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="/design.css"><script defer src="/site.js"></script></head>
-<body><nav id="top"><a href="/">w434's blog</a><a href="/#posts">主页</a><a href="/notes/">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a></nav><main class="read"><article><h1>可视计算与交互概论 notes整理第8-11章</h1><details class="toc"><summary>目录</summary><a class="main" href="#第八章-几何表示">第八章 几何表示</a><a class="sub" href="#几何表示：描述三维物体的形状">几何表示：描述三维物体的形状</a><a class="sub" href="#多边形网格模型">多边形网格模型</a><a class="sub" href="#几何表面细分">几何表面细分</a><a class="sub" href="#网格参数化">网格参数化</a><a class="main" href="#第九章-几何处理">第九章 几何处理</a><a class="sub" href="#离散微分几何">离散微分几何</a><a class="sub" href="#网格平滑">网格平滑</a><a class="sub" href="#网格简化">网格简化</a><a class="sub" href="#网格编辑">网格编辑</a><a class="main" href="#第十章-几何变换">第十章 几何变换</a><a class="sub" href="#二维几何变换">二维几何变换</a><a class="sub" href="#三维几何变换">三维几何变换</a><a class="sub" href="#坐标变换">坐标变换</a><a class="sub" href="#铰接模型">铰接模型</a><a class="sub" href="#投影变换">投影变换</a><a class="main" href="#第十一章-几何重建">第十一章 几何重建</a><a class="sub" href="#点云的注册">点云的注册</a><a class="sub" href="#点云的表面重建">点云的表面重建</a><a class="sub" href="#点云的模型拟合">点云的模型拟合</a></details><h2 id="第八章-几何表示">第八章 几何表示</h2><ul>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>可视计算与交互概论 notes整理第8-11章 · w434</title>
+<meta name="theme-color" content="#fbf7ef"><link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/design.css?v=18fa3490e7"><script defer src="/site.js?v=57789d0f14"></script><link rel="stylesheet" href="/read.css?v=48001b0671"><script defer src="/read.js?v=ca457b8b08"></script></head>
+<body class="article-page bound"><nav id="top" aria-label="站点"><div><a class="brand" href="/"><svg viewBox="0 0 48 42" width="40" height="35" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"/><path fill="#bc744a" stroke="none" d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0"/></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a href="/notes/" aria-current="page">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a href="/notes/?search" aria-label="搜索笔记" class="find"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.9"/><path d="m16 16 5.2 5.2"/></svg></a></div></div></nav><main id="reader"><article class="study"><h1>可视计算与交互概论 notes整理第8-11章</h1><details class="toc"><summary>目录</summary><a class="main" href="#第八章-几何表示">第八章 几何表示</a><a class="sub" href="#几何表示：描述三维物体的形状">几何表示：描述三维物体的形状</a><a class="sub" href="#多边形网格模型">多边形网格模型</a><a class="sub" href="#几何表面细分">几何表面细分</a><a class="sub" href="#网格参数化">网格参数化</a><a class="main" href="#第九章-几何处理">第九章 几何处理</a><a class="sub" href="#离散微分几何">离散微分几何</a><a class="sub" href="#网格平滑">网格平滑</a><a class="sub" href="#网格简化">网格简化</a><a class="sub" href="#网格编辑">网格编辑</a><a class="main" href="#第十章-几何变换">第十章 几何变换</a><a class="sub" href="#二维几何变换">二维几何变换</a><a class="sub" href="#三维几何变换">三维几何变换</a><a class="sub" href="#坐标变换">坐标变换</a><a class="sub" href="#铰接模型">铰接模型</a><a class="sub" href="#投影变换">投影变换</a><a class="main" href="#第十一章-几何重建">第十一章 几何重建</a><a class="sub" href="#点云的注册">点云的注册</a><a class="sub" href="#点云的表面重建">点云的表面重建</a><a class="sub" href="#点云的模型拟合">点云的模型拟合</a></details><h2 id="第八章-几何表示">第八章 几何表示</h2><ul>
 <li>在几何部分，如何表示空间中的几何体是贯穿其中的主题</li>
 </ul>
 <h3 id="几何表示：描述三维物体的形状">几何表示：描述三维物体的形状</h3><ul>
@@ -40,7 +43,7 @@
 <li><p>例如一个四面体就可以按照如下的方式进行记录。这种数据结构通过共享顶点位置，减少了存储占用，同时保证了网格的整体性，即改变一个顶点在 3 维空间中的位置可以让与该顶点有关的所有三角面片发生移动</p>
 </li>
 </ul>
-<p><img alt="可视计算与交互概论 notes整理第8-11章 · 1" decoding="async" height="648" loading="lazy" src="/media/4c1212c1ba8db0401dcc.webp" tabindex="0" width="1960"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+<p><img alt="可视计算与交互概论 notes整理第8-11章 · 1" decoding="async" height="648" loading="lazy" src="/media/4c1212c1ba8db0401dcc.webp" tabindex="0" width="1960"/><span class="scan" hidden="">自动识别，公式以原图为准
 VERTICES
 TRIANGLES</span></p>
 <h4 id="四边形网格">四边形网格</h4><ul>
@@ -94,7 +97,7 @@ TRIANGLES</span></p>
 <h3 id="网格参数化">网格参数化</h3><ul>
 <li>网格参数化 (mesh parameterization)是将三维和二维联系起来的桥梁</li>
 </ul>
-<p><img alt="可视计算与交互概论 notes整理第8-11章 · 6" decoding="async" height="651" loading="lazy" src="/media/2c7d00a2d959b7a01a55.webp" tabindex="0" width="2035"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+<p><img alt="可视计算与交互概论 notes整理第8-11章 · 6" decoding="async" height="651" loading="lazy" src="/media/2c7d00a2d959b7a01a55.webp" tabindex="0" width="2035"/><span class="scan" hidden="">自动识别，公式以原图为准
 texture and lighting</span></p>
 <ul>
 <li><p>纹理映射技术：通过二维纹理空间和三维曲面之间的对应关系，计算三维曲面上每一点颜色值。这个过程需要建立三维曲面和二维纹理平面之间的一一映射，也就是参数化的过程，即计算三维空间曲面的每个网格顶点对应的两个纹理空间中坐标值 (u, v)</p>
@@ -221,7 +224,7 @@ texture and lighting</span></p>
 <h5 id="余切拉普拉斯">余切拉普拉斯</h5><ul>
 <li>通过局部平均区域思想得到的余切拉普拉斯 (cotangent Laplacian)：以通过混合有限元 (mixed finite element) 或者有限体积(finite volume) 方法得到</li>
 </ul>
-<p><img alt="可视计算与交互概论 notes整理第8-11章 · 17" decoding="async" height="1171" loading="lazy" src="/media/a9c4a3e2edb5c381825a.webp" tabindex="0" width="2308"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+<p><img alt="可视计算与交互概论 notes整理第8-11章 · 17" decoding="async" height="1171" loading="lazy" src="/media/a9c4a3e2edb5c381825a.webp" tabindex="0" width="2308"/><span class="scan" hidden="">自动识别，公式以原图为准
 在计算的时候，我们分别考虑每个三角形的积分，如图9.3所示，因为在一个三角形网格上，
 梯度是不变的，同时带入法向的定义：
 将梯度的定义带入其中，得到
@@ -285,7 +288,7 @@ texture and lighting</span></p>
 <li><p>这种设置方式优于取边中点或局部区域平均，可以更好地保留模型的几何特征。利用这种贪心的思想，通过不断的迭代坍缩，我们就能实现对网格的简化</p>
 </li>
 </ul>
-<p><img alt="可视计算与交互概论 notes整理第8-11章 · 23" decoding="async" height="546" loading="lazy" src="/media/2a398eb09e0d831b908c.webp" tabindex="0" width="1891"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+<p><img alt="可视计算与交互概论 notes整理第8-11章 · 23" decoding="async" height="546" loading="lazy" src="/media/2a398eb09e0d831b908c.webp" tabindex="0" width="1891"/><span class="scan" hidden="">自动识别，公式以原图为准
 average
 error quadric
 格，蓝色代表经过边坍缩后的网格.</span></p>
@@ -421,7 +424,7 @@ error quadric
 </ol>
 </li>
 </ul>
-<p><img alt="可视计算与交互概论 notes整理第8-11章 · 37" decoding="async" height="401" loading="lazy" src="/media/b50c33fcdd25f37c176d.webp" tabindex="0" width="1842"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+<p><img alt="可视计算与交互概论 notes整理第8-11章 · 37" decoding="async" height="401" loading="lazy" src="/media/b50c33fcdd25f37c176d.webp" tabindex="0" width="1842"/><span class="scan" hidden="">自动识别，公式以原图为准
 pitch</span></p>
 <ul>
 <li><p>欧拉角的选取有很多种，除了用三个不同的轴，也有用两个轴（如 ZXZ）的表示方法，以及绕固定轴（全局）和运动轴（局部）的区别</p>
@@ -446,12 +449,12 @@ pitch</span></p>
 <li><p>罗德里格斯公式的推导：采取拆分的思想，将旋转向量 x 拆分成与旋转轴 a 平行的分量 x// 和垂直分量 x2D，其中x// 旋转前后不变，只需要考虑 x2D 的变化：</p>
 </li>
 </ul>
-<p><img alt="可视计算与交互概论 notes整理第8-11章 · 39" decoding="async" height="651" loading="lazy" src="/media/19698bcf2c5733e82984.webp" tabindex="0" width="2244"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+<p><img alt="可视计算与交互概论 notes整理第8-11章 · 39" decoding="async" height="651" loading="lazy" src="/media/19698bcf2c5733e82984.webp" tabindex="0" width="2244"/><span class="scan" hidden="">自动识别，公式以原图为准
 我们可以直接推出轴角定义下的旋转矩阵：</span></p>
 <ul>
 <li>轴角表示法非常直观且紧凑，但有个很大的缺点是很难进行旋转的插值</li>
 </ul>
-<h3 id="坐标变换">坐标变换</h3><p><img alt="可视计算与交互概论 notes整理第8-11章 · 40" decoding="async" height="600" loading="lazy" src="/media/bf982098f6c35c336190.webp" tabindex="0" width="1939"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+<h3 id="坐标变换">坐标变换</h3><p><img alt="可视计算与交互概论 notes整理第8-11章 · 40" decoding="async" height="600" loading="lazy" src="/media/bf982098f6c35c336190.webp" tabindex="0" width="1939"/><span class="scan" hidden="">自动识别，公式以原图为准
 LookAt
 LookFrom
 二维坐标变换
@@ -482,7 +485,7 @@ LookFrom
 <li><p>人体的各个关节限制了相连部分运动的范围，这样组成的整体称为铰接模型（Articulated Model）</p>
 </li>
 </ul>
-<p><img alt="可视计算与交互概论 notes整理第8-11章 · 44" decoding="async" height="940" loading="lazy" src="/media/59a1bac2e95c9a16a143.webp" tabindex="0" width="2304"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+<p><img alt="可视计算与交互概论 notes整理第8-11章 · 44" decoding="async" height="940" loading="lazy" src="/media/59a1bac2e95c9a16a143.webp" tabindex="0" width="2304"/><span class="scan" hidden="">自动识别，公式以原图为准
 torso
 shoulder
 neck
@@ -549,14 +552,14 @@ head</span></p>
 <li><p>此时的观察体是棱台形状，近剪切面 znear 小，远剪切面 zfar 大．考虑棱台内任意一点 (x, y, z)，根据相似原理，它在平面上映射的位置满足：</p>
 </li>
 </ul>
-<p><img alt="可视计算与交互概论 notes整理第8-11章 · 47" decoding="async" height="1006" loading="lazy" src="/media/b24740d9102dddaf9d95.webp" tabindex="0" width="1431"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+<p><img alt="可视计算与交互概论 notes整理第8-11章 · 47" decoding="async" height="1006" loading="lazy" src="/media/b24740d9102dddaf9d95.webp" tabindex="0" width="1431"/><span class="scan" hidden="">自动识别，公式以原图为准
 到最后一位，得到变换，
 平面 far，上述的变换矩阵均可以用这些变量表示.</span></p>
 <hr/>
 <h2 id="第十一章-几何重建">第十一章 几何重建</h2><ul>
 <li>几何重建是计算机视觉和计算机图形学中的一个经典问题，在计算机视觉和图形学中，几何重建研究如何恢复目标物体（场景）的三维几何形状</li>
 </ul>
-<p><img alt="可视计算与交互概论 notes整理第8-11章 · 48" decoding="async" height="652" loading="lazy" src="/media/e9bdcef7a60c7c762a32.webp" tabindex="0" width="2128"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+<p><img alt="可视计算与交互概论 notes整理第8-11章 · 48" decoding="async" height="652" loading="lazy" src="/media/e9bdcef7a60c7c762a32.webp" tabindex="0" width="2128"/><span class="scan" hidden="">自动识别，公式以原图为准
 重建室内场景.</span></p>
 <ul>
 <li><p>点云 (Point Cloud) 是几何重建的一种主要的三维表示方法。形式上来说，点云是指一组三维空间中坐标的集合：{(xi, yi, zi)|i = 1, 2, . . . , N}</p>
@@ -632,7 +635,7 @@ head</span></p>
 <li><p>严格意义上来说，德劳内三角剖分并不是一种算法，而是指一类满足了特定条件的三角剖分。条件是：生成结果中，任何三角形的外接圆内，都不包含任何点，这样的三角剖分最大化了“所有三角形中最小的内角”</p>
 </li>
 </ul>
-<p><img alt="可视计算与交互概论 notes整理第8-11章 · 50" decoding="async" height="699" loading="lazy" src="/media/0c749afd68519cc1749e.webp" tabindex="0" width="1782"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+<p><img alt="可视计算与交互概论 notes整理第8-11章 · 50" decoding="async" height="699" loading="lazy" src="/media/0c749afd68519cc1749e.webp" tabindex="0" width="1782"/><span class="scan" hidden="">自动识别，公式以原图为准
 图11.5：平面上十三个点的德劳内三角剖分结果，通过画出每个三角形的外接圆，可以看到
 任何一个外接圆内都不包含点.</span></p>
 <ul>
@@ -662,7 +665,7 @@ head</span></p>
 <li><p>泊松表面重建则并不直接构造三角网格，而是首先通过构建符号距离函数 (Signed Distance Function) 这一隐式表示，然后再通过行进立方体 (Marching Cubes) 算法，从 SDF中提取出三角网格</p>
 </li>
 </ul>
-<p><img alt="可视计算与交互概论 notes整理第8-11章 · 52" decoding="async" height="514" loading="lazy" src="/media/8d1b0eccd06af5e47806.webp" tabindex="0" width="1522"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+<p><img alt="可视计算与交互概论 notes整理第8-11章 · 52" decoding="async" height="514" loading="lazy" src="/media/8d1b0eccd06af5e47806.webp" tabindex="0" width="1522"/><span class="scan" hidden="">自动识别，公式以原图为准
 Surface</span></p>
 <ul>
 <li><p>泊松表面重建基于这样一个观察：对于一个空间中的实体 M，如果我们定义一个指示函数 χM 来标识其表面 ∂M，内部的点都具有 1 的函数值，外部的点都具有 0 的函数值，那么该指示函数的梯度场 ∇χM 就只在 ∂M 上具有非零梯度。表面上某一点梯度的方向与该点的法向量恰好反向，因此一个带有法向量的点云 V 可以被看作是指示函数梯度场在边界上的一个采样</p>
@@ -711,7 +714,7 @@ Surface</span></p>
 <li><p>对于点云中的某个点 (xi, yi, zi)，我们定义误差：Li = (Axi + Byi + Czi + D)²。则总误差：</p>
 </li>
 </ul>
-<p><img alt="可视计算与交互概论 notes整理第8-11章 · 55" decoding="async" height="735" loading="lazy" src="/media/a0c880ae37b084df613c.webp" tabindex="0" width="1752"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+<p><img alt="可视计算与交互概论 notes整理第8-11章 · 55" decoding="async" height="735" loading="lazy" src="/media/a0c880ae37b084df613c.webp" tabindex="0" width="1752"/><span class="scan" hidden="">自动识别，公式以原图为准
 则总误差：
 使用奇异值分解（SVD）解最小二乘拟合问题：</span></p>
 <ul>
@@ -742,4 +745,6 @@ Surface</span></p>
 </li>
 </ul>
 <hr/>
-</article></main><a hidden class="back" href="#top" aria-label="返回顶部">↑</a><dialog aria-label="查看原图"><button aria-label="关闭">×</button><img alt=""></dialog></body></html>
+</article><nav class="neighbours" aria-label="前后篇"><a href="/post/b19143e7.html">← 第 5–7 章</a><a href="/post/5c433cb.html">第 12–14 章 →</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
+ <a class="up" href="#top" hidden aria-label="回到开头">↑</a>
+ <dialog id="zoom" aria-label="查看插图"><div class="zoom-body"><img alt=""></div><div class="zoom-tools"><button data-move="-1" aria-label="上一张">←</button><span></span><button data-move="1" aria-label="下一张">→</button><button id="actual" aria-label="切换原尺寸">放大</button><button id="exit" aria-label="关闭插图">×</button></div></dialog></body></html>

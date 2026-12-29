@@ -1,6 +1,9 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>可视计算与交互概论 notes整理第12-14章 | w434&#x27;s blog</title><link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="/design.css"><script defer src="/site.js"></script></head>
-<body><nav id="top"><a href="/">w434's blog</a><a href="/#posts">主页</a><a href="/notes/">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a></nav><main class="read"><article><h1>可视计算与交互概论 notes整理第12-14章</h1><details class="toc"><summary>目录</summary><a class="main" href="#第十二章-光照和着色">第十二章 光照和着色</a><a class="sub" href="#什么是着色">什么是着色</a><a class="sub" href="#光照">光照</a><a class="sub" href="#反射模型">反射模型</a><a class="sub" href="#光栅化">光栅化</a><a class="sub" href="#着色模型">着色模型</a><a class="sub" href="#总结">总结</a><a class="sub" href="#风格化渲染">风格化渲染</a><a class="main" href="#第十三章-图形管线">第十三章 图形管线</a><a class="sub" href="#光栅化渲染总结">光栅化渲染总结</a><a class="sub" href="#图形管线与硬件-API">图形管线与硬件 API</a><a class="sub" href="#专用图形硬件——GPU">专用图形硬件——GPU</a><a class="sub" href="#图形管线的新进展">图形管线的新进展</a><a class="main" href="#第十四章-纹理映射">第十四章 纹理映射</a><a class="sub" href="#纹理映射">纹理映射</a><a class="sub" href="#纹理坐标插值">纹理坐标插值</a><a class="sub" href="#纹理反走样">纹理反走样</a><a class="sub" href="#各向异性-Mipmap（Anisotropic-Mipmap）">各向异性 Mipmap（Anisotropic Mipmap）</a><a class="sub" href="#纹理应用">纹理应用</a></details><h2 id="第十二章-光照和着色">第十二章 光照和着色</h2><h3 id="什么是着色">什么是着色</h3><ul>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>可视计算与交互概论 notes整理第12-14章 · w434</title>
+<meta name="theme-color" content="#fbf7ef"><link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/design.css?v=18fa3490e7"><script defer src="/site.js?v=57789d0f14"></script><link rel="stylesheet" href="/read.css?v=48001b0671"><script defer src="/read.js?v=ca457b8b08"></script></head>
+<body class="article-page bound"><nav id="top" aria-label="站点"><div><a class="brand" href="/"><svg viewBox="0 0 48 42" width="40" height="35" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"/><path fill="#bc744a" stroke="none" d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0"/></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a href="/notes/" aria-current="page">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a href="/notes/?search" aria-label="搜索笔记" class="find"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.9"/><path d="m16 16 5.2 5.2"/></svg></a></div></div></nav><main id="reader"><article class="study"><h1>可视计算与交互概论 notes整理第12-14章</h1><details class="toc"><summary>目录</summary><a class="main" href="#第十二章-光照和着色">第十二章 光照和着色</a><a class="sub" href="#什么是着色">什么是着色</a><a class="sub" href="#光照">光照</a><a class="sub" href="#反射模型">反射模型</a><a class="sub" href="#光栅化">光栅化</a><a class="sub" href="#着色模型">着色模型</a><a class="sub" href="#总结">总结</a><a class="sub" href="#风格化渲染">风格化渲染</a><a class="main" href="#第十三章-图形管线">第十三章 图形管线</a><a class="sub" href="#光栅化渲染总结">光栅化渲染总结</a><a class="sub" href="#图形管线与硬件-API">图形管线与硬件 API</a><a class="sub" href="#专用图形硬件——GPU">专用图形硬件——GPU</a><a class="sub" href="#图形管线的新进展">图形管线的新进展</a><a class="main" href="#第十四章-纹理映射">第十四章 纹理映射</a><a class="sub" href="#纹理映射">纹理映射</a><a class="sub" href="#纹理坐标插值">纹理坐标插值</a><a class="sub" href="#纹理反走样">纹理反走样</a><a class="sub" href="#各向异性-Mipmap（Anisotropic-Mipmap）">各向异性 Mipmap（Anisotropic Mipmap）</a><a class="sub" href="#纹理应用">纹理应用</a></details><h2 id="第十二章-光照和着色">第十二章 光照和着色</h2><h3 id="什么是着色">什么是着色</h3><ul>
 <li>着色（shading）:为几何体的表面加上材质的过程，或者说着色是绘制几何体表面的颜色使得它看起来像我们设定的材质的过程</li>
 </ul>
 <h3 id="光照">光照</h3><ul>
@@ -185,7 +188,7 @@
 <li><p>最简单的绘制三维物体表面的方法：光栅化 + 深度缓存 +Phong 着色</p>
 </li>
 </ul>
-<h3 id="风格化渲染">风格化渲染</h3><p><img alt="可视计算与交互概论 notes整理第12-14章 · 14" decoding="async" height="1047" loading="lazy" src="/media/e7491c51ba3a998bafd1.webp" tabindex="0" width="2098"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+<h3 id="风格化渲染">风格化渲染</h3><p><img alt="可视计算与交互概论 notes整理第12-14章 · 14" decoding="async" height="1047" loading="lazy" src="/media/e7491c51ba3a998bafd1.webp" tabindex="0" width="2098"/><span class="scan" hidden="">自动识别，公式以原图为准
 ［Hertzmann et.al 2000］
 ARCANE</span></p>
 <ul>
@@ -247,7 +250,7 @@ ARCANE</span></p>
 <li>对三角形内的像素点，遍历所有光源，将着色叠加得到像素点颜色</li>
 <li>计算三角形在此处的深度值，如果相对于 z-buffer 深度更浅，更新 z-buffer，并将此处颜色写入 framebuffer</li>
 <li>对所有三角形进行 3-5 步操作</li>
-<li>将 framebuffer 同步到显示器，渲染结果被显示在屏幕上<br/> <img alt="可视计算与交互概论 notes整理第12-14章 · 18" decoding="async" height="360" loading="lazy" src="/media/73de28e1a43f7128d70c.webp" tabindex="0" width="1127"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+<li>将 framebuffer 同步到显示器，渲染结果被显示在屏幕上<br/> <img alt="可视计算与交互概论 notes整理第12-14章 · 18" decoding="async" height="360" loading="lazy" src="/media/73de28e1a43f7128d70c.webp" tabindex="0" width="1127"/><span class="scan" hidden="">自动识别，公式以原图为准
 Application
 Geometry
 Rasterization
@@ -281,7 +284,7 @@ Processing</span></li>
 <li><p>顶点着色器仅能修改顶点位置而不能增加/删除顶点，为此 OpenGL 的图形管线后续加入了曲面细分和几何着色阶段，大大增加了几何处理阶段的自由发挥空间</p>
 </li>
 </ul>
-<p><img alt="可视计算与交互概论 notes整理第12-14章 · 19" decoding="async" height="1009" loading="lazy" src="/media/f4033703b5c1f900635e.webp" tabindex="0" width="1742"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+<p><img alt="可视计算与交互概论 notes整理第12-14章 · 19" decoding="async" height="1009" loading="lazy" src="/media/f4033703b5c1f900635e.webp" tabindex="0" width="1742"/><span class="scan" hidden="">自动识别，公式以原图为准
 Vertex Specification
 Tessellation
 Geometry Shader
@@ -331,7 +334,7 @@ Per-Sample Operations</span></p>
 </ol>
 </li>
 </ul>
-<h3 id="专用图形硬件——GPU">专用图形硬件——GPU</h3><p><img alt="可视计算与交互概论 notes整理第12-14章 · 20" decoding="async" height="950" loading="lazy" src="/media/57baa50636e2ce6d99fd.webp" tabindex="0" width="1725"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+<h3 id="专用图形硬件——GPU">专用图形硬件——GPU</h3><p><img alt="可视计算与交互概论 notes整理第12-14章 · 20" decoding="async" height="950" loading="lazy" src="/media/57baa50636e2ce6d99fd.webp" tabindex="0" width="1725"/><span class="scan" hidden="">自动识别，公式以原图为准
 Memory Controller</span></p>
 <ul>
 <li><p>GPU 中包含一个统管任务的 Giga Thread Engine 和几个不同的GPC（Graphics Processing Cluster），每个 GPC 又包含若干 SM（Streaming Multiprocessor）和一个 Raster Engine</p>
@@ -390,7 +393,7 @@ Memory Controller</span></p>
 <li><p>在曲面细分和几何着色器加入管线之前，这些操作只能在 CPU 上进行，然后传递到 GPU，这大大影响了渲染程序的渲染效率。现在，借助图形管线中的几何处理部分，这些算法都可以在 GPU 上实现，从而减少了 CPU-GPU 的通信成本，提高了渲染性能</p>
 </li>
 </ul>
-<p><img alt="可视计算与交互概论 notes整理第12-14章 · 21" decoding="async" height="650" loading="lazy" src="/media/488b461a50b47d18b44e.webp" tabindex="0" width="1666"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+<p><img alt="可视计算与交互概论 notes整理第12-14章 · 21" decoding="async" height="650" loading="lazy" src="/media/488b461a50b47d18b44e.webp" tabindex="0" width="1666"/><span class="scan" hidden="">自动识别，公式以原图为准
 TRADITIONAL PIPELINE
 FETCH
 VERTEX
@@ -440,7 +443,7 @@ Optional Expansion</span></p>
 <h3 id="纹理映射">纹理映射</h3><ul>
 <li>纹理坐标（Texture Coordinate），记为 (u, v)，所以也可以称其为 uv 坐标：们可以通过该二维坐标坐标访问到上面的颜色值</li>
 </ul>
-<p><img alt="可视计算与交互概论 notes整理第12-14章 · 22" decoding="async" height="629" loading="lazy" src="/media/88b8f06e882a9c4c0c2d.webp" tabindex="0" width="1125"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+<p><img alt="可视计算与交互概论 notes整理第12-14章 · 22" decoding="async" height="629" loading="lazy" src="/media/88b8f06e882a9c4c0c2d.webp" tabindex="0" width="1125"/><span class="scan" hidden="">自动识别，公式以原图为准
 Wood
 Iron</span></p>
 <ul>
@@ -455,7 +458,7 @@ Iron</span></p>
 <li><p>展 uv（UVUnwrapping）：几何体上记录的 uv 信息一般在建模完成之后由艺术家给定。简单的几何体我们可以直接给出解析的 uv 坐标：单位球上每个点 r 的 uv 坐标可以写成：</p>
 </li>
 </ul>
-<p><img alt="可视计算与交互概论 notes整理第12-14章 · 23" decoding="async" height="759" loading="lazy" src="/media/23c6050ab521cce90c80.webp" tabindex="0" width="1702"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+<p><img alt="可视计算与交互概论 notes整理第12-14章 · 23" decoding="async" height="759" loading="lazy" src="/media/23c6050ab521cce90c80.webp" tabindex="0" width="1702"/><span class="scan" hidden="">自动识别，公式以原图为准
 3-D Model
 Texture</span></p>
 <p><img alt="可视计算与交互概论 notes整理第12-14章 · 24" decoding="async" height="141" loading="lazy" src="/media/a68572d9753b37985e0d.webp" tabindex="0" width="1278"/></p>
@@ -495,7 +498,7 @@ Texture</span></p>
 <li><p>最邻近方法有明显的锯齿，双线性插值就能得到比较平滑的效果，双三次插值在头发丝等地方更为平滑，但是在大片区域上跟双线性插值并没有明显差别</p>
 </li>
 </ul>
-<p><img alt="可视计算与交互概论 notes整理第12-14章 · 28" decoding="async" height="630" loading="lazy" src="/media/d2cb2775b2f1bf0bada7.webp" tabindex="0" width="2288"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+<p><img alt="可视计算与交互概论 notes整理第12-14章 · 28" decoding="async" height="630" loading="lazy" src="/media/d2cb2775b2f1bf0bada7.webp" tabindex="0" width="2288"/><span class="scan" hidden="">自动识别，公式以原图为准
 Nearest
 Bilinear
 Bicubic</span></p>
@@ -616,7 +619,7 @@ Bicubic</span></p>
 <li><p>环境光遮蔽贴图能够使几何体上的明暗质感更加突出，同时实时开销低</p>
 </li>
 </ul>
-<p><img alt="可视计算与交互概论 notes整理第12-14章 · 36" decoding="async" height="774" loading="lazy" src="/media/5a774686d70ed8b5fcec.webp" tabindex="0" width="2305"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+<p><img alt="可视计算与交互概论 notes整理第12-14章 · 36" decoding="async" height="774" loading="lazy" src="/media/5a774686d70ed8b5fcec.webp" tabindex="0" width="2305"/><span class="scan" hidden="">自动识别，公式以原图为准
 Ambient occlusion
 occlusion</span></p>
 <h4 id="程序贴图">程序贴图</h4><ul>
@@ -629,7 +632,7 @@ occlusion</span></p>
 <li><p>希望贴图有更真实的效果，也可以采用计算机生成 + 手工制作细节的方法生成高质量的重复纹理</p>
 </li>
 </ul>
-<p><img alt="可视计算与交互概论 notes整理第12-14章 · 37" decoding="async" height="533" loading="lazy" src="/media/2d6de1082c4dedbe9f3c.webp" tabindex="0" width="2271"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+<p><img alt="可视计算与交互概论 notes整理第12-14章 · 37" decoding="async" height="533" loading="lazy" src="/media/2d6de1082c4dedbe9f3c.webp" tabindex="0" width="2271"/><span class="scan" hidden="">自动识别，公式以原图为准
 Repeating texture
 Seamless repeating texture</span></p>
 <h4 id="阴影贴图">阴影贴图</h4><ul>
@@ -644,4 +647,6 @@ Seamless repeating texture</span></p>
 </ul>
 <p><img alt="可视计算与交互概论 notes整理第12-14章 · 38" decoding="async" height="662" loading="lazy" src="/media/b6ae85f0e54edbf999e7.webp" tabindex="0" width="2286"/></p>
 <hr/>
-</article></main><a hidden class="back" href="#top" aria-label="返回顶部">↑</a><dialog aria-label="查看原图"><button aria-label="关闭">×</button><img alt=""></dialog></body></html>
+</article><nav class="neighbours" aria-label="前后篇"><a href="/post/5f62da59.html">← 第 8–11 章</a><a href="/post/8ab5b2fd.html">第 15–17 章 →</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
+ <a class="up" href="#top" hidden aria-label="回到开头">↑</a>
+ <dialog id="zoom" aria-label="查看插图"><div class="zoom-body"><img alt=""></div><div class="zoom-tools"><button data-move="-1" aria-label="上一张">←</button><span></span><button data-move="1" aria-label="下一张">→</button><button id="actual" aria-label="切换原尺寸">放大</button><button id="exit" aria-label="关闭插图">×</button></div></dialog></body></html>

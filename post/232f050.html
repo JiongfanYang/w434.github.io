@@ -1,365 +1,175 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>生成模型基础 03 Transformer Model | w434&#x27;s blog</title><link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="/design.css"><script defer src="/site.js"></script></head>
-<body><nav id="top"><a href="/">w434's blog</a><a href="/#posts">主页</a><a href="/notes/">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a></nav><main class="read"><article><h1>生成模型基础 03 Transformer Model</h1><details class="toc"><summary>目录</summary><a class="main" href="#Transformer-Model">Transformer Model</a><a class="sub" href="#Transformer-components">Transformer components</a><a class="sub" href="#Transformer-vaiants">Transformer vaiants</a></details><h2 id="Transformer-Model">Transformer Model</h2><h3 id="Transformer-components">Transformer components</h3><h4 id="Challenging-language-understanding-NLP-问题">Challenging language understanding(NLP 问题)</h4><ul>
-<li><p>Long term dependency:</p>
-<ol>
-<li>e.g.指代消岐：我的书柜太宽了，而且非常重，我没有办法把它搬出书房，“它”的指代是？</li>
-<li>解决方法：Attention</li>
-</ol>
-</li>
-<li><p>Sophisticated meaning:</p>
-<ol>
-<li>e.g. 多重否定：我原以为这部电影挺无聊的，没想到还不错，“原以为”，“无聊”，“没”，“还不错”</li>
-<li>解决方法：Feed Forward network</li>
-</ol>
-</li>
-<li><p>Word order matters a lot:</p>
-<ol>
-<li>e.g. 词语顺序敏感：屡败屡战，屡战屡败</li>
-<li>解决方法：Position encoding</li>
-</ol>
-</li>
-</ul>
-<hr/>
-<h4 id="Key-module-attention-layer-for-long-term-interaction">Key module: attention layer for long-term interaction</h4><p><img alt="生成模型基础 03 Transformer Model · 1" decoding="async" height="768" loading="lazy" src="/media/98da8f67664ac19d606e.webp" tabindex="0" width="1572"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-Feed
-Forward
-Output
-Softmax
-Feed
-Attention
-Masked
-Attention
-Input
-Embedding
-Output
-Outputs</span></p>
-<ul>
-<li><p>假设词有独立含义，可以用有语义信息的向量表示(本质上是word embedding)</p>
-</li>
-<li><p>Attention的作用：已知词含义，求每个词在上下文关联中的含义</p>
-<ol>
-<li>输入：n个词向量，输出：n个基于上下文理解的含义[x1,x2,…,xn] -&gt; [z1,z2,…,zn]</li>
-<li>希望zi在包含自身含义时还包含其他信息，比x更多更准的信息：<ol>
-<li>必须收集有选择性的信息</li>
-<li>不同词不同上下文，选择方法和范式不同</li>
-</ol>
-</li>
-</ol>
-</li>
-</ul>
-<hr/>
-<h4 id="How-to-understand-attention">How to understand attention?</h4><section class="lab"><h4>注意力如何分配权重</h4><p>一个查询与三个键的点积分别为 4、2、0。令键的维数为 4，除以 √4 后得到 2、1、0。改变温度 T，比较归一化后的权重。</p>
-<label>温度 T <input id="temp" max="300" min="10" type="range" value="100"/><b id="tv"></b></label>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>生成模型基础 03 Transformer Model · w434</title>
+<meta name="theme-color" content="#fbf7ef"><link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/design.css?v=18fa3490e7"><script defer src="/site.js?v=57789d0f14"></script><link rel="stylesheet" href="/read.css?v=48001b0671"><link rel="stylesheet" href="/math/katex.min.css"><script defer src="/math/katex.min.js"></script><link rel="stylesheet" href="/labs.css?v=798d70f26b"><script defer src="/labs.js?v=1c53ee5ba0"></script><link rel="stylesheet" href="/sketches.css?v=e00c1d3fc5"><script defer src="/sketches.js?v=c9d94ef7d1"></script><script defer src="/read.js?v=ca457b8b08"></script></head>
+<body class="article-page learn"><nav id="top" aria-label="站点"><div><a class="brand" href="/"><svg viewBox="0 0 48 42" width="40" height="35" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"/><path fill="#bc744a" stroke="none" d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0"/></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a href="/notes/" aria-current="page">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a href="/notes/?search" aria-label="搜索笔记" class="find"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.9"/><path d="m16 16 5.2 5.2"/></svg></a></div></div></nav><main id="reader"><article><header class="mast"><div><div class="crumb"><a href="/notes/#generative">← 生成模型基础 · 03</a></div><h1>Transformer 的注意力机制 <em>Transformer</em></h1><p class="question">“猫追球，它滚走了。”读到“它”，模型从哪儿找线索？</p></div><i class="stamp" aria-hidden="true" style="--x:100%;--y:0%"></i></header><nav class="tabs" aria-label="本篇目录"><div><div class="tablinks"><a href="#lookup">读一次注意力</a><a href="#heads">多头与前馈</a><a href="#norm">残差与归一化</a><a href="#position">位置从哪来</a><a href="#figures">图集</a></div><button class="spread" aria-pressed="false" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section class="chapter" id="lookup" aria-label="读一次注意力"><h2 class="part-label">读一次注意力</h2><div class="front">
+<div class="text"><div class="standfirst"><p>注意力把一次读取分成两步。先根据查询和键的匹配程度决定<strong>从哪个位置读多少</strong>，再把这些位置携带的值混在一起。匹配用的特征和真正读出的内容可以不同。</p>
+</div>
+<h2>让查询稍微偏向“球”</h2>
+<p>在这层双向注意力的简化例子中，每个词的值只取一个分量。左右移动查询偏向，比较猫和球的权重。把温度调低，最大的分数会表现得更突出。</p>
+<p>即使猫和球同样匹配，读出的值也未必为零。这里的分数是人为设置的例子，和真实的指代消解预测有区别。</p>
+
+</div>
+<div class="sketch" data-demo="attention" data-args=""></div>
+</div>
+<h2>给每个位置三个身份</h2>
+<p>令 <span class="math inline">X\in\mathbb R^{n\times d}</span>，每行对应一个词元。三次线性映射给出 <span class="math inline">Q=XW_Q</span>、<span class="math inline">K=XW_K</span>、<span class="math inline">V=XW_V</span>。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>量</th>
+<th>形状</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>查询 <span class="math inline">Q</span></td>
+<td><span class="math inline">n\times d_k</span></td>
+<td>当前位置希望从上下文里找什么</td>
+</tr>
+<tr>
+<td>键 <span class="math inline">K</span></td>
+<td><span class="math inline">n\times d_k</span></td>
+<td>各位置可用哪些特征进行匹配</td>
+</tr>
+<tr>
+<td>值 <span class="math inline">V</span></td>
+<td><span class="math inline">n\times d_v</span></td>
+<td>按权重传递的内容</td>
+</tr>
+</tbody>
+</table></div>
+<div class="math equation">A=\operatorname{softmax}_{\rm row}
+\left(\frac{QK^\top}{\sqrt{d_k}}+M\right),\qquad Z=AV.</div><p><span class="math inline">M</span> 给可见位置加零，给不可见位置加负无穷。每一行至少需要有一个可用位置。双向读取允许参考“滚走”，而因果语言模型在“它”所在的行还不能读到下一项。</p>
+
+<details class="fold"><summary>缩放为什么是平方根？</summary><div>
+<p>假设各分量独立、中心为零、方差为一，且查询与键独立，则 <span class="math inline">q_\ell k_\ell</span> 方差为一。点积是 <span class="math inline">d_k</span> 个乘积的和，方差约为 <span class="math inline">d_k</span>。除以标准差 <span class="math inline">\sqrt{d_k}</span>，可让初始分数的量级更稳定。</p>
+<p>如果一个权重已经接近 1，softmax 的对角导数 <span class="math inline">p_i(1-p_i)</span> 就很小。缩放有助于避免维数上升时过早饱和。这是初始化尺度上的直觉，训练后各分量不必继续独立。</p>
+
+</div></details>
+<section class="lab"><h4>注意力如何分配权重</h4><p>一个查询与三个键的点积分别为 4、2、0。令键的维数为 4，除以 √4 后得到 2、1、0。改变温度 T，比较归一化后的权重。</p>
+<label>温度 T <input id="temp" type="range" min="10" max="300" value="100"><b id="tv"></b></label>
 <div id="weights"></div><output id="mix"></output>
-<p>每个分数先除以 T，再取指数，最后除以三项之和。温度越小，最高分占比越大。这里的值向量只取一个维度，分别为 3、−1、2，输出是它们的加权和。</p><a class="ref" href="https://d2l.ai/chapter_attention-mechanisms-and-transformers/attention-scoring-functions.html">延伸阅读 · Dive into Deep Learning ↗</a></section><ul>
-<li><p>哈希表：由(keys, value)对组合构成，判断 k 和 q 是否完全对应</p>
-<ol>
-<li>若完全对应，则返回 v</li>
-<li>若不完全对应，则返回空</li>
-</ol>
-</li>
-<li><p>Attention 可以理解为 soft version 的哈希表：</p>
-<ol>
-<li>不考察 k 和 q 是否完全对应，而是考察二者的相关性，决定线性加权系数</li>
-<li>不直接返回 v ，而是根据相关性进行 v 的线性组合，返回线性组合计算结果</li>
-</ol>
-</li>
-<li><p>输入每个词的词向量 xi ，首先根据矩阵 Wq , Wk , Wv 计算出每个词的 qi , ki , vi</p>
-</li>
-<li><p>每个词的 qi 要和所有的 ki 作用(点乘，本质上是计算相关程度)，计算长序列每两个词的相似性</p>
-</li>
-<li><p>点乘结果需要 ÷√dk 得到 score ，÷√dk 因为点乘值可能很大，训练不稳定：期望为0，但是方差不为0(为dk)，导致score很大，softmax后可能为0或者1，不利于学习</p>
-</li>
-<li><p>得到 qi·kj/√dk 后经过 softmax 得到 xij</p>
-</li>
-</ul>
-<p><img alt="生成模型基础 03 Transformer Model · 2" decoding="async" height="657" loading="lazy" src="/media/f59e2eb7a4fe4f2c4f52.png" tabindex="0" width="1719"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-word
-Natural
-Language
-Score
-Softmax
-minima at the
-training</span></p>
-<ul>
-<li>xij 实质上线性加权的权重，其构成的矩阵称之为注意力矩阵 A ，然后再与 v 作用得到最后的输出 zi</li>
-</ul>
-<p><img alt="生成模型基础 03 Transformer Model · 3" decoding="async" height="324" loading="lazy" src="/media/6a52617f404db97a9071.png" tabindex="0" width="1688"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-Natural
-Language
-Score</span></p>
-<ul>
-<li>同理计算每个词向量，可得[z1,z2,…,zn]：</li>
-</ul>
-<p><img alt="生成模型基础 03 Transformer Model · 4" decoding="async" height="792" loading="lazy" src="/media/b36f92ed458253682d48.png" tabindex="0" width="1647"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-Natural
-Processing
-Natural
-Processing
-word
-Natural
-Processing
-Score
-Softmax</span></p>
-<hr/>
-<h4 id="The-compact-form-of-attention">The compact form of attention</h4><ul>
-<li><p>问题：代码不能按照如上方式实现，需要进一步优化</p>
-</li>
-<li><p>attention的输入：X = [x1,x2,…,xn]，每个词都对应的d的vector，X ∈ Rnxd</p>
-<ol>
-<li>对于第一层attention，𝑋 由词word embedding组成</li>
-<li>对于中建城attention，X 由前一层的输出结果组成</li>
-</ol>
-</li>
-<li><p>构建 Q , K , V： 𝑄 = 𝑋𝑊q ∈ 𝑅𝑛×𝑑𝑘, 𝐾 = 𝑋𝑊k, 𝑉 = 𝑋𝑊v</p>
-</li>
-<li><p>计算相关矩阵： 𝐸 = 𝑄𝐾𝑇/√𝑑 ∈ 𝑅𝑛×𝑛</p>
-<ol>
-<li>每两个 vector 都需要计算 correlation</li>
-<li>Q 是 nxd 维，K 是 nxd 维，Q·K.T 得到 nxn 矩阵</li>
-<li>第i行第j列描述了第i个query和第j个key的相似程度</li>
-</ol>
-</li>
-<li><p>归一化相关矩阵：𝐴 = 𝑠𝑜𝑓𝑡𝑚𝑎𝑥(𝐸)</p>
-</li>
-<li><p>线性组合得到输出： output = 𝐴v</p>
-</li>
-<li><p>以上操作都为矩阵乘法，均可并行加速</p>
-</li>
-</ul>
-<hr/>
-<h4 id="Multi-head-attention">Multi-head attention</h4><ul>
-<li><p>每个 head 都有不同的自己的 𝑊q, 𝑊k, 𝑊v，从而增加了数据量和模型复杂程度</p>
-</li>
-<li><p>线性组合得到输出：output = 𝑐𝑜𝑛𝑐𝑎𝑡𝑒 [𝐴𝑉]</p>
-</li>
-<li><p>代码实现如下：</p>
-</li>
-</ul>
-<pre><span class="line"><span class="keyword">def</span> <span class="title function_">multi_head_attention_forward</span>(<span class="params"></span></span><br/><span class="line"><span class="params">    query: Tensor,</span></span><br/><span class="line"><span class="params">    key: Tensor,</span></span><br/><span class="line"><span class="params">    value: Tensor,</span></span><br/><span class="line"><span class="params">    embed_dim_to_check: <span class="built_in">int</span>,</span></span><br/><span class="line"><span class="params">    num_heads: <span class="built_in">int</span>,</span></span><br/><span class="line"><span class="params">    in_proj_weight: Tensor,</span></span><br/><span class="line"><span class="params">    in_proj_bias: Tensor,</span></span><br/><span class="line"><span class="params">    bias_k: <span class="type">Optional</span>[Tensor],</span></span><br/><span class="line"><span class="params">    bias_v: <span class="type">Optional</span>[Tensor],</span></span><br/><span class="line"><span class="params">    add_zero_attn: <span class="built_in">bool</span>,</span></span><br/><span class="line"><span class="params">    dropout_p: <span class="built_in">float</span>,</span></span><br/><span class="line"><span class="params">    out_proj_weight: Tensor,</span></span><br/><span class="line"><span class="params">    out_proj_bias: Tensor,</span></span><br/><span class="line"><span class="params">    training: <span class="built_in">bool</span> = <span class="literal">True</span>,</span></span><br/><span class="line"><span class="params">    key_padding_mask: <span class="type">Optional</span>[Tensor] = <span class="literal">None</span>,</span></span><br/><span class="line"><span class="params">    need_weights: <span class="built_in">bool</span> = <span class="literal">True</span>,</span></span><br/><span class="line"><span class="params">    attn_mask: <span class="type">Optional</span>[Tensor] = <span class="literal">None</span>,</span></span><br/><span class="line"><span class="params">    use_separate_proj_weight: <span class="built_in">bool</span> = <span class="literal">False</span>,</span></span><br/><span class="line"><span class="params">    q_proj_weight: <span class="type">Optional</span>[Tensor] = <span class="literal">None</span>,</span></span><br/><span class="line"><span class="params">    k_proj_weight: <span class="type">Optional</span>[Tensor] = <span class="literal">None</span>,</span></span><br/><span class="line"><span class="params">    v_proj_weight: <span class="type">Optional</span>[Tensor] = <span class="literal">None</span>,</span></span><br/><span class="line"><span class="params">    static_k: <span class="type">Optional</span>[Tensor] = <span class="literal">None</span>,</span></span><br/><span class="line"><span class="params">    static_v: <span class="type">Optional</span>[Tensor] = <span class="literal">None</span>,</span></span><br/><span class="line"><span class="params"></span>) -&gt; <span class="type">Tuple</span>[Tensor, <span class="type">Optional</span>[Tensor]]:</span><br/><span class="line"></span><br/><span class="line"></span><br/><span class="line">    attn_output_weights = torch.bmm(q, k.transpose(<span class="number">1</span>, <span class="number">2</span>))</span><br/><span class="line">    <span class="keyword">assert</span> <span class="built_in">list</span>(attn_output_weights.size()) == [bsz * num_heads, tgt_len, src_len]</span><br/><span class="line"></span><br/><span class="line">    <span class="keyword">if</span> attn_mask <span class="keyword">is</span> <span class="keyword">not</span> <span class="literal">None</span>:</span><br/><span class="line">        <span class="keyword">if</span> attn_mask.dtype == torch.<span class="built_in">bool</span>:</span><br/><span class="line">            attn_output_weights.masked_fill_(attn_mask, <span class="built_in">float</span>(<span class="string">"-inf"</span>))</span><br/><span class="line">        <span class="keyword">else</span>:</span><br/><span class="line">            attn_output_weights += attn_mask</span><br/><span class="line"></span><br/><span class="line">    <span class="keyword">if</span> key_padding_mask <span class="keyword">is</span> <span class="keyword">not</span> <span class="literal">None</span>:</span><br/><span class="line">        attn_output_weights = attn_output_weights.view(bsz, num_heads, tgt_len, src_len)</span><br/><span class="line">        attn_output_weights = attn_output_weights.masked_fill(</span><br/><span class="line">            key_padding_mask.unsqueeze(<span class="number">1</span>).unsqueeze(<span class="number">2</span>),</span><br/><span class="line">            <span class="built_in">float</span>(<span class="string">"-inf"</span>),</span><br/><span class="line">        )</span><br/><span class="line">        attn_output_weights = attn_output_weights.view(bsz * num_heads, tgt_len, src_len)</span><br/><span class="line"></span><br/><span class="line">    attn_output_weights = softmax(attn_output_weights, dim=-<span class="number">1</span>)</span><br/><span class="line">    attn_output_weights = dropout(attn_output_weights, p=dropout_p, training=training)</span><br/><span class="line"></span><br/><span class="line">    attn_output = torch.bmm(attn_output_weights, v)</span><br/><span class="line">    <span class="keyword">assert</span> <span class="built_in">list</span>(attn_output.size()) == [bsz * num_heads, tgt_len, head_dim]</span><br/><span class="line">    attn_output = attn_output.transpose(<span class="number">0</span>, <span class="number">1</span>).contiguous().view(tgt_len, bsz, embed_dim)</span><br/><span class="line">    attn_output = linear(attn_output, out_proj_weight, out_proj_bias)</span><br/><span class="line"></span><br/><span class="line">    <span class="keyword">if</span> need_weights:</span><br/><span class="line">        <span class="comment"># average attention weights over heads</span></span><br/><span class="line">        attn_output_weights = attn_output_weights.view(bsz, num_heads, tgt_len, src_len)</span><br/><span class="line">        <span class="keyword">return</span> attn_output, attn_output_weights.<span class="built_in">sum</span>(dim=<span class="number">1</span>) / num_heads</span><br/><span class="line">    <span class="keyword">else</span>:</span><br/><span class="line">        <span class="keyword">return</span> attn_output, <span class="literal">None</span></span><br/><span class="line"></span><br/></pre>
-<p><img alt="生成模型基础 03 Transformer Model · 5" decoding="async" height="135" loading="lazy" src="/media/0132e3492b209943deb5.png" tabindex="0" width="635"/></p>
-<ul>
-<li><p>严格来说 attention 是非线性，因为 softmax 操作是非线性的</p>
-</li>
-<li><p>但是非线性不多，attention 的功能主要在于收集和组织可以看到上下文信息的数据，功能类似于线性</p>
-</li>
-</ul>
-<hr/>
-<h4 id="Key-module-FFN-feed-forward-network">Key module: FFN (feed-forward network)</h4><p><img alt="生成模型基础 03 Transformer Model · 6" decoding="async" height="738" loading="lazy" src="/media/a2099cb8dc75df3633d9.webp" tabindex="0" width="1655"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-Forward
-Output
-Softmax
-Feed
-Multi-Head
-Attention
-Multi-Head
-Attention
-Masked
-Attention
-Positional
-Encoding
-Input
-Embedding
-Output
-Inputs
-Outputs</span></p>
-<ul>
-<li><p>问题：现在的信息只是手机和组织，但是并不能处理复杂的信息，还需进一步整合信息以理解语言的复杂性</p>
-</li>
-<li><p>FFN 输入: attention output zi</p>
-</li>
-<li><p>𝐹𝐹𝑁 (𝑧𝑖) = 𝑊²𝜎(𝑊𝑧𝑖)</p>
-</li>
-<li><p>𝜎 是非线性函数，通常使用GeLU，GeLU在0附近可导:</p>
-</li>
-</ul>
-<p><img alt="生成模型基础 03 Transformer Model · 7" decoding="async" height="339" loading="lazy" src="/media/35b5377609eb66e2381e.webp" tabindex="0" width="624"/></p>
-<ul>
-<li><p>𝜎(𝑊𝑧𝑖)中的 W 是 hidden layer，通常非常大</p>
-</li>
-<li><p>在各个位置独立处理：</p>
-</li>
-</ul>
-<p><img alt="生成模型基础 03 Transformer Model · 8" decoding="async" height="190" loading="lazy" src="/media/6a2e9d10ded2d3546fb7.png" tabindex="0" width="469"/></p>
-<hr/>
-<h4 id="Residual-connection">Residual connection</h4><p><img alt="生成模型基础 03 Transformer Model · 9" decoding="async" height="746" loading="lazy" src="/media/260d19ec92ff1d356277.webp" tabindex="0" width="1612"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-Output
-Probabilities
-Softmax
-Feed
-Attention
-Masked
-Multi-Head
-Attention
-Positional
-Input
-Output
-Inputs
-Outputs
-（shifted right）</span></p>
-<p><img alt="生成模型基础 03 Transformer Model · 10" decoding="async" height="560" loading="lazy" src="/media/705e7d481ff515d7d998.webp" tabindex="0" width="1579"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-Residual network architecture
-loss landscape and make
-training easier！
-［no residuals］
-［residuals］</span></p>
-<ul>
-<li>使用 residual connection 可以带来更好的优化效果</li>
-</ul>
-<h4 id="Layer-normalization">Layer normalization</h4><p><img alt="生成模型基础 03 Transformer Model · 11" decoding="async" height="753" loading="lazy" src="/media/7f6c4155d3a3b41d748e.webp" tabindex="0" width="1637"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-• Residual connection
-Feed
-Output
-Softmax
-Linear
-Feed
-Forward
-Multi-Head
-Attention
-Positional
-Encoding
-Positional
-Encoding
-Input
-Embedding
-Outputs</span></p>
-<ul>
-<li><p>应该着重注意 layer normalization:</p>
-<ol>
-<li>很多 paper 和 code 的 layer normalization 是不一致的</li>
-<li>很容易出现 bugs</li>
-</ol>
-</li>
-<li><p>变量的呈现方式是 tensors:</p>
-<ol>
-<li>输入：x</li>
-<li>中间变量：zi</li>
-</ol>
-</li>
-<li><p>tensor 比矩阵要多一维度：batch_size * sequence_length * embed_dim</p>
-</li>
-<li><p>T[i][j][k]:第 i 句的第 j 个 token 的第 k 维的值</p>
-</li>
-<li><p>T[i][j][:]:隐去第 k 维，第 i 句的第 j 个 token 的 embedding vector</p>
-</li>
-<li><p>T[:][j][k]:隐去第 i 维，都取第 j 个 token 的第 k 维</p>
-</li>
-<li><p>不同的归一化方法沿不同维度计算均值和方差，但公式相同：</p>
-</li>
-</ul>
-<p><img alt="生成模型基础 03 Transformer Model · 12" decoding="async" height="130" loading="lazy" src="/media/ac21703628b1809b7707.webp" tabindex="0" width="484"/></p>
-<ul>
-<li>Layer normalization: 沿着 embedding 维度归一化，对每一个 batch 中的(sentence, position)对：<ol>
-<li>获取(中间层)的embedding</li>
-<li>计算其均值和方差</li>
-<li>对 embedding 层进行归一化</li>
-</ol>
-</li>
-</ul>
-<hr/>
-<h3 id="Transformer-vaiants">Transformer vaiants</h3><h4 id="Two-different-structures">Two different structures</h4><ul>
-<li><p>问题：如何组织这些部分组件，前后顺序应该是怎样的</p>
-</li>
-<li><p>现在常见的 transformer 通常有两种结构：</p>
-</li>
-</ul>
-<p><img alt="生成模型基础 03 Transformer Model · 13" decoding="async" height="598" loading="lazy" src="/media/089af1cf16d026c21d51.webp" tabindex="0" width="1762"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-addition
-Multi-Head
-Attention
-Pre-LN Transformer
-addition
-Attention
-Layer Norm</span></p>
-<ul>
-<li><p>区别：输入是否可以“直通”输出，是否存在非线性</p>
-</li>
-<li><p>右侧结构输入可以“直通”输出，而左侧的结构优化不稳定</p>
-</li>
-</ul>
-<hr/>
-<h4 id="Unstable-training-of-Post-LN-Transformer">Unstable training of Post-LN Transformer</h4><ul>
-<li><p>Transformer 在大多数序列任务中都取得了优异的表现。但是在成功的背后 transformer 的训练是非常不稳定并且需要很多技巧的</p>
-</li>
-<li><p>训练需要：big data + big model + 对超参数选择极其敏感</p>
-</li>
-<li><p>优化 transformer 非常困难，因为 transformer 的 lr decay 函数非常敏感，会造成训练不稳定</p>
-</li>
-<li><p>transformer 的 lr 需要预热阶段，从小增大再减小，且高点极其敏感</p>
-</li>
-</ul>
-<p><img alt="生成模型基础 03 Transformer Model · 14" decoding="async" height="555" loading="lazy" src="/media/7c4f7f10a33ba0f242b1.png" tabindex="0" width="1701"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-rate
-sensitive
-一般模型学习率随训练的变化
-Transformer学习率随训练的变化
-Learning
-epochs/iterations</span></p>
-<hr/>
-<h4 id="Stable-training-of-Pre-LN-Transformer">Stable training of Pre-LN Transformer</h4><ul>
-<li>而右侧结构无上述问题，原因：梯度分布值较为一致</li>
-</ul>
-<p><img alt="生成模型基础 03 Transformer Model · 15" decoding="async" height="504" loading="lazy" src="/media/14bebf51ff2f415a0714.webp" tabindex="0" width="1670"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-Post-LN （after warm-up）
-Layer
-Post-LN （init）
-Layer</span></p>
-<hr/>
-<h4 id="Key-module-positional-encoding">Key module: positional encoding</h4><ul>
-<li><p>位置编码常见有三种：绝对位置编码、相对位置编码、旋转位置编码</p>
-</li>
-<li><p>绝对位置编码：</p>
-<ol>
-<li>位置中的词向量xi</li>
-<li>位置中的位置编码pi</li>
-<li>输入到第一层 transformer layer 中为 xi + pi</li>
-</ol>
-</li>
-</ul>
-<p><img alt="生成模型基础 03 Transformer Model · 16" decoding="async" height="753" loading="lazy" src="/media/414363c270cbf5e4d180.webp" tabindex="0" width="1702"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-Feed
-Forward
-Output
-Softmax
-Linear
-Feed
-Multi-Head
-Attention
-Masked
-Multi-Head
-Input
-Embedding
-Inputs
-Positional
-Encoding
-Outputs</span></p>
-<ul>
-<li>pi 被设置为可训练的参数</li>
-</ul>
-<p><img alt="生成模型基础 03 Transformer Model · 17" decoding="async" height="274" loading="lazy" src="/media/c5d43413faf59d49e915.webp" tabindex="0" width="1657"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-Absolute positional encoding</span></p>
-<ul>
-<li><p>问题：</p>
-<ol>
-<li>经过 Wq 和 Wk 作用后的位置编码已经和相对位置无关<br/> <img alt="生成模型基础 03 Transformer Model · 18" decoding="async" height="114" loading="lazy" src="/media/f38da431d358606ee2a4.png" tabindex="0" width="935"/></li>
-<li>可学习的绝对位置编码无法用于长序列中，因为没有见到过</li>
-<li>绝对位置编码无法扩展到更复杂的场景中(e.g. image没有绝对位置的概念)</li>
-</ol>
-</li>
-<li><p>相对位置编码：对每两个位置之间的相对距离进行编码 bij = f(i - j)</p>
-</li>
-<li><p>相对位置编码可以大大缓解前面提到的问题</p>
-</li>
-</ul>
-<p><img alt="生成模型基础 03 Transformer Model · 19" decoding="async" height="114" loading="lazy" src="/media/70b91e559bb8ed88bbd5.webp" tabindex="0" width="998"/></p>
-<ul>
-<li>其中 B 考虑到位置相关性，B 矩阵是对称矩阵。e.g. T5</li>
-</ul>
-<p><img alt="生成模型基础 03 Transformer Model · 20" decoding="async" height="529" loading="lazy" src="/media/2ff3744e44994e854eb6.webp" tabindex="0" width="1582"/></p>
-<ul>
-<li>旋转位置编码：通过旋转矩阵对每两个位置之间的相对距离进行编码。本质上把矩阵加法变成矩阵乘法</li>
-</ul>
-<p><img alt="生成模型基础 03 Transformer Model · 21" decoding="async" height="586" loading="lazy" src="/media/4cabb86485d6727199a9.webp" tabindex="0" width="1708"/></p>
-<hr/>
-</article></main><a hidden class="back" href="#top" aria-label="返回顶部">↑</a><dialog aria-label="查看原图"><button aria-label="关闭">×</button><img alt=""></dialog></body></html>
+<p>每个分数先除以 T，再取指数，最后除以三项之和。温度越小，最高分占比越大。这里的值向量只取一个维度，分别为 3、−1、2，输出是它们的加权和。</p><a class="ref" href="https://d2l.ai/chapter_attention-mechanisms-and-transformers/attention-scoring-functions.html">延伸阅读 · Dive into Deep Learning ↗</a></section><a class="continue" href="#heads">多头与前馈 →</a></section><section class="chapter" id="heads" aria-label="多头与前馈"><h2 class="part-label">多头与前馈</h2><div class="pair">
+<figure class="plate" id="fig-5"><img alt="图 5 · 各头的结果拼接后再由输出矩阵混合" data-index="5" decoding="async" height="135" loading="lazy" src="/media/0132e3492b209943deb5.png" tabindex="0" width="635"/><figcaption><em>05</em> 各头的结果拼接后再由输出矩阵混合</figcaption></figure>
+<div class="text">
+<h2>多个读法，共用一个输入</h2>
+<p>每个头都重新投影查询、键和值。一个头可能更看重邻近词，另一个跨越长距离。将结果拼接后映射回残差分支的宽度。</p>
+<div class="math equation">Z=[Z_1;\dots;Z_h]W_O</div><p>若 <span class="math inline">h d_k=d</span>，增加头数相应降低每头维度。即使出现容易解释的注意力图，也不能单凭权重图认定一个头负责某个语法概念。</p>
+
+</div>
+</div>
+<div class="twin">
+<aside class="case"><h3>注意力混合位置</h3>
+<p>固定注意力矩阵时，<span class="math inline">AV</span> 是值向量的线性组合。但 <span class="math inline">A</span> 随输入经点积和 softmax 改变，完整的注意力映射并非线性。</p>
+
+</aside>
+<aside class="note"><h3>FFN 混合通道</h3>
+<p>同一组前馈权重独立作用在每个位置。<span class="math inline">f(x)=W_2\sigma(W_1x+b_1)+b_2</span>。若去掉非线性，两次仿射映射可以折叠成一次。</p>
+
+</aside>
+</div>
+<figure class="plate" id="fig-8"><img alt="图 8 · 逐位置前馈层怎样在通道维度上展开再投回" data-index="8" decoding="async" height="190" loading="lazy" src="/media/6a2e9d10ded2d3546fb7.png" tabindex="0" width="469"/><figcaption><em>08</em> 逐位置前馈层怎样在通道维度上展开再投回</figcaption></figure>
+<details class="listing"><summary>课程中的实现片段</summary><pre><span class="line"><span class="keyword">def</span> <span class="title function_">multi_head_attention_forward</span>(<span class="params"></span></span>
+<span class="line"><span class="params">    query: Tensor,</span></span>
+<span class="line"><span class="params">    key: Tensor,</span></span>
+<span class="line"><span class="params">    value: Tensor,</span></span>
+<span class="line"><span class="params">    embed_dim_to_check: <span class="built_in">int</span>,</span></span>
+<span class="line"><span class="params">    num_heads: <span class="built_in">int</span>,</span></span>
+<span class="line"><span class="params">    in_proj_weight: Tensor,</span></span>
+<span class="line"><span class="params">    in_proj_bias: Tensor,</span></span>
+<span class="line"><span class="params">    bias_k: <span class="type">Optional</span>[Tensor],</span></span>
+<span class="line"><span class="params">    bias_v: <span class="type">Optional</span>[Tensor],</span></span>
+<span class="line"><span class="params">    add_zero_attn: <span class="built_in">bool</span>,</span></span>
+<span class="line"><span class="params">    dropout_p: <span class="built_in">float</span>,</span></span>
+<span class="line"><span class="params">    out_proj_weight: Tensor,</span></span>
+<span class="line"><span class="params">    out_proj_bias: Tensor,</span></span>
+<span class="line"><span class="params">    training: <span class="built_in">bool</span> = <span class="literal">True</span>,</span></span>
+<span class="line"><span class="params">    key_padding_mask: <span class="type">Optional</span>[Tensor] = <span class="literal">None</span>,</span></span>
+<span class="line"><span class="params">    need_weights: <span class="built_in">bool</span> = <span class="literal">True</span>,</span></span>
+<span class="line"><span class="params">    attn_mask: <span class="type">Optional</span>[Tensor] = <span class="literal">None</span>,</span></span>
+<span class="line"><span class="params">    use_separate_proj_weight: <span class="built_in">bool</span> = <span class="literal">False</span>,</span></span>
+<span class="line"><span class="params">    q_proj_weight: <span class="type">Optional</span>[Tensor] = <span class="literal">None</span>,</span></span>
+<span class="line"><span class="params">    k_proj_weight: <span class="type">Optional</span>[Tensor] = <span class="literal">None</span>,</span></span>
+<span class="line"><span class="params">    v_proj_weight: <span class="type">Optional</span>[Tensor] = <span class="literal">None</span>,</span></span>
+<span class="line"><span class="params">    static_k: <span class="type">Optional</span>[Tensor] = <span class="literal">None</span>,</span></span>
+<span class="line"><span class="params">    static_v: <span class="type">Optional</span>[Tensor] = <span class="literal">None</span>,</span></span>
+<span class="line"><span class="params"></span>) -&gt; <span class="type">Tuple</span>[Tensor, <span class="type">Optional</span>[Tensor]]:</span>
+<span class="line"></span>
+<span class="line"></span>
+<span class="line">    attn_output_weights = torch.bmm(q, k.transpose(<span class="number">1</span>, <span class="number">2</span>))</span>
+<span class="line">    <span class="keyword">assert</span> <span class="built_in">list</span>(attn_output_weights.size()) == [bsz * num_heads, tgt_len, src_len]</span>
+<span class="line"></span>
+<span class="line">    <span class="keyword">if</span> attn_mask <span class="keyword">is</span> <span class="keyword">not</span> <span class="literal">None</span>:</span>
+<span class="line">        <span class="keyword">if</span> attn_mask.dtype == torch.<span class="built_in">bool</span>:</span>
+<span class="line">            attn_output_weights.masked_fill_(attn_mask, <span class="built_in">float</span>(<span class="string">"-inf"</span>))</span>
+<span class="line">        <span class="keyword">else</span>:</span>
+<span class="line">            attn_output_weights += attn_mask</span>
+<span class="line"></span>
+<span class="line">    <span class="keyword">if</span> key_padding_mask <span class="keyword">is</span> <span class="keyword">not</span> <span class="literal">None</span>:</span>
+<span class="line">        attn_output_weights = attn_output_weights.view(bsz, num_heads, tgt_len, src_len)</span>
+<span class="line">        attn_output_weights = attn_output_weights.masked_fill(</span>
+<span class="line">            key_padding_mask.unsqueeze(<span class="number">1</span>).unsqueeze(<span class="number">2</span>),</span>
+<span class="line">            <span class="built_in">float</span>(<span class="string">"-inf"</span>),</span>
+<span class="line">        )</span>
+<span class="line">        attn_output_weights = attn_output_weights.view(bsz * num_heads, tgt_len, src_len)</span>
+<span class="line"></span>
+<span class="line">    attn_output_weights = softmax(attn_output_weights, dim=-<span class="number">1</span>)</span>
+<span class="line">    attn_output_weights = dropout(attn_output_weights, p=dropout_p, training=training)</span>
+<span class="line"></span>
+<span class="line">    attn_output = torch.bmm(attn_output_weights, v)</span>
+<span class="line">    <span class="keyword">assert</span> <span class="built_in">list</span>(attn_output.size()) == [bsz * num_heads, tgt_len, head_dim]</span>
+<span class="line">    attn_output = attn_output.transpose(<span class="number">0</span>, <span class="number">1</span>).contiguous().view(tgt_len, bsz, embed_dim)</span>
+<span class="line">    attn_output = linear(attn_output, out_proj_weight, out_proj_bias)</span>
+<span class="line"></span>
+<span class="line">    <span class="keyword">if</span> need_weights:</span>
+<span class="line">        <span class="comment"># average attention weights over heads</span></span>
+<span class="line">        attn_output_weights = attn_output_weights.view(bsz, num_heads, tgt_len, src_len)</span>
+<span class="line">        <span class="keyword">return</span> attn_output, attn_output_weights.<span class="built_in">sum</span>(dim=<span class="number">1</span>) / num_heads</span>
+<span class="line">    <span class="keyword">else</span>:</span>
+<span class="line">        <span class="keyword">return</span> attn_output, <span class="literal">None</span></span>
+<span class="line"></span>
+</pre></details><a class="continue" href="#norm">残差与归一化 →</a></section><section class="chapter" id="norm" aria-label="残差与归一化"><h2 class="part-label">残差与归一化</h2><h2>对哪个维度取平均？</h2>
+<p>对于形状为 <span class="math inline">B\times T\times d</span> 的张量，固定批下标 <span class="math inline">b</span> 和位置 <span class="math inline">t</span>，取出一行 <span class="math inline">x=X[b,t,:]</span>。LayerNorm 对这一行的通道求统计量。</p>
+<div class="math equation">\mu=\frac1d\sum_i x_i,\qquad
+y_i=\gamma_i\frac{x_i-\mu}{\sqrt{\frac1d\sum_j(x_j-\mu)^2+\epsilon}}+\beta_i.</div><p>一行全是同一个数时，中心化结果全零，分母里的 <span class="math inline">\epsilon</span> 保证计算有定义。换一个批中的句子不会改变这一行的均值。</p>
+
+<div class="choice">
+<section class="choice-pane" data-name="Post-LN"><h3>Post-LN</h3>
+<div class="math equation">y=\operatorname{LN}(x+F(x))</div><p>先相加再归一化。即使 <span class="math inline">F</span> 很小，反向传播也必须经过归一化的雅可比矩阵。在一些初始化设置下，靠近输出的层有较大的梯度，训练初期使用学习率预热尤其重要。</p>
+
+<figure class="plate" id="fig-14"><img alt="图 14 · Post-LN 在不同设置下的训练表现" data-index="14" decoding="async" height="555" loading="lazy" src="/media/7c4f7f10a33ba0f242b1.png" tabindex="0" width="1701"/><figcaption><em>14</em> Post-LN 在不同设置下的训练表现</figcaption></figure>
+</section>
+<section class="choice-pane" data-name="Pre-LN"><h3>Pre-LN</h3>
+<div class="math equation">y=x+F(\operatorname{LN}(x))</div><p>先归一化，再进入子层。对输入的导数含有恒等项 <span class="math inline">I</span>，为梯度保留直接路径。它能改善某些模型的训练稳定性，仍然需要观察学习率、深度和数值精度。</p>
+
+<figure class="plate" id="fig-15"><img alt="图 15 · Pre-LN 把归一化移到残差支路内部" data-index="15" decoding="async" height="504" loading="lazy" src="/media/14bebf51ff2f415a0714.webp" tabindex="0" width="1670"/><figcaption><em>15</em> Pre-LN 把归一化移到残差支路内部</figcaption></figure>
+</section>
+</div>
+<p>参见 <a href="https://arxiv.org/abs/2002.04745">Xiong 等关于归一化位置的分析</a>。</p>
+<a class="continue" href="#position">位置从哪来 →</a></section><section class="chapter" id="position" aria-label="位置从哪来"><h2 class="part-label">位置从哪来</h2><div class="choice">
+<section class="choice-pane" data-name="绝对坐标"><h3>绝对坐标</h3>
+<p>把 <span class="math inline">x_i+p_i</span> 送进第一层。若 <span class="math inline">p_i</span> 来自可学习查表，从未训练过的位置就缺少可靠的参数。正弦编码则可直接计算任意下标。图像也可以将行列坐标分开编码。</p>
+
+<figure class="plate" id="fig-16"><img alt="图 16 · 输入特征与绝对位置相加" data-index="16" decoding="async" height="753" loading="lazy" src="/media/414363c270cbf5e4d180.webp" tabindex="0" width="1702"/><figcaption><em>16</em> 输入特征与绝对位置相加</figcaption></figure>
+</section>
+<section class="choice-pane" data-name="相对偏置"><h3>相对偏置</h3>
+<p>在注意力分数上增加 <span class="math inline">b_{ij}=f(i-j)</span>，可以按方向和距离分桶。只有 <span class="math inline">f(k)=f(-k)</span> 时偏置矩阵才一定对称。分开编码向前、向后的距离时，两个方向一般不同。</p>
+
+<figure class="plate" id="fig-19"><img alt="图 19 · 相对距离进入注意力分数" data-index="19" decoding="async" height="114" loading="lazy" src="/media/70b91e559bb8ed88bbd5.webp" tabindex="0" width="998"/><figcaption><em>19</em> 相对距离进入注意力分数</figcaption></figure>
+</section>
+<section class="choice-pane" data-name="旋转编码"><h3>旋转编码</h3>
+<p>用位置决定查询与键的旋转角。内积中的两次旋转合成一次相对旋转。可以到 <a href="/post/1c1af71d.html#rotary">LLaMA 的旋转实验</a> 同时移动两个位置，看内积如何变化。</p>
+
+<figure class="plate" id="fig-21"><img alt="图 21 · 用成对通道的旋转引入位置信息" data-index="21" decoding="async" height="586" loading="lazy" src="/media/4cabb86485d6727199a9.webp" tabindex="0" width="1708"/><figcaption><em>21</em> 用成对通道的旋转引入位置信息</figcaption></figure>
+</section>
+</div>
+<p>最初的 Transformer 还包括编码器与解码器之间的交叉注意力。此时查询来自解码器，键和值取自编码器输出，分数矩阵可为长方形。见 <a href="https://arxiv.org/abs/1706.03762">Attention Is All You Need，第 3 节</a>。</p>
+
+<fieldset class="quiz"><legend>将一个注意力头中同一行的所有有限分数都加 7，归一化后的权重怎样变化？</legend><div><button data-answer="0">都变大</button><button data-answer="0">最大项更集中</button><button data-answer="1">不变</button></div><p aria-live="polite" hidden>每个指数项都乘了相同因子，分母也乘了同一个因子。</p></fieldset>
+<div class="related"><a href="/post/68bc60d9.html">生成模型基础 · 自回归模型 ↗</a><a href="/post/3b6aa2ce.html">计算机视觉 · 循环网络与 Transformer ↗</a><a href="/post/139c00ec.html">大模型基础与对齐 · Transformer 与 GPT-3 ↗</a></div>
+<a class="continue" href="#figures">图集 →</a></section><section class="chapter" id="figures" aria-label="图集"><h2 class="part-label">图集</h2><div class="mosaic"><figure class="plate" id="fig-1"><img alt="图 1 · 远距离词元之间的信息传递" data-index="1" decoding="async" height="768" loading="lazy" src="/media/98da8f67664ac19d606e.webp" tabindex="0" width="1572"/><figcaption><em>01</em> 远距离词元之间的信息传递</figcaption></figure><figure class="plate" id="fig-2"><img alt="图 2 · 查询与键值" data-index="2" decoding="async" height="657" loading="lazy" src="/media/f59e2eb7a4fe4f2c4f52.png" tabindex="0" width="1719"/><figcaption><em>02</em> 查询与键值</figcaption></figure><figure class="plate" id="fig-3"><img alt="图 3 · 点积相关性" data-index="3" decoding="async" height="324" loading="lazy" src="/media/6a52617f404db97a9071.png" tabindex="0" width="1688"/><figcaption><em>03</em> 点积相关性</figcaption></figure><figure class="plate" id="fig-4"><img alt="图 4 · 矩阵表达" data-index="4" decoding="async" height="792" loading="lazy" src="/media/b36f92ed458253682d48.png" tabindex="0" width="1647"/><figcaption><em>04</em> 矩阵表达</figcaption></figure><figure class="plate" id="fig-6"><img alt="图 6 · 前馈网络" data-index="6" decoding="async" height="738" loading="lazy" src="/media/a2099cb8dc75df3633d9.webp" tabindex="0" width="1655"/><figcaption><em>06</em> 前馈网络</figcaption></figure><figure class="plate" id="fig-7"><img alt="图 7 · 前馈层参数" data-index="7" decoding="async" height="339" loading="lazy" src="/media/35b5377609eb66e2381e.webp" tabindex="0" width="624"/><figcaption><em>07</em> 前馈层参数</figcaption></figure><figure class="plate" id="fig-9"><img alt="图 9 · 残差分支" data-index="9" decoding="async" height="746" loading="lazy" src="/media/260d19ec92ff1d356277.webp" tabindex="0" width="1612"/><figcaption><em>09</em> 残差分支</figcaption></figure><figure class="plate" id="fig-10"><img alt="图 10 · 残差连接" data-index="10" decoding="async" height="560" loading="lazy" src="/media/705e7d481ff515d7d998.webp" tabindex="0" width="1579"/><figcaption><em>10</em> 残差连接</figcaption></figure><figure class="plate" id="fig-11"><img alt="图 11 · 张量形状" data-index="11" decoding="async" height="753" loading="lazy" src="/media/7f6c4155d3a3b41d748e.webp" tabindex="0" width="1637"/><figcaption><em>11</em> 张量形状</figcaption></figure><figure class="plate" id="fig-12"><img alt="图 12 · 归一化轴" data-index="12" decoding="async" height="130" loading="lazy" src="/media/ac21703628b1809b7707.webp" tabindex="0" width="484"/><figcaption><em>12</em> 归一化轴</figcaption></figure><figure class="plate" id="fig-13"><img alt="图 13 · 两种布局" data-index="13" decoding="async" height="598" loading="lazy" src="/media/089af1cf16d026c21d51.webp" tabindex="0" width="1762"/><figcaption><em>13</em> 两种布局</figcaption></figure><figure class="plate" id="fig-17"><img alt="图 17 · 学习位置向量" data-index="17" decoding="async" height="274" loading="lazy" src="/media/c5d43413faf59d49e915.webp" tabindex="0" width="1657"/><figcaption><em>17</em> 学习位置向量</figcaption></figure><figure class="plate" id="fig-18"><img alt="图 18 · 位置和内容的交叉项" data-index="18" decoding="async" height="114" loading="lazy" src="/media/f38da431d358606ee2a4.png" tabindex="0" width="935"/><figcaption><em>18</em> 位置和内容的交叉项</figcaption></figure><figure class="plate" id="fig-20"><img alt="图 20 · 距离偏置" data-index="20" decoding="async" height="529" loading="lazy" src="/media/2ff3744e44994e854eb6.webp" tabindex="0" width="1582"/><figcaption><em>20</em> 距离偏置</figcaption></figure></div></section></div></article><nav class="neighbours" aria-label="前后篇"><a href="/post/b0093abe.html">← 自编码器</a><a href="/post/68bc60d9.html">自回归模型 →</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
+ <a class="up" href="#top" hidden aria-label="回到开头">↑</a>
+ <dialog id="zoom" aria-label="查看插图"><div class="zoom-body"><img alt=""></div><div class="zoom-tools"><button data-move="-1" aria-label="上一张">←</button><span></span><button data-move="1" aria-label="下一张">→</button><button id="actual" aria-label="切换原尺寸">放大</button><button id="exit" aria-label="关闭插图">×</button></div></dialog></body></html>

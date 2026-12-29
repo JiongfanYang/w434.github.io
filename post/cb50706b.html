@@ -1,9 +1,12 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>智能机器人概论 07 运动控制 | w434&#x27;s blog</title><link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="/design.css"><script defer src="/site.js"></script></head>
-<body><nav id="top"><a href="/">w434's blog</a><a href="/#posts">主页</a><a href="/notes/">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a></nav><main class="read"><article><h1>智能机器人概论 07 运动控制</h1><details class="toc"><summary>目录</summary><a class="main" href="#运动控制-Motion-Control">运动控制 Motion Control</a><a class="sub" href="#基本概念">基本概念</a><a class="sub" href="#黑箱控制-Black-box-Control–-PID-Control">黑箱控制 Black-box Control– PID Control</a><a class="sub" href="#运动学模型-Kinematics-Model-Car-like-Robot">运动学模型 Kinematics Model (Car-like Robot)</a><a class="sub" href="#几何控制-Geometric-Control-–-Pure-Pursuit-Control">几何控制 Geometric Control – Pure Pursuit Control</a><a class="sub" href="#优化控制-Optimal-Control-–-MPC-Control">优化控制 Optimal Control – MPC Control</a><a class="sub" href="#基于学习的控制-Learning-based-Control-–End-to-end-Control">基于学习的控制 Learning-based Control –End-to-end Control</a></details><h2 id="运动控制-Motion-Control">运动控制 Motion Control</h2><h3 id="基本概念">基本概念</h3><ul>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>智能机器人概论 07 运动控制 · w434</title>
+<meta name="theme-color" content="#fbf7ef"><link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/design.css?v=18fa3490e7"><script defer src="/site.js?v=57789d0f14"></script><link rel="stylesheet" href="/read.css?v=48001b0671"><script defer src="/read.js?v=ca457b8b08"></script></head>
+<body class="article-page bound"><nav id="top" aria-label="站点"><div><a class="brand" href="/"><svg viewBox="0 0 48 42" width="40" height="35" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"/><path fill="#bc744a" stroke="none" d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0"/></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a href="/notes/" aria-current="page">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a href="/notes/?search" aria-label="搜索笔记" class="find"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.9"/><path d="m16 16 5.2 5.2"/></svg></a></div></div></nav><main id="reader"><article class="study"><h1>智能机器人概论 07 运动控制</h1><details class="toc"><summary>目录</summary><a class="main" href="#运动控制-Motion-Control">运动控制 Motion Control</a><a class="sub" href="#基本概念">基本概念</a><a class="sub" href="#黑箱控制-Black-box-Control–-PID-Control">黑箱控制 Black-box Control– PID Control</a><a class="sub" href="#运动学模型-Kinematics-Model-Car-like-Robot">运动学模型 Kinematics Model (Car-like Robot)</a><a class="sub" href="#几何控制-Geometric-Control-–-Pure-Pursuit-Control">几何控制 Geometric Control – Pure Pursuit Control</a><a class="sub" href="#优化控制-Optimal-Control-–-MPC-Control">优化控制 Optimal Control – MPC Control</a><a class="sub" href="#基于学习的控制-Learning-based-Control-–End-to-end-Control">基于学习的控制 Learning-based Control –End-to-end Control</a></details><h2 id="运动控制-Motion-Control">运动控制 Motion Control</h2><h3 id="基本概念">基本概念</h3><ul>
 <li>开环控制–Open-Loop Control</li>
 </ul>
-<p><img alt="智能机器人概论 07 运动控制 · 1" decoding="async" height="676" loading="lazy" src="/media/3792a802b74af59507e2.webp" tabindex="0" width="1856"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+<p><img alt="智能机器人概论 07 运动控制 · 1" decoding="async" height="676" loading="lazy" src="/media/3792a802b74af59507e2.webp" tabindex="0" width="1856"/><span class="scan" hidden="">自动识别，公式以原图为准
 reference
 Control
 command
@@ -15,7 +18,7 @@ variable</span></p>
 <ul>
 <li>闭环控制–Close-Loop Control，也称为反馈控制(Feed-back Control)</li>
 </ul>
-<p><img alt="智能机器人概论 07 运动控制 · 2" decoding="async" height="671" loading="lazy" src="/media/83ccd4c5a04c92a2fad9.webp" tabindex="0" width="1843"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+<p><img alt="智能机器人概论 07 运动控制 · 2" decoding="async" height="671" loading="lazy" src="/media/83ccd4c5a04c92a2fad9.webp" tabindex="0" width="1843"/><span class="scan" hidden="">自动识别，公式以原图为准
 reference
 Control
 command
@@ -36,7 +39,7 @@ variable</span></p>
 </li>
 </ul>
 <hr/>
-<h3 id="黑箱控制-Black-box-Control–-PID-Control">黑箱控制 Black-box Control– PID Control</h3><p><img alt="智能机器人概论 07 运动控制 · 3" decoding="async" height="757" loading="lazy" src="/media/d91418ec688e19f56514.webp" tabindex="0" width="1852"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+<h3 id="黑箱控制-Black-box-Control–-PID-Control">黑箱控制 Black-box Control– PID Control</h3><p><img alt="智能机器人概论 07 运动控制 · 3" decoding="async" height="757" loading="lazy" src="/media/d91418ec688e19f56514.webp" tabindex="0" width="1852"/><span class="scan" hidden="">自动识别，公式以原图为准
 Controller
 控制输入：e（t）=y（t）-p（t）</span></p>
 <ul>
@@ -45,7 +48,7 @@ Controller
 <li><p>问题：需要微调Kp、Ki、Kd</p>
 </li>
 </ul>
-<h4 id="P控制–比例-Proportion">P控制–比例(Proportion)</h4><p><img alt="智能机器人概论 07 运动控制 · 4" decoding="async" height="637" loading="lazy" src="/media/b7258b5715c1dce21a5c.webp" tabindex="0" width="1854"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+<h4 id="P控制–比例-Proportion">P控制–比例(Proportion)</h4><p><img alt="智能机器人概论 07 运动控制 · 4" decoding="async" height="637" loading="lazy" src="/media/b7258b5715c1dce21a5c.webp" tabindex="0" width="1854"/><span class="scan" hidden="">自动识别，公式以原图为准
 reference
 Measurement
 Control
@@ -56,21 +59,21 @@ variable</span></p>
 <ul>
 <li>比例控制局限性：u低于机器人驱动敏感区间的下界є后,机器人与目标保持et而不可达。误差小的时候不敏感</li>
 </ul>
-<p><img alt="智能机器人概论 07 运动控制 · 5" decoding="async" height="668" loading="lazy" src="/media/7a4a7be1f1fe142d8c73.webp" tabindex="0" width="1848"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+<p><img alt="智能机器人概论 07 运动控制 · 5" decoding="async" height="668" loading="lazy" src="/media/7a4a7be1f1fe142d8c73.webp" tabindex="0" width="1848"/><span class="scan" hidden="">自动识别，公式以原图为准
 无人机无法升空
 无人机30米停下来
 无人机40米停下来</span></p>
 <ul>
 <li>解决方法：加入误差累积，使得e(t)累积进入敏感状态</li>
 </ul>
-<h4 id="PI控制–积分-Integration">PI控制–积分(Integration)</h4><p><img alt="智能机器人概论 07 运动控制 · 6" decoding="async" height="732" loading="lazy" src="/media/30ccc057c5833d141c49.webp" tabindex="0" width="1849"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+<h4 id="PI控制–积分-Integration">PI控制–积分(Integration)</h4><p><img alt="智能机器人概论 07 运动控制 · 6" decoding="async" height="732" loading="lazy" src="/media/30ccc057c5833d141c49.webp" tabindex="0" width="1849"/><span class="scan" hidden="">自动识别，公式以原图为准
 past
 present
 利用历史信息，消除稳态误差</span></p>
 <ul>
 <li>积分控制的局限性：到达目标的过程中会发生超调，震荡严重(overshoot)</li>
 </ul>
-<p><img alt="智能机器人概论 07 运动控制 · 7" decoding="async" height="535" loading="lazy" src="/media/23946a548bc3e313bc5a.webp" tabindex="0" width="1852"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+<p><img alt="智能机器人概论 07 运动控制 · 7" decoding="async" height="535" loading="lazy" src="/media/23946a548bc3e313bc5a.webp" tabindex="0" width="1852"/><span class="scan" hidden="">自动识别，公式以原图为准
 altitude
 overshoot
 无人机在目标高度附近震荡
@@ -80,7 +83,7 @@ time
 <ul>
 <li>解决方法：为了减少震荡，控制器不仅需要看到过去(I)和现在(P)，还需要看到将来(D)，具有预测能力</li>
 </ul>
-<h4 id="PID控制–微分-Derivative">PID控制–微分(Derivative)</h4><p><img alt="智能机器人概论 07 运动控制 · 8" decoding="async" height="656" loading="lazy" src="/media/a25e1dd6d283f830a71a.webp" tabindex="0" width="1858"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+<h4 id="PID控制–微分-Derivative">PID控制–微分(Derivative)</h4><p><img alt="智能机器人概论 07 运动控制 · 8" decoding="async" height="656" loading="lazy" src="/media/a25e1dd6d283f830a71a.webp" tabindex="0" width="1858"/><span class="scan" hidden="">自动识别，公式以原图为准
 Proportion
 （Past）
 （Future）
@@ -92,7 +95,7 @@ Controller</span></p>
 </li>
 </ul>
 <hr/>
-<h3 id="运动学模型-Kinematics-Model-Car-like-Robot">运动学模型 Kinematics Model (Car-like Robot)</h3><h4 id="类车机器人的运动学-Kinematics-of-a-Car-like-Robot">类车机器人的运动学 Kinematics of a Car-like Robot</h4><p><img alt="智能机器人概论 07 运动控制 · 9" decoding="async" height="671" loading="lazy" src="/media/885fac5dc21ce60c2fd9.webp" tabindex="0" width="1850"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+<h3 id="运动学模型-Kinematics-Model-Car-like-Robot">运动学模型 Kinematics Model (Car-like Robot)</h3><h4 id="类车机器人的运动学-Kinematics-of-a-Car-like-Robot">类车机器人的运动学 Kinematics of a Car-like Robot</h4><p><img alt="智能机器人概论 07 运动控制 · 9" decoding="async" height="671" loading="lazy" src="/media/885fac5dc21ce60c2fd9.webp" tabindex="0" width="1850"/><span class="scan" hidden="">自动识别，公式以原图为准
 汽车底盘
 差速驱动、适用于低速行驶</span></p>
 <h4 id="阿克曼转向模型-Ackerman-Steering-Model">阿克曼转向模型 Ackerman Steering Model</h4><ul>
@@ -102,18 +105,18 @@ Controller</span></p>
 <ul>
 <li>通过轮中心点围绕共同圆心运动可得Bicycle Model自行车模型：</li>
 </ul>
-<p><img alt="智能机器人概论 07 运动控制 · 11" decoding="async" height="678" loading="lazy" src="/media/b827b8bc87af1014f2b0.webp" tabindex="0" width="1853"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+<p><img alt="智能机器人概论 07 运动控制 · 11" decoding="async" height="678" loading="lazy" src="/media/b827b8bc87af1014f2b0.webp" tabindex="0" width="1853"/><span class="scan" hidden="">自动识别，公式以原图为准
 Bicycle Model
 自行车模型</span></p>
 <ul>
 <li>正运动学：</li>
 </ul>
-<p><img alt="智能机器人概论 07 运动控制 · 12" decoding="async" height="657" loading="lazy" src="/media/39d5462aa693d58fe8bb.webp" tabindex="0" width="1852"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+<p><img alt="智能机器人概论 07 运动控制 · 12" decoding="async" height="657" loading="lazy" src="/media/39d5462aa693d58fe8bb.webp" tabindex="0" width="1852"/><span class="scan" hidden="">自动识别，公式以原图为准
 Simplified Geometry</span></p>
 <ul>
 <li>逆运动学：</li>
 </ul>
-<p><img alt="智能机器人概论 07 运动控制 · 13" decoding="async" height="689" loading="lazy" src="/media/e99365fd807e2fd1b2ff.webp" tabindex="0" width="1848"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+<p><img alt="智能机器人概论 07 运动控制 · 13" decoding="async" height="689" loading="lazy" src="/media/e99365fd807e2fd1b2ff.webp" tabindex="0" width="1848"/><span class="scan" hidden="">自动识别，公式以原图为准
 Goal State</span></p>
 <h4 id="控制集-Control-Set">控制集 Control Set</h4><ul>
 <li><p>在有限时间窗口T执行控制命令u完成一次运动，获得轨迹Pu，称为控制基元Control Primitive</p>
@@ -127,7 +130,7 @@ Goal State</span></p>
 </ul>
 <p><img alt="智能机器人概论 07 运动控制 · 14" decoding="async" height="442" loading="lazy" src="/media/11ac43b1aa043da491b9.webp" tabindex="0" width="746"/></p>
 <hr/>
-<h3 id="几何控制-Geometric-Control-–-Pure-Pursuit-Control">几何控制 Geometric Control – Pure Pursuit Control</h3><p><img alt="智能机器人概论 07 运动控制 · 15" decoding="async" height="688" loading="lazy" src="/media/27a1b666a2130191e6ec.webp" tabindex="0" width="1855"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+<h3 id="几何控制-Geometric-Control-–-Pure-Pursuit-Control">几何控制 Geometric Control – Pure Pursuit Control</h3><p><img alt="智能机器人概论 07 运动控制 · 15" decoding="async" height="688" loading="lazy" src="/media/27a1b666a2130191e6ec.webp" tabindex="0" width="1855"/><span class="scan" hidden="">自动识别，公式以原图为准
 Goal：
 between vehicle and path, track target point at
 Solution：
@@ -144,7 +147,7 @@ Trajectory</span></p>
 <h4 id="Pure-Pursuit-Control-cont">Pure Pursuit Control (cont.)</h4><ul>
 <li>根据车速确定目标点后，转向角δ采用基于横向跟踪误差的比例控制器进行调节</li>
 </ul>
-<p><img alt="智能机器人概论 07 运动控制 · 16" decoding="async" height="522" loading="lazy" src="/media/0ec8cde0637e5fa91ee7.webp" tabindex="0" width="1854"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+<p><img alt="智能机器人概论 07 运动控制 · 16" decoding="async" height="522" loading="lazy" src="/media/0ec8cde0637e5fa91ee7.webp" tabindex="0" width="1854"/><span class="scan" hidden="">自动识别，公式以原图为准
 Center
 Path
 Lookahead
@@ -159,7 +162,7 @@ Crosstrack</span></p>
 <h4 id="Stanley-Control">Stanley Control</h4><ul>
 <li>Stanly Control 属于几何控制，是 Pure Pursuit Control 的变种</li>
 </ul>
-<p><img alt="智能机器人概论 07 运动控制 · 17" decoding="async" height="628" loading="lazy" src="/media/836dd2fd64f9c7144d04.webp" tabindex="0" width="1845"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+<p><img alt="智能机器人概论 07 运动控制 · 17" decoding="async" height="628" loading="lazy" src="/media/836dd2fd64f9c7144d04.webp" tabindex="0" width="1845"/><span class="scan" hidden="">自动识别，公式以原图为准
 Geometric controller
 Crosstrack
 Error</span></p>
@@ -167,7 +170,7 @@ Error</span></p>
 <h3 id="优化控制-Optimal-Control-–-MPC-Control">优化控制 Optimal Control – MPC Control</h3><ul>
 <li>前几种控制的问题：没有有效的前瞻性，缺乏长窗口的预见能力</li>
 </ul>
-<p><img alt="智能机器人概论 07 运动控制 · 18" decoding="async" height="849" loading="lazy" src="/media/c73a792d063587b9a420.webp" tabindex="0" width="1853"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+<p><img alt="智能机器人概论 07 运动控制 · 18" decoding="async" height="849" loading="lazy" src="/media/c73a792d063587b9a420.webp" tabindex="0" width="1853"/><span class="scan" hidden="">自动识别，公式以原图为准
 reference
 Model
 Control
@@ -183,12 +186,12 @@ Sensor
 <li><p>u1 -&gt; p1;u2 -&gt; p2;u3 -&gt; p3，从而预测选择u2</p>
 </li>
 </ul>
-<p><img alt="智能机器人概论 07 运动控制 · 19" decoding="async" height="592" loading="lazy" src="/media/533b8866c95e0a5afe6a.webp" tabindex="0" width="1848"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+<p><img alt="智能机器人概论 07 运动控制 · 19" decoding="async" height="592" loading="lazy" src="/media/533b8866c95e0a5afe6a.webp" tabindex="0" width="1848"/><span class="scan" hidden="">自动识别，公式以原图为准
 Model</span></p>
 <ul>
 <li>优化的loss选择综合考量误差和控制幅度，对于每一组 u ，选择argmin</li>
 </ul>
-<p><img alt="智能机器人概论 07 运动控制 · 20" decoding="async" height="618" loading="lazy" src="/media/2b267cd1756fd22ee077.webp" tabindex="0" width="1858"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+<p><img alt="智能机器人概论 07 运动控制 · 20" decoding="async" height="618" loading="lazy" src="/media/2b267cd1756fd22ee077.webp" tabindex="0" width="1858"/><span class="scan" hidden="">自动识别，公式以原图为准
 Model：
 Optimizer：
 Reference Path</span></p>
@@ -221,7 +224,7 @@ Reference Path</span></p>
 <li><p>因而可以通过神经网络解决时间代价高的问题。深度模型可以描述复杂、高维、非线性过程</p>
 </li>
 </ul>
-<p><img alt="智能机器人概论 07 运动控制 · 21" decoding="async" height="362" loading="lazy" src="/media/06eaa1137e1043740b77.webp" tabindex="0" width="1379"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+<p><img alt="智能机器人概论 07 运动控制 · 21" decoding="async" height="362" loading="lazy" src="/media/06eaa1137e1043740b77.webp" tabindex="0" width="1379"/><span class="scan" hidden="">自动识别，公式以原图为准
 Model
 Deep Model</span></p>
 <ul>
@@ -230,7 +233,7 @@ Deep Model</span></p>
 <li><p>优点是整体性强，但可解释性较差</p>
 </li>
 </ul>
-<p><img alt="智能机器人概论 07 运动控制 · 22" decoding="async" height="559" loading="lazy" src="/media/70ec1e214dac1ad459fb.webp" tabindex="0" width="1566"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+<p><img alt="智能机器人概论 07 运动控制 · 22" decoding="async" height="559" loading="lazy" src="/media/70ec1e214dac1ad459fb.webp" tabindex="0" width="1566"/><span class="scan" hidden="">自动识别，公式以原图为准
 传感器
 Sensor
 执行器
@@ -238,15 +241,17 @@ Actuator</span></p>
 <h4 id="E2E-Driving-via-Imitation-Learning">E2E Driving via Imitation Learning</h4><ul>
 <li>学习模仿专家策略</li>
 </ul>
-<p><img alt="智能机器人概论 07 运动控制 · 23" decoding="async" height="427" loading="lazy" src="/media/8c52c283195b746e8d77.webp" tabindex="0" width="1794"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+<p><img alt="智能机器人概论 07 运动控制 · 23" decoding="async" height="427" loading="lazy" src="/media/8c52c283195b746e8d77.webp" tabindex="0" width="1794"/><span class="scan" hidden="">自动识别，公式以原图为准
 Data
 Model
 ground truth
 distance</span></p>
-<p><img alt="智能机器人概论 07 运动控制 · 24" decoding="async" height="722" loading="lazy" src="/media/fb81d5a9f5c3c7f3d5c4.webp" tabindex="0" width="1856"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+<p><img alt="智能机器人概论 07 运动控制 · 24" decoding="async" height="722" loading="lazy" src="/media/fb81d5a9f5c3c7f3d5c4.webp" tabindex="0" width="1856"/><span class="scan" hidden="">自动识别，公式以原图为准
 Observation
 Conditional Imitation Learning （CIL）
 Control Action
 Loss</span></p>
 <hr/>
-</article></main><a hidden class="back" href="#top" aria-label="返回顶部">↑</a><dialog aria-label="查看原图"><button aria-label="关闭">×</button><img alt=""></dialog></body></html>
+</article><nav class="neighbours" aria-label="前后篇"><a href="/post/d21bb118.html">← 激光雷达</a><a href="/notes/#robotics">智能机器人概论目录</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
+ <a class="up" href="#top" hidden aria-label="回到开头">↑</a>
+ <dialog id="zoom" aria-label="查看插图"><div class="zoom-body"><img alt=""></div><div class="zoom-tools"><button data-move="-1" aria-label="上一张">←</button><span></span><button data-move="1" aria-label="下一张">→</button><button id="actual" aria-label="切换原尺寸">放大</button><button id="exit" aria-label="关闭插图">×</button></div></dialog></body></html>

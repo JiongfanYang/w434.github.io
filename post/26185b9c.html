@@ -1,200 +1,164 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>计算机视觉 05 Image Stitching | w434&#x27;s blog</title><link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="/design.css"><script defer src="/site.js"></script></head>
-<body><nav id="top"><a href="/">w434's blog</a><a href="/#posts">主页</a><a href="/notes/">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a></nav><main class="read"><article><h1>计算机视觉 05 Image Stitching</h1><details class="toc"><summary>目录</summary><a class="main" href="#Panorama-全景图">Panorama(全景图)</a><a class="sub" href="#Review-Image-Transformations">Review: Image Transformations</a><a class="sub" href="#Transformation-with-Homogeneous-Coordinates">Transformation with Homogeneous Coordinates</a><a class="sub" href="#Solve-Transformations-1">Solve Transformations (#1)</a><a class="sub" href="#Homography">Homography</a><a class="sub" href="#Solve-Homographies">Solve Homographies</a><a class="sub" href="#Feature-Matching">Feature Matching</a><a class="sub" href="#Image-Blending">Image Blending</a></details><h2 id="Panorama-全景图">Panorama(全景图)</h2><ul>
-<li>全景图的构建方法：<ol>
-<li>提取特征点</li>
-<li>特征匹配 </li>
-<li>求解变换 </li>
-<li>混合图像</li>
-</ol>
-</li>
-</ul>
-<h3 id="Review-Image-Transformations">Review: Image Transformations</h3><ul>
-<li>Image filtering: change the range of images</li>
-</ul>
-<p><img alt="计算机视觉 05 Image Stitching · 1" decoding="async" height="327" loading="lazy" src="/media/26dc2a010b684c76a937.webp" tabindex="0" width="1200"/></p>
-<ul>
-<li>Image warping: change the domain of images(对定义域变换)</li>
-</ul>
-<p><img alt="计算机视觉 05 Image Stitching · 2" decoding="async" height="394" loading="lazy" src="/media/7434d02fa14cc3197431.webp" tabindex="0" width="1200"/></p>
-<ul>
-<li>Examples of Global Image Warping：</li>
-</ul>
-<p><img alt="计算机视觉 05 Image Stitching · 3" decoding="async" height="688" loading="lazy" src="/media/0ba044aa285369f9f0be.webp" tabindex="0" width="1914"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-translation
-rotation
-aspect
-affine
-perspective</span></p>
-<h3 id="Transformation-with-Homogeneous-Coordinates">Transformation with Homogeneous Coordinates</h3><ul>
-<li>其次坐标与欧式空间坐标的转换：</li>
-</ul>
-<p><img alt="计算机视觉 05 Image Stitching · 4" decoding="async" height="264" loading="lazy" src="/media/bd5b9b63f2941c458570.png" tabindex="0" width="1425"/></p>
-<ul>
-<li>线性变换加平移：有6个自由度</li>
-</ul>
-<p><img alt="计算机视觉 05 Image Stitching · 5" decoding="async" height="239" loading="lazy" src="/media/9ca32be26b900ae96fef.webp" tabindex="0" width="1414"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-Degree of</span></p>
-<ul>
-<li><p>我们得到没有齐次坐标的变换：x’ = Ax + b。其中A = {a,b,c,d}，b = {c,f}.T</p>
-</li>
-<li><p>Examples of Transformations:</p>
-</li>
-</ul>
-<p><img alt="计算机视觉 05 Image Stitching · 6" decoding="async" height="848" loading="lazy" src="/media/a26e01833a14d5072326.webp" tabindex="0" width="2384"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-Translate
-Scale
-Shear</span></p>
-<h3 id="Solve-Transformations-1">Solve Transformations (#1)</h3><ul>
-<li>给定对应关系：[x’i,y’i] ↔ [xi,yi],则可依照上述理论建立：</li>
-</ul>
-<p><img alt="计算机视觉 05 Image Stitching · 7" decoding="async" height="162" loading="lazy" src="/media/1326ff5f34d0b00cd89b.webp" tabindex="0" width="1259"/></p>
-<ul>
-<li>此式等价于下面的式子：(将其拉长所得)</li>
-</ul>
-<p><img alt="计算机视觉 05 Image Stitching · 8" decoding="async" height="527" loading="lazy" src="/media/485205e4ba58764947c4.webp" tabindex="0" width="1288"/></p>
-<ul>
-<li><p>求解变换就是求解t：显然t有6个自由度，每个点形成2个等式，所以需要至少3个不共线的点才能求解t</p>
-</li>
-<li><p>在实际应用中，我们可以在对应中找到更多的点对。此时通过最小化以下能量函数来寻求最优值：其求解的思想是最小二乘解</p>
-</li>
-</ul>
-<p><img alt="计算机视觉 05 Image Stitching · 9" decoding="async" height="143" loading="lazy" src="/media/f9648b9058379b9539ff.png" tabindex="0" width="1919"/></p>
-<ul>
-<li>E是二次的，取它的一阶导数，让它为零：</li>
-</ul>
-<p><img alt="计算机视觉 05 Image Stitching · 10" decoding="async" height="148" loading="lazy" src="/media/2226aa591fdd3e884a19.webp" tabindex="0" width="2027"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-Least Squares</span></p>
-<ul>
-<li>A.TA一般是满秩的，可求逆解方程</li>
-</ul>
-<h3 id="Homography">Homography</h3><ul>
-<li>如果两张照片之间不是仿射关系，则不能使用方程：</li>
-</ul>
-<p><img alt="计算机视觉 05 Image Stitching · 11" decoding="async" height="239" loading="lazy" src="/media/9ca32be26b900ae96fef.webp" tabindex="0" width="1414"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-Degree of</span></p>
-<ul>
-<li><p>Homography(同源性)：Homography也是投影变换。Homography is a 3 × 3 matrix，The last row is [𝑔, ℎ, 𝑖], not [0, 0, 1]</p>
-</li>
-<li><p>homography的自由度是8，由于每个点能提供两个等式，所以至少需要不共线的四个匹配点</p>
-</li>
-</ul>
-<h3 id="Solve-Homographies">Solve Homographies</h3><ul>
-<li>给出对应：: [x’i,y’i] ↔ [xi,yi]，则可建立其次方程：(等比例缩放下相等)</li>
-</ul>
-<p><img alt="单应变换" decoding="async" height="364" id="page-12" loading="lazy" src="/media/56e9e96aa5f0c64c4957.webp" tabindex="0" width="2366"/><span class="proof"><strong>单应变换</strong><span class="equation">w = h₂₀x + h₂₁y + h₂₂<br/>x′ = (h₀₀x + h₀₁y + h₀₂) / w<br/>y′ = (h₁₀x + h₁₁y + h₁₂) / w</span>齐次坐标允许整体乘一个非零常数。最后除以第三个分量 w，才回到图像的二维坐标。</span></p>
-<ul>
-<li>求解次方程额两种方法：<ol>
-<li>设h22 = 1</li>
-<li>设向量长度[h00 h01 … h22] = 1，这种方法数值更加稳定</li>
-</ol>
-</li>
-</ul>
-<p><img alt="计算机视觉 05 Image Stitching · 13" decoding="async" height="239" loading="lazy" src="/media/45b3b9be3745a1b937e7.png" tabindex="0" width="1862"/></p>
-<ul>
-<li>写成矩阵形式得：</li>
-</ul>
-<p><img alt="计算机视觉 05 Image Stitching · 14" decoding="async" height="815" loading="lazy" src="/media/63ef4bda7d2bbb375ea7.webp" tabindex="0" width="2385"/></p>
-<ul>
-<li>在实际应用中，我们可以在对应中找到更多的点对。此时通过最小化以下能量函数来寻求最优值：其求解的思想是特征值。采用第二种方法假设|h| = 1</li>
-</ul>
-<p><img alt="计算机视觉 05 Image Stitching · 15" decoding="async" height="125" loading="lazy" src="/media/c48ed8271a146b638790.png" tabindex="0" width="1864"/></p>
-<ul>
-<li>E是二次的，取它的一阶导数，让它为零：</li>
-</ul>
-<p><img alt="为什么取最小特征值" decoding="async" height="218" id="page-16" loading="lazy" src="/media/54a29b71f74961d87c41.webp" tabindex="0" width="2204"/><span class="proof"><strong>为什么取最小特征值</strong><span class="equation">AᵀAh = λh，‖h‖₂ = 1</span>目标 ‖Ah‖² 等于 hᵀAᵀAh。把 h 展开到一组正交归一的特征向量上，目标就是各特征值的加权平均，最小值在最小特征值对应的方向上取得。</span></p>
-<ul>
-<li><p>可知h是A.TA的特征向量中最小的一个</p>
-</li>
-<li><p>Summary of Solving Homographies</p>
-<ol>
-<li>Build the matrix A according to the homography transformation：<br/> <img alt="计算机视觉 05 Image Stitching · 17" decoding="async" height="302" loading="lazy" src="/media/fb175b69d7e7066a85d7.png" tabindex="0" width="1201"/><br/> <img alt="计算机视觉 05 Image Stitching · 18" decoding="async" height="815" loading="lazy" src="/media/63ef4bda7d2bbb375ea7.webp" tabindex="0" width="2385"/></li>
-<li>计算矩阵A.TA的特征向量并选择最小的特征向量</li>
-</ol>
-</li>
-<li><p>警告：</p>
-<ol>
-<li>代数误差：|Ah|²</li>
-<li>几何误差：<br/> <img alt="计算机视觉 05 Image Stitching · 19" decoding="async" height="238" loading="lazy" src="/media/4854668336cbdb2a1049.webp" tabindex="0" width="1713"/></li>
-</ol>
-</li>
-</ul>
-<h3 id="Feature-Matching">Feature Matching</h3><ul>
-<li><p>给定图片A,B，朴素的特征匹配流程如下：</p>
-<ol>
-<li>计算A和B的特征</li>
-<li>将 A 和 B 之间的要素与最近的邻域搜索进行匹配</li>
-<li>计算匹配项集上 A 和 B 之间的homography transformation</li>
-</ol>
-</li>
-<li><p>问题：Outliers(没有匹配上的点，外点)的影响。L2(范数)能量可能放大outliers的误差，导致误差很大</p>
-</li>
-<li><p>The key is to eliminate the affect of outliers</p>
-</li>
-</ul>
-<h4 id="RANSAC-Random-Sample-Consensus">RANSAC: Random Sample Consensus</h4><ul>
-<li><p>具体步骤如下：</p>
-<ol>
-<li>Randomly choose s samples。Typically s = minimum sample size that lets you fit a model</li>
-<li>Fit a model to those samples。Count the number of inliers that approximately fit the model</li>
-<li>Repeat N times</li>
-<li>Choose the model that has the largest set of inliers</li>
-<li>Fit the model with all inliers</li>
-</ol>
-</li>
-<li><p>判定内点的方法：设置好模型后，根据噪声多少设置内点的阈值。超过某一阈值则设置为内点</p>
-</li>
-<li><p>可以使用homography几何误差来判别内点外点：</p>
-</li>
-</ul>
-<p><img alt="计算机视觉 05 Image Stitching · 20" decoding="async" height="238" loading="lazy" src="/media/4854668336cbdb2a1049.webp" tabindex="0" width="1713"/></p>
-<ul>
-<li><p>RANSAC终止的时机：</p>
-<ol>
-<li>迭代次数与异常值的百分比以及我们想要保证的成功概率有关</li>
-<li>假设内部值的比例为 G，并且模型需要 P 对来拟合，则我们在 N 次迭代后未选择一组内部值的概率为：(1 − G ^P) ^ N。例如如果 G = 50%， P = 4， N = 100， 则 0.5 ^ 4 = 0.0625， (1 − 0.5 ^ 4) ^ 100 = 0.00157</li>
-<li>如果我们想要最多为 e 的失败概率，那么:<br/> <img alt="计算机视觉 05 Image Stitching · 21" decoding="async" height="109" loading="lazy" src="/media/344c405bf3210d38df46.webp" tabindex="0" width="889"/></li>
-</ol>
-</li>
-<li><p>RANSAC的优缺点：</p>
-<ol>
-<li>PROS:<ol>
-<li>Simple and general</li>
-<li>Applicable to many problems</li>
-<li>Often works well in practice</li>
-</ol>
-</li>
-<li>CONS:<ol>
-<li>Has parameters to tune</li>
-<li>May fail for low inlier ratios</li>
-<li>Requires too many iterations</li>
-</ol>
-</li>
-<li>Other methods to deal with outliers：Robust statistics(鲁棒统计)</li>
-</ol>
-</li>
-</ul>
-<h3 id="Image-Blending">Image Blending</h3><h4 id="Review-Image-Blending-with-Laplacian-Pyramid">Review: Image Blending with Laplacian Pyramid</h4><p><img alt="计算机视觉 05 Image Stitching · 22" decoding="async" height="992" loading="lazy" src="/media/99c2f0cbce77f39a6630.webp" tabindex="0" width="2373"/></p>
-<p><img alt="计算机视觉 05 Image Stitching · 23" decoding="async" height="976" loading="lazy" src="/media/35aab32b4f40bab76fc3.webp" tabindex="0" width="2376"/></p>
-<h4 id="Poisson-Image-Editing">Poisson Image Editing</h4><ul>
-<li><p>问题：源图像的色调与目标图像不兼容</p>
-</li>
-<li><p>解决问题的关键思想：应保留源图像的梯度：其中，g是原图像，f*是目标图像，f是输出图像，Ω是图像融合的区域</p>
-</li>
-</ul>
-<p><img alt="计算机视觉 05 Image Stitching · 24" decoding="async" height="224" loading="lazy" src="/media/a02799d009dd901994ed.webp" tabindex="0" width="1172"/></p>
-<ul>
-<li>解决优化问题的方法：先写成矩阵形式，再利用最小二乘法求解</li>
-</ul>
-<p><img alt="计算机视觉 05 Image Stitching · 25" decoding="async" height="773" loading="lazy" src="/media/dc487a46df26d8323f7b.webp" tabindex="0" width="2364"/></p>
-<ul>
-<li>Poisson Image Editing for Panorama：<ol>
-<li>Solve the homography</li>
-<li>Warp the source image to the reference image</li>
-<li>Warp the mask image to the reference image</li>
-<li>Run the Poisson Editing algorithm by keeping the gradient in the mask region</li>
-</ol>
-</li>
-</ul>
-<hr/>
-</article></main><a hidden class="back" href="#top" aria-label="返回顶部">↑</a><dialog aria-label="查看原图"><button aria-label="关闭">×</button><img alt=""></dialog></body></html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>计算机视觉 05 Image Stitching · w434</title>
+<meta name="theme-color" content="#fbf7ef"><link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/design.css?v=18fa3490e7"><script defer src="/site.js?v=57789d0f14"></script><link rel="stylesheet" href="/read.css?v=48001b0671"><link rel="stylesheet" href="/math/katex.min.css"><script defer src="/math/katex.min.js"></script><link rel="stylesheet" href="/sketches.css?v=e00c1d3fc5"><script defer src="/sketches.js?v=c9d94ef7d1"></script><script defer src="/read.js?v=ca457b8b08"></script></head>
+<body class="article-page learn"><nav id="top" aria-label="站点"><div><a class="brand" href="/"><svg viewBox="0 0 48 42" width="40" height="35" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"/><path fill="#bc744a" stroke="none" d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0"/></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a href="/notes/" aria-current="page">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a href="/notes/?search" aria-label="搜索笔记" class="find"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.9"/><path d="m16 16 5.2 5.2"/></svg></a></div></div></nav><main id="reader"><article><header class="mast"><div><div class="crumb"><a href="/notes/#vision">← 计算机视觉 · 05</a></div><h1>图像拼接 <em>Image Stitching</em></h1><p class="question">一排相似的窗户错配了几扇，为什么整张全景图都歪了？</p></div><i class="stamp" aria-hidden="true" style="--x:0%;--y:0%"></i></header><nav class="tabs" aria-label="本篇目录"><div><div class="tablinks"><a href="#consensus">挑出可靠匹配</a><a href="#model">选择模型</a><a href="#dlt">解出变换</a><a href="#ransac">抽多少轮</a><a href="#blend">接缝与颜色</a><a href="#figures">图集</a></div><button class="spread" aria-pressed="false" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section class="chapter" id="consensus" aria-label="挑出可靠匹配"><h2 class="part-label">挑出可靠匹配</h2><div class="front">
+<div class="text"><div class="standfirst"><p>把 A 图里的三楼窗户认成 B 图里的四楼，会产生一个很大的残差。平方误差给这个错误很大的发言权。全景拼接最好先确定哪些匹配支持同一个几何模型，再微调这个模型。</p>
+</div>
+<h2>看十一次抽样</h2>
+<p>先点“全体拟合”。少数离群点把直线拖平了。再选“尝试直线”，播放抽样过程，观察绿色点的数量。最后选“最佳重拟合”，用到目前为止支持者最多的那一组点重新估计直线。</p>
+<p>为看清每一轮，这里固定了抽样顺序。演示用纵向残差拟合直线，每次只需两点。拼接时要换成点对与图像上的几何距离。</p>
+
+</div>
+<div class="sketch" data-demo="ransac" data-args=""></div>
+</div>
+<ol class="route"><li>特征与描述子</li><li>候选点对</li><li>一致性检验</li><li>重新拟合</li><li>变形与融合</li></ol>
+<div class="twin">
+<aside class="note"><h3>先问两点像不像</h3>
+<p>计算两幅图像的 SIFT 等描述子。设最近和次近的距离为 <span class="math inline">d_1,d_2</span>。若 <span class="math inline">d_1/d_2</span> 很接近 1，两个候选难分高下。重复窗户尤其容易出现这种歧义。可用比值筛选和双向匹配减少可疑点。</p>
+
+</aside>
+<aside class="case"><h3>再问大家是否同意</h3>
+<p>RANSAC 每轮用最少的点对估计模型，统计误差不超过阈值的点。保留最大共识集，最后把其中的匹配全部用于拟合。阈值过小会排斥带定位噪声的真匹配，过大又会把错配带进来。</p>
+
+</aside>
+</div>
+<p>重复纹理还会带来更棘手的错误。一整排窗户都错开一格时，错误匹配也能彼此一致。检查共识点是否覆盖整个重叠区域，比只看内点率更可靠。</p>
+<a class="continue" href="#model">选择模型 →</a></section><section class="chapter" id="model" aria-label="选择模型"><h2 class="part-label">选择模型</h2><div class="front">
+<div class="text">
+<h2>哪些线还会平行？</h2>
+<p>左边是一面方格墙。拖动 <span class="math inline">g,h</span>，右边各处的坐标将分别除以 <span class="math inline">w=gx+hy+1</span>。两个参数都为零时，无论怎么改变错切，平行线仍旧平行。</p>
+<div class="math equation">H=\begin{bmatrix}1&amp;s&amp;0\\0&amp;1&amp;0\\g&amp;h&amp;1\end{bmatrix}.</div><p>图中两块网格采用同一显示比例，并随范围一起缩放。</p>
+
+</div>
+<div class="sketch" data-demo="homography" data-args=""></div>
+</div>
+<div class="table"><table>
+<thead>
+<tr>
+<th>模型</th>
+<th style="text-align:right">自由度</th>
+<th>理想条件下的最少点对</th>
+<th>保留的结构</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>平移</td>
+<td style="text-align:right">2</td>
+<td>1</td>
+<td>长度与方向</td>
+</tr>
+<tr>
+<td>刚体</td>
+<td style="text-align:right">3</td>
+<td>2 个不同点</td>
+<td>距离与角度</td>
+</tr>
+<tr>
+<td>相似</td>
+<td style="text-align:right">4</td>
+<td>2 个不同点</td>
+<td>角度与长度比</td>
+</tr>
+<tr>
+<td>仿射</td>
+<td style="text-align:right">6</td>
+<td>3 个不共线点</td>
+<td>平行关系与同一直线上的比例</td>
+</tr>
+<tr>
+<td>单应</td>
+<td style="text-align:right">8</td>
+<td>4 个一般位置的点，两图各无三点共线</td>
+<td>共线关系与交比</td>
+</tr>
+</tbody>
+</table></div>
+<p>齐次坐标用 <span class="math inline">(x,y,1)^\top</span> 表示一个像点，非零数乘不改变它。单应矩阵 <span class="math inline">H</span> 有 9 个数，扣除一个整体尺度，还剩 8 个自由度。</p>
+
+<div class="choice">
+<section class="choice-pane" data-name="站在原地转身"><h3>站在原地转身</h3>
+<p>若两次曝光的相机中心相同，反投影的方向经过旋转再成像，深度因子会消掉。</p>
+<div class="math equation">p&#x27;\sim K&#x27;RK^{-1}p.</div><p>这里 <span class="math inline">R</span> 把第一相机方向转到第二相机坐标系。理想针孔模型下，一个单应就能解释不同深度的点。</p>
+
+</section>
+<section class="choice-pane" data-name="斜拍一张海报"><h3>斜拍一张海报</h3>
+<p>海报本身是平面。可以从海报平面坐标到两张图各建一个单应 <span class="math inline">H_1,H_2</span>。只要映射可逆，两图之间就有 <span class="math inline">H_2H_1^{-1}</span>。相机可以平移。</p>
+
+</section>
+<section class="choice-pane" data-name="从近处栏杆旁横向移动"><h3>从近处栏杆旁横向移动</h3>
+<p>近处栏杆和远处建筑的视差不同，一个全局单应通常不能同时让它们对齐。强行增大内点阈值只能暂时掩盖问题。可以改变拍摄方式、分层建模，或让接缝避开前景。</p>
+
+</section>
+</div><a class="continue" href="#dlt">解出变换 →</a></section><section class="chapter" id="dlt" aria-label="解出变换"><h2 class="part-label">解出变换</h2><div class="choice">
+<section class="choice-pane" data-name="仿射的最小二乘"><h3>仿射的最小二乘</h3>
+<p>每个对应 <span class="math inline">(x,y)\leftrightarrow (u,v)</span> 给出</p>
+<div class="math equation">\begin{bmatrix}x&amp;y&amp;1&amp;0&amp;0&amp;0\\0&amp;0&amp;0&amp;x&amp;y&amp;1\end{bmatrix}
+\begin{bmatrix}a\\b\\c\\d\\e\\f\end{bmatrix}=\begin{bmatrix}u\\v\end{bmatrix}.</div><p>堆叠后得 <span class="math inline">At=b</span>。令 <span class="math inline">\Vert At-b\Vert ^2</span> 的导数为零，得到 <span class="math inline">A^\top At=A^\top b</span>。满列秩时解唯一。数值实现常直接做 QR 或 SVD，以免显式求逆进一步放大误差。</p>
+
+<figure class="plate" id="fig-8"><img alt="图 8 · 每一对坐标贡献两行，三对一般位置的点便能组成六个独立约束" data-index="8" decoding="async" height="527" loading="lazy" src="/media/485205e4ba58764947c4.webp" tabindex="0" width="1288"/><figcaption><em>08</em> 每一对坐标贡献两行，三对一般位置的点便能组成六个独立约束</figcaption></figure>
+</section>
+<section class="choice-pane" data-name="单应的齐次方程"><h3>单应的齐次方程</h3>
+<p>令 <span class="math inline">H</span> 的三行分别为 <span class="math inline">h_1^\top,h_2^\top,h_3^\top</span>，输入点 <span class="math inline">p=(x,y,1)^\top</span>。普通坐标为</p>
+<div class="math equation">u=\frac{h_1^\top p}{h_3^\top p},\qquad v=\frac{h_2^\top p}{h_3^\top p}.</div><p>交叉相乘，按行展平未知矩阵，写成</p>
+<div class="math equation">\begin{bmatrix}
+p^\top&amp;0^\top&amp;-up^\top\\
+0^\top&amp;p^\top&amp;-vp^\top
+\end{bmatrix}h=0.</div><p>堆叠 <span class="math inline">m</span> 对点得到 <span class="math inline">2m\times9</span> 的矩阵 <span class="math inline">A</span>。可以令 <span class="math inline">h_{33}=1</span> 固定尺度，但这个元素接近零时会很不稳。更通用的约束是 <span class="math inline">\Vert h\Vert _2=1</span>。</p>
+
+<figure class="plate" id="fig-14"><img alt="图 14 · 直接线性变换 DLT 的系数矩阵，前两组三列对应投影的分子，后一组来自分母" data-index="14" decoding="async" height="815" loading="lazy" src="/media/63ef4bda7d2bbb375ea7.webp" tabindex="0" width="2385"/><figcaption><em>14</em> 直接线性变换 DLT 的系数矩阵，前两组三列对应投影的分子，后一组来自分母</figcaption></figure>
+</section>
+</div>
+<h2>为什么取最小的那个方向？</h2>
+<p>在单位球面上最小化 <span class="math inline">\Vert Ah\Vert ^2=h^\top A^\top Ah</span>。若把 <span class="math inline">h=\sum_i c_i v_i</span> 写在 <span class="math inline">A^\top A</span> 的正交特征基上，目标变成 <span class="math inline">\sum_i\lambda_i c_i^2</span>，其中 <span class="math inline">\sum_i c_i^2=1</span>。最小值由最小特征值对应的方向达到。</p>
+
+<aside class="pitfall"><h3>恰好四对点时容易漏掉解</h3>
+<p>实际可以直接取 <span class="math inline">A</span> 最小奇异值对应的右奇异向量。四对点产生 <span class="math inline">8\times9</span> 的矩阵，经济型 SVD 可能只返回 8 个右奇异向量，刚好丢掉需要的零空间方向。先把两组点各自平移到零均值，并缩放到平均半径 <span class="math inline">\sqrt2</span>，求解后用 <span class="math inline">H=T_2^{-1}\hat H T_1</span> 还原。</p>
+
+</aside>
+<h2>代数上很小，图像上也一定近吗？</h2>
+<p>DLT 适合初始化。评估几何误差时，把齐次坐标用 <span class="math inline">\pi(x,y,w)=(x/w,y/w)</span> 还原，再量真实的像素距离。若两幅图都带噪声，可用对称传递误差进行非线性细化。</p>
+<div class="math equation">e_i^2=\Vert \pi(Hp_i)-q&#x27;_i\Vert ^2+\Vert \pi(H^{-1}p&#x27;_i)-q_i\Vert ^2.</div><p>这里 <span class="math inline">p_i,p&#x27;_i</span> 为齐次点，<span class="math inline">q_i,q&#x27;_i</span> 是对应的普通二维坐标。若阈值以像素为单位，应与 <span class="math inline">e_i</span> 或单向距离比较，不能直接与平方值混用。</p>
+<a class="continue" href="#ransac">抽多少轮 →</a></section><section class="chapter" id="ransac" aria-label="抽多少轮"><h2 class="part-label">抽多少轮</h2><div class="front">
+<div class="text">
+<h2>降低一次抽样的难度</h2>
+<p>内点率 50% 时，估计直线一次全对的机会是 <span class="math inline">1/4</span>，估计单应只有 <span class="math inline">1/16</span>。想以 99% 的概率至少抽对一次，后者需要 72 轮。</p>
+<p>选择“八点法”观察参数增加的代价，再提高内点率。一次更好的初筛，可能省下成百上千轮尝试。</p>
+
+</div>
+<div class="sketch" data-demo="trials" data-args=""></div>
+</div>
+<p>令 <span class="math inline">w</span> 为内点比例，<span class="math inline">s</span> 为每次抽样数，<span class="math inline">p</span> 是目标成功概率。用独立抽样近似，每轮全是内点的概率是 <span class="math inline">w^s</span>。连续 <span class="math inline">N</span> 轮都失败的概率为 <span class="math inline">(1-w^s)^N</span>。</p>
+<div class="math equation">N\ge\left\lceil\frac{\log(1-p)}{\log(1-w^s)}\right\rceil.</div><p>两边取对数后分母为负，因此除法改变不等号方向。代入 <span class="math inline">w=0.5,\ s=4,\ N=100</span>，失败概率约为 0.00157。</p>
+
+<details class="fold"><summary>什么时候这个估计偏乐观？</summary><div>
+<p>从 <span class="math inline">m</span> 个匹配里无放回地抽 <span class="math inline">s</span> 个，其中内点有 <span class="math inline">k</span> 个，单轮准确概率为 <span class="math inline">\binom{k}{s}/\binom{m}{s}</span>。此外，纯内点也可能近乎共线，难以给出可靠的单应。上式针对抽到纯内点事件，无法承诺最终模型一定正确。</p>
+
+</div></details><a class="continue" href="#blend">接缝与颜色 →</a></section><section class="chapter" id="blend" aria-label="接缝与颜色"><h2 class="part-label">接缝与颜色</h2><div class="pair">
+<figure class="plate" id="fig-23"><img alt="图 23 · 多频段融合为低频颜色和高频边缘分配不同的过渡宽度" data-index="23" decoding="async" height="976" loading="lazy" src="/media/35aab32b4f40bab76fc3.webp" tabindex="0" width="2376"/><figcaption><em>23</em> 多频段融合为低频颜色和高频边缘分配不同的过渡宽度</figcaption></figure>
+<div class="text">
+<h2>接缝宽度有两个答案</h2>
+<p>影调变化缓慢，需要宽过渡。轮廓细节很快，宽过渡却会把微小错位变成双影。把图像分解成拉普拉斯金字塔，用掩模的高斯金字塔逐层调权，再从粗到细相加。</p>
+
+</div>
+</div>
+<h2>让边界决定底色，让内部保留笔触</h2>
+<p>在粘贴区 <span class="math inline">\Omega</span> 内，希望输出 <span class="math inline">f</span> 的梯度尽量接近源图 <span class="math inline">g</span>，在边界上又要接上原背景 <span class="math inline">f^*</span>。泊松融合把这两件事写进同一个问题。</p>
+<div class="math equation">\min_f\sum_{p\in\Omega}\sum_{q\in N(p)}
+[(f_p-f_q)-(g_p-g_q)]^2,\qquad f|_{\partial\Omega}=f^*.</div>
+<details class="fold"><summary>从一个像素写出稀疏线性方程</summary><div>
+<p>对每条邻接边只计一次，令与内部像素 <span class="math inline">p</span> 有关的导数为零。把已知边界像素移到等式右侧。</p>
+<div class="math equation">|N_p|f_p-\sum_{q\in N_p\cap\Omega}f_q
+=\sum_{q\in N_p}(g_p-g_q)+\sum_{q\in N_p\setminus\Omega}f_q^*.</div><p>每行只含中心与几个邻居，因而可用稀疏求解器。只匹配梯度时给所有值加常量也不会改变代价，边界条件帮助确定这个常量。</p>
+
+<figure class="plate" id="fig-25"><img alt="图 25 · 邻接差分写成矩阵后得到稀疏最小二乘问题" data-index="25" decoding="async" height="773" loading="lazy" src="/media/dc487a46df26d8323f7b.webp" tabindex="0" width="2364"/><figcaption><em>25</em> 邻接差分写成矩阵后得到稀疏最小二乘问题</figcaption></figure>
+</div></details>
+<p>实际拼接先求单应，把源图和掩模一起变换到参考图，再求解掩模内的像素。梯度融合能协调颜色，无法修复几何错位。实现可对照 <a href="https://docs.opencv.org/4.x/d1/de0/tutorial_py_feature_homography.html">OpenCV 的特征匹配与单应估计</a>。</p>
+
+<fieldset class="quiz"><legend>四对匹配分布在同一条屋檐上，定位精度很高。能否唯一确定整面墙的单应？</legend><div><button data-answer="0">可以，已有八个方程</button><button data-answer="1">不能，约束退化</button></div><p aria-live="polite" hidden>方程数够并不意味各行独立。沿一条直线的约束不足以决定离开该线的点如何映射。</p></fieldset>
+<div class="related"><a href="/post/204c5630.html">计算机视觉 · 图像处理与滤波 ↗</a><a href="/post/e6fed564.html">计算机视觉 · 特征检测与匹配 ↗</a><a href="/post/6f23fe1.html">计算机视觉 · 从运动恢复结构 ↗</a></div>
+<a class="continue" href="#figures">图集 →</a></section><section class="chapter" id="figures" aria-label="图集"><h2 class="part-label">图集</h2><div class="mosaic"><figure class="plate" id="fig-1"><img alt="图 1 · 灰度域变化" data-index="1" decoding="async" height="327" loading="lazy" src="/media/26dc2a010b684c76a937.webp" tabindex="0" width="1200"/><figcaption><em>01</em> 灰度域变化</figcaption></figure><figure class="plate" id="fig-2"><img alt="图 2 · 采样位置变化" data-index="2" decoding="async" height="394" loading="lazy" src="/media/7434d02fa14cc3197431.webp" tabindex="0" width="1200"/><figcaption><em>02</em> 采样位置变化</figcaption></figure><figure class="plate" id="fig-3"><img alt="图 3 · 常见全局变形" data-index="3" decoding="async" height="688" loading="lazy" src="/media/0ba044aa285369f9f0be.webp" tabindex="0" width="1914"/><figcaption><em>03</em> 常见全局变形</figcaption></figure><figure class="plate" id="fig-4"><img alt="图 4 · 齐次点与普通点" data-index="4" decoding="async" height="264" loading="lazy" src="/media/bd5b9b63f2941c458570.png" tabindex="0" width="1425"/><figcaption><em>04</em> 齐次点与普通点</figcaption></figure><figure class="plate" id="fig-5"><img alt="图 5 · 六参数仿射" data-index="5" decoding="async" height="239" loading="lazy" src="/media/9ca32be26b900ae96fef.webp" tabindex="0" width="1414"/><figcaption><em>05</em> 六参数仿射</figcaption></figure><figure class="plate" id="fig-6"><img alt="图 6 · 平移、缩放、旋转和错切" data-index="6" decoding="async" height="848" loading="lazy" src="/media/a26e01833a14d5072326.webp" tabindex="0" width="2384"/><figcaption><em>06</em> 平移、缩放、旋转和错切</figcaption></figure><figure class="plate" id="fig-7"><img alt="图 7 · 仿射对应" data-index="7" decoding="async" height="162" loading="lazy" src="/media/1326ff5f34d0b00cd89b.webp" tabindex="0" width="1259"/><figcaption><em>07</em> 仿射对应</figcaption></figure><figure class="plate" id="fig-9"><img alt="图 9 · 平方误差展开" data-index="9" decoding="async" height="143" loading="lazy" src="/media/f9648b9058379b9539ff.png" tabindex="0" width="1919"/><figcaption><em>09</em> 平方误差展开</figcaption></figure><figure class="plate" id="fig-10"><img alt="图 10 · 正规方程" data-index="10" decoding="async" height="148" loading="lazy" src="/media/2226aa591fdd3e884a19.webp" tabindex="0" width="2027"/><figcaption><em>10</em> 正规方程</figcaption></figure><figure class="plate" id="fig-11"><img alt="图 11 · 仿射矩阵的末行" data-index="11" decoding="async" height="239" loading="lazy" src="/media/9ca32be26b900ae96fef.webp" tabindex="0" width="1414"/><figcaption><em>11</em> 仿射矩阵的末行</figcaption></figure><figure class="plate" id="fig-12"><img alt="图 12 · 单应变换后的透视除法" data-index="12" decoding="async" height="364" loading="lazy" src="/media/56e9e96aa5f0c64c4957.webp" tabindex="0" width="2366"/><figcaption><em>12</em> 单应变换后的透视除法</figcaption></figure><figure class="plate" id="fig-13"><img alt="图 13 · 消去分母" data-index="13" decoding="async" height="239" loading="lazy" src="/media/45b3b9be3745a1b937e7.png" tabindex="0" width="1862"/><figcaption><em>13</em> 消去分母</figcaption></figure><figure class="plate" id="fig-15"><img alt="图 15 · 单位长度约束" data-index="15" decoding="async" height="125" loading="lazy" src="/media/c48ed8271a146b638790.png" tabindex="0" width="1864"/><figcaption><em>15</em> 单位长度约束</figcaption></figure><figure class="plate" id="fig-16"><img alt="图 16 · 最小特征方向" data-index="16" decoding="async" height="218" loading="lazy" src="/media/54a29b71f74961d87c41.webp" tabindex="0" width="2204"/><figcaption><em>16</em> 最小特征方向</figcaption></figure><figure class="plate" id="fig-17"><img alt="图 17 · 单应映射" data-index="17" decoding="async" height="302" loading="lazy" src="/media/fb175b69d7e7066a85d7.png" tabindex="0" width="1201"/><figcaption><em>17</em> 单应映射</figcaption></figure><figure class="plate" id="fig-18"><img alt="图 18 · 多对点的线性约束" data-index="18" decoding="async" height="815" loading="lazy" src="/media/63ef4bda7d2bbb375ea7.webp" tabindex="0" width="2385"/><figcaption><em>18</em> 多对点的线性约束</figcaption></figure><figure class="plate" id="fig-19"><img alt="图 19 · 双向几何残差" data-index="19" decoding="async" height="238" loading="lazy" src="/media/4854668336cbdb2a1049.webp" tabindex="0" width="1713"/><figcaption><em>19</em> 双向几何残差</figcaption></figure><figure class="plate" id="fig-20"><img alt="图 20 · RANSAC 的距离判据" data-index="20" decoding="async" height="238" loading="lazy" src="/media/4854668336cbdb2a1049.webp" tabindex="0" width="1713"/><figcaption><em>20</em> RANSAC 的距离判据</figcaption></figure><figure class="plate" id="fig-21"><img alt="图 21 · 抽样轮数与失败概率" data-index="21" decoding="async" height="109" loading="lazy" src="/media/344c405bf3210d38df46.webp" tabindex="0" width="889"/><figcaption><em>21</em> 抽样轮数与失败概率</figcaption></figure><figure class="plate" id="fig-22"><img alt="图 22 · 掩模的多尺度版本" data-index="22" decoding="async" height="992" loading="lazy" src="/media/99c2f0cbce77f39a6630.webp" tabindex="0" width="2373"/><figcaption><em>22</em> 掩模的多尺度版本</figcaption></figure><figure class="plate" id="fig-24"><img alt="图 24 · 梯度域融合的边界条件" data-index="24" decoding="async" height="224" loading="lazy" src="/media/a02799d009dd901994ed.webp" tabindex="0" width="1172"/><figcaption><em>24</em> 梯度域融合的边界条件</figcaption></figure></div></section></div></article><nav class="neighbours" aria-label="前后篇"><a href="/post/e6fed564.html">← 特征检测与匹配</a><a href="/post/80ee00fd.html">三维视觉与相机标定 →</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
+ <a class="up" href="#top" hidden aria-label="回到开头">↑</a>
+ <dialog id="zoom" aria-label="查看插图"><div class="zoom-body"><img alt=""></div><div class="zoom-tools"><button data-move="-1" aria-label="上一张">←</button><span></span><button data-move="1" aria-label="下一张">→</button><button id="actual" aria-label="切换原尺寸">放大</button><button id="exit" aria-label="关闭插图">×</button></div></dialog></body></html>

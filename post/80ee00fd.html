@@ -1,184 +1,156 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>计算机视觉 06 3D Vision and Camera Calibration | w434&#x27;s blog</title><link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="/design.css"><script defer src="/site.js"></script></head>
-<body><nav id="top"><a href="/">w434's blog</a><a href="/#posts">主页</a><a href="/notes/">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a></nav><main class="read"><article><h1>计算机视觉 06 3D Vision and Camera Calibration</h1><details class="toc"><summary>目录</summary><a class="main" href="#3D-Vision">3D Vision</a><a class="sub" href="#Single-view-Ambiguity-单一视角的歧义性">Single-view Ambiguity(单一视角的歧义性)</a><a class="sub" href="#Resolve-Single-view-Ambiguity">Resolve Single-view Ambiguity</a><a class="main" href="#Camera-Calibration-相机校准">Camera Calibration(相机校准)</a><a class="sub" href="#Review-Camera-Parameters">Review: Camera Parameters</a><a class="sub" href="#Camera-calibration">Camera calibration</a><a class="sub" href="#Camera-calibration-Linear-method">Camera calibration: Linear method</a><a class="sub" href="#Camera-Calibration-Linear-vs-nonlinear-从P中如何求得K-R-T">Camera Calibration: Linear vs. nonlinear(从P中如何求得K,R,T)</a><a class="main" href="#Triangulation-三角测量">Triangulation(三角测量)</a><a class="main" href="#Calibration-with-Vanishing-Points">Calibration with Vanishing Points</a><a class="sub" href="#Review-Vanishing-Points">Review: Vanishing Points</a><a class="sub" href="#Calibration-from-vanishing-points">Calibration from vanishing points</a><a class="sub" href="#Rotation-from-vanishing-points">Rotation from vanishing points</a><a class="main" href="#Summary">Summary</a></details><h2 id="3D-Vision">3D Vision</h2><h3 id="Single-view-Ambiguity-单一视角的歧义性">Single-view Ambiguity(单一视角的歧义性)</h3><ul>
-<li><p>3D Vision:从图片中重建三维结构</p>
-</li>
-<li><p>关键问题：单一视角的歧义性。给定一个相机和一个图像，许多 3D 点可能会投影到同一个 2D 像素</p>
-</li>
-</ul>
-<p><img alt="计算机视觉 06 3D Vision and Camera Calibration · 1" decoding="async" height="560" loading="lazy" src="/media/b29837f7ec7b723e7c24.webp" tabindex="0" width="1952"/></p>
-<p><img alt="计算机视觉 06 3D Vision and Camera Calibration · 2" decoding="async" height="717" loading="lazy" src="/media/5fe1d66f100ef54f9704.webp" tabindex="0" width="2119"/></p>
-<ul>
-<li>单一视角的模糊性使得投影具有歧义性，产生投影错觉</li>
-</ul>
-<h3 id="Resolve-Single-view-Ambiguity">Resolve Single-view Ambiguity</h3><ul>
-<li>F1:从传感器中射出光（激光、结构光等）</li>
-</ul>
-<p><img alt="计算机视觉 06 3D Vision and Camera Calibration · 3" decoding="async" height="531" loading="lazy" src="/media/b70de7421d8eebcb154f.webp" tabindex="0" width="2139"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-Lasers
-Structured
-Light
-Camera
-Infrared
-Camera
-Projector
-Camera</span></p>
-<ul>
-<li>F2:双目立体视觉：使用 2 个不同视图和对应关系的校准相机。拍两张照片，类似于双目视差进行校准</li>
-</ul>
-<p><img alt="计算机视觉 06 3D Vision and Camera Calibration · 4" decoding="async" height="584" loading="lazy" src="/media/016c62524443e3fe5a50.webp" tabindex="0" width="2148"/></p>
-<ul>
-<li>F3:多视图几何图形：移动相机并查找对应关系以求解 X,拍摄多张照片用SIFTfeature来求解</li>
-</ul>
-<p><img alt="计算机视觉 06 3D Vision and Camera Calibration · 5" decoding="async" height="520" loading="lazy" src="/media/a242fe7e4f0a474356b0.webp" tabindex="0" width="2142"/></p>
-<ul>
-<li>F4:Shape from Shading(三维明暗重建三维)：固定相机，并使用在不同阴影下拍摄的照片重建几何图形</li>
-</ul>
-<p><img alt="计算机视觉 06 3D Vision and Camera Calibration · 6" decoding="async" height="587" loading="lazy" src="/media/c54d103361a67615e93f.webp" tabindex="0" width="2133"/></p>
-<ul>
-<li>F5:从数据中学习：训练神经网络以预测 3D 信息。用神经网络估计深度解释歧义性</li>
-</ul>
-<p><img alt="计算机视觉 06 3D Vision and Camera Calibration · 7" decoding="async" height="586" loading="lazy" src="/media/964c5dde59d310880fe2.webp" tabindex="0" width="2126"/></p>
-<h2 id="Camera-Calibration-相机校准">Camera Calibration(相机校准)</h2><ul>
-<li>核心：找匹配点</li>
-</ul>
-<h3 id="Review-Camera-Parameters">Review: Camera Parameters</h3><p><img alt="计算机视觉 06 3D Vision and Camera Calibration · 8" decoding="async" height="925" loading="lazy" src="/media/395a4a280bbc08a03206.webp" tabindex="0" width="2152"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-point
-centre
-parameters
-Extrinsic
-parameters</span></p>
-<p><img alt="计算机视觉 06 3D Vision and Camera Calibration · 9" decoding="async" height="834" loading="lazy" src="/media/336d3f22fcc694bbd5d5.webp" tabindex="0" width="2154"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-intrinsics
-projection
-rotation
-translation
-image center</span></p>
-<h3 id="Camera-calibration">Camera calibration</h3><ul>
-<li>任务描述：Given 𝑛 points with known 3D coordinates 𝑿𝑖 and known image projections 𝒙𝑖, estimate the camera parameters。已知n个坐标和对应的投影坐标，需要估计相机的参数</li>
-</ul>
-<p><img alt="相机矩阵" decoding="async" height="880" id="page-10" loading="lazy" src="/media/7da8b991e9ceea615f5c.webp" tabindex="0" width="2145"/><span class="proof"><strong>相机矩阵</strong><span class="equation">x ∼ K [R | t] X</span>先用外参把世界坐标变到相机坐标，再用内参 K 映射到像素坐标。符号 ∼ 表示相差一个非零比例因子。</span></p>
-<ul>
-<li>≌说明不考虑缩放，是其次坐标。P矩阵是参数矩阵，是未知的要进行校准的。先求P矩阵，再进行矩阵分解</li>
-</ul>
-<h3 id="Camera-calibration-Linear-method">Camera calibration: Linear method</h3><ul>
-<li>Pairs of correspondence points (𝑥𝑖, 𝑦𝑖) ↔ (𝑋𝑖, 𝑌𝑖, 𝑍i),有：</li>
-</ul>
-<p><img alt="计算机视觉 06 3D Vision and Camera Calibration · 11" decoding="async" height="698" loading="lazy" src="/media/075afcfa4c3cf1b51eaf.webp" tabindex="0" width="2145"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-Another widely-used
-derivation for your reference</span></p>
-<ul>
-<li>一共有11个自由度，至少需要6个not colinear的点。在实际应用中，我们可以在对应中找到更多的点对。通过考虑 |p|²=1 来最小化以下能量函数：</li>
-</ul>
-<p><img alt="计算机视觉 06 3D Vision and Camera Calibration · 12" decoding="async" height="127" loading="lazy" src="/media/88ac076eb88d0f6cf327.webp" tabindex="0" width="1615"/></p>
-<ul>
-<li>E 是二次的，我们取它的一阶导数，让它为零：结果为A.TA的特征值最小的特征向量</li>
-</ul>
-<p><img alt="计算机视觉 06 3D Vision and Camera Calibration · 13" decoding="async" height="203" loading="lazy" src="/media/c53e6115b9bf57960f48.webp" tabindex="0" width="1999"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-eigenvalue.</span></p>
-<h3 id="Camera-Calibration-Linear-vs-nonlinear-从P中如何求得K-R-T">Camera Calibration: Linear vs. nonlinear(从P中如何求得K,R,T)</h3><ul>
-<li>线性校准很容易制定和解决，但它并不能直接告诉我们相机参数</li>
-</ul>
-<p><img alt="计算机视觉 06 3D Vision and Camera Calibration · 14" decoding="async" height="302" loading="lazy" src="/media/139aa3c62cef2f87cb97.webp" tabindex="0" width="1889"/></p>
-<ul>
-<li>观察到K是上三角矩阵，R是正交矩阵，因此可以通过RQ分解来得到K,R,T的值</li>
-</ul>
-<p><img alt="计算机视觉 06 3D Vision and Camera Calibration · 15" decoding="async" height="778" loading="lazy" src="/media/c81393f8be64827618c8.webp" tabindex="0" width="2126"/></p>
-<ul>
-<li><p>RQ分解：QR 分解是 A 列的 Gram-Schmidt 正交化，从第一列开始。RQ 分解是 A 行的 Gram-Schmidt 正交化，从最后一行开始</p>
-</li>
-<li><p>矩阵𝑃 = K [𝑹 | 𝒕] 的形状是 3 × 4 的。对最左侧的 3x3 矩阵进行 QR 分解，得到 K、R 。然后用 P 和 K 计算 t。求得K ^ (-1) 和P的最后一列从而得到t</p>
-</li>
-<li><p>在实践中，非线性方法是首选：</p>
-<ol>
-<li>将目标函数写下实测的 2D 点与估计的 3D 点投影之间的平方距离之和：<br/> <img alt="计算机视觉 06 3D Vision and Camera Calibration · 16" decoding="async" height="135" loading="lazy" src="/media/c820c9b88bfb3b657e30.webp" tabindex="0" width="1749"/></li>
-<li>可以包括径向变形和约束或其他约束</li>
-<li>使用非线性优化包将误差降至最低</li>
-<li>使用线性方法的输出初始化解决方案（使用 RQ 分解从 P 获得 K 和 R）</li>
-</ol>
-</li>
-</ul>
-<h2 id="Triangulation-三角测量">Triangulation(三角测量)</h2><ul>
-<li>任务描述：给定一个 3D 点在两个或多个图像中的投影（使用已知的相机矩阵），找到该点的坐标。通过求解对应点来进行三维重建</li>
-</ul>
-<p><img alt="计算机视觉 06 3D Vision and Camera Calibration · 17" decoding="async" height="690" loading="lazy" src="/media/c8e560a10508327e878f.webp" tabindex="0" width="2127"/></p>
-<ul>
-<li><p>理想状态下，对应的 x1 和 x2 的两条视觉光线相交，但由于噪声和数值误差，它们并不完全相交</p>
-</li>
-<li><p>Triangulation #1: Geometric Approach:找到连接两条观察光线的最短线段，并设 X 为该线段的中点</p>
-</li>
-</ul>
-<p><img alt="计算机视觉 06 3D Vision and Camera Calibration · 18" decoding="async" height="686" loading="lazy" src="/media/7ee59b82bae47b0f4943.webp" tabindex="0" width="2148"/></p>
-<ul>
-<li>Triangulation #2: Nonlinear Approach:非线性求解找到实际投影点与x1,x2距离的差的平方之和的最小值</li>
-</ul>
-<p><img alt="三角化" decoding="async" height="852" id="page-19" loading="lazy" src="/media/8e5f3e92925d1ab8a064.webp" tabindex="0" width="2146"/><span class="proof"><strong>三角化</strong><span class="equation">E(X) = ‖proj(P₁X) − x₁‖² + ‖proj(P₂X) − x₂‖²</span>测量噪声使两条反投影射线未必相交。把候选空间点投回两幅图，选择使两处像素误差平方和最小的点。</span></p>
-<ul>
-<li>Triangulation #3: Linear Optimization:线性优化问题，未知量为X，由于等比例缩放相等，因此可以写成叉乘形式。一个矩阵方程可以得到两个小方程。两个相机可以得到四个方程，而X有3个自由度，因此可以通过最小二乘法求解：</li>
-</ul>
-<p><img alt="计算机视觉 06 3D Vision and Camera Calibration · 20" decoding="async" height="807" loading="lazy" src="/media/7b67fa7d37885bbe8c8c.webp" tabindex="0" width="2138"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-Cross product as</span></p>
-<p><img alt="计算机视觉 06 3D Vision and Camera Calibration · 21" decoding="async" height="855" loading="lazy" src="/media/897b75687b1987b5ed51.webp" tabindex="0" width="2145"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-Solve with Eigen decomposition</span></p>
-<ul>
-<li>其中j是相机号，用特征值求解来解决问题</li>
-</ul>
-<h2 id="Calibration-with-Vanishing-Points">Calibration with Vanishing Points</h2><ul>
-<li>如果不知道3D点的世界坐标，在特殊情况下，我们可以使用消失点</li>
-</ul>
-<p><img alt="计算机视觉 06 3D Vision and Camera Calibration · 22" decoding="async" height="694" loading="lazy" src="/media/1f6f2f56924a4c8e207d.webp" tabindex="0" width="2087"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-Vanishing
-line
-Vanishing
-point
-Vanishing
-point</span></p>
-<ul>
-<li>可以推出相机平行于绿色的Vanishing line</li>
-</ul>
-<h3 id="Review-Vanishing-Points">Review: Vanishing Points</h3><p><img alt="计算机视觉 06 3D Vision and Camera Calibration · 23" decoding="async" height="450" loading="lazy" src="/media/360f2273a771027105b3.webp" tabindex="0" width="2132"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-Camera center</span></p>
-<p><img alt="计算机视觉 06 3D Vision and Camera Calibration · 24" decoding="async" height="775" loading="lazy" src="/media/b150dedcd3562c1f3672.webp" tabindex="0" width="2073"/></p>
-<h3 id="Calibration-from-vanishing-points">Calibration from vanishing points</h3><ul>
-<li>考虑一个具有三个正交消失方向的场景。v1，v2是有限消失点，v3 是无限消失点。将世界坐标系与这些方向对齐。</li>
-</ul>
-<p><img alt="计算机视觉 06 3D Vision and Camera Calibration · 25" decoding="async" height="668" loading="lazy" src="/media/a4b144e46cac1f7f53e4.webp" tabindex="0" width="1158"/></p>
-<ul>
-<li>可以通过找直角来得到v1，v2。v3是无穷远点，相机平行于Vanishing line3，可以通过v1,v2,v3求得相机参数：</li>
-</ul>
-<p><img alt="计算机视觉 06 3D Vision and Camera Calibration · 26" decoding="async" height="851" loading="lazy" src="/media/5a6258fa23ca965a0f5b.webp" tabindex="0" width="2147"/></p>
-<p><img alt="计算机视觉 06 3D Vision and Camera Calibration · 27" decoding="async" height="816" loading="lazy" src="/media/a80584af3ec9a7c17c31.webp" tabindex="0" width="2148"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-Vanishing points in
-Projection of</span></p>
-<ul>
-<li><p>P矩阵的前三列是三个Vanishing point的坐标，而第四列是原点投影。四个方程可以得到8个小方程，但是P矩阵有12个自由度，因此仍需要约束：v1,v2的直角关系</p>
-</li>
-<li><p>我们将世界坐标系与场景中的三个正交消失方向对齐：</p>
-</li>
-</ul>
-<p><img alt="计算机视觉 06 3D Vision and Camera Calibration · 28" decoding="async" height="211" loading="lazy" src="/media/d041564daf3fe77a0129.webp" tabindex="0" width="1768"/></p>
-<p><img alt="计算机视觉 06 3D Vision and Camera Calibration · 29" decoding="async" height="384" loading="lazy" src="/media/385b911c90d72efc7551.webp" tabindex="0" width="1747"/></p>
-<ul>
-<li>可以看到一对Vanishing point可以得到一个约束，因此可以得到3个约束，而内参矩阵K正好有3个自由度</li>
-</ul>
-<p><img alt="计算机视觉 06 3D Vision and Camera Calibration · 30" decoding="async" height="680" loading="lazy" src="/media/088e92601e265c1af4de.webp" tabindex="0" width="2149"/></p>
-<ul>
-<li><p>一些复杂情况：</p>
-<ol>
-<li>约束是非线性的，但并不难解决</li>
-<li>至少需要两个有限消失点来求解 f 和 cx,cy否则至少有一个wiwj=0从而少一个等式</li>
-</ol>
-</li>
-<li><p>Calibration from Vanishing Points：</p>
-<ol>
-<li>使用三个正交消失点求解固有参数（焦距、主点）</li>
-<li>一旦知道校准矩阵，就直接从消失点获取外部参数（旋转）(如下所示)</li>
-<li>优点：无需校准图表，2D-3D 对应关系，可以完全自动化</li>
-<li>缺点：仅适用于某些类型的场景，准确定位消失点很棘手，并且至少需要两个有限的消失点</li>
-</ol>
-</li>
-</ul>
-<h3 id="Rotation-from-vanishing-points">Rotation from vanishing points</h3><p><img alt="计算机视觉 06 3D Vision and Camera Calibration · 31" decoding="async" height="789" loading="lazy" src="/media/c330b9df2a3faca31337.webp" tabindex="0" width="2154"/></p>
-<h2 id="Summary">Summary</h2><p><img alt="计算机视觉 06 3D Vision and Camera Calibration · 32" decoding="async" height="526" loading="lazy" src="/media/cbb36cb366e3f62a6b4f.webp" tabindex="0" width="2132"/></p>
-<hr/>
-</article></main><a hidden class="back" href="#top" aria-label="返回顶部">↑</a><dialog aria-label="查看原图"><button aria-label="关闭">×</button><img alt=""></dialog></body></html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>计算机视觉 06 3D Vision and Camera Calibration · w434</title>
+<meta name="theme-color" content="#fbf7ef"><link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/design.css?v=18fa3490e7"><script defer src="/site.js?v=57789d0f14"></script><link rel="stylesheet" href="/read.css?v=48001b0671"><link rel="stylesheet" href="/math/katex.min.css"><script defer src="/math/katex.min.js"></script><link rel="stylesheet" href="/sketches.css?v=e00c1d3fc5"><script defer src="/sketches.js?v=c9d94ef7d1"></script><script defer src="/read.js?v=ca457b8b08"></script></head>
+<body class="article-page learn"><nav id="top" aria-label="站点"><div><a class="brand" href="/"><svg viewBox="0 0 48 42" width="40" height="35" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"/><path fill="#bc744a" stroke="none" d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0"/></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a href="/notes/" aria-current="page">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a href="/notes/?search" aria-label="搜索笔记" class="find"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.9"/><path d="m16 16 5.2 5.2"/></svg></a></div></div></nav><main id="reader"><article><header class="mast"><div><div class="crumb"><a href="/notes/#vision">← 计算机视觉 · 06</a></div><h1>三维视觉与相机标定 <em>3D Vision and Camera Calibration</em></h1><p class="question">标定板上几十个点已经对齐，为什么照片边缘量出来还是不准？</p></div><i class="stamp" aria-hidden="true" style="--x:0%;--y:0%"></i></header><nav class="tabs" aria-label="本篇目录"><div><div class="tablinks"><a href="#align">对准标定板</a><a href="#ambiguity">单张图缺什么</a><a href="#matrix">标定矩阵</a><a href="#triangulation">三角化</a><a href="#vanishing">没有标定板</a><a href="#figures">图集</a></div><button class="spread" aria-pressed="false" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section class="chapter" id="align" aria-label="对准标定板"><h2 class="part-label">对准标定板</h2><div class="front">
+<div class="text"><div class="standfirst"><p>把每个观测点与预测位置连起来，看残差朝哪儿走。整片箭头一起平移，可能是主点没对上。中心贴合、边角逐渐偏离，就要检查焦距与畸变。单看一个平均误差会漏掉这种空间结构。</p>
+</div>
+<h2>给相机调三个参数</h2>
+<p>深绿点是观测，空心圆是根据已知位置预测的投影。试试三种不同的误差模式，再用滑块让它们重合。</p>
+<p>这是无噪声的合成观测。网格点在相机坐标系里的位置已知，纵向主点固定，两个方向共用焦距。真实标定通常还要估计每次拍摄的姿态。</p>
+
+</div>
+<div class="sketch" data-demo="calibration" data-args=""></div>
+</div>
+<p>写成一个量，每个点的像素残差向量为 <span class="math inline">r_i=\hat x_i-x_i</span>，图中给出的均方根误差是</p>
+<div class="math equation">\operatorname{RMS}=\sqrt{\frac1n\sum_i\Vert r_i\Vert _2^2}.</div><p>分母取点的个数。若改为把每个坐标分量各算一次，分母将变成 <span class="math inline">2n</span>。比较两个工具报告的数值前，要核对它们的定义。</p>
+
+<div class="twin">
+<aside class="case"><h3>标定</h3>
+<p>输入世界里量好的坐标 <span class="math inline">X_i</span> 和图像点 <span class="math inline">x_i</span>，求共同的投影规律 <span class="math inline">P</span>。多个点帮助确定同一台相机。</p>
+
+</aside>
+<aside class="note"><h3>三角化</h3>
+<p>输入已知相机 <span class="math inline">P_j</span> 和多视图里的同名点 <span class="math inline">x_j</span>，求它们看见的 <span class="math inline">X</span>。多个视角帮助定位同一个点。</p>
+
+</aside>
+</div><a class="continue" href="#ambiguity">单张图缺什么 →</a></section><section class="chapter" id="ambiguity" aria-label="单张图缺什么"><h2 class="part-label">单张图缺什么</h2><div class="pair">
+<figure class="plate" id="fig-2"><img alt="图 2 · 把远处的塔和近处的脚放在同一条视线上，能制造接触的错觉" data-index="2" decoding="async" height="717" loading="lazy" src="/media/5fe1d66f100ef54f9704.webp" tabindex="0" width="2119"/><figcaption><em>02</em> 把远处的塔和近处的脚放在同一条视线上，能制造接触的错觉</figcaption></figure>
+<div class="text">
+<h2>像素给方向，深度待定</h2>
+<p>已知 <span class="math inline">P=K[R\mid t]</span>，相机中心 <span class="math inline">C=-R^\top t</span>。从点 <span class="math inline">x=(u,v,1)^\top</span> 反投影回世界，得到</p>
+<div class="math equation">X(\lambda)=C+\lambda R^\top K^{-1}x.</div><p>当 <span class="math inline">\lambda&gt;0</span> 时，这一整条半射线都能给出相同的投影。测量或先验要补回的正是这个自由度。</p>
+
+</div>
+</div>
+<div class="choice">
+<section class="choice-pane" data-name="发出已知信号"><h3>发出已知信号</h3>
+<div class="pair">
+<figure class="plate" id="fig-3"><img alt="图 3 · 主动传感器把额外信息送入场景" data-index="3" decoding="async" height="531" loading="lazy" src="/media/b70de7421d8eebcb154f.webp" tabindex="0" width="2139"/><figcaption><em>03</em> 主动传感器把额外信息送入场景</figcaption></figure>
+<div class="text">
+<p>飞行时间法根据光往返的时间估计距离。结构光投射已知图案，让无纹理区域也有可识别的位置，再结合投影仪与相机之间的几何关系定位。</p>
+
+</div>
+</div>
+</section>
+<section class="choice-pane" data-name="改变视点"><h3>改变视点</h3>
+<div class="pair">
+<figure class="plate" id="fig-5"><img alt="图 5 · 运动的相机、跨图像匹配和恢复出的空间点" data-index="5" decoding="async" height="520" loading="lazy" src="/media/a242fe7e4f0a474356b0.webp" tabindex="0" width="2142"/><figcaption><em>05</em> 运动的相机、跨图像匹配和恢复出的空间点</figcaption></figure>
+<div class="text">
+<p>两台标定好的相机能给出两条射线。移动相机拍多张照片时，可以利用特征轨迹同时估计相机运动与结构。纯旋转没有产生不同的相机中心，无法仅靠视差恢复点的距离。</p>
+
+</div>
+</div>
+</section>
+<section class="choice-pane" data-name="改变照明"><h3>改变照明</h3>
+<div class="pair">
+<figure class="plate" id="fig-6"><img alt="图 6 · 固定视点、切换光源的位置，提取表面法线" data-index="6" decoding="async" height="587" loading="lazy" src="/media/c54d103361a67615e93f.webp" tabindex="0" width="2133"/><figcaption><em>06</em> 固定视点、切换光源的位置，提取表面法线</figcaption></figure>
+<div class="text">
+<p>一幅图像的明暗线索需要借助光照与反射假设。若固定相机并切换多个已知光源，则可以在同一像素上比较响应，这就是光度立体。法线场还要进一步积分才能得到高度。</p>
+
+</div>
+</div>
+</section>
+<section class="choice-pane" data-name="从数据学习"><h3>从数据学习</h3>
+<div class="pair">
+<figure class="plate" id="fig-7"><img alt="图 7 · 学习得到的单目深度估计" data-index="7" decoding="async" height="586" loading="lazy" src="/media/964c5dde59d310880fe2.webp" tabindex="0" width="2126"/><figcaption><em>07</em> 学习得到的单目深度估计</figcaption></figure>
+<div class="text">
+<p>物体大小、遮挡和熟悉的空间布局提供了统计线索。模型对近大远小的判断可能很准，遇到缩微模型或不同镜头时也可能大幅偏离。输出绝对尺度还依赖训练监督和相机条件。</p>
+
+</div>
+</div>
+</section>
+</div><a class="continue" href="#matrix">标定矩阵 →</a></section><section class="chapter" id="matrix" aria-label="标定矩阵"><h2 class="part-label">标定矩阵</h2><ol class="route"><li>标出三维与二维对应</li><li>线性解 <span class="math inline">P</span></li><li>RQ 分解</li><li>最小化像素误差</li></ol>
+<h2>一个点提供多少信息？</h2>
+<p>把三维点写成 <span class="math inline">X=(X,Y,Z,1)^\top</span>，<span class="math inline">P</span> 的三行记作 <span class="math inline">p_i^\top</span>。从 <span class="math inline">x\sim PX</span> 消去比例因子得</p>
+<div class="math equation">(p_1^\top-u p_3^\top)X=0,\quad (p_2^\top-v p_3^\top)X=0.</div><p>将 <span class="math inline">P</span> 按行展开成 <span class="math inline">p</span>，每个点写两行。全矩阵有 12 个数但整体尺度无关，11 个自由度至少需要 6 个一般位置的三维点。构造 <span class="math inline">Ap=0</span>，以 <span class="math inline">\Vert p\Vert =1</span> 防止全零解，取最小右奇异方向。</p>
+
+<div class="pair">
+<figure class="plate" id="fig-11"><img alt="图 11 · 利用透视除法或者叉乘消去比例，二者都给出两个独立约束" data-index="11" decoding="async" height="698" loading="lazy" src="/media/075afcfa4c3cf1b51eaf.webp" tabindex="0" width="2145"/><figcaption><em>11</em> 利用透视除法或者叉乘消去比例，二者都给出两个独立约束</figcaption></figure>
+<aside class="pitfall"><h3>一张平面棋盘为什么不够？</h3>
+<p>若把标定板所在平面取作 <span class="math inline">Z=0</span>，<span class="math inline">P</span> 的第三列根本不参与运算。点再多，也无法单独用这一次观测恢复任意 <span class="math inline">3\times4</span> 矩阵。常用的平面标定法会拍摄多个不同倾角的平面，并利用各视图共用内参的条件。</p>
+
+</aside>
+</div>
+<h2>将 <span class="math inline">P</span> 拆回可解释的物理参数</h2>
+<p>写 <span class="math inline">P=[M\mid p_4]</span>。矩阵 <span class="math inline">M=KR</span> 左边是上三角，右边是正交矩阵，对应 <strong>RQ 分解</strong>。若直接做通常的 QR，两个因子的顺序会颠倒。</p>
+
+<details class="fold"><summary>RQ 分解后如何处理符号和尺度？</summary><div>
+<p>先选取 <span class="math inline">P</span> 的整体符号，令非奇异的 <span class="math inline">M</span> 行列式为正。把内参对角元素上的负号吸收到一个对角矩阵 <span class="math inline">D</span>，令 <span class="math inline">K\leftarrow KD</span>、<span class="math inline">R\leftarrow DR</span>，乘积不变。检查 <span class="math inline">R^\top R=I</span>、<span class="math inline">\det R=1</span>。</p>
+<p>用 <span class="math inline">K_{33}</span> 同时归一化 <span class="math inline">K</span> 和 <span class="math inline">p_4</span>，求 <span class="math inline">Kt=p_4</span>。相机在世界中的位置也可以直接从 <span class="math inline">MC=-p_4</span> 求出。所有步骤都必须采用相容的坐标系方向约定。</p>
+
+</div></details>
+<aside class="note"><h3>从代数残差回到像素</h3>
+<p>线性解适合给非线性优化提供起点。把焦距、主点、每张的旋转和平移以及畸变系数放入投影函数 <span class="math inline">\pi_\theta</span>，最小化 <span class="math inline">\sum_{i,j}\Vert x_{ij}-\pi_{\theta,j}(X_i)\Vert ^2</span>。标定板覆盖边缘、多种距离和明显不同的倾角，往往比一叠相似的正面照片更有用。</p>
+
+</aside>
+<p><a href="https://docs.opencv.org/4.x/d9/d0c/group__calib3d.html">OpenCV 相机标定与三维重建</a> 给出了投影、畸变和标定函数的输入约定。</p>
+<a class="continue" href="#triangulation">三角化 →</a></section><section class="chapter" id="triangulation" aria-label="三角化"><h2 class="part-label">三角化</h2><div class="front">
+<div class="text">
+<h2>一像素能差出多远？</h2>
+<p>固定像素焦距 900，依次选择近处与远处。两次都把视差多量了 1 像素。远处两条射线趋近平行，微小的测量差就会令交点大幅移动。</p>
+<p>左侧俯视图为了便于看清，横纵方向采用不同的比例。右侧以米比较真实深度与估计值。</p>
+
+</div>
+<div class="sketch" data-demo="parallax" data-args=""></div>
+</div>
+<p>在平行、已校正的双目中，视差 <span class="math inline">d=fB/Z</span>。对 <span class="math inline">d</span> 求导，得到小误差近似</p>
+<div class="math equation">\Delta Z\approx-\frac{Z^2}{fB}\Delta d.</div><p>增大基线 <span class="math inline">B</span> 能改善远处的深度分辨率，却也可能增加遮挡、减少共同可见区域。一般相机不必平行，投影射线还可能因为噪声异面。</p>
+
+<div class="choice">
+<section class="choice-pane" data-name="射线中点"><h3>射线中点</h3>
+<div class="pair">
+<figure class="plate" id="fig-18"><img alt="图 18 · 找到异面视线之间的最短线段，取线段中点" data-index="18" decoding="async" height="686" loading="lazy" src="/media/7ee59b82bae47b0f4943.webp" tabindex="0" width="2148"/><figcaption><em>18</em> 找到异面视线之间的最短线段，取线段中点</figcaption></figure>
+<div class="text">
+<p>最小化 <span class="math inline">\Vert (C_1+\lambda_1r_1)-(C_2+\lambda_2r_2)\Vert ^2</span>，求两个参数后取两点平均。应检查交点是否在相机前方。这个做法着眼于三维距离，未必给出最小的像素误差。</p>
+
+</div>
+</div>
+</section>
+<section class="choice-pane" data-name="线性求解"><h3>线性求解</h3>
+<div class="pair">
+<figure class="plate" id="fig-20"><img alt="图 20 · 一台相机从叉乘方程中提供两个独立约束" data-index="20" decoding="async" height="807" loading="lazy" src="/media/7b67fa7d37885bbe8c8c.webp" tabindex="0" width="2138"/><figcaption><em>20</em> 一台相机从叉乘方程中提供两个独立约束</figcaption></figure>
+<div class="text">
+<p>每个相机满足 <span class="math inline">x_j\times(P_jX)=0</span>。选取两行独立方程，把各相机的行堆叠成 <span class="math inline">AX=0</span>。取最小右奇异方向并除以最后一个齐次分量。该分量接近零，提示点可能非常远。</p>
+
+</div>
+</div>
+</section>
+<section class="choice-pane" data-name="重投影优化"><h3>重投影优化</h3>
+<div class="pair">
+<figure class="plate" id="fig-19"><img alt="图 19 · 用两幅图内的投影偏差衡量空间点" data-index="19" decoding="async" height="852" loading="lazy" src="/media/8e5f3e92925d1ab8a064.webp" tabindex="0" width="2146"/><figcaption><em>19</em> 用两幅图内的投影偏差衡量空间点</figcaption></figure>
+<div class="text">
+<p>以线性解初始化，寻找</p>
+<div class="math equation">\hat X=\argmin_X\sum_j\Vert \pi(P_jX)-x_j\Vert ^2.</div><p>这里的 <span class="math inline">x_j</span> 采用非齐次像素坐标。观测精度不同时可使用协方差加权。优化后还应检查两边深度为正以及三角化夹角。</p>
+
+</div>
+</div>
+</section>
+</div><a class="continue" href="#vanishing">没有标定板 →</a></section><section class="chapter" id="vanishing" aria-label="没有标定板"><h2 class="part-label">没有标定板</h2><div class="pair">
+<figure class="plate" id="fig-25"><img alt="图 25 · 沿教室内相互垂直的空间方向寻找消失点" data-index="25" decoding="async" height="668" loading="lazy" src="/media/a4b144e46cac1f7f53e4.webp" tabindex="0" width="1158"/><figcaption><em>25</em> 沿教室内相互垂直的空间方向寻找消失点</figcaption></figure>
+<div class="text">
+<h2>借建筑物上的直角</h2>
+<p>令三个正交方向为世界坐标轴 <span class="math inline">e_i</span>。对应消失点满足 <span class="math inline">v_i\sim KR e_i</span>，反推方向为 <span class="math inline">K^{-1}v_i</span>。两条垂直方向的内积为零，于是</p>
+<div class="math equation">v_i^\top K^{-\top}K^{-1}v_j=0.</div><p>这个约束里没有 <span class="math inline">t</span>，因为消失点只携带方向信息。</p>
+
+</div>
+</div>
+<p>假设方形像元、零错切，<span class="math inline">v_i=(x_i,y_i,w_i)^\top</span>。对每一对方向写下</p>
+<div class="math equation">(x_i-c_x w_i)(x_j-c_x w_j)+(y_i-c_y w_i)(y_j-c_y w_j)+f^2w_iw_j=0.</div><p>三组独立约束在非退化情形下可以求 <span class="math inline">c_x,c_y,f</span>。若某个消失点在无穷远，含它的式子不再直接约束 <span class="math inline">f</span>，还可能互相依赖。这时需要已知主点、其他方向或额外视图。求得内参后，将 <span class="math inline">K^{-1}v_i</span> 归一化并选择相容的轴方向，可恢复旋转。只有这些消失点仍求不出相机的平移。</p>
+
+<fieldset class="quiz"><legend>主点已知，两个有限消失点相对主点坐标为 <span class="math inline">(400,100)</span> 和 <span class="math inline">(-200,-100)</span>，对应正交方向。焦距是多少？</legend><div><button data-answer="0">100 px</button><button data-answer="1">300 px</button><button data-answer="0">900 px</button></div><p aria-live="polite" hidden>负内积是 <span class="math inline">90000</span>，对应 <span class="math inline">f^2</span>。开正平方根得到 300 像素。</p></fieldset>
+<div class="related"><a href="/post/80c4a451.html">计算机视觉 · 成像与透视投影 ↗</a><a href="/post/df1a2548.html">计算机视觉 · 对极几何 ↗</a><a href="/post/eb294d4.html">计算机视觉 · 双目立体视觉 ↗</a><a href="/post/562227b1.html">计算机视觉 · 光度立体法 ↗</a></div>
+<a class="continue" href="#figures">图集 →</a></section><section class="chapter" id="figures" aria-label="图集"><h2 class="part-label">图集</h2><div class="mosaic"><figure class="plate" id="fig-1"><img alt="图 1 · 一条反投影射线上的深度歧义" data-index="1" decoding="async" height="560" loading="lazy" src="/media/b29837f7ec7b723e7c24.webp" tabindex="0" width="1952"/><figcaption><em>01</em> 一条反投影射线上的深度歧义</figcaption></figure><figure class="plate" id="fig-4"><img alt="图 4 · 两台相机的三角化" data-index="4" decoding="async" height="584" loading="lazy" src="/media/016c62524443e3fe5a50.webp" tabindex="0" width="2148"/><figcaption><em>04</em> 两台相机的三角化</figcaption></figure><figure class="plate" id="fig-8"><img alt="图 8 · 世界点到相机平面的变换" data-index="8" decoding="async" height="925" loading="lazy" src="/media/395a4a280bbc08a03206.webp" tabindex="0" width="2152"/><figcaption><em>08</em> 世界点到相机平面的变换</figcaption></figure><figure class="plate" id="fig-9"><img alt="图 9 · 内参与外参" data-index="9" decoding="async" height="834" loading="lazy" src="/media/336d3f22fcc694bbd5d5.webp" tabindex="0" width="2154"/><figcaption><em>09</em> 内参与外参</figcaption></figure><figure class="plate" id="fig-10"><img alt="图 10 · 已知匹配与未知投影矩阵" data-index="10" decoding="async" height="880" loading="lazy" src="/media/7da8b991e9ceea615f5c.webp" tabindex="0" width="2145"/><figcaption><em>10</em> 已知匹配与未知投影矩阵</figcaption></figure><figure class="plate" id="fig-12"><img alt="图 12 · 单位长度最小化" data-index="12" decoding="async" height="127" loading="lazy" src="/media/88ac076eb88d0f6cf327.webp" tabindex="0" width="1615"/><figcaption><em>12</em> 单位长度最小化</figcaption></figure><figure class="plate" id="fig-13"><img alt="图 13 · 特征向量解" data-index="13" decoding="async" height="203" loading="lazy" src="/media/c53e6115b9bf57960f48.webp" tabindex="0" width="1999"/><figcaption><em>13</em> 特征向量解</figcaption></figure><figure class="plate" id="fig-14"><img alt="图 14 · 相机矩阵的两种参数化" data-index="14" decoding="async" height="302" loading="lazy" src="/media/139aa3c62cef2f87cb97.webp" tabindex="0" width="1889"/><figcaption><em>14</em> 相机矩阵的两种参数化</figcaption></figure><figure class="plate" id="fig-15"><img alt="图 15 · 回顾 QR 正交分解" data-index="15" decoding="async" height="778" loading="lazy" src="/media/c81393f8be64827618c8.webp" tabindex="0" width="2126"/><figcaption><em>15</em> 回顾 QR 正交分解</figcaption></figure><figure class="plate" id="fig-16"><img alt="图 16 · 像素平面的非线性目标" data-index="16" decoding="async" height="135" loading="lazy" src="/media/c820c9b88bfb3b657e30.webp" tabindex="0" width="1749"/><figcaption><em>16</em> 像素平面的非线性目标</figcaption></figure><figure class="plate" id="fig-17"><img alt="图 17 · 同一空间点的两次观测" data-index="17" decoding="async" height="690" loading="lazy" src="/media/c8e560a10508327e878f.webp" tabindex="0" width="2127"/><figcaption><em>17</em> 同一空间点的两次观测</figcaption></figure><figure class="plate" id="fig-21"><img alt="图 21 · 多相机的行约束" data-index="21" decoding="async" height="855" loading="lazy" src="/media/897b75687b1987b5ed51.webp" tabindex="0" width="2145"/><figcaption><em>21</em> 多相机的行约束</figcaption></figure><figure class="plate" id="fig-22"><img alt="图 22 · 平行方向的交点" data-index="22" decoding="async" height="694" loading="lazy" src="/media/1f6f2f56924a4c8e207d.webp" tabindex="0" width="2087"/><figcaption><em>22</em> 平行方向的交点</figcaption></figure><figure class="plate" id="fig-23"><img alt="图 23 · 相机中心与消失点" data-index="23" decoding="async" height="450" loading="lazy" src="/media/360f2273a771027105b3.webp" tabindex="0" width="2132"/><figcaption><em>23</em> 相机中心与消失点</figcaption></figure><figure class="plate" id="fig-24"><img alt="图 24 · 无穷远方向" data-index="24" decoding="async" height="775" loading="lazy" src="/media/b150dedcd3562c1f3672.webp" tabindex="0" width="2073"/><figcaption><em>24</em> 无穷远方向</figcaption></figure><figure class="plate" id="fig-26"><img alt="图 26 · 消失点与矩阵各列" data-index="26" decoding="async" height="851" loading="lazy" src="/media/5a6258fa23ca965a0f5b.webp" tabindex="0" width="2147"/><figcaption><em>26</em> 消失点与矩阵各列</figcaption></figure><figure class="plate" id="fig-27"><img alt="图 27 · 原点投影" data-index="27" decoding="async" height="816" loading="lazy" src="/media/a80584af3ec9a7c17c31.webp" tabindex="0" width="2148"/><figcaption><em>27</em> 原点投影</figcaption></figure><figure class="plate" id="fig-28"><img alt="图 28 · 标准基的投影" data-index="28" decoding="async" height="211" loading="lazy" src="/media/d041564daf3fe77a0129.webp" tabindex="0" width="1768"/><figcaption><em>28</em> 标准基的投影</figcaption></figure><figure class="plate" id="fig-29"><img alt="图 29 · 正交约束" data-index="29" decoding="async" height="384" loading="lazy" src="/media/385b911c90d72efc7551.webp" tabindex="0" width="1747"/><figcaption><em>29</em> 正交约束</figcaption></figure><figure class="plate" id="fig-30"><img alt="图 30 · 焦距与主点方程" data-index="30" decoding="async" height="680" loading="lazy" src="/media/088e92601e265c1af4de.webp" tabindex="0" width="2149"/><figcaption><em>30</em> 焦距与主点方程</figcaption></figure><figure class="plate" id="fig-31"><img alt="图 31 · 从消失点取出旋转方向" data-index="31" decoding="async" height="789" loading="lazy" src="/media/c330b9df2a3faca31337.webp" tabindex="0" width="2154"/><figcaption><em>31</em> 从消失点取出旋转方向</figcaption></figure><figure class="plate" id="fig-32"><img alt="图 32 · 标定与三角化的对偶" data-index="32" decoding="async" height="526" loading="lazy" src="/media/cbb36cb366e3f62a6b4f.webp" tabindex="0" width="2132"/><figcaption><em>32</em> 标定与三角化的对偶</figcaption></figure></div></section></div></article><nav class="neighbours" aria-label="前后篇"><a href="/post/26185b9c.html">← 图像拼接</a><a href="/post/df1a2548.html">对极几何 →</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
+ <a class="up" href="#top" hidden aria-label="回到开头">↑</a>
+ <dialog id="zoom" aria-label="查看插图"><div class="zoom-body"><img alt=""></div><div class="zoom-tools"><button data-move="-1" aria-label="上一张">←</button><span></span><button data-move="1" aria-label="下一张">→</button><button id="actual" aria-label="切换原尺寸">放大</button><button id="exit" aria-label="关闭插图">×</button></div></dialog></body></html>

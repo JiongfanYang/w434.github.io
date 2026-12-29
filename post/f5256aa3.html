@@ -1,268 +1,122 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>自然语言处理 lec7 phrase | w434&#x27;s blog</title><link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="/design.css"><script defer src="/site.js"></script></head>
-<body><nav id="top"><a href="/">w434's blog</a><a href="/#posts">主页</a><a href="/notes/">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a></nav><main class="read"><article><h1>自然语言处理 lec7 phrase</h1><details class="toc"><summary>目录</summary><a class="main" href="#Syntactic-Analysis-I">Syntactic Analysis I</a><a class="sub" href="#Syntactic-Structures">Syntactic Structures</a><a class="sub" href="#Constituent">Constituent</a><a class="sub" href="#Constituency-Parsing">Constituency Parsing</a><a class="sub" href="#Grammars-and-Parsing">Grammars and Parsing</a><a class="sub" href="#Summary">Summary</a></details><h2 id="Syntactic-Analysis-I">Syntactic Analysis I</h2><h3 id="Syntactic-Structures">Syntactic Structures</h3><ul>
-<li><p>讨论了词义消歧、语言模型序列(这句话好不好)、序列标注(词性是否符合语法习惯)</p>
-</li>
-<li><p>我们没有触及另一个有趣而复杂的话题：语法</p>
-</li>
-</ul>
-<h4 id="Syntax">Syntax</h4><ul>
-<li><p>语言遵循一定的语法规则(隐性的)，而且会不断变化：</p>
-<ol>
-<li>可以编译的有一定规则和形式</li>
-<li>没有歧义，他人能懂</li>
-</ol>
-</li>
-<li><p>同时附带语义</p>
-</li>
-<li><p>超越字级分析或纯序列分析</p>
-</li>
-<li><p>分析语法的一种可能解决方案是将句子映射到复杂的结构中(句法分析)，例如树或图形。希望讨论的不再是序列而是更复杂的结构——树或图…</p>
-</li>
-<li><p>所需：设计计算解决方案来恢复这些具有挑战性的句法结构</p>
-<ol>
-<li>来自语言学的一个很好的理论，希望能完美地描述所有的语言现象</li>
-<li>一种将句子映射到某些目标结构的算法<ol>
-<li>目标结构的形式可以多种多样，例如序列、树、图形等</li>
-<li>目标结构的形式可以多种多样，例如序列、树、图形等</li>
-</ol>
-</li>
-<li>需要一个方法来评价好坏</li>
-</ol>
-</li>
-</ul>
-<h4 id="Theories">Theories</h4><ul>
-<li><p>句法结构(语法)：管理单词序列的语法或格式正确的规则，通常与某种语言有关</p>
-</li>
-<li><p>语义：单词、短语、句子或段落的含义是如何构建的，如何基于世界或世界的近似值(意思如何聚合)</p>
-</li>
-<li><p>语用(上下文相关)：语境如何影响意义，例如，语言在社交互动中如何被解释</p>
-</li>
-</ul>
-<h3 id="Constituent">Constituent</h3><h4 id="Noun-Phrases">Noun Phrases</h4><ul>
-<li><p>围绕至少一个名词的单词序列</p>
-</li>
-<li><p>功能为名词 e.g. the reason he comes into the Hot Box</p>
-</li>
-<li><p>具有相似的存在模式，经常出现在动词之前(功能相同)，上下文类似</p>
-</li>
-<li><p>Constituents(成分)：单词组可以表现为整体，表现为具有某种模式</p>
-<ol>
-<li>在句子中作为整体移动</li>
-<li>可以与一些其他成分合并</li>
-</ol>
-</li>
-<li><p>重点：如何找到成分并恢复成分之间的关系</p>
-</li>
-</ul>
-<h3 id="Constituency-Parsing">Constituency Parsing</h3><ul>
-<li><p>基本思想：短语结构将单词组织成嵌套的成分，将短语结构表示为树</p>
-</li>
-<li><p>希望得到如下输出：</p>
-</li>
-</ul>
-<p><img alt="自然语言处理 lec7 phrase · 1" decoding="async" height="637" loading="lazy" src="/media/8755fbe3dc4de8006fc5.webp" tabindex="0" width="1450"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-carefully
-packed</span></p>
-<p><img alt="自然语言处理 lec7 phrase · 2" decoding="async" height="769" loading="lazy" src="/media/3ccd2818af9b7e70b0f5.webp" tabindex="0" width="1805"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-gquy
-packed his tools</span></p>
-<h4 id="Applications-of-Parsing">Applications of Parsing</h4><ul>
-<li><p>可以帮助语法改错</p>
-</li>
-<li><p>特定领域下的机器翻译</p>
-</li>
-</ul>
-<p><img alt="自然语言处理 lec7 phrase · 3" decoding="async" height="1111" loading="lazy" src="/media/00ab953c1ccd67b70d9a.webp" tabindex="0" width="1820"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-英格兰
-England
-economic
-development</span></p>
-<ul>
-<li>应用规则进行翻译：</li>
-</ul>
-<p><img alt="自然语言处理 lec7 phrase · 4" decoding="async" height="1157" loading="lazy" src="/media/62455cc35be9c3528de4.webp" tabindex="0" width="1810"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-英格兰
-economic
-development</span></p>
-<ul>
-<li>此类型的机器翻译应用于必须有出处一一对应的机器翻译，例如特定领域的操作说明</li>
-</ul>
-<h4 id="Linguistic-Structure-Predictions">Linguistic Structure Predictions</h4><ul>
-<li><p>word -&gt; word sequence -&gt;  tree of words -&gt;  graph of words</p>
-</li>
-<li><p>trees, graphs, … :需要多次决策构成复杂结构，需要多个分类器。需要考量：</p>
-<ol>
-<li>搜索空间——CFG</li>
-<li>如何考量好坏——PCFG</li>
-<li>Decode：找到获得最高分的分析</li>
-<li>参数估计：找到好的参数<br/> <img alt="自然语言处理 lec7 phrase · 5" decoding="async" height="158" loading="lazy" src="/media/9b441ba4599135af258f.png" tabindex="0" width="1816"/></li>
-</ol>
-</li>
-</ul>
-<h3 id="Grammars-and-Parsing">Grammars and Parsing</h3><h4 id="Formal-Languages">Formal Languages</h4><ul>
-<li><p>形式语言：字母表上的词串集，从字母表中生成长度为n的词串构成集合Σ。Σ∗ 表示 Σ 上有限长度的所有字符串的集合。给定一个字母表 Σ，Σ∗ 的任何子集都是字母表 Σ 上的形式语言</p>
-</li>
-<li><p>Language models：使用有限规则定义字符串 S ∈ Σ* 的特定子集</p>
-</li>
-<li><p>形式语法：可以生成自然语言的所有且仅可接受句子的语法</p>
-</li>
-<li><p>语法 G 由以下部分组成：</p>
-<ol>
-<li>有限集 Σ terminal symbols(日常生活中能够观察到的词)</li>
-<li>有限集 Σ 以外的 nonterminal symbols(日常生活中不可见的词)，记为N</li>
-<li>一个可识别的nonterminal symbol，START 符号 S</li>
-<li>生成规则的有限集 R，每个规则的形式：<br/> <img alt="自然语言处理 lec7 phrase · 6" decoding="async" height="233" loading="lazy" src="/media/fe7ba80be3e491030e2b.png" tabindex="0" width="1805"/></li>
-</ol>
-</li>
-<li><p>语法可用于生成一组字符串</p>
-</li>
-<li><p>语法可用于将字符串映射到符号结构</p>
-</li>
-</ul>
-<h4 id="Context-Free-Grammars-上下文无关文法">Context-Free Grammars(上下文无关文法)</h4><ul>
-<li><p>A context-free grammar consists of:</p>
-<ol>
-<li>Σ of terminal symbols, e.g., words, characters, …</li>
-<li>N of nonterminal symbols，与Σ不交</li>
-<li>生成规则的有限集 R，每个规则的形式：<br/> <img alt="自然语言处理 lec7 phrase · 7" decoding="async" height="512" loading="lazy" src="/media/c85750331ab0e9830d65.png" tabindex="0" width="1809"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-nonterminals</span></li>
-</ol>
-</li>
-<li><p>将规则集极大的缩小，只有nonterminal可以转化成串，nonterminal转换时与周围无关</p>
-</li>
-<li><p>生成仍然不可控，因为右边的长度是不可控的，因而需要约束后者</p>
-</li>
-</ul>
-<p><img alt="自然语言处理 lec7 phrase · 8" decoding="async" height="1075" loading="lazy" src="/media/54f07ee377dad95f8721.webp" tabindex="0" width="1805"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-sleep, furiously｝
-string.</span></p>
-<p><img alt="自然语言处理 lec7 phrase · 9" decoding="async" height="1085" loading="lazy" src="/media/435bbd55fa535075efaf.webp" tabindex="0" width="1795"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-Recursion！</span></p>
-<ul>
-<li>问题：能生成符合语法的句子，但是语义可能奇怪。判断语法时与词义无关</li>
-</ul>
-<h4 id="Grammar-Equivalence-语法等价性">Grammar Equivalence(语法等价性)</h4><ul>
-<li><p>Equivalence:两组不同的语法生成相同的词串集合</p>
-</li>
-<li><p>Strong Equivalence:生成相同的字符串集并为每个句子分配相同的短语结构，生成的树形结构完全一样</p>
-</li>
-<li><p>Weak Equivalence:生成相同的字符串集，但不为每个句子分配相同的短语结构</p>
-</li>
-</ul>
-<h4 id="Chomsky-Normal-Form">Chomsky Normal Form</h4><ul>
-<li><p>乔姆斯基范式中的上下文无关语法 G = （N，Σ，R，S） 如下：</p>
-<ol>
-<li>N is a set of non-terminal symbols; Σ is a set of terminal symbols</li>
-<li>R 是一组规则，采用以下两种形式之一：<ol>
-<li>X → Y ZforX ∈N, and Y,Z ∈N，一个nonterminal变成两个nonterminal</li>
-<li>X → xfor X ∈N, and x∈Σ，一个nonterminal变成一个terminal</li>
-</ol>
-</li>
-</ol>
-</li>
-<li><p>定理：每个 CFG 都可以转换为乔姆斯基范式的等效 CFG</p>
-</li>
-</ul>
-<h4 id="Probabilistic-Context-Free-Grammars">Probabilistic Context-Free Grammars</h4><ul>
-<li><p>一个句子什么是语法？如何得到句子的短语结构吗？</p>
-</li>
-<li><p>概率型的上下文无关文法：给每个规则赋分(概率)，如果能从规则得到演算，则可以直接将规则分数相乘得到最终分数：规则的得分怎么来？反映什么？</p>
-</li>
-<li><p>规则 A1 → β1，A2 → β2 的树 t 的概率,…是：其中 q（Ai → βi） 是规则 Ai → βi 的概率。找出一句话生成所需要的规则，得分为规则的乘积</p>
-</li>
-</ul>
-<p><img alt="自然语言处理 lec7 phrase · 10" decoding="async" height="187" loading="lazy" src="/media/036548d5821db0d44221.png" tabindex="0" width="1813"/></p>
-<ul>
-<li>当我们扩展 Ai 时，我们选择 Ai → βi 的可能性有多大？对于每个nonterminal Ai:</li>
-</ul>
-<p><img alt="自然语言处理 lec7 phrase · 11" decoding="async" height="130" loading="lazy" src="/media/aa883fe059e5a43dd608.png" tabindex="0" width="1806"/></p>
-<ul>
-<li><p>PCFG 生成 CFG 的随机派生</p>
-</li>
-<li><p>每个事件（按生产规则扩展非终端）在统计上独立于所有其他事件</p>
-</li>
-<li><p>PCFG的问题：</p>
-<ol>
-<li>PCFG是有偏估计</li>
-<li>PCFG有很多0，规则集合不完备</li>
-<li>对结构认定存在差异，有前后矛盾</li>
-</ol>
-</li>
-</ul>
-<p><img alt="自然语言处理 lec7 phrase · 12" decoding="async" height="1074" loading="lazy" src="/media/52febb7db429480d5950.webp" tabindex="0" width="1811"/></p>
-<p><img alt="自然语言处理 lec7 phrase · 13" decoding="async" height="945" loading="lazy" src="/media/e8ad86ac7ff8f4ece2cc.webp" tabindex="0" width="1824"/></p>
-<ul>
-<li>PCFG的性质：<ol>
-<li>概率型的</li>
-<li>假设我们有一个句子 s，该句子的派生集是 T （s），由 CFG 定义。然后 PCFG 为 T （s） 的每个成员分配一个概率 p（t）</li>
-<li>Score 函数 （probability） 可以对树进行排名，句子 s 最可能的解析树是：<br/> <img alt="自然语言处理 lec7 phrase · 14" decoding="async" height="324" loading="lazy" src="/media/453c7a3329f9e8159a08.webp" tabindex="0" width="1814"/></li>
-</ol>
-</li>
-</ul>
-<h4 id="Deriving-a-PCFG-from-a-Treebank">Deriving a PCFG from a Treebank</h4><ul>
-<li>给定一组示例树（树库），底层 CFG 可以简单地是语料库中看到的所有规则 -&gt; 最大似然估计用于对 CFG 中的每个规则进行加权。其中，计数取自示例树的训练集</li>
-</ul>
-<p><img alt="自然语言处理 lec7 phrase · 15" decoding="async" height="159" loading="lazy" src="/media/3e392f9f531f74e9c051.png" tabindex="0" width="1796"/></p>
-<ul>
-<li>如果训练数据是由 PCFG 生成的，那么随着训练数据大小趋于无穷大，最大似然 PCFG 将收敛到与真实 PCFG 相同的分布</li>
-</ul>
-<h4 id="Parsing-with-a-PCFG">Parsing with a PCFG</h4><ul>
-<li>给定PCFG和给定一句话s，希望得到T（s）为产量为 s 的树集</li>
-</ul>
-<p><img alt="自然语言处理 lec7 phrase · 16" decoding="async" height="134" loading="lazy" src="/media/969a640a1ab8a5fd8f23.png" tabindex="0" width="1799"/></p>
-<ul>
-<li>解决方法：分治递归，the Cocke-Kasami-Younger (CKY) algorithm</li>
-</ul>
-<h5 id="The-CKY-Algorithm">The CKY Algorithm</h5><ul>
-<li>动态规划表π[i，j，X]：nonterminal X 跨越 i 和 j 之间的单词的最大概率</li>
-</ul>
-<p><img alt="自然语言处理 lec7 phrase · 17" decoding="async" height="495" loading="lazy" src="/media/a54932ee7fc5300fbffd.webp" tabindex="0" width="1774"/></p>
-<p><img alt="自然语言处理 lec7 phrase · 18" decoding="async" height="1171" loading="lazy" src="/media/184a9c6308d5070961b0.png" tabindex="0" width="1823"/></p>
-<p><img alt="自然语言处理 lec7 phrase · 19" decoding="async" height="1152" loading="lazy" src="/media/96cf2d5efbf1affe98b7.webp" tabindex="0" width="1813"/></p>
-<ul>
-<li>一个词看完后看两个词 e.g. I saw的分数</li>
-</ul>
-<p><img alt="自然语言处理 lec7 phrase · 20" decoding="async" height="1152" loading="lazy" src="/media/5b531564368f4fe8183f.webp" tabindex="0" width="1811"/></p>
-<ul>
-<li>再看三个词 e.g. saw the boy</li>
-</ul>
-<p><img alt="自然语言处理 lec7 phrase · 21" decoding="async" height="1141" loading="lazy" src="/media/ad7d06bb415ebfd71d9c.webp" tabindex="0" width="1819"/></p>
-<ul>
-<li>再看四个词 e.g. I saw the boy</li>
-</ul>
-<p><img alt="自然语言处理 lec7 phrase · 22" decoding="async" height="1147" loading="lazy" src="/media/583c15aba0145878c898.webp" tabindex="0" width="1819"/></p>
-<ul>
-<li>直到S出现在右上角：</li>
-</ul>
-<p><img alt="自然语言处理 lec7 phrase · 23" decoding="async" height="1137" loading="lazy" src="/media/747322bb67525665cfcc.webp" tabindex="0" width="1803"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
-with</span></p>
-<ul>
-<li><p>可以转成log做加法</p>
-</li>
-<li><p>可能有多个规则达成最终状态，存储多种可能性和得分取最佳</p>
-</li>
-<li><p>简单一点的任务——识别：确定 CFG 是否可以解析句子用PCFG生成</p>
-</li>
-</ul>
-<h4 id="Evaluation">Evaluation</h4><ul>
-<li><p>Labeled Precision, Labeled Recall, F1：比较边和金标准的边是否一致，考察规则是否正确</p>
-</li>
-<li><p>传统方法：</p>
-<ol>
-<li>Train PCFG with MLE on the Penn Treebank</li>
-<li>Compute parse trees for PTB 23 using your models, e.g., your CKY</li>
-<li>Trick against data sparseness in lexicon: delete words, train and test on sequences of POS tags</li>
-<li>This yields labeled F-score in the low 70’s</li>
-</ol>
-</li>
-<li><p>问题：</p>
-<ol>
-<li>对词级别的信息缺乏敏感性</li>
-<li>对结构频率缺乏敏感性</li>
-</ol>
-</li>
-</ul>
-<h3 id="Summary">Summary</h3><p><img alt="自然语言处理 lec7 phrase · 24" decoding="async" height="578" loading="lazy" src="/media/5bcfc09be0ea60bb1029.png" tabindex="0" width="1788"/></p>
-<hr/>
-</article></main><a hidden class="back" href="#top" aria-label="返回顶部">↑</a><dialog aria-label="查看原图"><button aria-label="关闭">×</button><img alt=""></dialog></body></html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>自然语言处理 lec7 phrase · w434</title>
+<meta name="theme-color" content="#fbf7ef"><link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/design.css?v=18fa3490e7"><script defer src="/site.js?v=57789d0f14"></script><link rel="stylesheet" href="/read.css?v=48001b0671"><link rel="stylesheet" href="/math/katex.min.css"><script defer src="/math/katex.min.js"></script><link rel="stylesheet" href="/sketches.css?v=e00c1d3fc5"><script defer src="/sketches.js?v=c9d94ef7d1"></script><script defer src="/read.js?v=ca457b8b08"></script></head>
+<body class="article-page learn"><nav id="top" aria-label="站点"><div><a class="brand" href="/"><svg viewBox="0 0 48 42" width="40" height="35" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"/><path fill="#bc744a" stroke="none" d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0"/></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a href="/notes/" aria-current="page">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a href="/notes/?search" aria-label="搜索笔记" class="find"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.9"/><path d="m16 16 5.2 5.2"/></svg></a></div></div></nav><main id="reader"><article><header class="mast"><div><div class="crumb"><a href="/notes/#nlp">← 自然语言处理 · 7</a></div><h1>短语结构分析 <em>Constituency Parsing</em></h1><p class="question">I saw the boy with a telescope. 望远镜在谁手里？</p></div><i class="stamp" aria-hidden="true" style="--x:75%;--y:0%"></i></header><nav class="tabs" aria-label="本篇目录"><div><div class="tablinks"><a href="#attachment">挪一条边</a><a href="#grammar">从规则生成树</a><a href="#chart">点开 CKY 表</a><a href="#spans">怎样算对</a><a href="#figures">图集</a></div><button class="spread" aria-pressed="false" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section class="chapter" id="attachment" aria-label="挪一条边"><h2 class="part-label">挪一条边</h2><div class="standfirst"><p>“我用望远镜看见了男孩。”也可以是“我看见了那个带望远镜的男孩。”七个词一个都没变。把 with 引导的介词短语接到树上的不同位置，两种解释就分开了。</p>
+</div>
+<div class="tour">
+<div class="sketch" data-demo="attach" data-args=""></div>
+<div class="stops">
+<details class="stop" data-act="我在用" data-values="0.5"><summary><span>我拿着望远镜</span></summary><div>
+<p>看橙边的上端。PP 接在动词短语 VP 下面，说明“用什么看”。这时 <code>saw the boy</code> 先组成完整的 VP，再把工具接在外面。</p>
+
+</div></details>
+<details class="stop" data-act="男孩带着" data-values="0.5"><summary><span>男孩带着望远镜</span></summary><div>
+<p>把 PP 移到名词短语 NP 下面。现在 <code>the boy with a telescope</code> 整体是宾语。先把这个人说清楚，才和 saw 合并。</p>
+
+</div></details>
+<details class="stop" data-act="按概率" data-values="0.3"><summary><span>让语料里的习惯来选</span></summary><div>
+<p>两种结构的一个关键区别是使用 <span class="math inline">VP\to VP\ PP</span> 还是 <span class="math inline">NP\to NP\ PP</span>。后者的概率固定为 0.3。把前者也调成 0.3，两棵树得分相同。再拖得低些，模型会更偏爱男孩拿望远镜的读法。</p>
+
+</div></details>
+</div>
+</div>
+<div class="pair">
+<div class="text">
+<h2>什么叫一个成分</h2>
+<p>一组词若可以整体替换、移动，或一起承担主语、宾语等功能，就有理由把它视作一个成分。名词短语可能只有一个代词，也可能包含整个从句。用一对又一对括号把成分嵌起来，就得到短语结构树。</p>
+
+</div>
+<figure class="plate" id="fig-1"><img alt="图 1 · the guy 后面接了修饰人的从句，最外层的 NP 仍可整体作主语" data-index="1" decoding="async" height="637" loading="lazy" src="/media/8755fbe3dc4de8006fc5.webp" tabindex="0" width="1450"/><figcaption><em>01</em> the guy 后面接了修饰人的从句，最外层的 NP 仍可整体作主语</figcaption></figure>
+</div>
+<div class="choice">
+<section class="choice-pane" data-name="句法、语义、语用"><h3>句法、语义、语用</h3>
+<p>句法描述哪些词能组合成什么结构。语义考查不同组合如何改变含义。语用要看眼下的场合和说话意图。例如在天文台里听到这句话，谁更可能拿着望远镜，还要参考前文在谈什么。</p>
+
+</section>
+<section class="choice-pane" data-name="成分有什么用"><h3>成分有什么用</h3>
+<p>翻译“英格兰的经济发展”时，先把“经济发展”组合为 NP，再处理修饰关系，可以生成 <code>economic development of England</code>。局部对应保留下来，两个较大的短语却交换了顺序。在受控术语和写法固定的场景中，这种可追溯的对应也有助于定位翻译或语法错误。</p>
+
+<figure class="plate" id="fig-4"><img alt="图 4 · 树上组合和目标语重排可以使用同一组片段" data-index="4" decoding="async" height="1157" loading="lazy" src="/media/62455cc35be9c3528de4.webp" tabindex="0" width="1810"/><figcaption><em>04</em> 树上组合和目标语重排可以使用同一组片段</figcaption></figure>
+</section>
+</div><a class="continue" href="#grammar">从规则生成树 →</a></section><section class="chapter" id="grammar" aria-label="从规则生成树"><h2 class="part-label">从规则生成树</h2><h2>语法画边界，概率排次序</h2>
+<p>字母表 <span class="math inline">\Sigma</span> 上的有限字符串集合记为 <span class="math inline">\Sigma^*</span>，其中任意子集都是形式语言。一个上下文无关文法 <span class="math inline">G=(N,\Sigma,R,S)</span> 给出一组非终结符、一组与之不相交的终结符、一组规则和起始符号。每条规则形如</p>
+<div class="math equation">A\to\beta,\qquad A\in N,\quad \beta\in(N\cup\Sigma)^*.</div><p>“上下文无关”说的是可以展开一个 <span class="math inline">A</span> 而不查它左右的邻居。文法能生成的句子未必符合常识。递归也允许有限条规则描述无限多串。</p>
+
+<div class="choice">
+<section class="choice-pane" data-name="一棵树值多少"><h3>一棵树值多少</h3>
+<div class="pair">
+<div class="text">
+<p>概率上下文无关文法 PCFG 为各条规则指定 <span class="math inline">q(A\to\beta)</span>。同一左部的所有选择之和是 1。每次只根据当前非终结符选择展开，树的概率是整棵树使用的所有规则概率之积。</p>
+<p>讲义中 <code>ideas sleep furiously</code> 的非单位因子只有 <span class="math inline">0.8,0.1,0.3,0.2</span>，乘得 <span class="math inline">0.0048</span>。同一条规则出现两次，就应乘两次。</p>
+
+</div>
+<figure class="plate" id="fig-13"><img alt="图 13 · 从 S 展开到三个词，每一行对应一次规则选择" data-index="13" decoding="async" height="945" loading="lazy" src="/media/e8ad86ac7ff8f4ece2cc.webp" tabindex="0" width="1824"/><figcaption><em>13</em> 从 S 展开到三个词，每一行对应一次规则选择</figcaption></figure>
+</div>
+</section>
+<section class="choice-pane" data-name="树库中如何学概率"><h3>树库中如何学概率</h3>
+<p>从标注语料中抽取父节点和有序孩子，给相同规则计数。极大似然估计为</p>
+<div class="math equation">\hat q(A\to\beta)=\frac{c(A\to\beta)}{\sum_{\beta&#x27;}c(A\to\beta&#x27;)}.</div><p>要估的是“已经决定展开 <span class="math inline">A</span>，下一步会选什么”。同一个词串可以有许多树。最佳树取 <span class="math inline">\argmax_{t\in T(s)}p(t)</span>，而句子的总概率要对所有合法树求和。树库里没有出现的词或规则容易引发零概率。</p>
+
+</section>
+<section class="choice-pane" data-name="长规则怎样二分"><h3>长规则怎样二分</h3>
+<p>乔姆斯基范式 CNF 只用 <span class="math inline">X\to YZ</span> 和 <span class="math inline">X\to w</span>，若语言含空串还要处理起始符号的特例。比如 <span class="math inline">VP\to V\ NP\ PP</span> 可改为 <span class="math inline">VP\to V\ X</span> 和 <span class="math inline">X\to NP\ PP</span>。让 <span class="math inline">X</span> 专属于这条规则，第一步保留原概率，第二步概率为 1。一般转换也需处理空产生式、单元产生式和混合终结符。</p>
+<p>转换前后若生成相同的串集合，称为弱等价。若还要求相同的结构分析，条件就强得多。二分引入的人工节点通常要在输出时还原。</p>
+
+</section>
+</div><a class="continue" href="#chart">点开 CKY 表 →</a></section><section class="chapter" id="chart" aria-label="点开 CKY 表"><h2 class="part-label">点开 CKY 表</h2><div class="tour">
+<div class="sketch" data-demo="cky" data-args=""></div>
+<div class="stops">
+<details class="stop" data-act="单个词" data-values=""><summary><span>词缝从 0 数到 7</span></summary><div>
+<p><span class="math inline">[i,j)</span> 表示两个边界之间的连续词。第一格是 I，使用 <span class="math inline">NP\to I</span> 得 0.1。点别的合法格子可以跳到该项。图里仅为能由这套文法生成的项安排步骤。</p>
+
+</div></details>
+<details class="stop" data-act="the boy" data-values=""><summary><span>合并相邻两格</span></summary><div>
+<p>the 在 <span class="math inline">[2,3)</span>，boy 在 <span class="math inline">[3,4)</span>。用 <span class="math inline">NP\to Det\ N</span>，在 <span class="math inline">[2,4)</span> 得 <span class="math inline">0.4\times0.5\times0.6=0.12</span>。同理 a telescope 得到 0.18。</p>
+
+</div></details>
+<details class="stop" data-act="介词短语" data-values=""><summary><span>覆盖三个词</span></summary><div>
+<p>with 对应 P，后面紧跟一个概率为 0.18 的 NP。规则 <span class="math inline">PP\to P\ NP</span> 的概率为 1，合起来正好是 0.18。另一边，saw the boy 已经得到 VP 分数 <span class="math inline">1\times0.12\times0.5=0.06</span>。</p>
+
+</div></details>
+<details class="stop" data-act="两个 VP" data-values=""><summary><span>一个区间，两条来路</span></summary><div>
+<p>在 <span class="math inline">[1,7)</span> 可以从 saw 后面切，也可以从 boy 后面切。绿格是当前胜出的两个子项。把滑块从 0.5 调到 0.2，留意切分点 <span class="math inline">k</span> 从 4 变到 2。</p>
+
+</div></details>
+<details class="stop" data-act="完整句子" data-values=""><summary><span>最后才放回主语</span></summary><div>
+<p>原参数下 VP 的最佳分为 0.0054，乘上 I 的 0.1 和 <span class="math inline">S\to NP\ VP</span> 的 1，就得 <span class="math inline">0.00054</span>。句子在表中对应横跨全部七个词的右上角。</p>
+
+</div></details>
+</div>
+</div>
+<div class="pair">
+<div class="text">
+<h2>再算一次两条路线</h2>
+<p>将 PP 挂在 VP 上，在 <span class="math inline">k=4</span> 切开。</p>
+<div class="math equation">0.06\times0.18\times0.5=0.0054.</div><p>把 PP 挂在名词后面，先组成更大的 NP。</p>
+<div class="math equation">0.12\times0.18\times0.3=0.00648.</div><p>再让动词带整个新宾语。</p>
+<div class="math equation">1\times0.00648\times0.5=0.00324.</div><p>因此默认参数选前者。树的联合概率很小，不能直接当作给定这句话后的置信度。此例只有两种分析，前者在两者中的占比为 <span class="math inline">0.0054/(0.0054+0.00324)=62.5\%</span>。</p>
+
+</div>
+<figure class="plate" id="fig-23"><img alt="图 23 · 讲义中的规则表与原始区间编号。右上角尚未填入的值可在交互表中计算" data-index="23" decoding="async" height="1137" loading="lazy" src="/media/747322bb67525665cfcc.webp" tabindex="0" width="1803"/><figcaption><em>23</em> 讲义中的规则表与原始区间编号。右上角尚未填入的值可在交互表中计算</figcaption></figure>
+</div>
+<details class="fold"><summary>把乘法推广到一般的文法</summary><div>
+<p>记 <span class="math inline">D[i,j,X]</span> 为 <span class="math inline">X</span> 覆盖 <span class="math inline">[i,j)</span> 的最佳概率。先写 <span class="math inline">D[i,i+1,X]=q(X\to w_i)</span>，再按跨度从短到长计算</p>
+<div class="math equation">D[i,j,X]=\max_{\substack{X\to YZ\\i&lt;k&lt;j}}q(X\to YZ)D[i,k,Y]D[k,j,Z].</div><p>存下获胜的 <span class="math inline">(k,Y,Z)</span> 后，从 <span class="math inline">[0,n,S]</span> 递归回溯即可恢复树。每个区间要检查切分和二元规则，直接实现需 <span class="math inline">O(n^3\vert R_2\vert)</span> 时间和 <span class="math inline">O(n^2\vert N\vert)</span> 表空间。无可用规则记为零，转入对数域则记为负无穷。若只关心能不能解析，把乘法换成逻辑与，最大值换成逻辑或。若求句子概率，把最大值换成求和。参见 <a href="https://web.stanford.edu/~jurafsky/slp3/19.pdf">句法分析与 CKY</a>。</p>
+
+</div></details><a class="continue" href="#spans">怎样算对 →</a></section><section class="chapter" id="spans" aria-label="怎样算对"><h2 class="part-label">怎样算对</h2><div class="pair">
+<div class="sketch" data-demo="brackets" data-args=""></div>
+<div class="text">
+<h2>比对三元组</h2>
+<p>每个被评估的成分写成 <span class="math inline">(i,j,X)</span>。两端和标签都相同才算命中。示意图忽略整句根、词性层与单词跨度。上方是标准，下方是预测。</p>
+<p>把介词短语挂到男孩身上。会漏掉 <span class="math inline">[1,4)</span> 的 VP，又多出 <span class="math inline">[2,7)</span> 的 NP。两个集合各五项，命中四项，所以标记精确率、召回率和 F1 都是 0.8。选“只错标签”看边界不变时的扣分。</p>
+
+</div>
+</div>
+<div class="math equation">P=\frac{|G\cap A|}{|A|},\qquad R=\frac{|G\cap A|}{|G|},\qquad F_1=\frac{2PR}{P+R}.</div><p>这里 <span class="math inline">G</span> 是标准集合，<span class="math inline">A</span> 是预测集合。实验还应交代是否去标点、是否包含根，以及词性来自金标还是模型预测。传统 Penn Treebank 实验常在第 23 节测试。原课上给出的七十出头的 F1 属于简化基线，不能直接与不同预处理的系统比较。</p>
+<p>只根据左部选择规则，无法知道望远镜更适合“看”还是“携带”。引入词汇、父节点和结构上下文，可以把一部分条件差异留在文法里，同时也让计数更稀。可进一步看 <a href="https://aclanthology.org/P03-1054/">Klein 与 Manning 如何细化非词汇化文法</a>。</p>
+
+<div class="related"><a href="/post/b84b1ac8.html">自然语言处理 · 依存句法分析 ↗</a><a href="/post/3939330f.html">自然语言处理 · 期中考试复习 ↗</a><a href="/post/7ae0a239.html">自然语言处理 · 隐马尔可夫模型 ↗</a></div><a class="continue" href="#figures">图集 →</a></section><section class="chapter" id="figures" aria-label="图集"><h2 class="part-label">图集</h2><div class="mosaic"><figure class="plate" id="fig-2"><img alt="图 2 · 把完整成分作为一个单元移动" data-index="2" decoding="async" height="769" loading="lazy" src="/media/3ccd2818af9b7e70b0f5.webp" tabindex="0" width="1805"/><figcaption><em>02</em> 把完整成分作为一个单元移动</figcaption></figure><figure class="plate" id="fig-3"><img alt="图 3 · “英格兰的经济发展”的局部对应" data-index="3" decoding="async" height="1111" loading="lazy" src="/media/00ab953c1ccd67b70d9a.webp" tabindex="0" width="1820"/><figcaption><em>03</em> “英格兰的经济发展”的局部对应</figcaption></figure><figure class="plate" id="fig-5"><img alt="图 5 · 候选结构集合与最高分解" data-index="5" decoding="async" height="158" loading="lazy" src="/media/9b441ba4599135af258f.png" tabindex="0" width="1816"/><figcaption><em>05</em> 候选结构集合与最高分解</figcaption></figure><figure class="plate" id="fig-6"><img alt="图 6 · 一般形式语法的重写规则" data-index="6" decoding="async" height="233" loading="lazy" src="/media/fe7ba80be3e491030e2b.png" tabindex="0" width="1805"/><figcaption><em>06</em> 一般形式语法的重写规则</figcaption></figure><figure class="plate" id="fig-7"><img alt="图 7 · CFG 左侧只有一个非终结符" data-index="7" decoding="async" height="512" loading="lazy" src="/media/c85750331ab0e9830d65.png" tabindex="0" width="1809"/><figcaption><em>07</em> CFG 左侧只有一个非终结符</figcaption></figure><figure class="plate" id="fig-8"><img alt="图 8 · 从 S 推导词串" data-index="8" decoding="async" height="1075" loading="lazy" src="/media/54f07ee377dad95f8721.webp" tabindex="0" width="1805"/><figcaption><em>08</em> 从 S 推导词串</figcaption></figure><figure class="plate" id="fig-9"><img alt="图 9 · 递归规则可以生成不同长度的串" data-index="9" decoding="async" height="1085" loading="lazy" src="/media/435bbd55fa535075efaf.webp" tabindex="0" width="1795"/><figcaption><em>09</em> 递归规则可以生成不同长度的串</figcaption></figure><figure class="plate" id="fig-10"><img alt="图 10 · 一棵树的概率是规则概率之积" data-index="10" decoding="async" height="187" loading="lazy" src="/media/036548d5821db0d44221.png" tabindex="0" width="1813"/><figcaption><em>10</em> 一棵树的概率是规则概率之积</figcaption></figure><figure class="plate" id="fig-11"><img alt="图 11 · 固定左部后的归一化" data-index="11" decoding="async" height="130" loading="lazy" src="/media/aa883fe059e5a43dd608.png" tabindex="0" width="1806"/><figcaption><em>11</em> 固定左部后的归一化</figcaption></figure><figure class="plate" id="fig-12"><img alt="图 12 · 示例文法的规则概率" data-index="12" decoding="async" height="1074" loading="lazy" src="/media/52febb7db429480d5950.webp" tabindex="0" width="1811"/><figcaption><em>12</em> 示例文法的规则概率</figcaption></figure><figure class="plate" id="fig-14"><img alt="图 14 · 在同一句话的所有分析中排名" data-index="14" decoding="async" height="324" loading="lazy" src="/media/453c7a3329f9e8159a08.webp" tabindex="0" width="1814"/><figcaption><em>14</em> 在同一句话的所有分析中排名</figcaption></figure><figure class="plate" id="fig-15"><img alt="图 15 · 树库的相对频率估计" data-index="15" decoding="async" height="159" loading="lazy" src="/media/3e392f9f531f74e9c051.png" tabindex="0" width="1796"/><figcaption><em>15</em> 树库的相对频率估计</figcaption></figure><figure class="plate" id="fig-16"><img alt="图 16 · 寻找一棵最佳分析树" data-index="16" decoding="async" height="134" loading="lazy" src="/media/969a640a1ab8a5fd8f23.png" tabindex="0" width="1799"/><figcaption><em>16</em> 寻找一棵最佳分析树</figcaption></figure><figure class="plate" id="fig-17"><img alt="图 17 · CKY 递推与初始化" data-index="17" decoding="async" height="495" loading="lazy" src="/media/a54932ee7fc5300fbffd.webp" tabindex="0" width="1774"/><figcaption><em>17</em> CKY 递推与初始化</figcaption></figure><figure class="plate" id="fig-18"><img alt="图 18 · 先写词的边界" data-index="18" decoding="async" height="1171" loading="lazy" src="/media/184a9c6308d5070961b0.png" tabindex="0" width="1823"/><figcaption><em>18</em> 先写词的边界</figcaption></figure><figure class="plate" id="fig-19"><img alt="图 19 · 对角线的词法规则" data-index="19" decoding="async" height="1152" loading="lazy" src="/media/96cf2d5efbf1affe98b7.webp" tabindex="0" width="1813"/><figcaption><em>19</em> 对角线的词法规则</figcaption></figure><figure class="plate" id="fig-20"><img alt="图 20 · 两词名词短语" data-index="20" decoding="async" height="1152" loading="lazy" src="/media/5b531564368f4fe8183f.webp" tabindex="0" width="1811"/><figcaption><em>20</em> 两词名词短语</figcaption></figure><figure class="plate" id="fig-21"><img alt="图 21 · 从名词短语拼出 VP 和 PP" data-index="21" decoding="async" height="1141" loading="lazy" src="/media/ad7d06bb415ebfd71d9c.webp" tabindex="0" width="1819"/><figcaption><em>21</em> 从名词短语拼出 VP 和 PP</figcaption></figure><figure class="plate" id="fig-22"><img alt="图 22 · 填入 I saw the boy" data-index="22" decoding="async" height="1147" loading="lazy" src="/media/583c15aba0145878c898.webp" tabindex="0" width="1819"/><figcaption><em>22</em> 填入 I saw the boy</figcaption></figure><figure class="plate" id="fig-24"><img alt="图 24 · 生成规则、计数估计和解析的关系" data-index="24" decoding="async" height="578" loading="lazy" src="/media/5bcfc09be0ea60bb1029.png" tabindex="0" width="1788"/><figcaption><em>24</em> 生成规则、计数估计和解析的关系</figcaption></figure></div></section></div></article><nav class="neighbours" aria-label="前后篇"><a href="/post/eedd8f2c.html">← 结构化感知机</a><a href="/post/b84b1ac8.html">依存句法分析 →</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
+ <a class="up" href="#top" hidden aria-label="回到开头">↑</a>
+ <dialog id="zoom" aria-label="查看插图"><div class="zoom-body"><img alt=""></div><div class="zoom-tools"><button data-move="-1" aria-label="上一张">←</button><span></span><button data-move="1" aria-label="下一张">→</button><button id="actual" aria-label="切换原尺寸">放大</button><button id="exit" aria-label="关闭插图">×</button></div></dialog></body></html>

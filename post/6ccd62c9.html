@@ -1,9 +1,12 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>大模型基础与对齐 01 LLM概述 | w434&#x27;s blog</title><link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="/design.css"><script defer src="/site.js"></script></head>
-<body><nav id="top"><a href="/">w434's blog</a><a href="/#posts">主页</a><a href="/notes/">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a></nav><main class="read"><article><h1>大模型基础与对齐 01 LLM概述</h1><details class="toc"><summary>目录</summary><a class="main" href="#LLM-Introduction">LLM Introduction</a><a class="sub" href="#什么是大模型">什么是大模型</a><a class="sub" href="#Large-Language-Models">Large Language Models</a><a class="sub" href="#Challenges-and-Weaknesses-of-NLP">Challenges and Weaknesses of NLP</a><a class="sub" href="#The-GPT-Stories">The GPT Stories</a><a class="sub" href="#The-Bitter-Lesson">The Bitter Lesson</a><a class="main" href="#The-Scaling-Law">The Scaling Law</a><a class="sub" href="#scaling-law的核心变量：">scaling law的核心变量：</a><a class="sub" href="#scaling-law的背景">scaling law的背景</a><a class="sub" href="#Compute-6-Parameters-Data">Compute = 6 * Parameters * Data</a><a class="sub" href="#Kaplan-Scaling-Law-OpenAI-2020">Kaplan Scaling Law (OpenAI 2020)</a><a class="sub" href="#Chinchilla-Law-DeepMind-2022">Chinchilla Law (DeepMind 2022)</a><a class="sub" href="#Using-the-Scaling-Law">Using the Scaling Law</a><a class="sub" href="#The-Scaling-Law-in-Llama-3-1">The Scaling Law in Llama 3.1</a><a class="sub" href="#Scaling-Law-in-Summary">Scaling Law in Summary</a><a class="sub" href="#The-Scaling-Law-in-RL">The Scaling Law in RL</a><a class="sub" href="#Post-Training-Scaling-Laws">Post-Training Scaling Laws</a><a class="sub" href="#CoT">CoT</a><a class="sub" href="#Post-Training-Scaling-Laws-1">Post-Training Scaling Laws</a><a class="sub" href="#OpenAI-o1-技术路径推演">OpenAI o1 技术路径推演</a></details><h2 id="LLM-Introduction">LLM Introduction</h2><h3 id="什么是大模型">什么是大模型</h3><ul>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>大模型基础与对齐 01 LLM概述 · w434</title>
+<meta name="theme-color" content="#fbf7ef"><link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/design.css?v=18fa3490e7"><script defer src="/site.js?v=57789d0f14"></script><link rel="stylesheet" href="/read.css?v=48001b0671"><script defer src="/read.js?v=ca457b8b08"></script></head>
+<body class="article-page bound"><nav id="top" aria-label="站点"><div><a class="brand" href="/"><svg viewBox="0 0 48 42" width="40" height="35" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"/><path fill="#bc744a" stroke="none" d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0"/></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a href="/notes/" aria-current="page">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a href="/notes/?search" aria-label="搜索笔记" class="find"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.9"/><path d="m16 16 5.2 5.2"/></svg></a></div></div></nav><main id="reader"><article class="study"><h1>大模型基础与对齐 01 LLM概述</h1><details class="toc"><summary>目录</summary><a class="main" href="#LLM-Introduction">LLM Introduction</a><a class="sub" href="#什么是大模型">什么是大模型</a><a class="sub" href="#Large-Language-Models">Large Language Models</a><a class="sub" href="#Challenges-and-Weaknesses-of-NLP">Challenges and Weaknesses of NLP</a><a class="sub" href="#The-GPT-Stories">The GPT Stories</a><a class="sub" href="#The-Bitter-Lesson">The Bitter Lesson</a><a class="main" href="#The-Scaling-Law">The Scaling Law</a><a class="sub" href="#scaling-law的核心变量：">scaling law的核心变量：</a><a class="sub" href="#scaling-law的背景">scaling law的背景</a><a class="sub" href="#Compute-6-Parameters-Data">Compute = 6 * Parameters * Data</a><a class="sub" href="#Kaplan-Scaling-Law-OpenAI-2020">Kaplan Scaling Law (OpenAI 2020)</a><a class="sub" href="#Chinchilla-Law-DeepMind-2022">Chinchilla Law (DeepMind 2022)</a><a class="sub" href="#Using-the-Scaling-Law">Using the Scaling Law</a><a class="sub" href="#The-Scaling-Law-in-Llama-3-1">The Scaling Law in Llama 3.1</a><a class="sub" href="#Scaling-Law-in-Summary">Scaling Law in Summary</a><a class="sub" href="#The-Scaling-Law-in-RL">The Scaling Law in RL</a><a class="sub" href="#Post-Training-Scaling-Laws">Post-Training Scaling Laws</a><a class="sub" href="#CoT">CoT</a><a class="sub" href="#Post-Training-Scaling-Laws-1">Post-Training Scaling Laws</a><a class="sub" href="#OpenAI-o1-技术路径推演">OpenAI o1 技术路径推演</a></details><h2 id="LLM-Introduction">LLM Introduction</h2><h3 id="什么是大模型">什么是大模型</h3><ul>
 <li>定义：“任何在广泛数据上训练的模型（通常使用大规模的自我监督），可以适应（例如，微调）广泛的下游任务”</li>
 </ul>
-<p><img alt="大模型基础与对齐 01 LLM概述 · 1" decoding="async" height="463" loading="lazy" src="/media/37959da8ee5d45c2fb1e.webp" tabindex="0" width="1429"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+<p><img alt="大模型基础与对齐 01 LLM概述 · 1" decoding="async" height="463" loading="lazy" src="/media/37959da8ee5d45c2fb1e.webp" tabindex="0" width="1429"/><span class="scan" hidden="">自动识别，公式以原图为准
 BERT
 LSTM
 BART
@@ -41,7 +44,7 @@ More abilities</span></p>
 </ol>
 </li>
 </ul>
-<h3 id="The-GPT-Stories">The GPT Stories</h3><p><img alt="大模型基础与对齐 01 LLM概述 · 2" decoding="async" height="497" loading="lazy" src="/media/7ed32ba4e5f5843878ac.webp" tabindex="0" width="1428"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+<h3 id="The-GPT-Stories">The GPT Stories</h3><p><img alt="大模型基础与对齐 01 LLM概述 · 2" decoding="async" height="497" loading="lazy" src="/media/7ed32ba4e5f5843878ac.webp" tabindex="0" width="1428"/><span class="scan" hidden="">自动识别，公式以原图为准
 decoder-only architecture
 code-davinci-002
 capable code model
@@ -58,7 +61,7 @@ text-davinci-003
 gpt-3.5-turbo
 GPT-4 Turbo
 longer context window</span></p>
-<p><img alt="大模型基础与对齐 01 LLM概述 · 3" decoding="async" height="585" loading="lazy" src="/media/0a8058c05267bf0fb00f.webp" tabindex="0" width="1418"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+<p><img alt="大模型基础与对齐 01 LLM概述 · 3" decoding="async" height="585" loading="lazy" src="/media/0a8058c05267bf0fb00f.webp" tabindex="0" width="1418"/><span class="scan" hidden="">自动识别，公式以原图为准
 Task
 capacity
 Specific task
@@ -83,7 +86,7 @@ Prompt based completion</span></p>
 <li><p>Roughly, 10x more compute every 5 years</p>
 </li>
 </ul>
-<p><img alt="大模型基础与对齐 01 LLM概述 · 4" decoding="async" height="938" loading="lazy" src="/media/1a19497ca775fa61199f.webp" tabindex="0" width="2239"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+<p><img alt="大模型基础与对齐 01 LLM概述 · 4" decoding="async" height="938" loading="lazy" src="/media/1a19497ca775fa61199f.webp" tabindex="0" width="2239"/><span class="scan" hidden="">自动识别，公式以原图为准
 Brain-scale
 compute power
 Computer
@@ -98,10 +101,10 @@ Time</span></p>
 <h2 id="The-Scaling-Law">The Scaling Law</h2><ul>
 <li>N：参数大小;T：训练数据</li>
 </ul>
-<p><img alt="大模型基础与对齐 01 LLM概述 · 5" decoding="async" height="1099" loading="lazy" src="/media/fc6fd3e675e76e6a90b1.webp" tabindex="0" width="2229"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+<p><img alt="大模型基础与对齐 01 LLM概述 · 5" decoding="async" height="1099" loading="lazy" src="/media/fc6fd3e675e76e6a90b1.webp" tabindex="0" width="2229"/><span class="scan" hidden="">自动识别，公式以原图为准
 plateau
 power law</span></p>
-<p><img alt="大模型基础与对齐 01 LLM概述 · 6" decoding="async" height="972" loading="lazy" src="/media/89c43f6a870e3267428d.webp" tabindex="0" width="1680"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+<p><img alt="大模型基础与对齐 01 LLM概述 · 6" decoding="async" height="972" loading="lazy" src="/media/89c43f6a870e3267428d.webp" tabindex="0" width="1680"/><span class="scan" hidden="">自动识别，公式以原图为准
 FLOPS</span></p>
 <ul>
 <li>图中的训练总是收敛到一条斜线(scaling law)</li>
@@ -128,12 +131,12 @@ FLOPS</span></p>
 <li><p>对于计算量C、模型参数量N、和数据大小D，当不受到其他两个因素的制约时，模型的性能与每个因素都呈现幂律关系：</p>
 </li>
 </ul>
-<p><img alt="大模型基础与对齐 01 LLM概述 · 7" decoding="async" height="565" loading="lazy" src="/media/cdaf9b7fa7503195963f.webp" tabindex="0" width="1676"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+<p><img alt="大模型基础与对齐 01 LLM概述 · 7" decoding="async" height="565" loading="lazy" src="/media/cdaf9b7fa7503195963f.webp" tabindex="0" width="1676"/><span class="scan" hidden="">自动识别，公式以原图为准
 Compute
 PF-days, non-embedding
 tokens
 Parameters</span></p>
-<h3 id="Compute-6-Parameters-Data">Compute = 6 * Parameters * Data</h3><p><img alt="大模型基础与对齐 01 LLM概述 · 8" decoding="async" height="717" loading="lazy" src="/media/4a1dce72b8cd50604ee3.webp" tabindex="0" width="1674"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+<h3 id="Compute-6-Parameters-Data">Compute = 6 * Parameters * Data</h3><p><img alt="大模型基础与对齐 01 LLM概述 · 8" decoding="async" height="717" loading="lazy" src="/media/4a1dce72b8cd50604ee3.webp" tabindex="0" width="1674"/><span class="scan" hidden="">自动识别，公式以原图为准
 passenger）</span></p>
 <ul>
 <li><p>e.g.:假设一个模型有N = 10^9(10亿个参数)，并且训练数据集的规模是D = 10^{12}(1万亿个tokens)。使用公式:C=6ND，总的计算量就是C = 6 x 10^9 x 10^12 = 6 x 10^21次FLOPs运算</p>
@@ -148,10 +151,10 @@ passenger）</span></p>
 <li><p>系数6是对Transformer模型的整体复杂度的一个近似，表明在进行一次训练时，模型的每个参数和每个token大约需要6次浮点数运算</p>
 </li>
 </ul>
-<h3 id="Kaplan-Scaling-Law-OpenAI-2020">Kaplan Scaling Law (OpenAI 2020)</h3><p><img alt="大模型基础与对齐 01 LLM概述 · 9" decoding="async" height="1124" loading="lazy" src="/media/ab88426bcbfb7f2e3906.webp" tabindex="0" width="1679"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+<h3 id="Kaplan-Scaling-Law-OpenAI-2020">Kaplan Scaling Law (OpenAI 2020)</h3><p><img alt="大模型基础与对齐 01 LLM概述 · 9" decoding="async" height="1124" loading="lazy" src="/media/ab88426bcbfb7f2e3906.webp" tabindex="0" width="1679"/><span class="scan" hidden="">自动识别，公式以原图为准
 • 他们发现，在计算预算固定时，增大参数规模比增大数据量更能提高模型性能。
 • 模型变大后，损失的下降速率会越来越慢，意味着不断扩大模型规模的收益在减少。</span></p>
-<h3 id="Chinchilla-Law-DeepMind-2022">Chinchilla Law (DeepMind 2022)</h3><p><img alt="大模型基础与对齐 01 LLM概述 · 10" decoding="async" height="1119" loading="lazy" src="/media/c4d4559fe92577b65690.webp" tabindex="0" width="1678"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+<h3 id="Chinchilla-Law-DeepMind-2022">Chinchilla Law (DeepMind 2022)</h3><p><img alt="大模型基础与对齐 01 LLM概述 · 10" decoding="async" height="1119" loading="lazy" src="/media/c4d4559fe92577b65690.webp" tabindex="0" width="1678"/><span class="scan" hidden="">自动识别，公式以原图为准
 响了训练效率。
 显不足，导致计算资源浪费。</span></p>
 <ul>
@@ -175,7 +178,7 @@ passenger）</span></p>
 <ul>
 <li>Approach 3: Fitting a parametric loss function 拟合幂律曲线</li>
 </ul>
-<p><img alt="大模型基础与对齐 01 LLM概述 · 14" decoding="async" height="968" loading="lazy" src="/media/8428868cbc43a7b48f6e.webp" tabindex="0" width="1682"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+<p><img alt="大模型基础与对齐 01 LLM概述 · 14" decoding="async" height="968" loading="lazy" src="/media/8428868cbc43a7b48f6e.webp" tabindex="0" width="1682"/><span class="scan" hidden="">自动识别，公式以原图为准
 函数拟合
 根据 classical risk decopmosition，将损失建模为函数：
 超参数估计通过最小化Huber loss完成：
@@ -186,13 +189,13 @@ Training FLOPs</span></p>
 <ul>
 <li>scaling law在实践中的应用：</li>
 </ul>
-<p><img alt="大模型基础与对齐 01 LLM概述 · 15" decoding="async" height="897" loading="lazy" src="/media/be10ebe23a31efd91601.webp" tabindex="0" width="1679"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+<p><img alt="大模型基础与对齐 01 LLM概述 · 15" decoding="async" height="897" loading="lazy" src="/media/be10ebe23a31efd91601.webp" tabindex="0" width="1679"/><span class="scan" hidden="">自动识别，公式以原图为准
 参数量
 DeepSeek-V3
 Token-per-Parameter 比例
 Kaplan Scaling
 可能需要更多数据</span></p>
-<h3 id="The-Scaling-Law-in-Llama-3-1">The Scaling Law in Llama 3.1</h3><p><img alt="大模型基础与对齐 01 LLM概述 · 16" decoding="async" height="972" loading="lazy" src="/media/a208afc3698374bb61f7.webp" tabindex="0" width="1678"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+<h3 id="The-Scaling-Law-in-Llama-3-1">The Scaling Law in Llama 3.1</h3><p><img alt="大模型基础与对齐 01 LLM概述 · 16" decoding="async" height="972" loading="lazy" src="/media/a208afc3698374bb61f7.webp" tabindex="0" width="1678"/><span class="scan" hidden="">自动识别，公式以原图为准
 小数据，大模型
 Compute
 大数据，小模型
@@ -269,7 +272,7 @@ Training Tokens
 </ol>
 </li>
 </ul>
-<p><img alt="大模型基础与对齐 01 LLM概述 · 19" decoding="async" height="585" loading="lazy" src="/media/50819e9cf662b1702e76.webp" tabindex="0" width="1672"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+<p><img alt="大模型基础与对齐 01 LLM概述 · 19" decoding="async" height="585" loading="lazy" src="/media/50819e9cf662b1702e76.webp" tabindex="0" width="1672"/><span class="scan" hidden="">自动识别，公式以原图为准
 CoinRun
 StarPilot
 Easy
@@ -313,7 +316,7 @@ Value</span></p>
 <h4 id="Chain-of-Thought">Chain-of-Thought</h4><ul>
 <li>需要在 Instruction Following Agent 中进行推理，因为system1和2明显是两种完全不同的思维模式 -&gt; CoT</li>
 </ul>
-<p><img alt="大模型基础与对齐 01 LLM概述 · 20" decoding="async" height="612" loading="lazy" src="/media/c540694ee071f6a0be2c.webp" tabindex="0" width="1675"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+<p><img alt="大模型基础与对齐 01 LLM概述 · 20" decoding="async" height="612" loading="lazy" src="/media/c540694ee071f6a0be2c.webp" tabindex="0" width="1675"/><span class="scan" hidden="">自动识别，公式以原图为准
 empirical observation and
 direct output
 chain-of-thought</span></p>
@@ -323,7 +326,7 @@ chain-of-thought</span></p>
 <li><p>启发行业在模型规模达到一定量级后，更多的将算力投入到Post-Training 阶段的 RL 训练和推理阶段模型的思考过程当中</p>
 </li>
 </ul>
-<p><img alt="大模型基础与对齐 01 LLM概述 · 21" decoding="async" height="530" loading="lazy" src="/media/d49b65c828fb7728c693.webp" tabindex="0" width="1669"/><button aria-expanded="false" class="ocr" type="button">识别文字 ＋</button><span class="scan" hidden="">自动识别，公式以原图为准
+<p><img alt="大模型基础与对齐 01 LLM概述 · 21" decoding="async" height="530" loading="lazy" src="/media/d49b65c828fb7728c693.webp" tabindex="0" width="1669"/><span class="scan" hidden="">自动识别，公式以原图为准
 Pre-training
 Post-training
 Inference
@@ -360,4 +363,6 @@ Pre-training</span></p>
 </li>
 </ul>
 <hr/>
-</article></main><a hidden class="back" href="#top" aria-label="返回顶部">↑</a><dialog aria-label="查看原图"><button aria-label="关闭">×</button><img alt=""></dialog></body></html>
+</article><nav class="neighbours" aria-label="前后篇"><a href="/notes/#llm">大模型基础与对齐目录</a><a href="/post/139c00ec.html">Transformer 与 GPT-3 →</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
+ <a class="up" href="#top" hidden aria-label="回到开头">↑</a>
+ <dialog id="zoom" aria-label="查看插图"><div class="zoom-body"><img alt=""></div><div class="zoom-tools"><button data-move="-1" aria-label="上一张">←</button><span></span><button data-move="1" aria-label="下一张">→</button><button id="actual" aria-label="切换原尺寸">放大</button><button id="exit" aria-label="关闭插图">×</button></div></dialog></body></html>
