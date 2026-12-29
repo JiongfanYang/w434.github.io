@@ -1,134 +1,137 @@
-<!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!DOCTYPE html>
+
+<html lang="zh-CN"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
 <title>智能机器人概论 04 惯性传感器 · w434</title>
-<meta name="theme-color" content="#fbf7ef"><link rel="icon" href="/favicon.svg">
-<link rel="stylesheet" href="/design.css?v=18fa3490e7"><script defer src="/site.js?v=57789d0f14"></script><link rel="stylesheet" href="/read.css?v=48001b0671"><script defer src="/read.js?v=ca457b8b08"></script></head>
-<body class="article-page bound"><nav id="top" aria-label="站点"><div><a class="brand" href="/"><svg viewBox="0 0 48 42" width="40" height="35" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"/><path fill="#bc744a" stroke="none" d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0"/></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a href="/notes/" aria-current="page">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a href="/notes/?search" aria-label="搜索笔记" class="find"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.9"/><path d="m16 16 5.2 5.2"/></svg></a></div></div></nav><main id="reader"><article class="study"><h1>智能机器人概论 04 惯性传感器</h1><details class="toc"><summary>目录</summary><a class="main" href="#惯性传感器">惯性传感器</a><a class="sub" href="#惯性传感器Inertial-Sensors">惯性传感器Inertial Sensors</a><a class="sub" href="#陀螺仪（Gyroscope-Gyro）">陀螺仪（Gyroscope/Gyro）</a><a class="sub" href="#加速度计（Accelerometer）">加速度计（Accelerometer）</a><a class="sub" href="#惯性导航原理">惯性导航原理</a><a class="sub" href="#捷联式惯性导航系统">捷联式惯性导航系统</a><a class="sub" href="#惯性测量单元（Inertial-Measurement-Unit-IMU）">惯性测量单元（Inertial Measurement Unit, IMU）</a></details><h2 id="惯性传感器">惯性传感器</h2><h3 id="惯性传感器Inertial-Sensors">惯性传感器Inertial Sensors</h3><ul>
-<li><p>陀螺仪Gyro：测量角运动（角速度）</p>
-</li>
-<li><p>加速度计Accelerometer：测量线加速度</p>
-</li>
-<li><p>磁力计Compass：测量磁场方位</p>
-</li>
-<li><p>惯性导航系统INS/惯性测量单元IMU：组合惯性传感器，测量载体的位姿</p>
-</li>
-</ul>
-<p><img alt="智能机器人概论 04 惯性传感器 · 1" decoding="async" height="356" loading="lazy" src="/media/56f56c8724aa9d3c5fd5.webp" tabindex="0" width="812"/><span class="scan" hidden="">自动识别，公式以原图为准
-加速度计
-陀螺仪
-Rotor
-Base
-磁力计</span></p>
-<ul>
-<li><p>应用：动捕系统，视觉动捕系统在运动幅度过大时不再适用，而惯性运动捕捉系统则可以根据惯性恢复动作(假设刚体)</p>
-</li>
-<li><p>惯性传感器的问题：测量加速度和力时，每帧误差累积，时间长误差累计高</p>
-</li>
-</ul>
-<p><img alt="智能机器人概论 04 惯性传感器 · 2" decoding="async" height="612" loading="lazy" src="/media/e6c2aeca384503a37207.webp" tabindex="0" width="1850"/><span class="scan" hidden="">自动识别，公式以原图为准
-Ayaw=0.015degree
-MEMS
-Aroll=0.045degree
-Apitch=0.025degree
-Ayaw=0.045degree</span></p>
-<hr/>
-<h3 id="陀螺仪（Gyroscope-Gyro）">陀螺仪（Gyroscope/Gyro）</h3><ul>
-<li><p>陀螺仪：测量角运动(角速度)的惯性传感器，用于精密测量的陀螺仪，精度是他的一项重要性能指标</p>
-</li>
-<li><p>陀螺仪累计误差：角速度测量值，经积分得到角度变化，与真实值的差为累计误差</p>
-</li>
-<li><p>陀螺漂移Gyro drift：累计误差随时间而增大，称为陀螺漂移</p>
-</li>
-<li><p>漂移率ε（单位：度/小时）：每小时的积累误差</p>
-</li>
-<li><p>主要误差来源：</p>
-<ol>
-<li>干扰力矩，引起陀螺仪漂移误差的有害力矩</li>
-<li>干扰力矩越大，陀螺仪的精度越低</li>
-<li>在精度不高的转子式陀螺仪中，主要干扰力矩来自框架轴承内的摩擦力矩，及由陀螺仪中心与框架中心不重合和陀螺马达的动不平衡等原因</li>
-</ol>
-</li>
-</ul>
-<hr/>
-<h3 id="加速度计（Accelerometer）">加速度计（Accelerometer）</h3><ul>
-<li><p>加速度计：测量线加速度的惯性传感器</p>
-</li>
-<li><p>加速度的计算需要补偿重力加速度的影响：</p>
-<ol>
-<li>实际应用的加速度计具有一个通过弹性或限动装置与壳体连接的质量。通常只允许质量有一维的自由度，限动装置的标定则提供了在自由坐标方向引起变形的比力分量的量度</li>
-<li>比力是合力：F = m （G –a）</li>
-<li>加速度计算中能否补偿重力加速度的影响是关键</li>
-</ol>
-</li>
-<li><p>加速度计的问题：</p>
-<ol>
-<li>无法精确补偿重力加速度导致的零位偏差Acceleration bias</li>
-<li>高频抖动数值不稳定带来的零位不稳</li>
-</ol>
-</li>
-<li><p>加速度计的主要参数：</p>
-<ol>
-<li>灵敏度：能够引起力矩器中的电流发生确切变化的最小比</li>
-<li>零位不稳性：【不稳】往往指在没有外力输入时的加速度计输出。其统计的均值称为【零位偏值】，方差部分称为【零位不稳性】</li>
-</ol>
-</li>
-</ul>
-<hr/>
-<h3 id="惯性导航原理">惯性导航原理</h3><ul>
-<li><p>依靠系统内正交坐标系配置的陀螺仪和加速度计，感应载体的运动信息，通过计算确定载体的位置和姿态</p>
-</li>
-<li><p>惯性导航是以测量运动物体的加速度、角速度为基础的导航定位方法，经过积分得到速度、位置和角度</p>
-</li>
-<li><p>这种不依赖于外界信息，只靠载体本身的惯性测量来完成导航任务的技术称做惯性导航</p>
-</li>
-</ul>
-<p><img alt="智能机器人概论 04 惯性传感器 · 3" decoding="async" height="343" loading="lazy" src="/media/b207301464c227c85ea7.webp" tabindex="0" width="540"/><span class="scan" hidden="">自动识别，公式以原图为准
-加速度计
-陀螺仪</span></p>
-<ul>
-<li><p>简化的惯性导航：稳定平台上放置两个加速度计AE、AN</p>
-<ol>
-<li>AE的功能: 测量沿东西向加速度，输出加速度aE</li>
-<li>AN的功能: 测量沿南北向加速度，输出加速度aN</li>
-</ol>
-</li>
-<li><p>稳定平台的功能: 在整个航行过程中，使AE及AN的敏感轴始终在东西和南北连线上，且保持在当地水平面内</p>
-</li>
-</ul>
-<p><img alt="智能机器人概论 04 惯性传感器 · 4" decoding="async" height="344" loading="lazy" src="/media/ead664fb8a66a6677bb8.webp" tabindex="0" width="1093"/></p>
-<hr/>
-<h3 id="捷联式惯性导航系统">捷联式惯性导航系统</h3><ul>
-<li>通常把系统中完成平台作用的计算机部分称作计算机平台或数字平台，实质上是存储在计算机中的方向余弦矩阵</li>
-</ul>
-<p><img alt="智能机器人概论 04 惯性传感器 · 5" decoding="async" height="610" loading="lazy" src="/media/9ed17d44b18477903465.webp" tabindex="0" width="1192"/><span class="scan" hidden="">自动识别，公式以原图为准
-沿飞行器轴
-加速度分量
-沿飞行器轴
-测得角速率
-惯性元件
-与地理坐标系
-之间方向余弦矩阵
-方向余弦
-修正地理坐标系
-姿态及方位角
-计算机平台
-计算机</span></p>
-<ul>
-<li>问题：例如发动机等载体本身震动带来的影响</li>
-</ul>
-<hr/>
-<h3 id="惯性测量单元（Inertial-Measurement-Unit-IMU）">惯性测量单元（Inertial Measurement Unit, IMU）</h3><ul>
-<li><p>惯性测量单元是利用在系统内正交坐标系配置的陀螺仪和加速度计，测量物体三轴姿态角(或角速率)以及加速度的装置</p>
-</li>
-<li><p>IMU 三个方向都分别有磁力计和加速度计</p>
-</li>
-<li><p>惯性测量是不依赖于外界信息，仅利用惯性原理来测量加速度、角速度，在此基础上估计载体位置和姿态的方法</p>
-</li>
-<li><p>理论上IMU可解算并输出载体的位置，然而MEMS IMU的精度低，位置值不可信</p>
-</li>
-</ul>
-<p><img alt="智能机器人概论 04 惯性传感器 · 6" decoding="async" height="445" loading="lazy" src="/media/4803410f03c252fa73c9.webp" tabindex="0" width="723"/></p>
-<hr/>
-</article><nav class="neighbours" aria-label="前后篇"><a href="/post/dfe68b41.html">← 运动传感器与位姿估计</a><a href="/post/d21bb118.html">激光雷达 →</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
- <a class="up" href="#top" hidden aria-label="回到开头">↑</a>
- <dialog id="zoom" aria-label="查看插图"><div class="zoom-body"><img alt=""></div><div class="zoom-tools"><button data-move="-1" aria-label="上一张">←</button><span></span><button data-move="1" aria-label="下一张">→</button><button id="actual" aria-label="切换原尺寸">放大</button><button id="exit" aria-label="关闭插图">×</button></div></dialog></body></html>
+<meta content="#fbf7ef" name="theme-color"/><link href="/favicon.svg" rel="icon"/>
+<link href="/design.css?v=18fa3490e7" rel="stylesheet"/><script defer="" src="/site.js?v=57789d0f14"></script><link href="/read.css?v=48001b0671" rel="stylesheet"/><link href="/math/katex.min.css" rel="stylesheet"/><script defer="" src="/math/katex.min.js"></script><link href="/sketches.css?v=e00c1d3fc5" rel="stylesheet"/><script defer="" src="/draw-robotics.js?v=65c7242947"></script><script defer="" src="/notebook.js?v=78896fb0fb"></script><script defer="" src="/read.js?v=ca457b8b08"></script><link href="/lecture.css?v=2f2e0a0f9c" rel="stylesheet"/><link href="/volumes.css?v=e4a6028856" rel="stylesheet"/></head>
+<body class="article-page learn lectures"><nav aria-label="站点" id="top"><div><a class="brand" href="/"><svg aria-hidden="true" fill="none" height="35" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85" viewbox="0 0 48 42" width="40"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"></path><path d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0" fill="#bc744a" stroke="none"></path></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a aria-current="page" href="/notes/">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a aria-label="搜索笔记" class="find" href="/notes/?search"><svg aria-hidden="true" fill="none" height="21" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" viewbox="0 0 24 24" width="21"><circle cx="10.5" cy="10.5" r="6.9"></circle><path d="m16 16 5.2 5.2"></path></svg></a></div></div></nav><main id="reader"><article data-course="robotics" data-slug="e12e9f40"><header class="mast"><div><div class="crumb"><a href="/notes/#robotics">← 智能机器人概论 · 04</a></div><h1 id="惯性传感器">惯性传感器</h1></div><i aria-hidden="true" class="stamp" style="--x:50%;--y:75%"></i></header><nav aria-label="本篇目录" class="tabs"><div><div class="tablinks"><a href="#inertial">惯性传感器</a><a href="#sensors">角速度与线加速度</a><a href="#navigation">惯性导航</a></div><button aria-pressed="false" class="spread" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section aria-label="惯性传感器" class="chapter" id="inertial"><h2 class="part-label">惯性传感器</h2><h2 data-outline="" id="惯性传感器Inertial-Sensors">Inertial Sensors</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>器件或系统</th>
+<th>观测量与输出</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>陀螺仪 Gyroscope / Gyro</td>
+<td data-col="">测量角运动，常见速率陀螺输出绕敏感轴的角速度</td>
+</tr>
+<tr>
+<td>加速度计 Accelerometer</td>
+<td data-col="">以检验质量的响应测量比力，补偿重力后求线加速度</td>
+</tr>
+<tr>
+<td>磁力计 Magnetometer / Compass</td>
+<td data-col="">测量当地磁场向量，配合倾斜补偿估计磁方位，可辅助校正航向</td>
+</tr>
+<tr>
+<td>惯性测量单元 IMU</td>
+<td data-col="">将正交布置的陀螺仪和加速度计组合，输出角速度和比力，有些模块进一步融合出姿态</td>
+</tr>
+<tr>
+<td>惯性导航系统 INS</td>
+<td data-col="">利用初始状态、连续的惯性测量和导航方程，推算姿态、速度和位置</td>
+</tr>
+</tbody>
+</table></div>
+<p>磁力计利用外部磁场作为参照，严格分类时属于辅助航向传感器。惯性测量本身可以独立于外界信号工作。</p>
+<figure class="plate" id="fig-1"><img alt="图 1 · 从左到右为弹性支撑的检验质量、带转子的陀螺仪，以及利用磁场测量方向的器件。" data-index="1" decoding="async" height="356" loading="lazy" src="/media/56f56c8724aa9d3c5fd5.webp" tabindex="0" width="812"/><figcaption id="figures"><em>01</em> 从左到右为弹性支撑的检验质量、带转子的陀螺仪，以及利用磁场测量方向的器件。</figcaption></figure>
+<h3 data-outline="" id="section-2">运动捕捉中的应用</h3>
+<p>在视觉动作捕捉（Optical Motion Capture）中，大幅度动作可能令标记点相互遮挡或超出相机视场。惯性动捕把传感器固定到各个身体节段，假设一段骨骼近似刚体，借助各段姿态与关节约束重建动作。相邻帧的增量测量误差也会随积分传递，动作持续时间越长，姿态和位置漂移越值得关注。</p>
+<figure class="plate" id="fig-2"><img alt="图 2 · 讲义中的 FOG（光纤陀螺）与 MEMS（微机电系统）示例。两幅图的纵轴量程不同，比较时须同时查看刻度。" data-index="2" decoding="async" height="612" loading="lazy" src="/media/e6c2aeca384503a37207.webp" tabindex="0" width="1850"/><figcaption><em>02</em> 讲义中的 FOG（光纤陀螺）与 MEMS（微机电系统）示例。两幅图的纵轴量程不同，比较时须同时查看刻度。</figcaption></figure>
+<p>原图下方分别标注了 roll、pitch、yaw 的变化量。FOG 组为 <span class="math inline">0.015^\circ,0.005^\circ,0.015^\circ</span>，MEMS 组为 <span class="math inline">0.045^\circ,0.025^\circ,0.045^\circ</span>。后一幅曲线的末值与下方标注量级不一致，原图没有说明二者的统计关系。这里保留标注，不由它们外推不同器件的固定精度比。</p>
+<a class="continue" href="#sensors">角速度与线加速度 →</a></section><section aria-label="角速度与线加速度" class="chapter" id="sensors"><h2 class="part-label">角速度与线加速度</h2><h2 data-outline="" id="陀螺仪（Gyroscope-Gyro）">陀螺仪 · Gyroscope</h2>
+<p>精密测量要求关注角速度误差随时间的累计。先看绕某一固定轴的运动。若真实角速度为 <span class="math inline unit">\omega(t)</span>，测得 <span class="math inline">\tilde\omega(t)=\omega(t)+b_g+\eta_g(t)</span>，其中 <span class="math inline unit">b_g</span> 为常值零偏，<span class="math inline unit">\eta_g</span> 为变化的误差，则在初始角度准确时</p>
+<div class="math equation">\begin{aligned}
+\Delta\theta_{\rm err}(T)
+&amp;=\int_0^T(\tilde\omega-\omega)\,dt\\
+&amp;=b_gT+\int_0^T\eta_g(t)\,dt .
+\end{aligned}</div><p>这个积分与真实角度变化的差称为累计误差。累计误差随时间增大的现象称为 <strong>Gyro Drift</strong>。漂移率 <span class="math inline unit">\varepsilon</span> 常用度／小时（<span class="math inline unit">^\circ/\mathrm h</span>）表示。若给定一段恒定的漂移率，经过 <span class="math inline unit">t</span> 秒产生的角误差为 <span class="math inline unit">\varepsilon t/3600</span> 度。</p>
+<h3 data-outline="" id="section-4">干扰力矩</h3>
+<p>转子式陀螺仪中引起漂移的有害力矩称为干扰力矩。角动量为 <span class="math inline unit">\mathbf H</span> 时，<span class="math inline unit">\dot{\mathbf H}=\mathbf M</span>，垂直于转子角动量的干扰力矩会改变其方向。在相同角动量下，干扰越大，方向保持精度越差。精度较低的机械陀螺中，典型来源有框架轴承的摩擦力矩、陀螺仪中心与框架中心不重合，以及陀螺马达的动不平衡。MEMS 陀螺的敏感结构不同，不能直接套用转子轴承的误差来源。</p>
+<h2 data-outline="" id="加速度计（Accelerometer）">加速度计 · Accelerometer</h2>
+<p>加速度计内部有一个通过弹性或限动装置连接到壳体的检验质量。单轴结构通常只允许质量块沿一维自由方向运动，标定弹簧形变或使其回到零位所需的反馈电流，就能得到该方向的比力分量。</p>
+<h3 data-outline="" id="section-6">比力与重力补偿</h3>
+<p>设质量块为 <span class="math inline unit">m</span>，当地重力加速度向量为 <span class="math inline unit">\mathbf G</span>，壳体的运动加速度为 <span class="math inline unit">\mathbf a</span>。取质量块对支撑装置的作用力为正，讲义的表达式为</p>
+<div class="math equation">\mathbf F=m(\mathbf G-\mathbf a).</div><p>在稳态、忽略相对运动时，对质量块列牛顿第二定律，得到 <span class="math inline">m\mathbf a=m\mathbf G+\mathbf F_{\rm support}</span>。因此 <span class="math inline unit">\mathbf F=-\mathbf F_{\rm support}</span>。比力是单位质量所受的非引力作用，采用惯导常用的输出方向，有</p>
+<div class="math equation" data-narrow="\begin{gathered}\mathbf f=\frac{\mathbf F_{\rm support}}{m}
+=\mathbf a-\mathbf G,\\\mathbf a=\mathbf f+\mathbf G.\end{gathered}">\mathbf f=\frac{\mathbf F_{\rm support}}{m}
+=\mathbf a-\mathbf G,\quad
+\mathbf a=\mathbf f+\mathbf G.</div><p>两种符号约定对应一对作用力和反作用力。静止放在水平桌面上、竖轴向上时，该轴的比力读数约为 <span class="math inline unit">+g</span>，补偿后运动加速度为零。理想自由落体时 <span class="math inline unit">\mathbf a=\mathbf G</span>，加速度计的比力读数为零。</p>
+<h3 data-outline="" id="section-7">零位与灵敏度</h3>
+<p>重力补偿不精确会引入等效的加速度偏差（Acceleration Bias）。传感器自身的电路与结构也会产生零偏，高频抖动则会使各帧输出不稳定。对恒定偏差 <span class="math inline unit">b_a</span> 积分两次，可直接看出它对位置的影响。</p>
+<div class="math equation" data-narrow="\begin{gathered}\Delta v(t)=b_at,\\\Delta p(t)=\tfrac12 b_at^2.\end{gathered}">\Delta v(t)=b_at,\quad \Delta p(t)=\tfrac12 b_at^2.</div><div class="table"><table>
+<thead>
+<tr>
+<th>参数</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>灵敏度 Sensitivity</td>
+<td data-col="">输出量对输入比力的变化率。力反馈式传感器可用力矩器电流的变化量与比力变化量之比表示</td>
+</tr>
+<tr>
+<td>阈值 Threshold</td>
+<td data-col="">能使反馈电流发生明确可辨变化的最小输入比力，对应笔记中「最小比力」的描述</td>
+</tr>
+<tr>
+<td>零位偏值 Bias</td>
+<td data-col="">指定敏感轴零输入时，输出序列的统计均值</td>
+</tr>
+<tr>
+<td>零位不稳性</td>
+<td data-col="">课堂用零输入输出绕均值的波动描述，可在给定采样率、时长下用方差表征。器件手册中的 bias instability 还要按其规定的统计方法读取</td>
+</tr>
+</tbody>
+</table></div>
+<div class="pair">
+<div class="text">
+<h3 data-outline="" id="section-8">姿态误差如何进入位置</h3>
+<p>静止时若估计的水平面偏斜 <span class="math inline unit">\gamma</span>，部分重力会被投影到水平方向。取偏斜方向使误差为正，则等效水平加速度误差为</p>
+<div class="math equation">\delta a=g\sin\gamma+b_a.</div><p>仅 <span class="math inline unit">0.1^\circ</span> 的恒定倾角误差便产生约 <span class="math inline unit">0.0171\,\mathrm{m/s^2}</span> 的水平残差。若缺少外部修正，60 秒后二次积分约积累 <span class="math inline unit">30.8\,\mathrm m</span> 的位移误差。</p>
+</div>
+<div class="sketch" data-args="" data-panel="rbDrift"></div>
+</div><a class="continue" href="#navigation">惯性导航 →</a></section><section aria-label="惯性导航" class="chapter" id="navigation"><h2 class="part-label">惯性导航</h2><h2 data-outline="" id="惯性导航原理">惯性导航原理</h2>
+<p>惯性导航（Inertial Navigation）依靠正交安装的陀螺仪和加速度计感知载体的运动。在初始位姿和速度已知时，无需连续接收外界位置观测，就能推算之后的状态。</p>
+<ol class="route"><li>角速度积分</li><li>更新姿态</li><li>比力转到导航系</li><li>补偿重力</li><li>积分得到速度与位置</li></ol>
+<p>姿态解算必须先于比力投影。对旋转中的载体直接把机体各轴读数分量相加，等于在混合不同方向的量。机械平台和数字平台提供了两种保持参考方向的方式。</p>
+<figure class="plate" id="fig-3"><img alt="图 3 · 稳定平台上的传感器与电机。陀螺仪检测偏转，电机驱动框架，维持加速度计的参考方向。" data-index="3" decoding="async" height="343" loading="lazy" src="/media/b207301464c227c85ea7.webp" tabindex="0" width="540"/><figcaption><em>03</em> 稳定平台上的传感器与电机。陀螺仪检测偏转，电机驱动框架，维持加速度计的参考方向。</figcaption></figure>
+<h3 data-outline="" id="section-10">稳定平台上的二维导航</h3>
+<p>在当地水平面内放置两个加速度计 <span class="math inline unit">A_E,A_N</span>，分别测量东西与南北方向的分量 <span class="math inline unit">a_E,a_N</span>。平台在整个航行过程中维持两条敏感轴与东、北方向一致，并保持水平。给定初速 <span class="math inline unit">V_{E0},V_{N0}</span>，分别积分得到</p>
+<div class="math equation">\begin{aligned}
+V_E(t)&amp;=V_{E0}+\int_0^t a_E(\tau)\,d\tau,\\
+V_N(t)&amp;=V_{N0}+\int_0^t a_N(\tau)\,d\tau .
+\end{aligned}</div>
+<figure class="plate" id="fig-4"><img alt="图 4 · 东西、南北两个积分通道。纬度 varphi 通过正割项反馈给经度通道，初始经纬度为 lambda 0,varphi 0。" data-index="4" decoding="async" height="344" loading="lazy" src="/media/ead664fb8a66a6677bb8.webp" tabindex="0" width="1093"/><figcaption><em>04</em> 东西、南北两个积分通道。纬度 <span class="math inline unit">\varphi</span> 通过正割项反馈给经度通道，初始经纬度为 <span class="math inline unit">\lambda_0,\varphi_0</span>。</figcaption></figure>
+<p>采用半径为 <span class="math inline unit">R</span> 的球面、忽略高度变化时，纬线圈半径为 <span class="math inline unit">R\cos\varphi</span>，沿经线的圆弧半径为 <span class="math inline unit">R</span>。故用弧度计的经度与纬度满足</p>
+<div class="math equation">\begin{aligned}
+\lambda(t)&amp;=\lambda_0+\int_0^t\frac{V_E}{R\cos\varphi}\,d\tau,\\
+\varphi(t)&amp;=\varphi_0+\int_0^t\frac{V_N}{R}\,d\tau .
+\end{aligned}</div><p>这解释了框图中的 <span class="math inline unit">\sec\varphi</span>。同样的向东位移，在高纬度对应更大的经度变化。极点附近经度坐标本身存在奇异性。</p>
+<h2 data-outline="" id="捷联式惯性导航系统">捷联式惯性导航系统 · Strapdown INS</h2>
+<p>捷联式系统把惯性器件固定在载体上。计算机用方向余弦矩阵（Direction Cosine Matrix, DCM）完成稳定平台的坐标变换作用，称为<strong>计算机平台</strong>或<strong>数字平台</strong>。</p>
+<figure class="plate" id="fig-5"><img alt="图 5 · 陀螺仪三轴 G X,G Y,G Z 进入姿态及方位角计算，更新方向余弦矩阵。加速度计三轴 A X,A Y,A Z 经矩阵投影到地理坐标系后参与导航计算，导航解也反馈到姿态更新。" data-index="5" decoding="async" height="610" loading="lazy" src="/media/9ed17d44b18477903465.webp" tabindex="0" width="1192"/><figcaption><em>05</em> 陀螺仪三轴 <span class="math inline unit">G_X,G_Y,G_Z</span> 进入姿态及方位角计算，更新方向余弦矩阵。加速度计三轴 <span class="math inline unit">A_X,A_Y,A_Z</span> 经矩阵投影到地理坐标系后参与导航计算，导航解也反馈到姿态更新。</figcaption></figure>
+<p>令 <span class="math inline unit">C_b^n</span> 把机体系 <span class="math inline unit">b</span> 的坐标分量变换到导航系 <span class="math inline unit">n</span>。在短时局部固定导航系近似下，扣除零偏后的比力为 <span class="math inline unit">\mathbf f^b</span>，则</p>
+<div class="math equation">\mathbf a^n=C_b^n\mathbf f^b+\mathbf G^n.</div>
+<div class="pair">
+<div class="text">
+<h3 data-outline="" id="section-12">平面内的方向余弦矩阵</h3>
+<p>取机体前向与左向为两个轴，航向角 <span class="math inline unit">\psi</span> 从导航系第一轴逆时针量起。矩阵的两列分别是这两个单位轴在导航系下的投影。</p>
+<div class="math equation">C_b^n=\begin{bmatrix}
+\cos\psi&amp;-\sin\psi\\
+\sin\psi&amp;\cos\psi
+\end{bmatrix}.</div><p>正交旋转保持向量长度。改变航向后，两轴分量通常都会改变。图中只画水平分量，重力沿垂直轴。</p>
+</div>
+<div class="sketch" data-args="" data-panel="rbDCM"></div>
+</div>
+<p>引擎等振源会直接作用于捷联安装的传感器。高频振动若未经过恰当的滤波与采样，可能表现为低频伪信号，也可能在姿态与速度积分中引入误差。</p>
+<h2 data-outline="" id="惯性测量单元（Inertial-Measurement-Unit-IMU）">惯性测量单元 · IMU</h2>
+<p>典型六轴 IMU 由三轴陀螺仪与三轴加速度计构成。下图在三个方向还分别配置磁力计，形成常说的九轴组合。角速度、比力、磁场是传感器量，三个姿态角来自进一步的姿态解算。</p>
+<figure class="plate" id="fig-6"><img alt="图 6 · 三个正交方向上的 gyro、accel 与 mag。航向辅助可使用磁力计，基本惯性测量无需依赖磁场。" data-index="6" decoding="async" height="445" loading="lazy" src="/media/4803410f03c252fa73c9.webp" tabindex="0" width="723"/><figcaption><em>06</em> 三个正交方向上的 gyro、accel 与 mag。航向辅助可使用磁力计，基本惯性测量无需依赖磁场。</figcaption></figure>
+<p>IMU 的数据理论上足以在给定初值后连续推算位置。但低成本 MEMS 的零偏、姿态误差与重力投影会经积分迅速累积，长时间单独使用其位置结果通常不可靠。实际可引入轮速、视觉、激光或卫星定位观测进行校正。误差传播的实验分析见 Woodman 的 <a href="https://www.cl.cam.ac.uk/techreports/UCAM-CL-TR-696.html">An Introduction to Inertial Navigation</a>。</p>
+<div class="related"><a href="/post/dfe68b41.html">智能机器人概论 · 运动传感器与位姿估计 ↗</a><a href="/post/d21bb118.html">智能机器人概论 · 激光雷达 ↗</a><a href="/post/cb50706b.html">智能机器人概论 · 运动控制 ↗</a></div></section></div></article><nav aria-label="前后篇" class="neighbours"><a href="/post/dfe68b41.html">← 运动传感器与位姿估计</a><a href="/post/d21bb118.html">激光雷达 →</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
+<a aria-label="回到开头" class="up" hidden="" href="#top">↑</a>
+<dialog aria-label="查看插图" id="zoom"><div class="zoom-body"><img alt=""/></div><div class="zoom-tools"><button aria-label="上一张" data-move="-1">←</button><span></span><button aria-label="下一张" data-move="1">→</button><button aria-label="切换原尺寸" id="actual">放大</button><button aria-label="关闭插图" id="exit">×</button></div></dialog></body></html>
