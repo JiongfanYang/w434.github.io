@@ -1,8 +1,431 @@
-<!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!DOCTYPE html>
+
+<html lang="zh-CN"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
 <title>机器学习概论 期末考试复习1 · w434</title>
-<meta name="theme-color" content="#fbf7ef"><link rel="icon" href="/favicon.svg">
-<link rel="stylesheet" href="/design.css?v=18fa3490e7"><script defer src="/site.js?v=57789d0f14"></script><link rel="stylesheet" href="/read.css?v=48001b0671"><script defer src="/read.js?v=ca457b8b08"></script></head>
-<body class="article-page bound"><nav id="top" aria-label="站点"><div><a class="brand" href="/"><svg viewBox="0 0 48 42" width="40" height="35" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"/><path fill="#bc744a" stroke="none" d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0"/></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a href="/notes/" aria-current="page">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a href="/notes/?search" aria-label="搜索笔记" class="find"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.9"/><path d="m16 16 5.2 5.2"/></svg></a></div></div></nav><main id="reader"><article class="compendium"><h1>机器学习概论 期末考试复习1</h1><details class="toc"><summary>目录</summary><a href="#page-1">1　贝叶斯公式</a><a href="#page-2">2　从似然到后验</a><a href="#page-3">3　Beta 与伯努利</a><a href="#page-4">4　朴素贝叶斯分类</a><a href="#page-5">5　平滑与零频问题</a><a href="#page-6">6　高斯分类边界</a><a href="#page-7">7　二分类的负对数似然</a><a href="#page-8">8　多类 softmax</a></details><section id="page-1"><h2>贝叶斯公式</h2><span class="proof"><span class="equation">p(y | x) = p(x | y) p(y) / p(x)</span>分子是联合概率，分母将所有候选类别的概率归一化。观察特征 x 后，先验 p(y) 更新为后验。</span></section><section id="page-2"><h2>从似然到后验</h2><span class="proof"><span class="equation">log p(θ | D) = log p(D | θ) + log p(θ) − log p(D)</span>右侧最后一项不依赖 θ。先验会改变参数排序，数据很少时尤其明显。</span></section><section id="page-3"><h2>Beta 与伯努利</h2><span class="proof"><span class="equation">θ | D ∼ Beta(α + s, β + n − s)</span>先验为 Beta(α, β)，n 次试验中成功 s 次。成功和失败的次数分别累加到两个形状参数上。</span></section><section id="page-4"><h2>朴素贝叶斯分类</h2><span class="proof"><span class="equation">ŷ = arg max𝚌 [log p(c) + ∑ⱼ log p(xⱼ | c)]</span>不同类别共用同一个归一化分母，做决策时可以略去。取对数可避免大量小概率连乘造成数值下溢。</span></section><section id="page-5"><h2>平滑与零频问题</h2><span class="proof"><span class="equation">p̂(v | c) = (N𝚌ᵥ + α) / (N𝚌 + αK)</span>在有 K 个可能取值的类别分布中，给每个取值补 α 个伪计数，分母也要相应增加 αK。</span></section><section id="page-6"><h2>高斯分类边界</h2><span class="proof"><span class="equation">δ𝚌(x) = log π𝚌 − ½ log |Σ𝚌| − ½(x−μ𝚌)ᵀΣ𝚌⁻¹(x−μ𝚌)</span>各类共用协方差时，比较两类分数会消去相同的二次项，得到线性边界。</span></section><section id="page-7"><h2>二分类的负对数似然</h2><span class="proof"><span class="equation">L = −∑ᵢ [yᵢ log pᵢ + (1−yᵢ) log(1−pᵢ)]</span>若标签为 1，单项损失只看预测为正类的概率。若标签为 0，则只看预测为负类的概率。</span></section><section id="page-8"><h2>多类 softmax</h2><span class="proof"><span class="equation">pᵢ = exp(zᵢ) / ∑ⱼ exp(zⱼ)</span>所有分数减去同一个常数，分子与分母会抵消相同因子。实际计算常减去最大分数来防止指数溢出。</span></section></article><nav class="neighbours" aria-label="前后篇"><a href="/post/29366c6d.html">← 线性回归与神经网络</a><a href="/post/d8d73f1.html">期末复习 · 回归与聚类 →</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
- <a class="up" href="#top" hidden aria-label="回到开头">↑</a>
- <dialog id="zoom" aria-label="查看插图"><div class="zoom-body"><img alt=""></div><div class="zoom-tools"><button data-move="-1" aria-label="上一张">←</button><span></span><button data-move="1" aria-label="下一张">→</button><button id="actual" aria-label="切换原尺寸">放大</button><button id="exit" aria-label="关闭插图">×</button></div></dialog></body></html>
+<meta content="#fbf7ef" name="theme-color"/><link href="/favicon.svg" rel="icon"/>
+<link href="/design.css?v=18fa3490e7" rel="stylesheet"/><script defer="" src="/site.js?v=57789d0f14"></script><link href="/read.css?v=48001b0671" rel="stylesheet"/><link href="/math/katex.min.css" rel="stylesheet"/><script defer="" src="/math/katex.min.js"></script><link href="/sketches.css?v=e00c1d3fc5" rel="stylesheet"/><script defer="" src="/illustrations.js?v=f54aba39a2"></script><script defer="" src="/draw-ml.js?v=674f8b3104"></script><script defer="" src="/notebook.js?v=78896fb0fb"></script><script defer="" src="/read.js?v=ca457b8b08"></script><link href="/lecture.css?v=2f2e0a0f9c" rel="stylesheet"/><link href="/volumes.css?v=e4a6028856" rel="stylesheet"/></head>
+<body class="article-page learn lectures"><nav aria-label="站点" id="top"><div><a class="brand" href="/"><svg aria-hidden="true" fill="none" height="35" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85" viewbox="0 0 48 42" width="40"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"></path><path d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0" fill="#bc744a" stroke="none"></path></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a aria-current="page" href="/notes/">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a aria-label="搜索笔记" class="find" href="/notes/?search"><svg aria-hidden="true" fill="none" height="21" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" viewbox="0 0 24 24" width="21"><circle cx="10.5" cy="10.5" r="6.9"></circle><path d="m16 16 5.2 5.2"></path></svg></a></div></div></nav><main id="reader"><article data-course="ml" data-slug="9484224b"><header class="mast"><div><div class="crumb"><a href="/notes/#ml">← 机器学习概论</a></div><h1>期末复习 · 概率与分类</h1></div><i aria-hidden="true" class="stamp" style="--x:25%;--y:25%"></i></header><nav aria-label="本篇目录" class="tabs"><div><div class="tablinks"><a href="#foundations">概率与学习</a><a href="#inference">后验与作业题</a><a href="#naive">朴素贝叶斯</a><a href="#gaussian">高斯判别分析</a><a href="#logistic">Logistic 回归</a></div><button aria-pressed="false" class="spread" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section aria-label="概率与学习" class="chapter" id="foundations"><h2 class="part-label">概率与学习</h2><section class="topic" data-num="01" id="page-1"><h2 data-num="01" id="section-1"><span>概率基础与机器学习概述</span></h2>
+<h3 class="subheading" id="section-2">独立性与 Bayes 公式</h3>
+<p>当二阶矩存在且两者方差非零时，<span class="math inline unit">X,Y</span> 独立推出 <span class="math inline unit">\rho_{XY}=0</span>。反过来不成立。例如若 <span class="math inline unit">X</span> 在 <span class="math inline unit">[-1,1]</span> 上均匀分布，<span class="math inline unit">Y=X^2</span>，则 <span class="math inline unit">\mathbb E[X^3]=\mathbb E[X]=0</span>，但 <span class="math inline unit">Y</span> 由 <span class="math inline unit">X</span> 确定。给定 <span class="math inline unit">Z</span> 时条件独立的定义为</p>
+<div class="math equation" data-small="\small X\perp Y\mid Z\iff p(x,y\mid z)=p(x\mid z)p(y\mid z).">X\perp Y\mid Z\iff p(x,y\mid z)=p(x\mid z)p(y\mid z).</div><p>由联合分布的两种分解得到</p>
+<div class="math equation">\begin{aligned}
+p(y\mid x)&amp;=\frac{p(x\mid y)p(y)}{p(x)},\\
+p(x)&amp;=\begin{cases}
+\sum_{y'}p(x\mid y')p(y'),&amp;Y\text{ 离散},\\
+\int p(x\mid y')p(y')\,dy',&amp;Y\text{ 连续}.
+\end{cases}
+\end{aligned}</div><p>给定数据 <span class="math inline unit">\mathcal D</span>，经验分布 <span class="math inline">\hat p_{\mathcal D}(x)=\frac1N\sum_n\delta(x-x_n)</span> 在每个样本位置放置质量 <span class="math inline unit">1/N</span>。对任意可积函数，关于它的期望就是样本平均。</p>
+<aside class="note"><h3>联合 Gaussian 的封闭性</h3>
+<p>若 <span class="math inline unit">(X_1,X_2)</span> 服从联合高斯分布，则两个边缘以及条件分布 <span class="math inline unit">p(x_2\mid x_1)</span> 都是 Gaussian。仅知两个边缘分别是正态分布，一般推不出联合正态。</p>
+</aside>
+<h3 class="subheading" id="section-3">Entropy 与 Cross Entropy</h3>
+<p>熵衡量不确定性。对离散分布用求和，对连续密度用积分，后者称为微分熵。</p>
+<div class="math equation">\begin{aligned}
+H(X)&amp;=-\sum_s p(s)\log p(s),\\
+h(X)&amp;=-\int p(s)\log p(s)\,ds,\\
+H(X,Y)&amp;=-\sum_{x,y}p(x,y)\log p(x,y).
+\end{aligned}</div><p>对固定的有限取值集合，均匀分布的熵最大。把 <span class="math inline unit">\log p(x,y)</span> 拆成 <span class="math inline unit">\log p(x)+\log p(y\mid x)</span>，得到 Chain Rule，</p>
+<div class="math equation">\begin{aligned}
+H(X,Y)&amp;=H(X)+H(Y\mid X)\\
+&amp;=H(Y)+H(X\mid Y),\\
+H(Y\mid X)&amp;=H(X,Y)-H(X).
+\end{aligned}</div><p>若 <span class="math inline unit">X,Y</span> 独立，则 <span class="math inline unit">H(Y\mid X)=H(Y)</span>。交叉熵在 <span class="math inline unit">p</span> 下求期望，用 <span class="math inline unit">q</span> 给出对数概率，</p>
+<div class="math equation">\begin{aligned}
+H(p,q)&amp;=-\sum_xp(x)\log q(x),\\
+h(p,q)&amp;=-\int p(x)\log q(x)\,dx.
+\end{aligned}</div>
+<div class="pair">
+<div class="text">
+<h3 id="section-4">Kullback–Leibler Divergence</h3>
+<div class="math equation">\begin{aligned}
+D_{\rm KL}(p\Vert q)&amp;=\int p(x)\log\frac{p(x)}{q(x)}\,dx\\
+&amp;=h(p,q)-h(p)\ge0 .
+\end{aligned}</div><p>离散情形把积分换成和，即 <span class="math inline unit">H(p,q)-H(p)</span>。等号当且仅当两分布几乎处处相同。KL 一般不对称，因此不满足距离公理。固定 <span class="math inline unit">p</span> 时，最小化交叉熵等价于最小化正向 KL。</p>
+</div>
+<div class="sketch" data-args="" data-panel="binaryKL"></div>
+</div>
+<h3 class="subheading" id="section-5">机器学习的任务、经验与性能</h3>
+<p>针对任务 <span class="math inline unit">T</span> 和性能指标 <span class="math inline unit">P</span>，若系统通过经验 <span class="math inline unit">E</span> 提高了以 <span class="math inline unit">P</span> 度量的任务表现，就称系统从 <span class="math inline unit">E</span> 中学习。<strong>泛化能力（Generalization）</strong> 关注训练好的模型能否在未见测试数据上继续表现良好。旨在降低泛化误差的技术统称为正则化。</p>
+<p>模型容量（Capacity）刻画模型能表示的函数范围。低容量模型容易欠拟合，表现为训练误差仍高。高容量模型有可能过拟合，表现为训练误差低、测试误差高。容量大小与样本量、正则化强度及实际任务共同决定泛化表现。</p>
+</section>
+<section class="topic" data-num="02" id="page-2"><h2 data-num="02" id="section-6"><span>超参数选择与统计推断</span></h2>
+<div class="pair">
+<div class="text">
+<h3 class="subheading" id="section-7">K-fold Cross-validation</h3>
+<p>超参数需要预先指定，借助验证集选择。数据少时，固定切分会让训练或验证样本过少。将 <span class="math inline">\mathcal D_{\rm train}=\{(x_n,y_n)\}_{n=1}^N</span> 随机分为 <span class="math inline unit">K</span> 个互不相交的子集。第 <span class="math inline unit">i</span> 轮用 <span class="math inline">\mathcal D_{\rm train}\setminus\mathcal D_i</span> 训练，用 <span class="math inline unit">\mathcal D_i</span> 验证。汇总 <span class="math inline unit">K</span> 轮指标来选择模型或超参数。</p>
+<p>图中每一行是一次五折划分的训练与验证，橙色为本轮验证折，灰色测试集始终独立。图中以 F1 为指标，逐折取平均与合并计数再算 F1 的权重不同。</p>
+</div>
+<div class="sketch" data-args="" data-demo="folds"></div>
+</div>
+<h3 class="subheading" id="section-8">Maximum Likelihood Estimation</h3>
+<p>假设观测独立同分布，三种目标的优化方向如下。</p>
+<div class="math equation">\begin{aligned}
+L(\theta)&amp;=p(\mathcal D;\theta)=\prod_n p(x_n;\theta),\\
+\mathrm{LL}(\theta)&amp;=\log L(\theta)=\sum_n\log p(x_n;\theta),\\
+\mathrm{NLL}(\theta)&amp;=-\sum_n\log p(x_n;\theta),\\
+\hat\theta_{\rm MLE}&amp;=\arg\max_\theta L(\theta)=\arg\max_\theta\mathrm{LL}(\theta)\\
+&amp;=\arg\min_\theta\mathrm{NLL}(\theta).
+\end{aligned}</div><h3 id="section-9">抛硬币 · Bernoulli</h3>
+<p>正面记为 1，<span class="math inline unit">p(X=1;\theta)=\theta</span>，反面概率为 <span class="math inline unit">1-\theta</span>。观测序列为 <span class="math inline unit">(1,1,0,0,0,1,0,1,1,1)</span>。</p>
+<div class="math equation">\begin{aligned}
+\mathrm{LL}(\theta)
+&amp;=\sum_{n:x_n=1}\log\theta+\sum_{n:x_n=0}\log(1-\theta)\\
+&amp;=6\log\theta+4\log(1-\theta),\\
+\mathrm{LL}'(\theta)&amp;=\frac6\theta-\frac4{1-\theta}=0\ \Rightarrow\ \hat\theta=\frac35.
+\end{aligned}</div><p>一般地，若正反面次数为 <span class="math inline unit">N_1,N_0</span>，则 <span class="math inline">\mathrm{LL}=N_1\log\theta+N_0\log(1-\theta)</span>，解为 <span class="math inline unit">\hat\theta=N_1/N</span>。</p>
+<h3 id="section-10">掷骰子 · Categorical</h3>
+<p>设有 <span class="math inline unit">K</span> 个可能取值，<span class="math inline unit">\theta_k=P(X=k)</span>。单次概率可写成 <span class="math inline">\prod_{k=1}^K\theta_k^{\mathbf1\{x=k\}}</span>。</p>
+<div class="math equation">\begin{aligned}
+\mathrm{NLL}(\theta)&amp;=-\sum_n\sum_k\mathbf1\{x_n=k\}\log\theta_k\\
+&amp;=-\sum_kN_k\log\theta_k,\\
+\mathcal L(\theta,\lambda)&amp;=\mathrm{NLL}(\theta)+\lambda(1-\sum_k\theta_k).
+\end{aligned}</div><p>令 <span class="math inline">\partial\mathcal L/\partial\theta_i=-N_i/\theta_i-\lambda=0</span>，再由 <span class="math inline">\partial\mathcal L/\partial\lambda=0</span> 得到 <span class="math inline unit">\sum_i\theta_i=1</span>，故 <span class="math inline unit">\lambda=-N</span>，<span class="math inline unit">\hat\theta_i=N_i/N</span>。小样本中，未观察到的取值会分到零概率，提示需要引入先验。</p>
+<h3 class="subheading" id="section-11">Maximum A Posteriori</h3>
+<p>将参数视为随机变量。由 <span class="math inline">p(\theta\mid\mathcal D)=p(\mathcal D\mid\theta)p(\theta)/p(\mathcal D)</span> 得到后验，可据此采样，也可取密度最高处作为点估计。</p>
+<div class="math equation">\begin{aligned}
+\hat\theta_{\rm MAP}&amp;=\arg\max_\theta p(\theta\mid\mathcal D)\\
+&amp;=\arg\max_\theta p(\mathcal D\mid\theta)p(\theta)\\
+&amp;=\arg\max_\theta[\mathrm{LL}(\theta)+\log p(\theta)].
+\end{aligned}</div><p>在同一可行域上若先验均匀，MAP 与 MLE 相同。</p>
+</section><a class="continue" href="#inference">后验与作业题 →</a></section><section aria-label="后验与作业题" class="chapter" id="inference"><h2 class="part-label">后验与作业题</h2><section class="topic" data-num="03" id="page-3"><h2 data-num="03" id="section-12"><span>Beta 先验、预测分布与 HW1</span></h2>
+<h3 class="subheading" id="section-13">硬币例题的 MAP 解</h3>
+<p>令 <span class="math inline unit">\theta\sim\operatorname{Beta}(a,b)</span>，</p>
+<div class="math equation">p(\theta)=\frac{\theta^{a-1}(1-\theta)^{b-1}}{B(a,b)}.</div><p>沿用六正四反的数据，把对数似然与对数先验相加，</p>
+<div class="math equation" data-small="\small \begin{aligned}
+L_{\rm MAP}(\theta)&amp;=6\log\theta+4\log(1-\theta)\\
+&amp;\quad+(a-1)\log\theta+(b-1)\log(1-\theta)\\
+&amp;\quad-\log B(a,b),\\
+L_{\rm MAP}'(\theta)&amp;=\frac{a+5}{\theta}-\frac{b+3}{1-\theta}.
+\end{aligned}">\begin{aligned}
+L_{\rm MAP}(\theta)&amp;=6\log\theta+4\log(1-\theta)\\
+&amp;\quad+(a-1)\log\theta+(b-1)\log(1-\theta)\\
+&amp;\quad-\log B(a,b),\\
+L_{\rm MAP}'(\theta)&amp;=\frac{a+5}{\theta}-\frac{b+3}{1-\theta}.
+\end{aligned}</div>
+<div class="pair">
+<div class="text">
+<p>令导数为零得 <span class="math inline unit">\hat\theta=(a+5)/(a+b+8)</span>。一般情形后验是 <span class="math inline unit">\operatorname{Beta}(N_1+a,N_0+b)</span>，当两个形状参数均大于 1 时，</p>
+<div class="math equation">\hat\theta_{\rm MAP}=\frac{N_1+a-1}{N+a+b-2}.</div><p>加一平滑（Add-one Smoothing）给每种可能结果加 1，分母加可能取值数 <span class="math inline unit">K</span>，避免零计数。对称均匀先验下，后验预测给出这一平滑结果，后验众数仍可能位于边界。</p>
+</div>
+<div class="sketch" data-args="" data-panel="coinLikelihood"></div>
+</div>
+<h3 class="subheading" id="section-14">Bayesian Prediction</h3>
+<p>求得参数的完整后验后，可以对不同参数下的预测取加权平均。连续参数使用积分，离散参数使用求和。</p>
+<h3 id="section-15">无监督场景</h3>
+<div class="math equation">\begin{aligned}
+p(x\mid\mathcal D)&amp;=\mathbb E_{\theta\mid\mathcal D}[p(x\mid\theta)]\\
+&amp;=\int p(x\mid\theta)p(\theta\mid\mathcal D)\,d\theta,\\
+p(x\mid\mathcal D)&amp;=\sum_\theta p(x\mid\theta)p(\theta\mid\mathcal D).
+\end{aligned}</div><h3 id="section-16">监督场景</h3>
+<div class="math equation">\begin{aligned}
+p(y\mid x,\mathcal D)&amp;=\mathbb E_{\theta\mid\mathcal D}[p(y\mid x,\theta)]\\
+&amp;=\int p(y\mid x,\theta)p(\theta\mid\mathcal D)\,d\theta,\\
+p(y\mid x,\mathcal D)&amp;=\sum_\theta p(y\mid x,\theta)p(\theta\mid\mathcal D).
+\end{aligned}</div><p>这里采用给定输入的条件模型。MAP 只取后验的一个众数，后验预测保留了参数估计的不确定性。</p>
+<h3 class="subheading" id="section-17">HW1 · 四类分布的参数估计</h3>
+<p>共 12 次观测，四类计数 <span class="math inline unit">(4,3,3,2)</span>，约束 <span class="math inline unit">\sum_{i=1}^4\theta_i=1</span>。</p>
+<div class="twin">
+<div class="text">
+<h3 id="section-18">极大似然</h3>
+<p><span class="math inline unit">L=\prod_{n=1}^{12}p(x_n;\theta)</span>。按类别合并，</p>
+<div class="math equation">\begin{aligned}
+\log L={}&amp;4\log\theta_1+3\log\theta_2\\
+&amp;+3\log\theta_3+2\log\theta_4.
+\end{aligned}</div><p>构造 <span class="math inline">\mathcal L=-\log L+\lambda(\sum_i\theta_i-1)</span>，驻点满足 <span class="math inline unit">\theta_i=N_i/\lambda</span>。归一化得 <span class="math inline unit">\lambda=12</span>，</p>
+<div class="math equation">\hat\theta_{\rm MLE}=(\tfrac13,\tfrac14,\tfrac14,\tfrac16).</div>
+</div>
+<div class="text">
+<h3 id="section-19">最大后验</h3>
+<p>给定 <span class="math inline unit">\operatorname{Dir}(2,2,3,3)</span>，先验中的常数为 <span class="math inline">D=\log\frac{\Gamma(10)}{\Gamma(2)^2\Gamma(3)^2}</span>。其余项贡献的系数为 <span class="math inline unit">(1,1,2,2)</span>，所以</p>
+<div class="math equation">\begin{aligned}
+L_{\rm MAP}={}&amp;5\log\theta_1+4\log\theta_2\\
+&amp;+5\log\theta_3+4\log\theta_4+D .
+\end{aligned}</div><p>对 <span class="math inline unit">-L_{\rm MAP}</span> 加相同约束，乘子变为 18，</p>
+<div class="math equation">\hat\theta_{\rm MAP}=(\tfrac5{18},\tfrac29,\tfrac5{18},\tfrac29).</div>
+</div>
+</div>
+</section><a class="continue" href="#naive">朴素贝叶斯 →</a></section><section aria-label="朴素贝叶斯" class="chapter" id="naive"><h2 class="part-label">朴素贝叶斯</h2><section class="topic" data-num="04" id="page-4"><h2 data-num="04" id="section-20"><span>Naive Bayes 与 HW2 参数估计</span></h2>
+<h3 class="subheading" id="section-21">生成模型</h3>
+<p>用 <span class="math inline unit">\alpha_c=p(y=c;\theta)</span> 表示类先验。生成模型分别建立先验和类条件分布，再用 Bayes 公式得到类后验，</p>
+<div class="math equation">\begin{aligned}
+p(y=c\mid x;\theta)&amp;=\frac{\alpha_c p(x\mid y=c;\theta)}{p(x;\theta)},\\
+p(x;\theta)&amp;=\sum_{i=1}^C\alpha_i p(x\mid y=i;\theta).
+\end{aligned}</div><p>Naive Bayes 假设给定类别后，各维特征相互独立。于是 <span class="math inline">p(x\mid y=c;\theta)=\prod_{d=1}^D p(x_d\mid y=c;\theta)</span>，代入得</p>
+<div class="math equation">p(y=c\mid x;\theta)=\frac{\alpha_c\prod_d p(x_d\mid y=c;\theta)}
+{\sum_i\alpha_i\prod_d p(x_d\mid y=i;\theta)}.</div><h3 id="section-22">Categorical 模型的 MLE</h3>
+<p>第 <span class="math inline unit">d</span> 维取值有 <span class="math inline unit">K_d</span> 种，定义 <span class="math inline unit">\beta_{kdc}=P(X_d=k\mid Y=c)</span>。所有参数为 <span class="math inline unit">\theta=\{\alpha_c,\beta_{kdc}\}</span>，满足 <span class="math inline unit">\sum_c\alpha_c=1</span> 和 <span class="math inline unit">\sum_{k=1}^{K_d}\beta_{kdc}=1</span>。令 <span class="math inline unit">I_{nc}=\mathbf1\{y_n=c\}</span>，<span class="math inline unit">J_{ndk}=\mathbf1\{x_{nd}=k\}</span>，最大化训练数据的联合似然，</p>
+<div class="math equation">\begin{aligned}
+p(\mathcal D;\theta)&amp;=\prod_n p(x_n,y_n;\theta)\\
+&amp;=\prod_n p(y_n;\theta)\prod_n p(x_n\mid y_n;\theta)\\
+&amp;=\left(\prod_{n,c}\alpha_c^{I_{nc}}\right)
+\left(\prod_{n,c,d,k}\beta_{kdc}^{I_{nc}J_{ndk}}\right).
+\end{aligned}</div><p>对数似然为</p>
+<div class="math equation">\begin{aligned}
+\ell&amp;=\sum_{n,c}I_{nc}\log\alpha_c\\
+&amp;\quad+\sum_{c,d,k}\left(\sum_n I_{nc}J_{ndk}\right)\log\beta_{kdc}.
+\end{aligned}</div><p>记括号内计数为 <span class="math inline unit">N_{kdc}</span>，<span class="math inline unit">N_c=\sum_n I_{nc}</span>。分别施加各自的和约束，得到 <span class="math inline unit">\hat\alpha_c=N_c/N</span>，<span class="math inline unit">\hat\beta_{kdc}=N_{kdc}/N_c</span>。在 0–1 损失下，预测 <span class="math inline">\hat c=\arg\max_c p(y=c\mid x;\hat\theta)</span> 使条件期望风险 <span class="math inline unit">1-p(y=\hat c\mid x)</span> 最小。</p>
+<h3 id="section-23">对参数作贝叶斯估计</h3>
+<p>在数据稀少、部分组合缺失或分布不均时，对类先验和每组类条件概率分别指定 Dirichlet 超参数 <span class="math inline unit">\tilde\alpha,\tilde\beta_{dc}</span>。后验与 <span class="math inline unit">p(\mathcal D\mid\theta)p(\theta)</span> 成正比，参数按组分解，</p>
+<div class="math equation">\begin{aligned}
+p(\theta\mid\mathcal D)={}&amp;\operatorname{Dir}(\alpha;\tilde\alpha+N_\cdot)\\
+&amp;\times\prod_{c,d}\operatorname{Dir}(\beta_{dc};\tilde\beta_{dc}+N_{\cdot dc}).
+\end{aligned}</div><p><span class="math inline unit">N_\cdot</span> 是类别计数向量，<span class="math inline unit">N_{\cdot dc}</span> 是类内第 <span class="math inline unit">d</span> 维各取值的计数向量。最大化后验得到参数 MAP。计算单个新样本的完整后验预测时，则由</p>
+<div class="math equation" data-small="\small p(y=c\mid x,\mathcal D)=\frac{p(y=c\mid\mathcal D)p(x\mid y=c,\mathcal D)}{p(x\mid\mathcal D)}">p(y=c\mid x,\mathcal D)=\frac{p(y=c\mid\mathcal D)p(x\mid y=c,\mathcal D)}{p(x\mid\mathcal D)}</div><p>选择最大的类别。</p>
+<h3 class="subheading" id="section-24">HW2 · 根据天气判断是否爬山</h3>
+<p>新样本 <span class="math inline unit">x_{\rm new}</span> 有四个特征，依次为阴、适中、中、弱。15 条记录中「是」有 10 条，「否」有 5 条。MLE 类先验为 <span class="math inline unit">10/15=2/3</span> 与 <span class="math inline unit">5/15=1/3</span>。对每个特征，分母取相应类别的记录总数。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>观测条件</th>
+<th>给定「是」</th>
+<th>给定「否」</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>天气为阴</td>
+<td data-col="给定「是」"><span class="math inline unit">5/10=1/2</span></td>
+<td data-col="给定「否」"><span class="math inline unit">0/5=0</span></td>
+</tr>
+<tr>
+<td>温度适中</td>
+<td data-col="给定「是」"><span class="math inline unit">4/10=2/5</span></td>
+<td data-col="给定「否」"><span class="math inline unit">2/5</span></td>
+</tr>
+<tr>
+<td>湿度为中</td>
+<td data-col="给定「是」"><span class="math inline unit">6/10=3/5</span></td>
+<td data-col="给定「否」"><span class="math inline unit">1/5</span></td>
+</tr>
+<tr>
+<td>风力为弱</td>
+<td data-col="给定「是」"><span class="math inline unit">6/10=3/5</span></td>
+<td data-col="给定「否」"><span class="math inline unit">2/5</span></td>
+</tr>
+</tbody>
+</table></div>
+</section>
+<section class="topic" data-num="05" id="page-5"><h2 data-num="05" id="section-25"><span>同一观测的三种后验计算</span></h2>
+<h3 class="subheading" id="section-26">用 MLE 参数作分类</h3>
+<p>令 <span class="math inline">s_c=p(Y=c)\prod_i p(X_i=x_i\mid Y=c)</span>，则 <span class="math inline">p(Y=c\mid x_{\rm new})=s_c/\sum_j s_j</span>。代入四个条件概率，</p>
+<div class="math equation">\begin{aligned}
+s_{\text{是}}&amp;=\tfrac23\cdot\tfrac12\cdot\tfrac25\cdot\tfrac35\cdot\tfrac35=0.048,\\
+s_{\text{否}}&amp;=\tfrac13\cdot0\cdot\tfrac25\cdot\tfrac15\cdot\tfrac25=0.
+\end{aligned}</div><p>归一化后，<span class="math inline">P(\text{是}\mid x_{\rm new})=0.048/(0.048+0)=1</span>，<span class="math inline unit">P(\text{否}\mid x_{\rm new})=0</span>，据此判断适宜爬山。这里的确定性完全来自「否」类中没有阴天这一条零计数。</p>
+<h3 class="subheading" id="section-27">用 MAP 参数作分类</h3>
+<p>设 <span class="math inline unit">\alpha\sim\operatorname{Dir}(2,3)</span>，每组 <span class="math inline">\beta_{dc}\sim\operatorname{Dir}(1,\ldots,1)</span>。对 <span class="math inline unit">C</span> 个类别，</p>
+<div class="math equation">\hat\alpha_c^{\rm MAP}=\frac{N_c+\tilde\alpha_c-1}{N+\sum_j\tilde\alpha_j-C}.</div><p>代入得到 <span class="math inline unit">(10+2-1)/(15+2+3-2)=11/18</span> 与 <span class="math inline unit">(5+3-1)/18=7/18</span>。对特征的 <span class="math inline unit">K_d</span> 个取值，</p>
+<div class="math equation">\hat\beta_{kdc}^{\rm MAP}=\frac{N_{kdc}+\tilde\beta_{kdc}-1}{N_c+\sum_j\tilde\beta_{jdc}-K_d}.</div><p>各超参数均为 1，因此条件概率仍为 <span class="math inline unit">N_{kdc}/N_c</span>。先验改变了类权重，未消除阴天的零频。</p>
+<div class="math equation">\begin{aligned}
+s_{\text{是}}&amp;=\tfrac{11}{18}\cdot\tfrac12\cdot\tfrac25\cdot\tfrac35\cdot\tfrac35=0.044,\\
+s_{\text{否}}&amp;=0 .
+\end{aligned}</div><p>归一化后的后验仍为 <span class="math inline unit">(1,0)</span>。</p>
+<h3 class="subheading" id="section-28">Bayesian Naive Bayes 的后验预测</h3>
+<p>同一组先验下，对参数积分。类别预测为 <span class="math inline">(N_c+\tilde\alpha_c)/(N+\sum_j\tilde\alpha_j)</span>，因此「是」为 <span class="math inline unit">12/20=0.6</span>，「否」为 <span class="math inline unit">8/20=0.4</span>。类条件预测为</p>
+<div class="math equation">p(X_d=k\mid Y=c,\mathcal D)=\frac{N_{kdc}+\tilde\beta_{kdc}}{N_c+\sum_j\tilde\beta_{jdc}}.</div><p>天气有晴、阴、雨三种取值，所以分母加 3。温度与湿度同样各有三种取值，风力只有两种，分母加 2。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>条件</th>
+<th>「是」类的预测</th>
+<th>「否」类的预测</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>阴</td>
+<td data-col="「是」类的预测"><span class="math inline unit">(5+1)/(10+3)=6/13</span></td>
+<td data-col="「否」类的预测"><span class="math inline unit">(0+1)/(5+3)=1/8</span></td>
+</tr>
+<tr>
+<td>适中</td>
+<td data-col="「是」类的预测"><span class="math inline unit">5/13</span></td>
+<td data-col="「否」类的预测"><span class="math inline unit">3/8</span></td>
+</tr>
+<tr>
+<td>中</td>
+<td data-col="「是」类的预测"><span class="math inline unit">7/13</span></td>
+<td data-col="「否」类的预测"><span class="math inline unit">2/8=1/4</span></td>
+</tr>
+<tr>
+<td>弱</td>
+<td data-col="「是」类的预测"><span class="math inline unit">7/12</span></td>
+<td data-col="「否」类的预测"><span class="math inline unit">3/7</span></td>
+</tr>
+</tbody>
+</table></div>
+<div class="math equation">\begin{aligned}
+s_{\text{是}}&amp;=\tfrac{12}{20}\cdot\tfrac6{13}\cdot\tfrac5{13}\cdot\tfrac7{13}\cdot\tfrac7{12}=\tfrac{147}{4394},\\
+s_{\text{否}}&amp;=\tfrac8{20}\cdot\tfrac18\cdot\tfrac38\cdot\tfrac14\cdot\tfrac37=\tfrac9{4480}.
+\end{aligned}</div>
+<div class="pair">
+<div class="text">
+<h3 id="section-29">对照三组结果</h3>
+<p>按两项之和归一化，得 <span class="math inline">P(\text{是}\mid x_{\rm new},\mathcal D)\approx0.943</span>，<span class="math inline">P(\text{否}\mid x_{\rm new},\mathcal D)\approx0.057</span>。三种算法的决策一致，给出的置信程度不同。</p>
+<p>图中从类别先验开始，按题目顺序逐个乘入特征。把步骤移到「阴」即可定位分数第一次变成零的地方。</p>
+</div>
+<div class="sketch" data-args="" data-panel="hillWeather"></div>
+</div>
+</section><a class="continue" href="#gaussian">高斯判别分析 →</a></section><section aria-label="高斯判别分析" class="chapter" id="gaussian"><h2 class="part-label">高斯判别分析</h2><section class="topic" data-num="06" id="page-6"><h2 data-num="06" id="section-30"><span>Gaussian Discriminant Analysis</span></h2>
+<h3 class="subheading" id="section-31">类后验与判别函数</h3>
+<p><strong>高斯判别分析是生成模型。</strong> 令 <span class="math inline">\theta=\{\alpha_c,\mu_c,\Sigma_c\}_c</span>，<span class="math inline unit">\sum_c\alpha_c=1</span>，<span class="math inline unit">\Delta_c=x-\mu_c</span>。每类的条件密度为</p>
+<div class="math equation">p(x\mid y=c;\theta)=\frac{e^{-\Delta_c^\top\Sigma_c^{-1}\Delta_c/2}}{(2\pi)^{D/2}|\Sigma_c|^{1/2}}.</div><p>代入生成模型的 Bayes 公式，</p>
+<div class="math equation" data-small="\small \begin{aligned}
+p(y=c\mid x;\theta)&amp;=\frac{\alpha_c\mathcal N(x;\mu_c,\Sigma_c)}
+{\sum_i\alpha_i\mathcal N(x;\mu_i,\Sigma_i)},\\
+\log p(y=c\mid x;\theta)&amp;=\log\alpha_c-\tfrac12\log|\Sigma_c|\\
+&amp;\quad-\tfrac12\Delta_c^\top\Sigma_c^{-1}\Delta_c\\
+&amp;\quad-\tfrac D2\log(2\pi)-\log p(x;\theta).
+\end{aligned}">\begin{aligned}
+p(y=c\mid x;\theta)&amp;=\frac{\alpha_c\mathcal N(x;\mu_c,\Sigma_c)}
+{\sum_i\alpha_i\mathcal N(x;\mu_i,\Sigma_i)},\\
+\log p(y=c\mid x;\theta)&amp;=\log\alpha_c-\tfrac12\log|\Sigma_c|\\
+&amp;\quad-\tfrac12\Delta_c^\top\Sigma_c^{-1}\Delta_c\\
+&amp;\quad-\tfrac D2\log(2\pi)-\log p(x;\theta).
+\end{aligned}</div><p>最后两项对固定的 <span class="math inline unit">x</span> 相同。比较各类时可略去，报告后验时需要归一化。</p>
+<h3 class="subheading" id="section-32">估计均值与协方差</h3>
+<p>仍用 <span class="math inline unit">I_{nc}=\mathbf1\{y_n=c\}</span>，记 <span class="math inline">\phi_{nc}=\mathcal N(x_n;\mu_c,\Sigma_c)</span>。将标签与类条件分布分开，</p>
+<div class="math equation">\begin{aligned}
+p(\mathcal D;\theta)&amp;=\prod_n p(y_n;\theta)p(x_n\mid y_n;\theta)\\
+&amp;=\left(\prod_{n,c}\alpha_c^{I_{nc}}\right)\left(\prod_{n,c}\phi_{nc}^{I_{nc}}\right),\\
+\ell(\theta)&amp;=\sum_{n,c}I_{nc}\log\alpha_c+\sum_{n,c}I_{nc}\log\phi_{nc}.
+\end{aligned}</div><p>最小化 <span class="math inline">\mathcal L=-\ell+\lambda(\sum_c\alpha_c-1)</span>。令关于 <span class="math inline unit">\alpha_i,\mu_i,\Sigma_i,\lambda</span> 的偏导为零，得到</p>
+<div class="math equation">\begin{aligned}
+\hat\alpha_i&amp;=N_i/N,\quad\hat\mu_i=\tfrac1{N_i}\sum_{n:y_n=i}x_n,\\
+\hat\Sigma_i&amp;=\tfrac1{N_i}\sum_{n:y_n=i}(x_n-\hat\mu_i)(x_n-\hat\mu_i)^\top .
+\end{aligned}</div><p>若 <span class="math inline unit">N_c&lt;D</span>，样本太少，协方差必然奇异，容易过拟合。中心化会再损失一个自由度，<span class="math inline unit">N_c=D</span> 时同样不满秩。</p>
+<div class="pair">
+<div class="text">
+<h3 id="section-33">减少参数与 MAP</h3>
+<p>各类共享 <span class="math inline unit">\Sigma_c=\Sigma</span> 时，<span class="math inline unit">x^\top\Sigma^{-1}x</span> 在类间抵消，得到 Linear Discriminant Analysis。若令每类协方差为对角阵，参数规模从 <span class="math inline unit">O(CD^2)</span> 降到 <span class="math inline unit">O(CD)</span>，适合高维小样本，代价是无法表达类内特征间的相关性。</p>
+<p>也可把 <span class="math inline unit">\Sigma</span> 视为随机变量，为其指定正定尺度的 Inverse-Wishart 先验。MAP 将先验的正定尺度矩阵加到散布矩阵上，缓解奇异问题。</p>
+</div>
+<div class="sketch" data-args="" data-panel="gdaBoundary"></div>
+</div>
+<h3 id="section-34">共享协方差的求导</h3>
+<p>记 <span class="math inline unit">S_{ni}=(x_n-\mu_i)(x_n-\mu_i)^\top</span>，<span class="math inline unit">S=\sum_{n,i}I_{ni}S_{ni}</span>。与共享协方差有关的负对数似然为</p>
+<div class="math equation">\begin{aligned}
+J(\Sigma)&amp;=\tfrac N2\log|\Sigma|+\tfrac12\operatorname{tr}(\Sigma^{-1}S),\\
+\nabla_\Sigma\mathcal L&amp;=\nabla_\Sigma J\\
+&amp;=\tfrac12(N\Sigma^{-1}-\Sigma^{-1}S\Sigma^{-1}).
+\end{aligned}</div><p>约束只涉及 <span class="math inline unit">\alpha</span>，对 <span class="math inline unit">\Sigma</span> 的导数为零。将上式置零，左右各乘一次 <span class="math inline unit">\Sigma</span> 就得到 <span class="math inline unit">N\Sigma=S</span>。</p>
+</section><a class="continue" href="#logistic">Logistic 回归 →</a></section><section aria-label="Logistic 回归" class="chapter" id="logistic"><h2 class="part-label">Logistic 回归</h2><section class="topic" data-num="07" id="page-7"><h2 data-num="07" id="section-35"><span>二项 Logistic Regression 与优化</span></h2>
+<p>共享协方差的 MLE 因而为</p>
+<div class="math equation">\hat\Sigma=\frac1N\sum_{n,i}I_{ni}(x_n-\hat\mu_i)(x_n-\hat\mu_i)^\top.</div><p>若每一类单独估计，分母换成 <span class="math inline unit">N_i</span>，只累加该类样本。</p>
+<h3 class="subheading" id="section-36">判别式建模</h3>
+<p>Logistic Regression 直接对标签的条件分布建模。二分类时</p>
+<div class="math equation" data-small="\small \begin{aligned}
+p(y\mid x;w)&amp;=\operatorname{Ber}(y;p)=p^y(1-p)^{1-y},\\
+p&amp;=P(y=1\mid x;w)=\sigma(w^\top x+b),\\
+a&amp;=w^\top x+b=\log\frac{p}{1-p}.
+\end{aligned}">\begin{aligned}
+p(y\mid x;w)&amp;=\operatorname{Ber}(y;p)=p^y(1-p)^{1-y},\\
+p&amp;=P(y=1\mid x;w)=\sigma(w^\top x+b),\\
+a&amp;=w^\top x+b=\log\frac{p}{1-p}.
+\end{aligned}</div><p><span class="math inline unit">a</span> 称为 Logit。令 <span class="math inline unit">x_0=1,w_0=b</span>，以后用增广向量写 <span class="math inline unit">a=\sum_{i=0}^D w_ix_i=w^\top x</span>。输入的边缘分布与 <span class="math inline unit">w</span> 无关，因此最大化联合似然与最大化条件似然给出相同的 <span class="math inline unit">w</span>。</p>
+<h3 id="section-37">MLE 与一阶条件</h3>
+<p>设 <span class="math inline unit">p_n=\sigma(w^\top x_n)</span>，则</p>
+<div class="math equation" data-small="\small \begin{aligned}
+p(\{y_n\}\mid\{x_n\};w)&amp;=\prod_n\operatorname{Ber}(y_n;p_n)\\
+&amp;=\prod_n p_n^{y_n}(1-p_n)^{1-y_n},\\
+\ell(w)&amp;=\sum_n y_n\log p_n\\
+&amp;\quad+\sum_n(1-y_n)\log(1-p_n).
+\end{aligned}">\begin{aligned}
+p(\{y_n\}\mid\{x_n\};w)&amp;=\prod_n\operatorname{Ber}(y_n;p_n)\\
+&amp;=\prod_n p_n^{y_n}(1-p_n)^{1-y_n},\\
+\ell(w)&amp;=\sum_n y_n\log p_n\\
+&amp;\quad+\sum_n(1-y_n)\log(1-p_n).
+\end{aligned}</div><p>利用 <span class="math inline unit">\sigma'(a)=\sigma(a)(1-\sigma(a))</span>，得到 <span class="math inline unit">\nabla_w\ell=\sum_n(y_n-p_n)x_n</span>。令它等于零通常不能直接解出 <span class="math inline unit">w</span>，因为 <span class="math inline unit">p_n</span> 非线性地依赖 <span class="math inline unit">w</span>。</p>
+<h3 class="subheading" id="section-38">Gradient Descent</h3>
+<p>求 <span class="math inline unit">\theta^*=\arg\min_\theta L(\theta)</span>，按照 <span class="math inline">\theta_{t+1}=\theta_t-\rho_t\nabla L(\theta_t)</span> 更新，学习率 <span class="math inline unit">\rho_t</span> 可随迭代变化。若正步长下 <span class="math inline unit">\theta_{t+1}=\theta_t</span>，梯度为零。实际可用 <span class="math inline">\Vert \theta_{t+1}-\theta_t\Vert &lt;\epsilon</span>、梯度范数足够小或达到迭代上限作为停止条件。</p>
+<aside class="note"><h3>驻点与全局最小值</h3>
+<p>一般可微函数的驻点可能是局部极值或鞍点。二阶可微函数在无约束局部极小处有 <span class="math inline unit">\nabla L(\theta^*)=0</span> 且 <span class="math inline unit">H(\theta^*)\succeq0</span>。反方向仅凭一点的半正定性不足以推出全局最小。若在整个凸定义域内 Hessian 半正定，则函数凸，任一驻点都是全局最小点。处处正定足以推出严格凸，若最小值存在则唯一。</p>
+</aside>
+<p>当训练集很大时，全量梯度计算开销高。Mini-batch 每次随机取 <span class="math inline unit">K</span> 个样本，用平均梯度近似整体梯度。<span class="math inline unit">K=1</span> 即 SGD。</p>
+<div class="pair">
+<div class="text">
+<h3 id="section-39">Newton's Method</h3>
+<p>设 <span class="math inline unit">g_t=\nabla L(\theta_t)</span>，<span class="math inline unit">H_t=\nabla^2 L(\theta_t)</span>。局部二次近似给出</p>
+<div class="math equation">\theta_{t+1}=\theta_t-\rho_t H_t^{-1}g_t.</div><p>实际解线性方程 <span class="math inline unit">H_td=g_t</span> 后沿 <span class="math inline unit">-d</span> 更新。对二项 Logistic 的总负对数似然，</p>
+<div class="math equation">\begin{aligned}
+H&amp;=X^\top R X,\\
+R&amp;=\operatorname{diag}(p_n(1-p_n)),\\
+v^\top Hv&amp;=\sum_n p_n(1-p_n)(x_n^\top v)^2\ge0 .
+\end{aligned}</div><p>所以负对数似然凸。二阶法在非退化极小点附近通常更快，每步计算量也更高。完全可分的数据可能没有有限 MLE。</p>
+</div>
+<div class="sketch" data-args="" data-panel="interceptNewton"></div>
+</div>
+</section>
+<section class="topic" data-num="08" id="page-8"><h2 data-num="08" id="section-40"><span>MAP、数据缩放与多类输出</span></h2>
+<h3 class="subheading" id="section-41">二项 Logistic 的 MAP</h3>
+<p>令 <span class="math inline unit">p(w)</span> 为先验。写出后验及观测联合分布，</p>
+<div class="math equation">\begin{aligned}
+p(w\mid\mathcal D)&amp;=\frac{p(\mathcal D\mid w)p(w)}{p(\mathcal D)},\\
+p(\mathcal D\mid w)&amp;=\prod_n p(x_n)\prod_n p_n^{y_n}(1-p_n)^{1-y_n}.
+\end{aligned}</div><p>最大化后验相当于在对数条件似然上加 <span class="math inline unit">\log p(w)</span>。零均值各向同性 Gaussian 先验对应平方范数正则项。</p>
+<h3 id="section-42">Standardization 与 Min–Max</h3>
+<p>训练集上第 <span class="math inline unit">d</span> 维的均值和方差为</p>
+<div class="math equation" data-narrow="\begin{gathered}\hat\mu_d=\frac1N\sum_n x_{nd},\\\hat\sigma_d^2=\frac1N\sum_n(x_{nd}-\hat\mu_d)^2.\end{gathered}">\hat\mu_d=\frac1N\sum_n x_{nd},\qquad
+\hat\sigma_d^2=\frac1N\sum_n(x_{nd}-\hat\mu_d)^2.</div><p>标准化取 <span class="math inline unit">(x_{nd}-\hat\mu_d)/\hat\sigma_d</span>，对非恒定特征得到零均值、单位方差，<strong>取值可以超出 <span class="math inline unit">[-1,1]</span></strong>。若需将训练值映射到 <span class="math inline unit">[0,1]</span>，可用</p>
+<div class="math equation">u_{nd}=\frac{x_{nd}-x_d^{\min}}{x_d^{\max}-x_d^{\min}}.</div><p>映射到 <span class="math inline unit">[-1,1]</span> 时再取 <span class="math inline unit">2u_{nd}-1</span>。验证和测试复用训练统计量，常数列需单独处理。</p>
+<h3 id="section-43">Perceptron</h3>
+<p>感知器以硬阈值 <span class="math inline unit">H(w^\top x+b)</span> 输出类别，<span class="math inline unit">H(u)=1</span> 当 <span class="math inline unit">u&gt;0</span>，<span class="math inline unit">H(u)=0</span> 当 <span class="math inline unit">u&lt;0</span>。在零点另约定平局规则。它与二项 Logistic 在概率阈值 <span class="math inline unit">1/2</span> 下有相同形式的决策边界，训练准则则不同。</p>
+<h3 class="subheading" id="section-44">Multinomial Logistic Regression</h3>
+<p>用 <span class="math inline unit">C</span> 维 One-hot 向量表示标签，<span class="math inline unit">y=c</span> 对应 <span class="math inline unit">y_c=1</span>，其余为零。分数 <span class="math inline">a_c=w_c^\top x=\sum_{i=0}^D w_{ci}x_i</span>，</p>
+<div class="math equation">\begin{aligned}
+s_c(x)&amp;=\operatorname{softmax}(Wx)_c=\frac{e^{a_c}}{\sum_j e^{a_j}},\\
+p(y\mid x;W)&amp;=\operatorname{Cat}(y;s)=\prod_{c=1}^C s_c(x)^{\mathbf1\{y=c\}} .
+\end{aligned}</div><p>MLE 最小化平均负对数似然，</p>
+<div class="math equation">\begin{aligned}
+J(W)&amp;=-\frac1N\log\prod_n p(y_n\mid x_n;W)\\
+&amp;=-\frac1N\sum_{n,c}\mathbf1\{y_n=c\}\log s_c(x_n).
+\end{aligned}</div><p>MAP 仍用 <span class="math inline">p(\mathcal D\mid W)=\prod_n p(x_n)\prod_n p(y_n\mid x_n,W)</span>。去掉与 <span class="math inline unit">W</span> 无关的输入项和证据，得到</p>
+<div class="math equation" data-small="\footnotesize \begin{aligned}
+J_{\rm MAP}(W)&amp;=-\sum_n\log p(y_n\mid x_n,W)-\log p(W),\\
+\hat W_{\rm MAP}&amp;=\arg\min_W J_{\rm MAP}(W).
+\end{aligned}">\begin{aligned}
+J_{\rm MAP}(W)&amp;=-\sum_n\log p(y_n\mid x_n,W)-\log p(W),\\
+\hat W_{\rm MAP}&amp;=\arg\min_W J_{\rm MAP}(W).
+\end{aligned}</div><p>若目标改写成平均损失，先验项也应同时除以 <span class="math inline unit">N</span>。</p>
+<h3 id="section-45">Bayesian Logistic Regression</h3>
+<p>由 <span class="math inline">p(W\mid\mathcal D)\propto p(\mathcal D\mid W)p(W)</span> 计算<strong>完整后验</strong>，再求</p>
+<div class="math equation">\begin{aligned}
+p(y\mid x,\mathcal D)&amp;=\int p(y\mid x,W)p(W\mid\mathcal D)\,dW\\
+&amp;=\mathbb E_{W\mid\mathcal D}[p(y\mid x,W)] .
+\end{aligned}</div><p>对 MAP 只要求出使后验最大的参数，完整预测还涉及后验归一化与积分。</p>
+<h3 class="subheading" id="section-46">Hierarchical Softmax</h3>
+<p>用树形标签结构代替扁平输出层。每个叶子对应一个类，每个内部结点做一次二分类。到目标叶子的路径概率是沿途各次选择概率的乘积。</p>
+<div class="pair">
+<div class="text">
+<h3 id="section-47">Huffman Tree</h3>
+<p>每个标签先各自成树，权值为出现频率。反复取出两棵权值最小的树合并，新根权值为二者之和，直到只剩一棵。沿用左侧权重大、左边编码 1、右边编码 0 的约定。交换两条边的编码不影响码长。</p>
+<p>图中以 HW1 的四类计数为例。先合并 2 和 3，再合并 3 和 4，最后合并 5 和 7。改变第一类的频次，可观察树的深度何时改变。</p>
+</div>
+<div class="sketch" data-args="" data-panel="huffmanClass"></div>
+</div>
+<div class="table"><table>
+<thead>
+<tr>
+<th>输出层</th>
+<th>计算一个目标类别需访问的结点</th>
+<th>参数空间</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Flat Softmax</td>
+<td data-col="计算一个目标类别需访问的结点"><span class="math inline unit">O(C)</span> 个分数</td>
+<td data-col="参数空间"><span class="math inline unit">O(C(D+1))</span></td>
+</tr>
+<tr>
+<td>Hierarchical Softmax</td>
+<td data-col="计算一个目标类别需访问的结点">路径深度，平衡树为 <span class="math inline unit">O(\log C)</span></td>
+<td data-col="参数空间"><span class="math inline unit">O((C-1)(D+1))</span></td>
+</tr>
+</tbody>
+</table></div>
+<p>若计入每个结点的向量点积，计算量还要乘以特征维数。Huffman 编码优化按频率加权的平均路径长度，最坏深度仍可达 <span class="math inline unit">C-1</span>。</p>
+<div class="related"><a href="/post/aba9fbf3.html">机器学习概论 · 从熵到贝叶斯估计 ↗</a><a href="/post/dbc4c241.html">机器学习概论 · 判别分析与逻辑回归 ↗</a><a href="/post/d8d73f1.html">机器学习概论 · 期末复习 · 回归与聚类 ↗</a></div>
+</section></section></div></article><nav aria-label="前后篇" class="neighbours"><a href="/post/29366c6d.html">← 线性回归与神经网络</a><a href="/post/d8d73f1.html">期末复习 · 回归与聚类 →</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
+<a aria-label="回到开头" class="up" hidden="" href="#top">↑</a>
+<dialog aria-label="查看插图" id="zoom"><div class="zoom-body"><img alt=""/></div><div class="zoom-tools"><button aria-label="上一张" data-move="-1">←</button><span></span><button aria-label="下一张" data-move="1">→</button><button aria-label="切换原尺寸" id="actual">放大</button><button aria-label="关闭插图" id="exit">×</button></div></dialog></body></html>

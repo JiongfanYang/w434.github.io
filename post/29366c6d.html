@@ -1,8 +1,387 @@
-<!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!DOCTYPE html>
+
+<html lang="zh-CN"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
 <title>机器学习概论 第7-8章笔记 · w434</title>
-<meta name="theme-color" content="#fbf7ef"><link rel="icon" href="/favicon.svg">
-<link rel="stylesheet" href="/design.css?v=18fa3490e7"><script defer src="/site.js?v=57789d0f14"></script><link rel="stylesheet" href="/read.css?v=48001b0671"><script defer src="/read.js?v=ca457b8b08"></script></head>
-<body class="article-page bound"><nav id="top" aria-label="站点"><div><a class="brand" href="/"><svg viewBox="0 0 48 42" width="40" height="35" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"/><path fill="#bc744a" stroke="none" d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0"/></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a href="/notes/" aria-current="page">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a href="/notes/?search" aria-label="搜索笔记" class="find"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.9"/><path d="m16 16 5.2 5.2"/></svg></a></div></div></nav><main id="reader"><article class="compendium"><h1>机器学习概论 第7-8章笔记</h1><details class="toc"><summary>目录</summary><a href="#page-1">1　最小二乘</a><a href="#page-2">2　噪声与似然</a><a href="#page-3">3　岭回归和 Lasso</a><a href="#page-4">4　正负变量分解</a><a href="#page-5">5　反向传播</a><a href="#page-6">6　参数初始化与归一化</a></details><section id="page-1"><h2>最小二乘</h2><span class="proof"><span class="equation">XᵀX ŵ = Xᵀy</span>对残差平方和求导并令梯度为零，可知残差与 X 的每一列正交。满列秩时解唯一。</span></section><section id="page-2"><h2>噪声与似然</h2><span class="proof"><span class="equation">y | x ∼ 𝒩(wᵀx, σ²)<br/>−log p(y | X,w) = ‖y − Xw‖² / (2σ²) + 常数</span>在独立同方差高斯噪声、方差固定的条件下，最大化似然等价于最小化平方误差。</span></section><section id="page-3"><h2>岭回归和 Lasso</h2><span class="proof"><span class="equation">ŵ = (XᵀX + λI)⁻¹ Xᵀy</span>岭回归使用平方范数惩罚，对应零均值各向同性高斯先验。Lasso 使用绝对值之和，对应独立拉普拉斯先验，容易产生零系数。</span></section><section id="page-4"><h2>正负变量分解</h2><span class="proof"><span class="equation">w = w⁺ − w⁻，w⁺ = max(w, 0)，w⁻ = max(−w, 0)</span>按分量拆开后，绝对值等于正、负两部分之和。可以把非光滑惩罚改写成带非负约束的优化问题。</span></section><section id="page-5"><h2>反向传播</h2><span class="proof"><span class="equation">δ = softmax(z) − y</span>当输出层使用 softmax、损失为交叉熵且标签和为 1 时，损失对 logits 的梯度就是概率向量减去标签向量。</span></section><section id="page-6"><h2>参数初始化与归一化</h2><span class="proof"><span class="equation">Var(Wᵢⱼ) = 2 / (nᵢₙ + nₒᵤₜ)</span>这是 Xavier 初始化的一种写法，兼顾前向和反向传播的方差。批归一化则根据批次统计量调整中间激活。</span></section></article><nav class="neighbours" aria-label="前后篇"><a href="/post/dbc4c241.html">← 判别分析与逻辑回归</a><a href="/post/9484224b.html">期末复习 · 概率与分类 →</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
- <a class="up" href="#top" hidden aria-label="回到开头">↑</a>
- <dialog id="zoom" aria-label="查看插图"><div class="zoom-body"><img alt=""></div><div class="zoom-tools"><button data-move="-1" aria-label="上一张">←</button><span></span><button data-move="1" aria-label="下一张">→</button><button id="actual" aria-label="切换原尺寸">放大</button><button id="exit" aria-label="关闭插图">×</button></div></dialog></body></html>
+<meta content="#fbf7ef" name="theme-color"/><link href="/favicon.svg" rel="icon"/>
+<link href="/design.css?v=18fa3490e7" rel="stylesheet"/><script defer="" src="/site.js?v=57789d0f14"></script><link href="/read.css?v=48001b0671" rel="stylesheet"/><link href="/math/katex.min.css" rel="stylesheet"/><script defer="" src="/math/katex.min.js"></script><link href="/sketches.css?v=e00c1d3fc5" rel="stylesheet"/><script defer="" src="/illustrations.js?v=f54aba39a2"></script><script defer="" src="/draw-ml.js?v=674f8b3104"></script><script defer="" src="/notebook.js?v=78896fb0fb"></script><script defer="" src="/read.js?v=ca457b8b08"></script><link href="/lecture.css?v=2f2e0a0f9c" rel="stylesheet"/><link href="/volumes.css?v=e4a6028856" rel="stylesheet"/></head>
+<body class="article-page learn lectures"><nav aria-label="站点" id="top"><div><a class="brand" href="/"><svg aria-hidden="true" fill="none" height="35" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85" viewbox="0 0 48 42" width="40"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"></path><path d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0" fill="#bc744a" stroke="none"></path></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a aria-current="page" href="/notes/">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a aria-label="搜索笔记" class="find" href="/notes/?search"><svg aria-hidden="true" fill="none" height="21" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" viewbox="0 0 24 24" width="21"><circle cx="10.5" cy="10.5" r="6.9"></circle><path d="m16 16 5.2 5.2"></path></svg></a></div></div></nav><main id="reader"><article data-course="ml" data-slug="29366c6d"><header class="mast"><div><div class="crumb"><a href="/notes/#ml">← 机器学习概论</a></div><h1>线性回归与神经网络 <em>第 7–8 章</em></h1></div><i aria-hidden="true" class="stamp" style="--x:25%;--y:25%"></i></header><nav aria-label="本篇目录" class="tabs"><div><div class="tablinks"><a href="#least-squares">线性回归</a><a href="#penalties">正则化与贝叶斯预测</a><a href="#mlp">多层感知器</a></div><button aria-pressed="false" class="spread" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section aria-label="线性回归" class="chapter" id="least-squares"><h2 class="part-label">线性回归</h2><section class="topic" data-num="01" id="page-1"><h2 data-num="01" id="section-1"><span>第 7 章 · Linear Regression</span></h2>
+<h3 class="subheading" id="section-2">实值输出的概率模型</h3>
+<p>线性回归是一类预测实值输出的模型。给定输入 <span class="math inline">x=[x_1,\ldots,x_D]^\top\in\mathbb R^D</span> 和输出 <span class="math inline unit">y\in\mathbb R</span>，基本形式为</p>
+<div class="math equation">\begin{aligned}
+p(y\mid x;\theta)&amp;=\mathcal N(y;w^\top x+b,\sigma^2),\\
+\mathbb E[Y\mid x]&amp;=w^\top x+b,\\
+\theta&amp;=\{w,b,\sigma^2\}.
+\end{aligned}</div><p><span class="math inline unit">w=[w_1,\ldots,w_D]^\top</span> 中的 <span class="math inline unit">w_i</span> 称为权重或回归系数，<span class="math inline unit">b</span> 为偏置，<span class="math inline unit">\sigma^2</span> 表示给定输入后输出的噪声方差。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>模型</th>
+<th>输入与输出</th>
+<th>条件均值</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Simple Linear Regression</td>
+<td data-col="输入与输出">一维输入，标量输出</td>
+<td data-col="条件均值"><span class="math inline unit">wx+b</span></td>
+</tr>
+<tr>
+<td>Multiple Linear Regression</td>
+<td data-col="输入与输出">多维输入，标量输出</td>
+<td data-col="条件均值"><span class="math inline unit">w^\top x+b</span></td>
+</tr>
+<tr>
+<td>Multivariate Linear Regression</td>
+<td data-col="输入与输出">输出有 <span class="math inline unit">K</span> 个分量</td>
+<td data-col="条件均值">第 <span class="math inline unit">k</span> 维为 <span class="math inline unit">w_k^\top x+b_k</span></td>
+</tr>
+</tbody>
+</table></div>
+<p>在多元回归中，若输出各维给定 <span class="math inline unit">x</span> 后条件独立，联合密度写成</p>
+<div class="math equation">p(y\mid x;\theta)=\prod_{k=1}^K\mathcal N(y_k;w_k^\top x+b_k,\sigma_k^2).</div><h3 class="subheading" id="section-3">Maximum Likelihood Estimation</h3>
+<p>给定独立样本 <span class="math inline unit">\mathcal D=\{(x_n,y_n)\}_{n=1}^N</span>，把常数 <span class="math inline unit">1</span> 并入输入，把 <span class="math inline unit">b</span> 并入 <span class="math inline unit">w</span>。设计矩阵 <span class="math inline unit">X</span> 第 <span class="math inline unit">n</span> 行为 <span class="math inline unit">x_n^\top</span>，响应向量为 <span class="math inline unit">y</span>。有两种建模方式。</p>
+<h3 id="section-4">固定噪声方差，只估计权重</h3>
+<p>令 <span class="math inline unit">r_n=y_n-w^\top x_n</span>。条件似然为各正态密度的乘积，</p>
+<div class="math equation">\begin{aligned}
+L(w)&amp;=\prod_{n=1}^N\mathcal N(y_n;w^\top x_n,\sigma^2),\\
+-\log L(w)&amp;=-\sum_n\log\left[\frac{e^{-r_n^2/(2\sigma^2)}}{\sqrt{2\pi\sigma^2}}\right]\\
+&amp;=\frac1{2\sigma^2}\sum_n r_n^2+\frac N2\log(2\pi\sigma^2).
+\end{aligned}</div><p>第二项与 <span class="math inline unit">w</span> 无关，第一项的系数为正常数。因此最大化似然、最小化负对数似然与最小化均方误差 <span class="math inline unit">\mathrm{MSE}=\frac1N\sum_n r_n^2</span> 给出相同的权重估计。去掉常数后直接对平方和求导，</p>
+<div class="math equation">\begin{aligned}
+J(w)&amp;=(Xw-y)^\top(Xw-y),\\
+\nabla_w J(w)&amp;=2(X^\top Xw-X^\top y),\\
+X^\top X\hat w&amp;=X^\top y,\\
+\hat w&amp;=(X^\top X)^{-1}X^\top y.
+\end{aligned}</div><p>倒数第二行称为正规方程（Normal Equations），等价于 <span class="math inline unit">X^\top(y-X\hat w)=0</span>。拟合残差与设计矩阵的每一列正交。最后一行要求 <span class="math inline unit">X</span> 列满秩。</p>
+<aside class="note"><h3>数值求解</h3>
+<p>即使 <span class="math inline unit">X^\top X</span> 可逆，显式求逆的计算代价也较高，且会放大病态问题。将求解 <span class="math inline unit">Aw=z</span> 的问题转为矩阵分解，例如对 <span class="math inline unit">X</span> 作薄 QR 分解 <span class="math inline unit">X=QR</span>，用回代求 <span class="math inline unit">R\hat w=Q^\top y</span>。秩不足时逆矩阵公式失效，最小二乘仍有解，可用 SVD 求最小范数解，也可用梯度下降迭代。</p>
+</aside>
+<h3 id="section-5">同时估计权重和噪声方差</h3>
+<p>此时参数为 <span class="math inline unit">\{w,\sigma^2\}</span>。似然和上面同形，但关于方差的项必须保留。先固定方差，得到相同的 <span class="math inline unit">\hat w</span>。再记 <span class="math inline unit">v=\sigma^2</span>，固定 <span class="math inline unit">\hat w</span>，</p>
+<div class="math equation" data-small="\small \begin{aligned}
+\mathrm{NLL}(\hat w,v)&amp;=\frac{\sum_n(y_n-\hat w^\top x_n)^2}{2v}+\frac N2\log(2\pi v),\\
+\frac{\partial\mathrm{NLL}}{\partial v}&amp;=-\frac{\sum_n(y_n-\hat w^\top x_n)^2}{2v^2}+\frac N{2v}.
+\end{aligned}">\begin{aligned}
+\mathrm{NLL}(\hat w,v)&amp;=\frac{\sum_n(y_n-\hat w^\top x_n)^2}{2v}+\frac N2\log(2\pi v),\\
+\frac{\partial\mathrm{NLL}}{\partial v}&amp;=-\frac{\sum_n(y_n-\hat w^\top x_n)^2}{2v^2}+\frac N{2v}.
+\end{aligned}</div><p>令导数为零得到</p>
+<div class="math equation">\hat\sigma^2=\frac1N\sum_n(y_n-\hat w^\top x_n)^2.</div><p>这里分母是 <span class="math inline unit">N</span>。无偏残差方差估计要按拟合消耗的自由度修正。若训练残差全为零，似然在 <span class="math inline unit">v\to0^+</span> 时无界。</p>
+</section>
+<section class="topic" data-num="02" id="page-2"><h2 data-num="02" id="section-6"><span>拟合度量与生成式回归</span></h2>
+<h3 class="subheading" id="section-7">Residual Plot</h3>
+<p>一维输入时画 <span class="math inline unit">x_n</span> 与残差 <span class="math inline unit">\hat\epsilon_n=y_n-\hat w^\top x_n</span> 的对照图。若线性条件均值和等方差假设合理，残差应大致围绕零线上下散布。多维输入时可画真实输出 <span class="math inline unit">y_n</span> 与预测值 <span class="math inline unit">\hat y_n</span>，对角线对应预测完全正确。</p>
+<div class="math equation">\begin{aligned}
+\mathrm{RSS}(w)&amp;=\sum_n(y_n-w^\top x_n)^2,\\
+\mathrm{RMSE}(w)&amp;=\sqrt{\mathrm{RSS}(w)/N}.
+\end{aligned}</div>
+<div class="pair">
+<div class="text">
+<h3 id="section-8">斜率、截距和残差</h3>
+<p>同一组观测有三种画法。拟合图中每条竖线是一个残差。切换到残差图时保留输入坐标，把拟合值移到零线上。选最小二乘解后，含截距模型满足 <span class="math inline unit">\sum_n\hat\epsilon_n=0</span>，且 <span class="math inline unit">\sum_n x_n\hat\epsilon_n=0</span>。这两个条件就是二维正规方程的两行。</p>
+</div>
+<div class="sketch" data-args="" data-panel="residualView"></div>
+</div>
+<h3 class="subheading" id="section-9">Generative Regression</h3>
+<p>与分类一样，回归也可以从联合分布出发。平方损失下的最优预测函数是条件期望，</p>
+<div class="math equation">\begin{aligned}
+f(x)&amp;=\mathbb E[Y\mid x]=\int y\,p(y\mid x)\,dy\\
+&amp;=\frac{\int y\,p(x,y)\,dy}{\int p(x,y)\,dy}.
+\end{aligned}</div><p>这里使用原始输入，不再把常数维并入 <span class="math inline unit">x</span>。假设 <span class="math inline unit">p(x,y)</span> 为多元 Gaussian，令</p>
+<div class="math equation" data-narrow="\begin{gathered}z=\begin{bmatrix}x\\y\end{bmatrix},\\\mu=\begin{bmatrix}\mu_x\\\mu_y\end{bmatrix},\\\Sigma=\begin{bmatrix}\Sigma_{xx}&amp;\Sigma_{xy}\\\Sigma_{yx}&amp;\Sigma_{yy}\end{bmatrix}.\end{gathered}">z=\begin{bmatrix}x\\y\end{bmatrix},\quad
+\mu=\begin{bmatrix}\mu_x\\\mu_y\end{bmatrix},\quad
+\Sigma=\begin{bmatrix}\Sigma_{xx}&amp;\Sigma_{xy}\\\Sigma_{yx}&amp;\Sigma_{yy}\end{bmatrix}.</div><p>取 <span class="math inline unit">m=D+1</span>，<span class="math inline">q_n=(z_n-\mu)^\top\Sigma^{-1}(z_n-\mu)</span>。联合密度和对数似然为</p>
+<div class="math equation" data-small="\footnotesize \begin{aligned}
+p(z_n)&amp;=\frac{\exp(-q_n/2)}{(2\pi)^{m/2}|\Sigma|^{1/2}},\\
+\mathrm{LL}(\mu,\Sigma)&amp;=\log\prod_n p(z_n)=\sum_n\log p(z_n)\\
+&amp;=-\frac{Nm}2\log(2\pi)-\frac N2\log|\Sigma|-\frac12\sum_nq_n .
+\end{aligned}">\begin{aligned}
+p(z_n)&amp;=\frac{\exp(-q_n/2)}{(2\pi)^{m/2}|\Sigma|^{1/2}},\\
+\mathrm{LL}(\mu,\Sigma)&amp;=\log\prod_n p(z_n)=\sum_n\log p(z_n)\\
+&amp;=-\frac{Nm}2\log(2\pi)-\frac N2\log|\Sigma|-\frac12\sum_nq_n .
+\end{aligned}</div><p>先固定 <span class="math inline unit">\Sigma</span> 对 <span class="math inline unit">\mu</span> 求导，令 <span class="math inline unit">\sum_n\Sigma^{-1}(z_n-\mu)=0</span>。再固定 <span class="math inline unit">\hat\mu</span> 对协方差求极值，得</p>
+<div class="math equation">\begin{aligned}
+\hat\mu&amp;=\frac1N\sum_n z_n,\\
+\hat\Sigma&amp;=\frac1N\sum_n(z_n-\hat\mu)(z_n-\hat\mu)^\top.
+\end{aligned}</div><p>利用高斯条件均值公式，</p>
+<div class="math equation">\mathbb E[Y\mid x]=\mu_y+\Sigma_{yx}\Sigma_{xx}^{-1}(x-\mu_x).</div><p>记中心化后的输入、输出为 <span class="math inline unit">X_c,y_c</span>。将上式按 <span class="math inline unit">x</span> 的系数和常数项整理，</p>
+<div class="math equation">\begin{aligned}
+\hat w&amp;=(\hat\Sigma_{yx}\hat\Sigma_{xx}^{-1})^\top\\
+&amp;=(X_c^\top X_c)^{-1}X_c^\top y_c,\\
+\hat b&amp;=\hat\mu_y-\hat\Sigma_{yx}\hat\Sigma_{xx}^{-1}\hat\mu_x .
+\end{aligned}</div><p>联合建模与直接拟合条件均值在这里得到相同的回归直线。恢复截距的步骤恰好让直线通过样本均值点。</p>
+<h3 class="subheading" id="section-10">Maximum A Posteriori</h3>
+<p>给参数引入先验。Ridge Regression 使用 Gaussian 先验，Lasso Regression 使用独立 Laplace 先验。假设输入分布与权重无关，两种情形共享同一个后验分解，</p>
+<div class="math equation">\begin{aligned}
+p(w\mid\mathcal D)&amp;=\frac{p(\mathcal D\mid w)p(w)}{p(\mathcal D)}\\
+&amp;=\frac{p(w)}{p(\mathcal D)}\prod_n p(x_n,y_n\mid w)\\
+&amp;=\frac{\prod_n p(x_n)}{p(\mathcal D)}p(w)\prod_n p(y_n\mid x_n,w).
+\end{aligned}</div><p>若 <span class="math inline unit">w</span> 的维数为 <span class="math inline unit">m</span>，岭回归的零均值各向同性先验为</p>
+<div class="math equation">p(w)=\mathcal N(w;0,\alpha^2 I)=\frac{e^{-w^\top w/(2\alpha^2)}}{(2\pi\alpha^2)^{m/2}}.</div>
+</section><a class="continue" href="#penalties">正则化与贝叶斯预测 →</a></section><section aria-label="正则化与贝叶斯预测" class="chapter" id="penalties"><h2 class="part-label">正则化与贝叶斯预测</h2><section class="topic" data-num="03" id="page-3"><h2 data-num="03" id="section-11"><span>Ridge、Lasso 与坐标下降</span></h2>
+<h3 class="subheading" id="section-12">Ridge Regression</h3>
+<p>把 Gaussian 先验代入后验，略去与 <span class="math inline unit">w</span> 无关的因子，</p>
+<div class="math equation" data-small="\small p(w\mid\mathcal D)\propto\mathcal N(w;0,\alpha^2 I)\prod_n\mathcal N(y_n;w^\top x_n,\sigma^2).">p(w\mid\mathcal D)\propto\mathcal N(w;0,\alpha^2 I)\prod_n\mathcal N(y_n;w^\top x_n,\sigma^2).</div><p>最大化后验等价于最小化负对数后验。先分别展开两个高斯项，</p>
+<div class="math equation" data-small="\footnotesize \begin{aligned}
+-\log p(w\mid\mathcal D)
+&amp;=\frac m2\log(2\pi\alpha^2)+\frac{w^\top w}{2\alpha^2}\\
+&amp;\quad+\frac N2\log(2\pi\sigma^2)+\frac{\mathrm{RSS}(w)}{2\sigma^2}+C .
+\end{aligned}">\begin{aligned}
+-\log p(w\mid\mathcal D)
+&amp;=\frac m2\log(2\pi\alpha^2)+\frac{w^\top w}{2\alpha^2}\\
+&amp;\quad+\frac N2\log(2\pi\sigma^2)+\frac{\mathrm{RSS}(w)}{2\sigma^2}+C .
+\end{aligned}</div><p>移去常数并乘以 <span class="math inline unit">2\sigma^2</span>，令 <span class="math inline unit">\lambda=\sigma^2/\alpha^2</span>，得到</p>
+<div class="math equation">\begin{aligned}
+\hat w&amp;=\arg\min_w\{\mathrm{RSS}(w)+\lambda\Vert w\Vert _2^2\}\\
+&amp;=\arg\min_w\{\mathrm{MSE}(w)+\tfrac\lambda N\Vert w\Vert _2^2\}.
+\end{aligned}</div><p>将梯度置零，正规方程左边多出 <span class="math inline unit">\lambda w</span>，</p>
+<div class="math equation">\begin{aligned}
+(X^\top X+\lambda I)\hat w&amp;=X^\top y,\\
+\hat w&amp;=(X^\top X+\lambda I)^{-1}X^\top y.
+\end{aligned}</div><p><span class="math inline unit">\lambda&gt;0</span> 且所有维都受罚时，任取 <span class="math inline unit">u\ne0</span>，二次型为 <span class="math inline">\Vert Xu\Vert _2^2+\lambda\Vert u\Vert _2^2&gt;0</span>。因此即便 <span class="math inline unit">X</span> 不满秩，该系统也有唯一解。可将 <span class="math inline unit">\sqrt\lambda I</span> 追加为设计矩阵的额外行，对应响应为零，再用 QR 分解求解，也可以使用梯度下降。</p>
+<div class="pair">
+<div class="text">
+<h3 id="section-13">高次多项式仍对权重线性</h3>
+<p>把 <span class="math inline unit">x</span> 变换成 <span class="math inline unit">(1,x,\ldots,x^d)</span>，固定同一批训练与验证观测。图中截距不惩罚，即把 <span class="math inline unit">I</span> 的第一项改成零。先提高最高次数，再增大 <span class="math inline unit">\lambda</span>，比较两个集合上的 MSE。先验方差越小，权重被压向零的程度越强。</p>
+</div>
+<div class="sketch" data-args="" data-demo="ridge"></div>
+</div>
+<h3 class="subheading" id="section-14">Lasso Regression</h3>
+<p>假设各权重独立，先验尺度为 <span class="math inline unit">1/\gamma</span>，</p>
+<div class="math equation">\begin{aligned}
+p(w)&amp;=\prod_{d=1}^m\operatorname{Lap}(w_d;0,1/\gamma)\\
+&amp;=\prod_{d=1}^m\tfrac\gamma2\exp(-\gamma|w_d|).
+\end{aligned}</div><p>因此 <span class="math inline unit">p(w\mid\mathcal D)</span> 与该乘积和条件 Gaussian 似然之积成正比。每个对数先验项贡献 <span class="math inline unit">\log(\gamma/2)-\gamma|w_d|</span>。</p>
+<div class="math equation" data-small="\footnotesize \begin{aligned}
+-\log p(w\mid\mathcal D)&amp;=\frac{\mathrm{RSS}(w)}{2\sigma^2}+\gamma\sum_d|w_d|+C',\\
+\lambda&amp;=2\sigma^2\gamma,\\
+\hat w&amp;=\arg\min_w\{\Vert Xw-y\Vert _2^2+\lambda\Vert w\Vert _1\}\\
+&amp;=\arg\min_w\{\mathrm{MSE}(w)+\tfrac\lambda N\Vert w\Vert _1\}.
+\end{aligned}">\begin{aligned}
+-\log p(w\mid\mathcal D)&amp;=\frac{\mathrm{RSS}(w)}{2\sigma^2}+\gamma\sum_d|w_d|+C',\\
+\lambda&amp;=2\sigma^2\gamma,\\
+\hat w&amp;=\arg\min_w\{\Vert Xw-y\Vert _2^2+\lambda\Vert w\Vert _1\}\\
+&amp;=\arg\min_w\{\mathrm{MSE}(w)+\tfrac\lambda N\Vert w\Vert _1\}.
+\end{aligned}</div><h3 class="subheading" id="section-15">Coordinate Descent</h3>
+<p>坐标下降每次沿一个坐标方向最小化目标函数，循环更新。设 <span class="math inline unit">f=f(w_0,\ldots,w_D)</span>，</p>
+<div class="math equation">\begin{aligned}
+w_0^{(t+1)}&amp;=\arg\min_u f(u,w_1^{(t)},\ldots,w_D^{(t)}),\\
+&amp;\ \vdots\\
+w_D^{(t+1)}&amp;=\arg\min_u f(w_0^{(t+1)},\ldots,w_{D-1}^{(t+1)},u).
+\end{aligned}</div><p>已更新的坐标立即采用新值。对 Lasso 这样的光滑凸损失与坐标可分凸正则项之和，适当条件下逐坐标精确最小化可以收敛到全局最优值。</p>
+<h3 id="section-16">单个权重的最优解</h3>
+<p>为对应 MSE 写法，记 <span class="math inline unit">\lambda_m=\lambda/N</span>。固定 <span class="math inline unit">w_i\ (i\ne d)</span>，将其它变量的贡献从响应中减去，</p>
+<div class="math equation">\begin{aligned}
+r_n^{(-d)}&amp;=y_n-\sum_{i\ne d}w_ix_{ni},\\
+\alpha_d&amp;=\frac2N\sum_n x_{nd}^2,\quad
+\beta_d=\frac2N\sum_nx_{nd}r_n^{(-d)} .
+\end{aligned}</div><p>把待更新坐标记为 <span class="math inline unit">u</span>，略去常数后只需最小化</p>
+<div class="math equation">\tfrac12\alpha_d u^2-\beta_d u+\lambda_m|u|.</div><p>在 <span class="math inline unit">u&gt;0</span> 时令 <span class="math inline unit">\alpha_du-\beta_d+\lambda_m=0</span>，在 <span class="math inline unit">u&lt;0</span> 时将 <span class="math inline unit">+\lambda_m</span> 换成 <span class="math inline unit">-\lambda_m</span>。在零点用次梯度条件 <span class="math inline unit">0\in-\beta_d+\lambda_m[-1,1]</span>。若 <span class="math inline unit">\alpha_d&gt;0</span>，</p>
+<div class="math equation">\begin{aligned}
+S_\tau(z)&amp;=\operatorname{sign}(z)\max(|z|-\tau,0),\\
+w_d&amp;=S_{\lambda_m/\alpha_d}(\beta_d/\alpha_d).
+\end{aligned}</div>
+<div class="pair">
+<div class="text">
+<h3 id="section-17">Soft Thresholding</h3>
+<p>取 <span class="math inline unit">\alpha_d=1</span>，横坐标是 <span class="math inline unit">\beta_d</span>。在区间 <span class="math inline unit">[-\lambda_m,\lambda_m]</span> 内，整个区间的最优解都恰好是零。若用 <span class="math inline unit">\lambda_m u^2</span> 作惩罚，解变成 <span class="math inline unit">\beta_d/(1+2\lambda_m)</span>，权重随输入连续缩小。</p>
+</div>
+<div class="sketch" data-args="" data-panel="shrinkage"></div>
+</div>
+</section>
+<section class="topic" data-num="04" id="page-4"><h2 data-num="04" id="section-18"><span>投影梯度、近端方法与 Bayesian Linear Regression</span></h2>
+<h3 class="subheading" id="section-19">Projected Gradient Descent</h3>
+<p>绝对值在零处不可微。通过变量拆分，把 <span class="math inline unit">\ell_1</span> 项转化为非负约束下的光滑函数。逐元素定义</p>
+<div class="math equation">\begin{aligned}
+w&amp;=w^+-w^-,\\
+w^+&amp;=\max(w,0),\quad w^-=-\min(w,0),\\
+\Vert w\Vert _1&amp;=\sum_{d=0}^D(w_d^++w_d^-).
+\end{aligned}</div><p>令 <span class="math inline unit">u,v</span> 作为两组独立的非负变量，等价的优化问题为</p>
+<div class="math equation">\begin{aligned}
+\min_{u,v\ge0}\ &amp;\sum_n[y_n-(u-v)^\top x_n]^2\\
+&amp;+\lambda\sum_{d=0}^D(u_d+v_d).
+\end{aligned}</div><p>当 <span class="math inline unit">\lambda&gt;0</span>，最优点不可能有 <span class="math inline unit">u_d,v_d</span> 同时为正。否则同时减去二者较小的值，拟合项不动，惩罚项严格下降。这样就在最优点恢复了 <span class="math inline unit">w^+,w^-</span> 的定义。每次在光滑目标上走一步后，将两组变量的负分量截为零，即投影到可行域。</p>
+<h3 id="section-20">Proximal Gradient Descent</h3>
+<p>更一般地，把损失写成 <span class="math inline unit">L_s(\theta)+L_r(\theta)</span>。先对可微部分作梯度更新，再求靠近新位置且正则代价小的点，</p>
+<div class="math equation">\begin{aligned}
+\tilde\theta&amp;=\theta_t-\rho_t\nabla L_s(\theta_t),\\
+\theta_{t+1}&amp;=\arg\min_\theta\left\{L_r(\theta)+\frac{\Vert \theta-\tilde\theta\Vert _2^2}{2\rho_t}\right\}.
+\end{aligned}</div><p>若 <span class="math inline unit">L_r</span> 为可行集的凸分析指示函数，集内为零、集外为正无穷，这一步就是投影。对 Lasso 则有</p>
+<div class="math equation">\begin{aligned}
+w^{(t+1)}&amp;=\arg\min_w\{\tfrac12\Vert w-\tilde w\Vert _2^2+\lambda\rho_t\Vert w\Vert _1\}\\
+&amp;=S_{\lambda\rho_t}(\tilde w).
+\end{aligned}</div><p>逐维执行软阈值，重复至收敛。<span class="math inline unit">\ell_1</span> 正则化能使许多权重精确为零，产生稀疏解。<span class="math inline unit">\ell_2</span> 正则化通常得到较小但非零的权重。</p>
+<h3 class="subheading" id="section-21">Bayesian Linear Regression</h3>
+<p>给定模型参数的先验，先计算后验，再用后验对预测分布积分，</p>
+<div class="math equation">\begin{aligned}
+p(\theta\mid\mathcal D)&amp;=\frac{p(\mathcal D\mid\theta)p(\theta)}{p(\mathcal D)},\\
+p(y\mid x,\mathcal D)&amp;=\int p(y\mid x,\theta)p(\theta\mid\mathcal D)\,d\theta.
+\end{aligned}</div><p><strong>只有 <span class="math inline unit">w</span> 随机。</strong> 噪声方差固定，<span class="math inline unit">w\sim\mathcal N(0,\alpha^2I)</span>。将前面的岭回归目标对 <span class="math inline unit">w</span> 配方，定义</p>
+<div class="math equation" data-narrow="\begin{gathered}S^{-1}=\alpha^{-2}I+\sigma^{-2}X^\top X,\\m=\sigma^{-2}SX^\top y.\end{gathered}">S^{-1}=\alpha^{-2}I+\sigma^{-2}X^\top X,\quad m=\sigma^{-2}SX^\top y.</div><p>后验为 <span class="math inline unit">\mathcal N(w;m,S)</span>。新输入 <span class="math inline unit">x_*</span> 的预测为</p>
+<div class="math equation">p(y_*\mid x_*,\mathcal D)=\mathcal N(y_*;x_*^\top m,\sigma^2+x_*^\top Sx_*).</div><p>均值与岭回归一致。方差中 <span class="math inline unit">\sigma^2</span> 描述观测噪声，<span class="math inline unit">x_*^\top Sx_*</span> 则来自权重的不确定性。</p>
+<p><strong><span class="math inline unit">w</span> 与噪声同时随机。</strong> 标量响应可用 Normal–Inverse-Gamma 共轭先验，多元响应的协方差常采用 Inverse-Wishart 先验，与条件正态的系数组成矩阵正态–逆 Wishart 模型。讲义中还列出了 Normal–Inverse-Wishart（NIW）这一联合 Gaussian 均值与协方差的共轭先验。具体参数化可对照 <a href="https://www.cs.ubc.ca/~murphyk/Papers/bayesGauss.pdf">Murphy 的 Gaussian 共轭分析</a>。</p>
+<h3 id="section-22">Generalized Linear Model</h3>
+<p>广义线性模型用连接函数 <span class="math inline unit">g</span> 将条件均值和线性预测量联系起来，<span class="math inline unit">g(\mathbb E[Y\mid x])=w^\top x+b</span>。Gaussian 响应常配恒等连接，Bernoulli 响应配 Logit 连接，后者对应上一章的 Logistic Regression。</p>
+</section><a class="continue" href="#mlp">多层感知器 →</a></section><section aria-label="多层感知器" class="chapter" id="mlp"><h2 class="part-label">多层感知器</h2><section class="topic" data-num="05" id="page-5"><h2 data-num="05" id="section-23"><span>第 8 章 · Multilayer Perceptron</span></h2>
+<h3 class="subheading" id="section-24">网络结构与参数学习</h3>
+<p>多层感知器（MLP）在输入层和输出层之间设置一层或多层隐层。相邻层全连接，每个隐层神经元对加权输入加上偏置，再经过激活函数。用 <span class="math inline unit">w_{ij}^{\,l}</span> 表示从上一层第 <span class="math inline unit">i</span> 个单元到当前第 <span class="math inline unit">j</span> 个单元的权重，<span class="math inline unit">o_i^0=x_i</span>。</p>
+<div class="math equation">\begin{aligned}
+h_j^l&amp;=b_j^l+\sum_i w_{ij}^{\,l}o_i^{l-1},\\
+o_j^l&amp;=\varphi(h_j^l).
+\end{aligned}</div>
+<ol class="route"><li><span class="math inline unit">o^{l-1}</span></li><li><span class="math inline unit">(W^l)^\top o^{l-1}+b^l</span></li><li><span class="math inline unit">h^l</span></li><li><span class="math inline unit">\varphi(h^l)=o^l</span></li></ol>
+<p>若所有激活都是恒等映射，复合多层仿射变换仍是仿射变换。引入非线性后，隐层才能表达更丰富的特征。通过梯度下降学习网络中的权重和偏置。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>更新方式</th>
+<th>每次计算梯度的样本</th>
+<th>训练中的代价</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Batch Gradient Descent，BGD</td>
+<td data-col="每次计算梯度的样本">全部 <span class="math inline unit">N</span> 个</td>
+<td data-col="训练中的代价">单次开销随训练集大小线性增长</td>
+</tr>
+<tr>
+<td>Stochastic Gradient Descent，SGD</td>
+<td data-col="每次计算梯度的样本">随机一个</td>
+<td data-col="训练中的代价">单步便宜，梯度噪声大，收敛过程容易波动</td>
+</tr>
+<tr>
+<td>Mini-batch SGD</td>
+<td data-col="每次计算梯度的样本">随机采样 <span class="math inline unit">K</span> 个</td>
+<td data-col="训练中的代价">用批内平均梯度更新，兼顾方差与并行效率</td>
+</tr>
+</tbody>
+</table></div>
+<h3 class="subheading" id="section-25">两类任务的损失函数</h3>
+<div class="twin">
+<div class="text">
+<h3 id="section-26">Classification</h3>
+<p>令 <span class="math inline unit">y^{(n)}</span> 为 One-hot 向量，<span class="math inline unit">\nu_n</span> 为真类下标，<span class="math inline">\hat y^{(n)}=\operatorname{softmax}(h^{L,(n)})</span>。训练集交叉熵总和为</p>
+<div class="math equation">\begin{aligned}
+J&amp;=-\sum_{n,c}y_c^{(n)}\log\hat y_c^{(n)}\\
+&amp;=-\sum_n\log\hat y_{\nu_n}^{(n)}.
+\end{aligned}</div><p>单样本损失为 <span class="math inline unit">-\log\hat y_\nu</span>。例如四类中 <span class="math inline unit">y=(0,1,0,0)^\top</span>，<span class="math inline unit">\hat y=(0.2,0.2,0.4,0.2)^\top</span>，真类为第 2 类，损失 <span class="math inline unit">-\log0.2\approx1.609</span>。</p>
+</div>
+<div class="text">
+<h3 id="section-27">Regression</h3>
+<p>输出层用线性激活 <span class="math inline unit">\hat y=h^L</span>。二次损失按样本平均，</p>
+<div class="math equation">J=\frac1{2N}\sum_n\Vert \hat y^{(n)}-y^{(n)}\Vert _2^2.</div><p>单样本损失为</p>
+<div class="math equation">\begin{aligned}
+J(x,y)&amp;=\tfrac12(\hat y-y)^\top(\hat y-y)\\
+&amp;=\tfrac12\sum_{c=1}^C(\hat y_c-y_c)^2.
+\end{aligned}</div><p>系数 <span class="math inline unit">1/2</span> 使求导时的因子 2 消去。以下均先算单个样本，再根据所用损失取和或平均。</p>
+</div>
+</div>
+<h3 class="subheading" id="section-28">Backpropagation</h3>
+<div class="pair">
+<div class="text">
+<h3 id="section-29">Sigmoid 层的局部导数</h3>
+<p>取 <span class="math inline unit">\sigma(u)=(1+e^{-u})^{-1}</span>，则</p>
+<div class="math equation">\begin{aligned}
+\sigma'(u)&amp;=\frac{e^{-u}}{(1+e^{-u})^2}\\
+&amp;=\sigma(u)(1-\sigma(u)).
+\end{aligned}</div><p>令 <span class="math inline unit">o_j^l=\sigma(h_j^l)</span>。当 <span class="math inline unit">|h_j^l|</span> 较大时，导数趋向零。多层链式相乘会使传向早期隐层的信号变弱。</p>
+</div>
+<div class="sketch" data-args="" data-demo="activations"></div>
+</div>
+<p>定义误差信号 <span class="math inline">\delta_j^l=\partial J/\partial h_j^l</span>。先对连接到当前单元的偏置和权重求导，</p>
+<div class="math equation">\begin{aligned}
+\frac{\partial J}{\partial b_j^l}
+&amp;=\delta_j^l\frac{\partial h_j^l}{\partial b_j^l}=\delta_j^l,\\
+\frac{\partial J}{\partial w_{ij}^{\,l}}
+&amp;=\delta_j^l\frac{\partial h_j^l}{\partial w_{ij}^{\,l}}=\delta_j^l o_i^{l-1}.
+\end{aligned}</div><p>隐层单元的输出同时进入下一层多个单元，因此反传时需要将每一条出边的贡献相加，</p>
+<div class="math equation">\begin{aligned}
+\delta_j^l&amp;=\sum_k\frac{\partial J}{\partial h_k^{l+1}}
+\frac{\partial h_k^{l+1}}{\partial o_j^l}\frac{\partial o_j^l}{\partial h_j^l}\\
+&amp;=\left(\sum_k w_{jk}^{\,l+1}\delta_k^{l+1}\right)o_j^l(1-o_j^l).
+\end{aligned}</div>
+<div class="pair">
+<div class="text">
+<h3 id="section-30">分支梯度累加</h3>
+<p>图中 <span class="math inline unit">a=x+y,\ J=ax</span>。<span class="math inline unit">x</span> 同时经过加法和乘法两条路径到达损失，直接路径贡献 <span class="math inline unit">a</span>，经由 <span class="math inline unit">a</span> 的路径贡献 <span class="math inline unit">x</span>。合并后 <span class="math inline unit">\partial J/\partial x=2x+y</span>。网络中对所有下游单元 <span class="math inline unit">k</span> 求和正是同一条链式法则。</p>
+</div>
+<div class="sketch" data-args="" data-demo="backward"></div>
+</div>
+<h3 id="section-31">回归输出层的反传起点</h3>
+<p>对 <span class="math inline unit">\hat y_c=o_c^L=h_c^L</span>，不同输出分量相互独立地进入平方损失，</p>
+<div class="math equation">\begin{aligned}
+\delta_c^L&amp;=\frac12\frac{\partial}{\partial h_c^L}\sum_i(\hat y_i-y_i)^2\\
+&amp;=(\hat y_c-y_c)\frac{\partial(\hat y_c-y_c)}{\partial h_c^L}\\
+&amp;=\hat y_c-y_c.
+\end{aligned}</div>
+</section>
+<section class="topic" data-num="06" id="page-6"><h2 data-num="06" id="section-32"><span>Softmax 梯度与训练技术</span></h2>
+<h3 class="subheading" id="section-33">分类输出层的反传起点</h3>
+<p>设真类为 <span class="math inline unit">\nu</span>，<span class="math inline">\hat y_c=o_c^L=\exp(h_c^L)/\sum_k\exp(h_k^L)</span>。交叉熵只显式含有 <span class="math inline unit">\hat y_\nu</span>，但分母含有每个类别的分数。记 <span class="math inline unit">Z=\sum_k\exp(h_k^L)</span>，则</p>
+<div class="math equation">\begin{aligned}
+\frac{\partial\hat y_\nu}{\partial h_s^L}
+&amp;=\frac{\mathbf1\{s=\nu\}e^{h_\nu^L}Z-e^{h_\nu^L}e^{h_s^L}}{Z^2}\\
+&amp;=\hat y_\nu(\mathbf1\{s=\nu\}-\hat y_s).
+\end{aligned}</div><p>再用 <span class="math inline">\partial J/\partial\hat y_\nu=-1/\hat y_\nu</span> 得到两种情况，</p>
+<div class="math equation">\frac{\partial J}{\partial h_s^L}=\begin{cases}
+\hat y_s-1,&amp;s=\nu,\\
+\hat y_s,&amp;s\ne\nu .
+\end{cases}</div><h3 id="section-34">Jacobian 与向量表示</h3>
+<p>若 <span class="math inline unit">f:\mathbb R^n\to\mathbb R^m</span>，Jacobian 的行按输出分量排列，列按输入分量排列，</p>
+<div class="math equation">J_f(x)=\begin{bmatrix}
+\partial f_1/\partial x_1&amp;\cdots&amp;\partial f_1/\partial x_n\\
+\vdots&amp;\ddots&amp;\vdots\\
+\partial f_m/\partial x_1&amp;\cdots&amp;\partial f_m/\partial x_n
+\end{bmatrix}.</div><p>标量函数的列梯度为 <span class="math inline unit">\nabla_\theta f=J_f(\theta)^\top</span>。回归时 <span class="math inline unit">y</span> 是连续目标向量，分类时 <span class="math inline unit">y</span> 在真类位置为 1，其余为 0。将各分量堆叠后，两组特定的输出层与损失搭配都得到</p>
+<div class="math equation">\begin{aligned}
+\delta^L&amp;=\nabla_{h^L}J=\hat y-y,\\
+\delta^l&amp;=(W^{l+1}\delta^{l+1})\odot\varphi'(h^l),\\
+\nabla_{W^l}J&amp;=o^{l-1}(\delta^l)^\top,\qquad \nabla_{b^l}J=\delta^l .
+\end{aligned}</div><p>换用不同的激活与损失搭配时，输出层梯度需要重新推导。</p>
+<h3 class="subheading" id="section-35">模型训练的关键方法</h3>
+<div class="pair">
+<div class="text">
+<h3 id="section-36">参数初始化</h3>
+<p>初值会影响训练是否顺利收敛及收敛速度。设一层有 <span class="math inline unit">N_l</span> 个输入、<span class="math inline unit">N_{l+1}</span> 个输出。Xavier 初始化可取</p>
+<div class="math equation">\begin{aligned}
+W^l&amp;\sim\mathcal N(0,\sigma^2),\quad \sigma^2=\frac2{N_l+N_{l+1}},\\
+W^l&amp;\sim U(-a,a),\quad a=\sqrt{\frac6{N_l+N_{l+1}}}.
+\end{aligned}</div><p>因均匀分布方差是 <span class="math inline unit">a^2/3</span>，两者二阶矩一致。等宽时 Xavier 对应图中线性层的系数 1。若使用 ReLU，对称输入约有一半被置零，常改用系数 2。</p>
+</div>
+<div class="sketch" data-args="" data-demo="variance"></div>
+</div>
+<div class="pair">
+<div class="text">
+<h3 id="section-37">Batch Normalization</h3>
+<p>对一批 <span class="math inline unit">K</span> 个样本的同一特征 <span class="math inline unit">i</span> 作标准化。以层输出 <span class="math inline unit">o_{ki}^l</span> 为例，</p>
+<div class="math equation">\begin{aligned}
+\mu_{Bi}&amp;=\tfrac1K\sum_k o_{ki}^l,\\
+\sigma_{Bi}^2&amp;=\tfrac1K\sum_k(o_{ki}^l-\mu_{Bi})^2,\\
+\hat o_{ki}^l&amp;=\frac{o_{ki}^l-\mu_{Bi}}{\sqrt{\sigma_{Bi}^2+\epsilon}} .
+\end{aligned}</div><p>再用可学习的 <span class="math inline unit">\gamma_i\hat o_{ki}^l+\beta_i</span> 恢复缩放和平移能力。BN 可放在 Sigmoid 前或后，常置于激活前，帮助稳定尺度、改善优化。预测时可能只有一个输入，通常使用训练中维护的均值和方差。</p>
+</div>
+<div class="sketch" data-args="" data-demo="normAxes"></div>
+</div>
+<div class="pair">
+<div class="text">
+<h3 id="section-38">Momentum</h3>
+<p>在小批量 SGD 中引入动量。令 <span class="math inline unit">B_t</span> 为大小 <span class="math inline unit">K</span> 的批次，</p>
+<div class="math equation">\begin{aligned}
+g_t&amp;=\tfrac1K\sum_{(x,y)\in B_t}\nabla_\theta J(\theta_{t-1};x,y),\\
+m_t&amp;=\alpha m_{t-1}-\rho_tg_t,\\
+\theta_t&amp;=\theta_{t-1}+m_t.
+\end{aligned}</div><p>连续同向的分量会累积，来回变化的分量可部分抵消，有助于加速并减少振荡。惯性有时帮助越过浅局部极小值，仍不能保证达到全局最优。</p>
+</div>
+<div class="sketch" data-args="" data-demo="optim"></div>
+</div>
+<h3 id="section-39">Learning Rate Decay</h3>
+<p>学习率在训练中逐步减小。一种方案是在前 <span class="math inline unit">K</span> 步线性衰减，之后保持不变。给定超参数 <span class="math inline unit">\rho_0,\rho_K,K</span>，定义 <span class="math inline unit">a_k=k/K</span>，</p>
+<div class="math equation">\rho_k=\begin{cases}
+(1-a_k)\rho_0+a_k\rho_K,&amp;1\le k\le K,\\
+\rho_K,&amp;k&gt;K .
+\end{cases}</div><p>例如设 <span class="math inline unit">\rho_K=0.01\rho_0</span>，则第 <span class="math inline unit">K/2</span> 步的学习率为 <span class="math inline unit">0.505\rho_0</span>。将这个衰减过程与动量分开，前者控制每步新梯度的权重，后者决定保留多少历史更新。</p>
+<div class="related"><a href="/post/dbc4c241.html">机器学习概论 · 判别分析与逻辑回归 ↗</a><a href="/post/9484224b.html">机器学习概论 · 期末复习 · 概率与分类 ↗</a><a href="/post/d8d73f1.html">机器学习概论 · 期末复习 · 回归与聚类 ↗</a></div>
+</section></section></div></article><nav aria-label="前后篇" class="neighbours"><a href="/post/dbc4c241.html">← 判别分析与逻辑回归</a><a href="/post/9484224b.html">期末复习 · 概率与分类 →</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
+<a aria-label="回到开头" class="up" hidden="" href="#top">↑</a>
+<dialog aria-label="查看插图" id="zoom"><div class="zoom-body"><img alt=""/></div><div class="zoom-tools"><button aria-label="上一张" data-move="-1">←</button><span></span><button aria-label="下一张" data-move="1">→</button><button aria-label="切换原尺寸" id="actual">放大</button><button aria-label="关闭插图" id="exit">×</button></div></dialog></body></html>
