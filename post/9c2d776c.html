@@ -1,101 +1,414 @@
-<!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!DOCTYPE html>
+
+<html lang="zh-CN"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
 <title>AI中的编程 Parallel Programming · w434</title>
-<meta name="theme-color" content="#fbf7ef"><link rel="icon" href="/favicon.svg">
-<link rel="stylesheet" href="/design.css?v=18fa3490e7"><script defer src="/site.js?v=57789d0f14"></script><link rel="stylesheet" href="/read.css?v=48001b0671"><script defer src="/read.js?v=ca457b8b08"></script></head>
-<body class="article-page bound"><nav id="top" aria-label="站点"><div><a class="brand" href="/"><svg viewBox="0 0 48 42" width="40" height="35" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"/><path fill="#bc744a" stroke="none" d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0"/></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a href="/notes/" aria-current="page">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a href="/notes/?search" aria-label="搜索笔记" class="find"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.9"/><path d="m16 16 5.2 5.2"/></svg></a></div></div></nav><main id="reader"><article class="study"><h1>AI中的编程 Parallel Programming</h1><details class="toc"><summary>目录</summary><a class="main" href="#并行编程的介绍-：">并行编程的介绍 ：</a><a class="sub" href="#CPU-vs-GPU-：">CPU vs GPU ：</a><a class="sub" href="#CUDA-is-Written-in-C-with-Extensions-：">CUDA is Written in C with Extensions ：</a><a class="sub" href="#A-Typical-CUDA-Program-：">A Typical CUDA Program ：</a><a class="main" href="#第一个CUDA程序-：">第一个CUDA程序 ：</a><a class="sub" href="#Review-Implement-LeNet">Review: Implement LeNet</a><a class="sub" href="#The-first-CUDA-program">The first CUDA program</a><a class="sub" href="#Configure-the-Kernel-Launch">Configure the Kernel Launch</a><a class="main" href="#GPU-Memory-and-Hardware-：">GPU Memory and Hardware ：</a><a class="sub" href="#implement-a-class-Tensorto-circumvent-this-issue">implement a class Tensorto circumvent this issue</a><a class="sub" href="#Tensor-Operations">Tensor Operations</a><a class="sub" href="#GPU-Memory-Model">GPU Memory Model</a><a class="sub" href="#Highlight-Coalesced-Global-Memory-Access">Highlight: Coalesced Global Memory Access</a><a class="sub" href="#Highlight-Coalesced-Global-Memory-Access-1">Highlight: Coalesced Global Memory Access</a></details><h2 id="并行编程的介绍-：">并行编程的介绍 ：</h2><h3 id="CPU-vs-GPU-：">CPU vs GPU ：</h3><ul>
-<li><p>CPU: Complex control circuit</p>
-<ul>
-<li>good:Flexibility + Performance</li>
-<li>bad:Expensive in terms of power</li>
-</ul>
-</li>
-<li><p>GPU: Simple control circuit</p>
-<ul>
-<li>good:More circuit for parallel computation</li>
-<li>good:More power efficient</li>
-<li>bad:Less flexibility, more restrictive programming models</li>
-</ul>
-</li>
-<li><p>The CPU is Optimized for Latency,The GPU is Optimized for Throughput</p>
-</li>
-</ul>
-<h3 id="CUDA-is-Written-in-C-with-Extensions-：">CUDA is Written in C with Extensions ：</h3><ul>
-<li><p>The CUDA complier complies a CUDA program into two parts, which runs on CPUs and GPUs</p>
-<ol>
-<li>step1:Data:cpu-&gt;gpu</li>
-<li>step2:Data:gpu-&gt;spu</li>
-<li>step3:cudaMalloc(分配内存空间用于储存和计算)</li>
-<li>step4:Launch kernels on GPUs</li>
-</ol>
-</li>
-<li><p>CPU称为内存而GPU称为显存</p>
-</li>
-</ul>
-<h3 id="A-Typical-CUDA-Program-：">A Typical CUDA Program ：</h3><ul>
-<li><p>CPU和GPU是异步的</p>
-</li>
-<li><p>What CPU does</p>
-<ol>
-<li>CPU allocates a block of memory on GPU–cudaMalloc</li>
-<li>CPU copies data from CPU to GPU–cudaMemcpy</li>
-<li>CPU initiates launching kernels on GPU–Launchkernels&lt;&lt;&lt;&gt;&gt;&gt;</li>
-<li>CPU copies results back from GPU to CPU–cudaMemcpy</li>
-</ol>
-</li>
-<li><p>What GPU does</p>
-<ol>
-<li>GPU efficiently launch a lot of kernels(kernels之间是并行运算的而内部是顺序计算的)</li>
-<li>GPU runs kernels in parallel</li>
-<li>A kernel looks like a serial C program for a thread</li>
-<li>The GPU will run the kernel for many threads in parallel</li>
-</ol>
-</li>
-</ul>
-<h2 id="第一个CUDA程序-：">第一个CUDA程序 ：</h2><h3 id="Review-Implement-LeNet">Review: Implement LeNet</h3><pre><span class="line"><span class="keyword">class</span> <span class="title class_">LeNet</span>(torch.nn.Module):</span><br/><span class="line">    <span class="keyword">def</span> <span class="title function_">__init__</span>(<span class="params">self</span>):</span><br/><span class="line">        <span class="built_in">super</span>().__init__()</span><br/><span class="line">        <span class="variable language_">self</span>.conv1 = nn.Conv2d(<span class="number">3</span>, <span class="number">6</span>, <span class="number">5</span>)</span><br/><span class="line">        <span class="variable language_">self</span>.pool = nn.MaxPool2d(<span class="number">2</span>, <span class="number">2</span>)</span><br/><span class="line">        <span class="variable language_">self</span>.conv2 = nn.Conv2d(<span class="number">6</span>, <span class="number">16</span>, <span class="number">5</span>)</span><br/><span class="line">        <span class="variable language_">self</span>.fc1 = nn.Linear(<span class="number">16</span> * <span class="number">5</span> * <span class="number">5</span>, <span class="number">120</span>)</span><br/><span class="line">        <span class="variable language_">self</span>.fc2 = nn.Linear(<span class="number">120</span>, <span class="number">84</span>)</span><br/><span class="line">        <span class="variable language_">self</span>.fc3 = nn.Linear(<span class="number">84</span>, <span class="number">10</span>)</span><br/><span class="line"><span class="keyword">def</span> <span class="title function_">forward</span>(<span class="params">self, x</span>):</span><br/><span class="line">    x = <span class="variable language_">self</span>.pool(F.relu(<span class="variable language_">self</span>.conv1(x)))</span><br/><span class="line">    x = <span class="variable language_">self</span>.pool(F.relu(<span class="variable language_">self</span>.conv2(x)))</span><br/><span class="line">    x = torch.flatten(x, <span class="number">1</span>) <span class="comment"># flatten dimensions</span></span><br/><span class="line">    x = F.relu(<span class="variable language_">self</span>.fc1(x))</span><br/><span class="line">    x = F.relu(<span class="variable language_">self</span>.fc2(x))</span><br/><span class="line">    x = <span class="variable language_">self</span>.fc3(x)</span><br/><span class="line">    <span class="keyword">return</span> x</span><br/></pre>
-<h3 id="The-first-CUDA-program">The first CUDA program</h3><ul>
-<li>Let’s implement torch.nn.functional.relu<pre><span class="line"><span class="comment">//ReLU on CPU</span></span><br/><span class="line"><span class="function"><span class="type">float</span> <span class="title">relu_cpu</span><span class="params">(<span class="type">float</span> x)</span> </span></span><br/><span class="line"><span class="function"></span>{</span><br/><span class="line">    <span class="keyword">return</span> x &gt; <span class="number">0</span> ? x : <span class="number">0</span>;</span><br/><span class="line">}</span><br/><span class="line"><span class="keyword">for</span> (<span class="type">int</span> i = <span class="number">0</span>; i &lt; N; ++i) </span><br/><span class="line">{</span><br/><span class="line">    h_out[i] = <span class="built_in">relu_cpu</span>(h_in[i]);<span class="comment">//cpu的指针用h_开头(host)</span></span><br/><span class="line">}</span><br/></pre></li>
-</ul>
-<pre><span class="line"><span class="comment">//ReLU on GPU. Define a kernel with "__ global __"; Launch kernels with &lt;&lt;&lt;, &gt;&gt;&gt;</span></span><br/><span class="line"><span class="function">__global__ <span class="type">void</span> <span class="title">relu_gpu</span><span class="params">(<span class="type">float</span>* in, <span class="type">float</span>* out)</span> </span></span><br/><span class="line"><span class="function"></span>{</span><br/><span class="line">    <span class="type">int</span> i = threadIdx.x;<span class="comment">//表示是第几号kernel</span></span><br/><span class="line">    out[i] = in[i] &gt; <span class="number">0</span> ? in[i] : <span class="number">0</span>;<span class="comment">//进行ReLU计算</span></span><br/><span class="line">}</span><br/><span class="line"><span class="comment">//先写关键字_blobal_</span></span><br/><span class="line">relu_gpu&lt;&lt;&lt;<span class="number">1</span>, N&gt;&gt;&gt;(d_in, d_out);</span><br/><span class="line"><span class="comment">//控制kernel数量</span></span><br/></pre>
-<pre><span class="line"><span class="type">const</span> <span class="type">int</span> N = <span class="number">64</span>;</span><br/><span class="line"><span class="type">const</span> <span class="type">int</span> size = N * <span class="built_in">sizeof</span>(<span class="type">float</span>);</span><br/><span class="line"><span class="comment">// allocate memory on CPU</span></span><br/><span class="line"><span class="type">float</span>* h_in = (<span class="type">float</span>*) <span class="built_in">malloc</span>(size);</span><br/><span class="line"><span class="type">float</span>* h_out = (<span class="type">float</span>*) <span class="built_in">malloc</span>(size);</span><br/><span class="line"><span class="comment">// initialize input array</span></span><br/><span class="line"><span class="keyword">for</span> (<span class="type">int</span> i = <span class="number">0</span>; i &lt; N; ++i) {</span><br/><span class="line">h_in[i] = (i - <span class="number">32</span>) * <span class="number">0.1</span>;</span><br/><span class="line">}</span><br/><span class="line"><span class="comment">// relu on CPU</span></span><br/><span class="line"><span class="keyword">for</span> (<span class="type">int</span> i = <span class="number">0</span>; i &lt; N; ++i) {</span><br/><span class="line">h_out[i] = <span class="built_in">relu_cpu</span>(h_in[i]);</span><br/><span class="line">}</span><br/><span class="line"><span class="comment">// free memory ...</span></span><br/><span class="line"></span><br/><span class="line"><span class="comment">// 1. allocate memory on GPU</span></span><br/><span class="line"><span class="type">float</span>* d_in = <span class="literal">nullptr</span>;</span><br/><span class="line"><span class="type">float</span>* d_out = <span class="literal">nullptr</span>;</span><br/><span class="line"><span class="built_in">cudaMalloc</span>(&amp;d_in, size);</span><br/><span class="line"><span class="built_in">cudaMalloc</span>(&amp;d_out, size);</span><br/><span class="line"><span class="comment">// 2. copy data from CPU to GPU</span></span><br/><span class="line"><span class="built_in">cudaMemcpy</span>(d_in, h_in, size, </span><br/><span class="line">cudaMemcpyHostToDevice);</span><br/><span class="line"><span class="comment">// 3. launch the kernel</span></span><br/><span class="line">relu_gpu&lt;&lt;&lt;<span class="number">1</span>, N&gt;&gt;&gt;(d_in, d_out);</span><br/><span class="line"><span class="comment">// 4. copy data from GPU to CPU</span></span><br/><span class="line"><span class="built_in">cudaMemcpy</span>(h_out, d_out, size,</span><br/><span class="line">cudaMemcpyDeviceToHost);</span><br/><span class="line"><span class="comment">// free memory ...</span></span><br/></pre>
-<h3 id="Configure-the-Kernel-Launch">Configure the Kernel Launch</h3><ul>
-<li><p>GPU由一些grid组成，其中grid是根据实际情况由系统自动分配的</p>
-</li>
-<li><p>grid中有很多block,block中又有很多thread，其中block和thread由代码分配</p>
-</li>
-<li><p>Kernel &lt;&lt;&lt; number of blocks, number of thread per block &gt;&gt;&gt; (…)</p>
-</li>
-<li><p>Launch many blocks at once</p>
-</li>
-<li><p>Maximum number of threads per block(256/512/1024(少))</p>
-</li>
-<li><p>number of blocks, number of thread per block可以是多维的。relu_gpu&lt;&lt;&lt;1, N&gt;&gt;&gt;(…) → relu_gpu &lt;&lt;&lt; dim3(1, 1, 1), dim3(N, 1, 1) &gt;&gt;&gt; (…) </p>
-<pre><span class="line"><span class="comment">// How many threads in total ?</span></span><br/><span class="line">relu_gpu&lt;&lt;&lt;<span class="built_in">dim3</span>(<span class="number">4</span>, <span class="number">6</span>, <span class="number">8</span>), <span class="built_in">dim3</span>(<span class="number">16</span>, <span class="number">16</span>)&gt;&gt;&gt;(d_in, d_out);</span><br/></pre>
-<pre><span class="line"><span class="function">__global__ <span class="type">void</span> <span class="title">relu_gpu</span><span class="params">(<span class="type">float</span>* in, <span class="type">float</span>* out)</span> </span></span><br/><span class="line"><span class="function"></span>{</span><br/><span class="line">    <span class="type">int</span> i = threadIdx.x;</span><br/><span class="line">    out[i] = in[i] &gt; <span class="number">0</span> ? in[i] : <span class="number">0</span>;</span><br/><span class="line">}</span><br/><span class="line"><span class="type">int</span> i = threadIdx.x;</span><br/><span class="line"><span class="type">int</span> j = threadIdx.y;</span><br/><span class="line"><span class="type">int</span> m = blockIdx.x</span><br/><span class="line"><span class="type">int</span> n = blockIdx.y</span><br/><span class="line"><span class="type">int</span> w = blockDim.x <span class="comment">// use w</span></span><br/><span class="line"><span class="type">int</span> k = gridDim.x <span class="comment">// use k</span></span><br/><span class="line"></span><br/><span class="line"><span class="comment">// Use 512 or 256 threads per block</span></span><br/><span class="line"><span class="type">const</span> <span class="type">int</span> kCudaThreadsNum = <span class="number">512</span>;</span><br/><span class="line"><span class="function"><span class="keyword">inline</span> <span class="type">int</span> <span class="title">CudaGetBlocks</span><span class="params">(<span class="type">const</span> <span class="type">int</span> N)</span> </span></span><br/><span class="line"><span class="function"></span>{</span><br/><span class="line">    <span class="keyword">return</span> (N + kCudaThreadsNum - <span class="number">1</span>) / kCudaThreadsNum;</span><br/><span class="line">}</span><br/><span class="line"><span class="comment">//上述代码一般直接用于程序</span></span><br/><span class="line"></span><br/><span class="line"><span class="comment">// Define the grid stride looping</span></span><br/><span class="line"><span class="comment">// 宏定义，用于在CUDA的内核中进行并行循环</span></span><br/><span class="line"><span class="comment">// i 是循环变量，n 表示输入数组的长度，或者说需要处理的元素总数。</span></span><br/><span class="line"><span class="comment">// 该循环的结构将确保线程正确地分配计算任务</span></span><br/><span class="line"><span class="comment">// blockIdx.x 表示当前block的索引</span></span><br/><span class="line"><span class="comment">//blockDim.x 表示每个block中线程的数量，threadIdx.x 表示当前线程在block中的索引</span></span><br/><span class="line"><span class="comment">// 通过这些索引和数量信息计算出线程全局唯一的ID</span></span><br/><span class="line"><span class="meta">#<span class="keyword">define</span> CUDA_KERNEL_LOOP(i, n) for (int i = blockIdx.x * blockDim.x + threadIdx.x; i &lt; (n); i += blockDim.x * gridDim.x)</span></span><br/><span class="line"></span><br/><span class="line"><span class="comment">// 定义CUDA核函数，用于在GPU上执行ReLU操作</span></span><br/><span class="line"><span class="comment">// __global__ 关键字表示这是一个GPU核函数，可以在GPU上并行执行</span></span><br/><span class="line"><span class="comment">// 参数 in 是输入数组，out 是输出数组，n 是数组的长度</span></span><br/><span class="line"><span class="comment">// 每个线程将会处理数组中的一部分数据</span></span><br/><span class="line"><span class="function">__global__ <span class="type">void</span> <span class="title">relu_gpu</span><span class="params">(<span class="type">float</span>* in, <span class="type">float</span>* out, <span class="type">int</span> n)</span> </span></span><br/><span class="line"><span class="function"></span>{</span><br/><span class="line">    <span class="comment">// CUDA_KERNEL_LOOP 使用上面定义的宏进行并行循环。</span></span><br/><span class="line">    <span class="comment">// 每个线程将通过 CUDA_KERNEL_LOOP 负责处理数组中的不同元素。</span></span><br/><span class="line">    <span class="built_in">CUDA_KERNEL_LOOP</span>(i, n)</span><br/><span class="line">    {</span><br/><span class="line">        out[i] = in[i] &gt; <span class="number">0</span> ? in[i] : <span class="number">0</span>;</span><br/><span class="line">    }</span><br/><span class="line">}</span><br/><span class="line"></span><br/><span class="line"><span class="comment">// 启动 relu_gpu 核函数</span></span><br/><span class="line"><span class="comment">// &lt;&lt;&lt;CudaGetBlocks(N), kCudaThreadsNum&gt;&gt;&gt;用来指定核函数的执行配置</span></span><br/><span class="line"><span class="comment">// CudaGetBlocks(N) 返回启动的block数目，kCudaThreadsNum 是每个block中线程的数量</span></span><br/><span class="line"><span class="comment">// d_in 是设备上的输入数组，d_out 是设备上的输出数组，N 是数组长度</span></span><br/><span class="line"><span class="comment">// 通过这个启动配置，每个线程将负责处理 d_in 和 d_out 中的一部分数据，实现并行化</span></span><br/><span class="line">relu_gpu &lt;&lt;&lt;<span class="built_in">CudaGetBlocks</span>(N), kCudaThreadsNum&gt;&gt;&gt; (d_in, d_out, N);</span><br/></pre></li>
-</ul>
-<h2 id="GPU-Memory-and-Hardware-：">GPU Memory and Hardware ：</h2><h3 id="implement-a-class-Tensorto-circumvent-this-issue">implement a class Tensorto circumvent this issue</h3><pre><span class="line"><span class="comment">// allocate memory in the constructor</span></span><br/><span class="line"><span class="comment">// free memory in the destructor</span></span><br/><span class="line"><span class="function">Tensor <span class="title">tensor</span><span class="params">(shape, device)</span></span>;</span><br/><span class="line"><span class="comment">//在CPU上分配还是在GPU上分配</span></span><br/><span class="line"></span><br/><span class="line"><span class="comment">// copy data between cpu and gpu if needed</span></span><br/><span class="line">Tensor c = tensor.<span class="built_in">cpu</span>(); </span><br/><span class="line">Tensor g = tensor.<span class="built_in">gpu</span>();</span><br/><span class="line"><span class="comment">//注意要深拷贝</span></span><br/><span class="line"></span><br/><span class="line"><span class="comment">// 1. allocate memory on GPU</span></span><br/><span class="line"><span class="type">float</span>* d_in = <span class="literal">nullptr</span>;</span><br/><span class="line"><span class="type">float</span>* d_out = <span class="literal">nullptr</span>;</span><br/><span class="line"><span class="built_in">cudaMalloc</span>(&amp;d_in, size);</span><br/><span class="line"><span class="built_in">cudaMalloc</span>(&amp;d_out, size);</span><br/><span class="line"><span class="comment">// 2. copy data from CPU to GPU</span></span><br/><span class="line"><span class="built_in">cudaMemcpy</span>(d_in, h_in, size, cudaMemcpyHostToDevice);</span><br/><span class="line"><span class="comment">// 3. launch the kernel</span></span><br/><span class="line">relu_gpu&lt;&lt;&lt;<span class="number">1</span>, N&gt;&gt;&gt;(d_in, d_out);</span><br/><span class="line"><span class="comment">// 4. copy data from GPU to CPU</span></span><br/><span class="line"><span class="built_in">cudaMemcpy</span>(h_out, d_out, size,cudaMemcpyDeviceToHost);</span><br/></pre>
-<h3 id="Tensor-Operations">Tensor Operations</h3><p>-Tensor常见的参数包括：<br/>    1. size:(C,H,W)<br/>    2. strides(每一个维度的步长，内存+1要走多少步):(H*W,W,1)<br/>    3. dtype:float<br/>    4. device:cuda:0?cpu?<br/>    5. offset(偏移量，首地址指到该位置要走多少步)</p>
-<p><img alt="AI中的编程 Parallel Programming · 1" decoding="async" height="986" loading="lazy" src="/media/f7ab071dcd75c6bb0437.jpeg" tabindex="0" width="1754"/><span class="scan" hidden="">自动识别，公式以原图为准
-Tensor Operations
-可以用行列直接算出地址</span></p>
-<h3 id="GPU-Memory-Model">GPU Memory Model</h3><ul>
-<li><p>访问速度：local&gt;shared&gt;&gt;global&gt;&gt;cpumemory</p>
-</li>
-<li><p>包含线程的大小：cpumemory&gt;global&gt;shared&gt;local</p>
-</li>
-<li><p>Define the shared memory by the keyword __ shared __</p>
-</li>
-<li><p>Highlight: We can fetch data into the shared memory for data reuse to reduce the visit of global memory.</p>
-<pre><span class="line"><span class="function">__global__ <span class="title">foo</span><span class="params">(<span class="type">float</span>* x, <span class="type">float</span>* y)</span></span></span><br/><span class="line"><span class="function"></span>{</span><br/><span class="line">    <span class="type">int</span> i = threadIdx.x; <span class="comment">// local memory</span></span><br/><span class="line">    <span class="type">float</span> s, t; <span class="comment">// local memory</span></span><br/><span class="line">    __shared__ <span class="type">float</span> s[<span class="number">128</span>]; <span class="comment">// shared memory</span></span><br/><span class="line">    __shared__ <span class="type">float</span> a, b, c; <span class="comment">// shared memory</span></span><br/><span class="line">    <span class="comment">// which of the following is the fastest?</span></span><br/><span class="line">    t = *x; </span><br/><span class="line">    b = a;</span><br/><span class="line">    s[i] = t;       <span class="comment">//local复制shared，最快</span></span><br/><span class="line">    *y = *x;</span><br/><span class="line">}</span><br/></pre></li>
-</ul>
-<h3 id="Highlight-Coalesced-Global-Memory-Access">Highlight: Coalesced Global Memory Access</h3><ul>
-<li>The CUDA program is efficient when threads read /write contiguous memory locations</li>
-</ul>
-<p><img alt="AI中的编程 Parallel Programming · 2" decoding="async" height="628" loading="lazy" src="/media/38324075123f5991c09a.webp" tabindex="0" width="1346"/><span class="scan" hidden="">自动识别，公式以原图为准
-strided</span></p>
-<h3 id="Highlight-Coalesced-Global-Memory-Access-1">Highlight: Coalesced Global Memory Access</h3><ul>
-<li>The CUDA program is efficient when threads read / write contiguous memory locations <pre><span class="line"><span class="function">__global__ <span class="title">foo</span><span class="params">(<span class="type">float</span>* x)</span> </span>{</span><br/><span class="line"><span class="type">int</span> i = threadIdx.x; <span class="comment">// local memory</span></span><br/><span class="line"><span class="type">float</span> s, t; <span class="comment">// local memory</span></span><br/><span class="line"><span class="comment">// which of the following is coalesced?</span></span><br/><span class="line">t = x[i];       <span class="comment">//是coalesced</span></span><br/><span class="line">x[i*<span class="number">2</span>] = t;     <span class="comment">//是strides</span></span><br/><span class="line">x[i<span class="number">+1</span>] = s;     <span class="comment">//是coalesced</span></span><br/><span class="line">}</span><br/></pre></li>
-</ul>
-</article><nav class="neighbours" aria-label="前后篇"><a href="/post/8c2d9c9a.html">← 并行通信</a><a href="/notes/#ai-code">AI中的编程目录</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
- <a class="up" href="#top" hidden aria-label="回到开头">↑</a>
- <dialog id="zoom" aria-label="查看插图"><div class="zoom-body"><img alt=""></div><div class="zoom-tools"><button data-move="-1" aria-label="上一张">←</button><span></span><button data-move="1" aria-label="下一张">→</button><button id="actual" aria-label="切换原尺寸">放大</button><button id="exit" aria-label="关闭插图">×</button></div></dialog></body></html>
+<meta content="#fbf7ef" name="theme-color"/><link href="/favicon.svg" rel="icon"/>
+<link href="/design.css?v=18fa3490e7" rel="stylesheet"/><script defer="" src="/site.js?v=57789d0f14"></script><link href="/read.css?v=48001b0671" rel="stylesheet"/><link href="/math/katex.min.css" rel="stylesheet"/><script defer="" src="/math/katex.min.js"></script><link href="/sketches.css?v=e00c1d3fc5" rel="stylesheet"/><script defer="" src="/draw-aicode.js?v=c84edeb764"></script><script defer="" src="/notebook.js?v=78896fb0fb"></script><script defer="" src="/read.js?v=ca457b8b08"></script><link href="/lecture.css?v=2f2e0a0f9c" rel="stylesheet"/><link href="/volumes.css?v=e4a6028856" rel="stylesheet"/></head>
+<body class="article-page learn lectures"><nav aria-label="站点" id="top"><div><a class="brand" href="/"><svg aria-hidden="true" fill="none" height="35" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85" viewbox="0 0 48 42" width="40"><path d="M24 34Q18 28 6 27V8Q18 9 24 16Q31 9 42 8V27Q31 28 24 34V16M2 14V31Q15 32 24 37Q32 32 46 31V14"></path><path d="M25 1Q25 7 32 7Q25 7 25 14Q24 7 18 7Q24 7 25 1M14 0Q14 4 18 4Q14 4 14 8Q14 4 10 4Q14 4 14 0" fill="#bc744a" stroke="none"></path></svg><span>w434</span></a><div class="links"><a href="/">主页</a><a aria-current="page" href="/notes/">课程笔记</a><a href="/notes/?papers">论文</a><a href="/notes/?books">书评</a><a aria-label="搜索笔记" class="find" href="/notes/?search"><svg aria-hidden="true" fill="none" height="21" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" viewbox="0 0 24 24" width="21"><circle cx="10.5" cy="10.5" r="6.9"></circle><path d="m16 16 5.2 5.2"></path></svg></a></div></div></nav><main id="reader"><article data-course="ai-code" data-slug="9c2d776c"><header class="mast"><div><div class="crumb"><a href="/notes/#ai-code">← AI中的编程</a></div><h1>并行编程</h1></div><i aria-hidden="true" class="stamp" style="--x:0%;--y:50%"></i></header><nav aria-label="本篇目录" class="tabs"><div><div class="tablinks"><a href="#parallel">并行编程</a><a href="#relu">第一个 CUDA 程序</a><a href="#grid">Kernel Launch</a><a href="#memory">Tensor 与内存</a></div><button aria-pressed="false" class="spread" title="切换为连续阅读">展开全文</button></div></nav><div class="folio"><section aria-label="并行编程" class="chapter" id="parallel"><h2 class="part-label">并行编程</h2><h2 data-outline="" id="并行编程的介绍-："><span class="group-anchor" id="CPU-vs-GPU-："></span>CPU vs. GPU</h2>
+<p>CPU 的复杂控制逻辑、分支预测与缓存能降低单个任务的等待时间，适合控制流不规则的通用程序。代价在于芯片面积和功耗。GPU 用相对简单的控制逻辑组织大量计算单元，将更多电路用于并行运算。在有足够数据并行性的任务上，通常能获得更高的吞吐量与每瓦性能，编程模型也更受约束。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>优化目标</th>
+<th>衡量方法</th>
+<th>与 ReLU 的关系</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CPU · Latency</td>
+<td data-col="衡量方法">一项任务从开始到完成的时间</td>
+<td data-col="与 ReLU 的关系">对单个标量进行一次比较和选择</td>
+</tr>
+<tr>
+<td>GPU · Throughput</td>
+<td data-col="衡量方法">单位时间内能完成的工作量</td>
+<td data-col="与 ReLU 的关系">同时对大量互相独立的元素做同一运算</td>
+</tr>
+</tbody>
+</table></div>
+<p>很短的向量可能主要花时间在数据传输和启动上。将输入、中间结果连续留在设备上，才有机会摊薄这些开销。</p>
+<h2 data-outline="" id="CUDA-is-Written-in-C-with-Extensions-：">CUDA C/C++ Extensions</h2>
+<p>CUDA 编译器将一个程序中的 host code 和 device code 分别交给 CPU 与 GPU 执行。CPU 一侧使用主存，独立 GPU 一侧使用设备显存。先通过 <code>cudaMalloc</code> 为输入和输出分配设备空间，再将数据移入，启动 kernel，最后把结果移回。</p>
+<ol class="route"><li>设备分配</li><li>Host → Device</li><li>Kernel</li><li>Device → Host</li><li>释放</li></ol>
+<h2 data-outline="" id="A-Typical-CUDA-Program-："><span class="group-anchor" id="The-first-CUDA-program"></span>A Typical CUDA Program</h2>
+<div class="twin">
+<div class="text">
+<h3 data-outline="" id="section-4">Host</h3>
+<p><code>cudaMalloc</code> 返回设备指针。<code>cudaMemcpy</code> 接收目的指针、源指针、字节数和复制方向。主机用 <code>&lt;&lt;&lt;...&gt;&gt;&gt;</code> 配置并提交一次 kernel launch，结果可按需复制回主存。</p>
+</div>
+<div class="text">
+<h3 data-outline="" id="section-5">Device</h3>
+<p>一个 kernel 描述一个线程所执行的指令。GPU 把同一函数实例化到大量线程，每个线程通过自己的索引处理不同的数据。线程之间可以并行，单个线程的代码仍然按程序语义解释。</p>
+</div>
+</div>
+<p>Kernel 对 host 通常是异步提交的。同一 stream 上按序执行的操作有先后约束，跨 stream 且无依赖的 kernel 在资源允许时可以重叠。示例使用同一默认流，阻塞的 Device → Host 复制返回后，CPU 才读取输出。</p>
+<a class="continue" href="#relu">第一个 CUDA 程序 →</a></section><section aria-label="第一个 CUDA 程序" class="chapter" id="relu"><h2 class="part-label">第一个 CUDA 程序</h2><h2 data-outline="" id="Review-Implement-LeNet">Review · Implement LeNet</h2>
+<p>LeNet 的 <code>forward</code> 中，卷积与全连接之后多次调用 <code>torch.nn.functional.relu</code>。先从这个不需要相邻元素通信的操作入手。</p>
+<details class="fold"><summary>复习 LeNet 的 forward</summary><div>
+<pre><code class="language-python"><span class="line" style="--hanging:3ch"><span class="keyword">import</span> <span class="built_in">torch</span></span>
+<span class="line" style="--hanging:3ch"><span class="keyword">from</span> <span class="built_in">torch</span> <span class="keyword">import</span> <span class="built_in">nn</span></span>
+<span class="line" style="--hanging:3ch"><span class="keyword">from</span> <span class="built_in">torch</span>.<wbr/><span class="built_in">nn</span> <span class="keyword">import</span> functional <span class="keyword">as</span> <span class="type">F</span></span>
+
+<span class="line" style="--hanging:3ch"><span class="keyword">class</span> <span class="type">LeNet</span>(<wbr/><span class="built_in">torch</span>.<wbr/><span class="built_in">nn</span>.<wbr/><span class="type">Module</span>):</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">def</span> <span class="type">__init__</span>(<wbr/><span class="built_in">self</span>):</span>
+<span class="line" style="--hanging:11ch">        <span class="built_in">super</span>(<wbr/>).<wbr/>__init__(<wbr/>)</span>
+<span class="line" style="--hanging:11ch">        <span class="built_in">self</span>.<wbr/>conv1 = <span class="built_in">nn</span>.<wbr/><span class="type">Conv2d</span>(<wbr/><span class="number">3</span>,<wbr/> <span class="number">6</span>,<wbr/> <span class="number">5</span>)</span>
+<span class="line" style="--hanging:11ch">        <span class="built_in">self</span>.<wbr/>pool = <span class="built_in">nn</span>.<wbr/><span class="type">MaxPool2d</span>(<wbr/><span class="number">2</span>,<wbr/> <span class="number">2</span>)</span>
+<span class="line" style="--hanging:11ch">        <span class="built_in">self</span>.<wbr/>conv2 = <span class="built_in">nn</span>.<wbr/><span class="type">Conv2d</span>(<wbr/><span class="number">6</span>,<wbr/> <span class="number">16</span>,<wbr/> <span class="number">5</span>)</span>
+<span class="line" style="--hanging:11ch">        <span class="built_in">self</span>.<wbr/>fc1 = <span class="built_in">nn</span>.<wbr/><span class="type">Linear</span>(<wbr/><span class="number">16</span> * <span class="number">5</span> * <span class="number">5</span>,<wbr/> <span class="number">120</span>)</span>
+<span class="line" style="--hanging:11ch">        <span class="built_in">self</span>.<wbr/>fc2 = <span class="built_in">nn</span>.<wbr/><span class="type">Linear</span>(<wbr/><span class="number">120</span>,<wbr/> <span class="number">84</span>)</span>
+<span class="line" style="--hanging:11ch">        <span class="built_in">self</span>.<wbr/>fc3 = <span class="built_in">nn</span>.<wbr/><span class="type">Linear</span>(<wbr/><span class="number">84</span>,<wbr/> <span class="number">10</span>)</span>
+
+<span class="line" style="--hanging:7ch">    <span class="keyword">def</span> <span class="type">forward</span>(<wbr/><span class="built_in">self</span>,<wbr/> x):</span>
+<span class="line" style="--hanging:11ch">        x = <span class="built_in">self</span>.<wbr/>pool(<wbr/><span class="type">F</span>.<wbr/>relu(<wbr/><span class="built_in">self</span>.<wbr/>conv1(<wbr/>x)))</span>
+<span class="line" style="--hanging:11ch">        x = <span class="built_in">self</span>.<wbr/>pool(<wbr/><span class="type">F</span>.<wbr/>relu(<wbr/><span class="built_in">self</span>.<wbr/>conv2(<wbr/>x)))</span>
+<span class="line" style="--hanging:11ch">        x = <span class="built_in">torch</span>.<wbr/>flatten(<wbr/>x,<wbr/> <span class="number">1</span>) <span class="comment"># flatten dimensions</span></span>
+<span class="line" style="--hanging:11ch">        x = <span class="type">F</span>.<wbr/>relu(<wbr/><span class="built_in">self</span>.<wbr/>fc1(<wbr/>x))</span>
+<span class="line" style="--hanging:11ch">        x = <span class="type">F</span>.<wbr/>relu(<wbr/><span class="built_in">self</span>.<wbr/>fc2(<wbr/>x))</span>
+<span class="line" style="--hanging:11ch">        x = <span class="built_in">self</span>.<wbr/>fc3(<wbr/>x)</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">return</span> x</span>
+</code></pre>
+</div></details>
+<h2 data-outline="" id="第一个CUDA程序-：">ReLU on CPU and GPU</h2>
+<p>对本例的有限浮点输入，</p>
+<div class="math equation">y_i=\operatorname{ReLU}(x_i)=\max(0,x_i).</div><p>CPU 版的循环变量 <span class="math inline unit">i</span> 依次走过所有元素。约定以 <code>h_</code> 表示 host 缓冲区，<code>d_</code> 表示 device 缓冲区。</p>
+<pre><code class="language-cpp"><span class="line" style="--hanging:3ch"><span class="comment">// ReLU on CPU · h_ 表示 host 端的数组</span></span>
+<span class="line" style="--hanging:3ch"><span class="type">float</span> <span class="type">relu_cpu</span>(<wbr/><span class="type">float</span> x) {</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">return</span> x &gt; <span class="number">0</span> ? x : <span class="number">0</span>;</span>
+<span class="line" style="--hanging:3ch">}</span>
+
+<span class="line" style="--hanging:3ch"><span class="type">void</span> <span class="type">relu_array</span>(<wbr/><span class="keyword">const</span> <span class="type">float</span>* h_in,<wbr/> <span class="type">float</span>* h_out,<wbr/> <span class="type">int</span> n) {</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">for</span> (<wbr/><span class="type">int</span> i = <span class="number">0</span>; i &lt; n; ++i) {</span>
+<span class="line" style="--hanging:11ch">        h_out[i] = relu_cpu(<wbr/>h_in[i]);</span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:3ch">}</span>
+</code></pre>
+<p>GPU 版通过 <code>__global__</code> 声明 kernel。在只启动一个一维 block 的条件下，<code>threadIdx.x</code> 就是当前线程对应的数组下标。<code>&lt;&lt;&lt;1, N&gt;&gt;&gt;</code> 指一次启动、一个 block、<span class="math inline unit">N</span> 个线程。</p>
+<pre><code class="language-cuda"><span class="line" style="--hanging:3ch"><span class="comment">// ReLU on GPU · 只适用于单个一维 block</span></span>
+<span class="line" style="--hanging:3ch"><span class="keyword">__global__</span> <span class="type">void</span> relu_gpu(<wbr/><span class="keyword">const</span> <span class="type">float</span>* in,<wbr/> <span class="type">float</span>* out) {</span>
+<span class="line" style="--hanging:7ch">    <span class="type">int</span> i = <span class="built_in">threadIdx</span>.x;   <span class="comment">// 块内线程的 x 坐标</span></span>
+<span class="line" style="--hanging:7ch">    out[i] = in[i] &gt; <span class="number">0</span> ? in[i] : <span class="number">0</span>;</span>
+<span class="line" style="--hanging:3ch">}</span>
+
+<span class="line" style="--hanging:3ch"><span class="comment">// Host 端启动形式。N 为元素数，且不超过每块允许的线程数</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">// relu_gpu&lt;&lt;&lt;1, N&gt;&gt;&gt;(d_in, d_out);</span></span>
+</code></pre>
+<h3 data-outline="" id="section-8">64 个元素的完整调用</h3>
+<p>输入设为 <span class="math inline unit">x_i=0.1(i-32)</span>，<span class="math inline unit">0\le i&lt;64</span>。前 33 个输出为 0，最后一个约为 3.1。每个缓冲区占 <span class="math inline">64\cdot\mathrm{sizeof}(\mathrm{float})</span> 字节。保留 CPU 结果作为 reference，复制回主存后逐元素比较。</p>
+<details class="fold"><summary>main · 与上面的两个函数段合并为一个 .cu 文件</summary><div>
+<pre><code class="language-cuda"><span class="line" style="--hanging:3ch"><span class="comment">// 把前两段的 relu_cpu、relu_array 和 relu_gpu 定义放在 main 前</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;cuda_runtime.h&gt;</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;cmath&gt;</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;cstdio&gt;</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">include</span> <span class="comment">&lt;cstdlib&gt;</span></span>
+
+<span class="line" style="--hanging:3ch"><span class="type">void</span> <span class="type">check</span>(<wbr/>cudaError_t err) {</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">if</span> (<wbr/>err != cudaSuccess) {</span>
+<span class="line" style="--hanging:11ch">        std::fprintf(<wbr/>stderr,<wbr/> <span class="string">"</span><span class="string">%s</span><span class="string">\n</span><span class="string">"</span>,<wbr/> cudaGetErrorString(<wbr/>err));</span>
+<span class="line" style="--hanging:11ch">        std::exit(<wbr/>EXIT_FAILURE);</span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:3ch">}</span>
+
+<span class="line" style="--hanging:3ch"><span class="type">int</span> <span class="type">main</span>(<wbr/>) {</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">const</span> <span class="type">int</span> N = <span class="number">64</span>;</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">const</span> <span class="type">size_t</span> size = N * <span class="keyword">sizeof</span>(<wbr/><span class="type">float</span>);</span>
+<span class="line" style="--hanging:7ch">    <span class="type">float</span>* h_in = <span class="keyword">static_cast</span>&lt;<span class="type">float</span>*&gt;(<wbr/>std::malloc(<wbr/>size));</span>
+<span class="line" style="--hanging:7ch">    <span class="type">float</span>* h_out = <span class="keyword">static_cast</span>&lt;<span class="type">float</span>*&gt;(<wbr/>std::malloc(<wbr/>size));</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">if</span> (<wbr/>!h_in || !h_out) {</span>
+<span class="line" style="--hanging:11ch">        std::free(<wbr/>h_in);</span>
+<span class="line" style="--hanging:11ch">        std::free(<wbr/>h_out);</span>
+<span class="line" style="--hanging:11ch">        <span class="keyword">return</span> EXIT_FAILURE;</span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">for</span> (<wbr/><span class="type">int</span> i = <span class="number">0</span>; i &lt; N; ++i)</span>
+<span class="line" style="--hanging:11ch">        h_in[i] = (<wbr/>i - <span class="number">32</span>) * <span class="number">0.1f</span>;</span>
+
+<span class="line" style="--hanging:7ch">    <span class="type">float</span> reference[N];</span>
+<span class="line" style="--hanging:7ch">    relu_array(<wbr/>h_in,<wbr/> reference,<wbr/> N);</span>
+<span class="line" style="--hanging:7ch">    <span class="type">float</span> *d_in = <span class="built_in">nullptr</span>,<wbr/> *d_out = <span class="built_in">nullptr</span>;</span>
+<span class="line" style="--hanging:7ch">    check(<wbr/>cudaMalloc(<wbr/>&amp;d_in,<wbr/> size));</span>
+<span class="line" style="--hanging:7ch">    check(<wbr/>cudaMalloc(<wbr/>&amp;d_out,<wbr/> size));</span>
+<span class="line" style="--hanging:7ch">    check(<wbr/>cudaMemcpy(<wbr/>d_in,<wbr/> h_in,<wbr/> size,<wbr/> cudaMemcpyHostToDevice));</span>
+<span class="line" style="--hanging:7ch">    relu_gpu&lt;&lt;&lt;<span class="number">1</span>,<wbr/> N&gt;&gt;&gt;(<wbr/>d_in,<wbr/> d_out);</span>
+<span class="line" style="--hanging:7ch">    check(<wbr/>cudaGetLastError(<wbr/>));</span>
+<span class="line" style="--hanging:7ch">    check(<wbr/>cudaMemcpy(<wbr/>h_out,<wbr/> d_out,<wbr/> size,<wbr/> cudaMemcpyDeviceToHost));</span>
+
+<span class="line" style="--hanging:7ch">    <span class="type">int</span> mismatches = <span class="number">0</span>;</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">for</span> (<wbr/><span class="type">int</span> i = <span class="number">0</span>; i &lt; N; ++i)</span>
+<span class="line" style="--hanging:11ch">        mismatches += !(<wbr/>std::abs(<wbr/>h_out[i] - reference[i]) &lt; <span class="number">1e-6f</span>);</span>
+<span class="line" style="--hanging:7ch">    std::printf(<wbr/><span class="string">"</span><span class="string">mismatches = %d</span><span class="string">\n</span><span class="string">"</span>,<wbr/> mismatches);</span>
+<span class="line" style="--hanging:7ch">    check(<wbr/>cudaFree(<wbr/>d_in));</span>
+<span class="line" style="--hanging:7ch">    check(<wbr/>cudaFree(<wbr/>d_out));</span>
+<span class="line" style="--hanging:7ch">    std::free(<wbr/>h_in);</span>
+<span class="line" style="--hanging:7ch">    std::free(<wbr/>h_out);</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">return</span> mismatches != <span class="number">0</span>;</span>
+<span class="line" style="--hanging:3ch">}</span>
+</code></pre>
+</div></details>
+<p><code>cudaGetLastError</code> 检查启动参数等即时错误。后续同步点仍需检查执行错误。示例在失败时直接退出整个进程，封装为库时应改用有明确资源所有权的对象。</p>
+<a class="continue" href="#grid">Kernel Launch →</a></section><section aria-label="Kernel Launch" class="chapter" id="grid"><h2 class="part-label">Kernel Launch</h2><h2 data-outline="" id="section-9">Grid、Block 与 Thread</h2>
+<p>代码指定一次 launch 的 grid 形状与 block 形状。运行时将各个 block 分派到可用的 Streaming Multiprocessor（SM）上。大问题通常会启动很多个 block，实际驻留的数量受寄存器、共享内存和硬件上限限制。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>CUDA 内置变量</th>
+<th>取值的含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>threadIdx.x/y/z</code></td>
+<td data-col="">线程在 block 内的坐标</td>
+</tr>
+<tr>
+<td><code>blockIdx.x/y/z</code></td>
+<td data-col="">block 在 grid 内的坐标</td>
+</tr>
+<tr>
+<td><code>blockDim.x/y/z</code></td>
+<td data-col="">一个 block 各维的线程数</td>
+</tr>
+<tr>
+<td><code>gridDim.x/y/z</code></td>
+<td data-col="">grid 各维的 block 数</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>&lt;&lt;&lt;1, N&gt;&gt;&gt;</code> 等价于 <code>&lt;&lt;&lt;dim3(1,1,1), dim3(N,1,1)&gt;&gt;&gt;</code>。一维 block 常取 256 或 512 个线程，许多设备允许每块最多 1,024 个线程。精确限制可查 <code>cudaDeviceProp::maxThreadsPerBlock</code> 及每个维度的上限。</p>
+<aside class="case"><h3>dim3(4, 6, 8) 与 dim3(16, 16)</h3>
+<p>Grid 有 <span class="math inline unit">4\cdot6\cdot8=192</span> 个 block，每个 block 有 <span class="math inline unit">16^2=256</span> 个线程，总数 <span class="math inline unit">49\,152</span>。若仍只读取 <code>threadIdx.x</code>，所有线程只会落到 16 个数组位置。</p>
+<p>令 <span class="math inline unit">i,j</span> 为线程的横纵坐标，<span class="math inline unit">m,q,r</span> 为 block 的三维坐标。按 <span class="math inline unit">x</span> 维变化最快的规则展开，</p>
+<div class="math equation">\begin{aligned}
+b&amp;=m+4(q+6r),\\
+t&amp;=i+16j,\\
+\mathrm{idx}&amp;=256b+t.
+\end{aligned}</div>
+</aside>
+<details class="fold"><summary>多维 launch 与线性索引</summary><div>
+<pre><code class="language-cuda"><span class="line" style="--hanging:3ch"><span class="comment">// 原示例 relu_gpu&lt;&lt;&lt;dim3(4, 6, 8), dim3(16, 16)&gt;&gt;&gt;(d_in, d_out);</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">// 多维 launch 要替换只看 threadIdx.x 的版本</span></span>
+<span class="line" style="--hanging:3ch"><span class="keyword">__global__</span> <span class="type">void</span> relu_grid(<wbr/><span class="keyword">const</span> <span class="type">float</span>* in,<wbr/> <span class="type">float</span>* out,<wbr/> <span class="type">int</span> n) {</span>
+<span class="line" style="--hanging:7ch">    <span class="type">int</span> i = <span class="built_in">threadIdx</span>.x,<wbr/> j = <span class="built_in">threadIdx</span>.y;</span>
+<span class="line" style="--hanging:7ch">    <span class="type">int</span> m = <span class="built_in">blockIdx</span>.x,<wbr/> q = <span class="built_in">blockIdx</span>.y;</span>
+<span class="line" style="--hanging:7ch">    <span class="type">int</span> w = <span class="built_in">blockDim</span>.x,<wbr/> k = <span class="built_in">gridDim</span>.x;</span>
+<span class="line" style="--hanging:7ch">    <span class="type">int</span> block = m + k * (<wbr/>q + <span class="built_in">gridDim</span>.y * <span class="built_in">blockIdx</span>.z);</span>
+<span class="line" style="--hanging:7ch">    <span class="type">int</span> local = i + w * j;  <span class="comment">// 本例 blockDim.z = 1</span></span>
+<span class="line" style="--hanging:7ch">    <span class="type">int</span> idx = block * (<wbr/>w * <span class="built_in">blockDim</span>.y) + local;</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">if</span> (<wbr/>idx &lt; n) out[idx] = in[idx] &gt; <span class="number">0</span> ? in[idx] : <span class="number">0</span>;</span>
+<span class="line" style="--hanging:3ch">}</span>
+<span class="line" style="--hanging:3ch"><span class="comment">// 0 &lt; n &lt;= 49152</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">// relu_grid&lt;&lt;&lt;dim3(4, 6, 8), dim3(16, 16)&gt;&gt;&gt;(d_in, d_out, n);</span></span>
+</code></pre>
+</div></details>
+<h2 data-outline="" id="Configure-the-Kernel-Launch">Grid-stride Loop</h2>
+<p>每个 block 有 <span class="math inline unit">T</span> 个线程时，取 <span class="math inline unit">B=\lceil N/T\rceil</span> 即可覆盖 <span class="math inline unit">N</span> 项。<span class="math inline unit">N&gt;0</span> 时用整数运算 <span class="math inline unit">(N-1)/T+1</span> 向下取整实现，避免 <span class="math inline unit">N+T-1</span> 在上界附近溢出。<span class="math inline unit">N=0</span> 直接跳过启动。</p>
+<div class="pair">
+<div class="text">
+<h3 data-outline="" id="section-11">线程编号与循环步长</h3>
+<p>第 <span class="math inline unit">b</span> 块第 <span class="math inline unit">t</span> 个线程的全局编号 <span class="math inline unit">g=bT+t</span>。它依次访问</p>
+<div class="math equation" data-narrow="\begin{gathered}i=g+kBT,\\k=0,1,\ldots\end{gathered}">i=g+kBT,\quad k=0,1,\ldots</div><p>仅保留 <span class="math inline unit">i&lt;N</span> 的下标。任意 <span class="math inline unit">i</span> 除以 <span class="math inline unit">BT</span> 的余数唯一确定 <span class="math inline unit">g</span>，商就是循环轮次 <span class="math inline unit">k</span>。所以即使限制 block 总数，每个元素仍恰好被处理一次。</p>
+<p>图中固定 32 个元素。减小 grid 宽度后，高亮同一线程在多轮中负责的位置。</p>
+</div>
+<div class="sketch" data-args="" data-panel="strideLoop"></div>
+</div>
+<details class="fold"><summary>CUDA_KERNEL_LOOP、CudaGetBlocks 与多块 ReLU</summary><div>
+<pre><code class="language-cuda"><span class="line" style="--hanging:3ch"><span class="comment">// Use 512 or 256 threads per block</span></span>
+<span class="line" style="--hanging:3ch"><span class="keyword">const</span> <span class="type">int</span> kCudaThreadsNum = <span class="number">512</span>;</span>
+<span class="line" style="--hanging:3ch"><span class="keyword">inline</span> <span class="type">int</span> <span class="type">CudaGetBlocks</span>(<wbr/><span class="keyword">const</span> <span class="type">int</span> N)</span>
+<span class="line" style="--hanging:3ch">{</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">return</span> N &gt; <span class="number">0</span> ? (<wbr/>N - <span class="number">1</span>) / kCudaThreadsNum + <span class="number">1</span> : <span class="number">0</span>;</span>
+<span class="line" style="--hanging:3ch">}</span>
+<span class="line" style="--hanging:3ch"><span class="comment">//上述代码一般直接用于程序</span></span>
+
+<span class="line" style="--hanging:3ch"><span class="comment">// Define the grid stride looping</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">// 宏定义，用于在CUDA的内核中进行并行循环</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">// i 是循环变量，n 表示输入数组的长度，或者说需要处理的元素总数。</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">// 该循环的结构将确保线程正确地分配计算任务</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">// blockIdx.x 表示当前block的索引</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">//blockDim.x 表示每个block中线程的数量，threadIdx.x 表示当前线程在block中的索引</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">// 通过这些索引和数量信息计算出线程全局唯一的ID</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">#</span><span class="comment">define CUDA_KERNEL_LOOP(i, n) \</span></span>
+<span class="line" style="--hanging:7ch"><span class="comment">    for (long long i = 1LL * blockIdx.x * blockDim.x + threadIdx.x; \</span></span>
+<span class="line" style="--hanging:12ch"><span class="comment">         i &lt; (n); i += 1LL * blockDim.x * gridDim.x)</span></span>
+
+<span class="line" style="--hanging:3ch"><span class="comment">// 定义CUDA核函数，用于在GPU上执行ReLU操作</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">// __global__ 关键字表示这是一个GPU核函数，可以在GPU上并行执行</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">// 参数 in 是输入数组，out 是输出数组，n 是数组的长度</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">// 每个线程将会处理数组中的一部分数据</span></span>
+<span class="line" style="--hanging:3ch"><span class="keyword">__global__</span> <span class="type">void</span> relu_gpu(<wbr/><span class="type">float</span>* in,<wbr/> <span class="type">float</span>* out,<wbr/> <span class="type">int</span> n)</span>
+<span class="line" style="--hanging:3ch">{</span>
+<span class="line" style="--hanging:7ch">    <span class="comment">// CUDA_KERNEL_LOOP 使用上面定义的宏进行并行循环。</span></span>
+<span class="line" style="--hanging:7ch">    <span class="comment">// 每个线程将通过 CUDA_KERNEL_LOOP 负责处理数组中的不同元素。</span></span>
+<span class="line" style="--hanging:7ch">    CUDA_KERNEL_LOOP(<wbr/>i,<wbr/> n)</span>
+<span class="line" style="--hanging:7ch">    {</span>
+<span class="line" style="--hanging:11ch">        out[i] = in[i] &gt; <span class="number">0</span> ? in[i] : <span class="number">0</span>;</span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:3ch">}</span>
+
+<span class="line" style="--hanging:3ch"><span class="comment">// 启动 relu_gpu 核函数</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">// &lt;&lt;&lt;CudaGetBlocks(N), kCudaThreadsNum&gt;&gt;&gt;用来指定核函数的执行配置</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">// CudaGetBlocks(N) 返回启动的block数目，kCudaThreadsNum 是每个block中线程的数量</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">// d_in 是设备上的输入数组，d_out 是设备上的输出数组，N 是数组长度</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">// 通过这个启动配置，每个线程将负责处理 d_in 和 d_out 中的一部分数据，实现并行化</span></span>
+<span class="line" style="--hanging:3ch"><span class="type">void</span> launch_relu(<wbr/><span class="type">float</span>* d_in,<wbr/> <span class="type">float</span>* d_out,<wbr/> <span class="type">int</span> N) {</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">if</span> (<wbr/>N &gt; <span class="number">0</span>)</span>
+<span class="line" style="--hanging:11ch">        relu_gpu&lt;&lt;&lt;CudaGetBlocks(<wbr/>N),<wbr/> kCudaThreadsNum&gt;&gt;&gt;(<wbr/>d_in,<wbr/> d_out,<wbr/> N);</span>
+<span class="line" style="--hanging:3ch">}</span>
+</code></pre>
+</div></details>
+<p>若照例子取 <span class="math inline unit">B=\lceil N/T\rceil</span>，每个活跃线程只执行一轮。给 <span class="math inline unit">B</span> 再设一个更小的上限，才会观察到多轮复用。</p>
+<a class="continue" href="#memory">Tensor 与内存 →</a></section><section aria-label="Tensor 与内存" class="chapter" id="memory"><h2 class="part-label">Tensor 与内存</h2><h2 data-outline="" id="implement-a-class-Tensorto-circumvent-this-issue">Tensor Class</h2>
+<p>手工管理输入和输出需要反复申请、复制与释放。将形状、设备、元素类型、存储指针和所有权封装为 Tensor，可以在构造时分配，在析构时释放。跨 CPU 与 GPU 的深拷贝需要独立存储，视图则可共享原存储。</p>
+<details class="fold"><summary>Tensor 接口示意与对应的手工步骤</summary><div>
+<pre><code class="language-cpp"><span class="line" style="--hanging:3ch"><span class="comment">// 接口示意。Tensor 为自定义的 RAII 封装，非 CUDA 内置类</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">// 构造函数分配，析构函数释放。跨设备复制必须有独立的存储</span></span>
+<span class="line" style="--hanging:3ch">Tensor <span class="type">tensor</span>(<wbr/>shape,<wbr/> device);</span>
+<span class="line" style="--hanging:3ch">Tensor c = tensor.cpu(<wbr/>);</span>
+<span class="line" style="--hanging:3ch">Tensor g = tensor.gpu(<wbr/>);</span>
+
+<span class="line" style="--hanging:3ch"><span class="comment">// 手工管理时对应的 host 端过程</span></span>
+<span class="line" style="--hanging:3ch"><span class="type">float</span> *d_in = <span class="built_in">nullptr</span>,<wbr/> *d_out = <span class="built_in">nullptr</span>;</span>
+<span class="line" style="--hanging:3ch">cudaMalloc(<wbr/>&amp;d_in,<wbr/> size);</span>
+<span class="line" style="--hanging:3ch">cudaMalloc(<wbr/>&amp;d_out,<wbr/> size);</span>
+<span class="line" style="--hanging:3ch">cudaMemcpy(<wbr/>d_in,<wbr/> h_in,<wbr/> size,<wbr/> cudaMemcpyHostToDevice);</span>
+<span class="line" style="--hanging:3ch">relu_gpu&lt;&lt;&lt;<span class="number">1</span>,<wbr/> N&gt;&gt;&gt;(<wbr/>d_in,<wbr/> d_out);</span>
+<span class="line" style="--hanging:3ch">cudaMemcpy(<wbr/>h_out,<wbr/> d_out,<wbr/> size,<wbr/> cudaMemcpyDeviceToHost);</span>
+<span class="line" style="--hanging:3ch">cudaFree(<wbr/>d_in);</span>
+<span class="line" style="--hanging:3ch">cudaFree(<wbr/>d_out);</span>
+</code></pre>
+</div></details>
+<h2 data-outline="" id="Tensor-Operations">Tensor Operations</h2>
+<p>以连续的 CHW 张量为例，<code>size</code> 为 <span class="math inline unit">(C,H,W)</span>，<code>stride</code> 为 <span class="math inline unit">(HW,W,1)</span>。<code>dtype</code> 决定每个元素的字节数，<code>device</code> 记录 <code>cpu</code> 或 <code>cuda:0</code> 等位置。<code>storage_offset</code> 以元素为单位，表示从底层存储起点到视图首元素的距离。</p>
+<div class="math equation">p=\mathrm{offset}+\sum_d i_d\,\mathrm{stride}_d.</div><p>若底层地址为 <span class="math inline unit">A</span>，第 <span class="math inline unit">p</span> 个元素的字节地址为 <span class="math inline unit">A+p\cdot\mathrm{itemsize}</span>。</p>
+<div class="front">
+<div class="text">
+<h3 data-outline="" id="section-14">切片的步长与偏移</h3>
+<div class="math equation">X=\begin{bmatrix}1&amp;2&amp;3\\4&amp;5&amp;6\end{bmatrix}.</div><p>原矩阵逐行存放，<span class="math inline unit">X[1,0]</span> 位于 <span class="math inline unit">3\cdot1+1\cdot0=3</span>。取第二行得到 <span class="math inline unit">(4,5,6)</span>，第二列得到 <span class="math inline unit">(2,5)</span>。换一个视图后，观察逻辑索引与底层地址的对应。</p>
+</div>
+<div class="sketch" data-args="" data-art-from="1" data-panel="tensorStep" id="fig-1"></div>
+</div>
+<div class="table"><table>
+<thead>
+<tr>
+<th>表达式</th>
+<th>size</th>
+<th>stride</th>
+<th>offset</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>tensor</code></td>
+<td data-col="size">(2, 3)</td>
+<td data-col="stride">(3, 1)</td>
+<td data-col="offset">0</td>
+</tr>
+<tr>
+<td><code>tensor[1, :]</code></td>
+<td data-col="size">(3,)</td>
+<td data-col="stride">(1,)</td>
+<td data-col="offset">3</td>
+</tr>
+<tr>
+<td><code>tensor[:, 1]</code></td>
+<td data-col="size">(2,)</td>
+<td data-col="stride">(3,)</td>
+<td data-col="offset">1</td>
+</tr>
+<tr>
+<td><code>tensor.reshape(3, 2)</code></td>
+<td data-col="size">(3, 2)</td>
+<td data-col="stride">(2, 1)</td>
+<td data-col="offset">0</td>
+</tr>
+</tbody>
+</table></div>
+<p>本例可直接变换视图。非连续张量若原 stride 与新形状不兼容，<code>reshape</code> 会复制到新存储。</p>
+<h2 data-outline="" id="GPU-Memory-and-Hardware-："><span class="group-anchor" id="GPU-Memory-Model"></span>GPU Memory Model</h2>
+<p>从可访问范围看，线程私有标量、block 内共享的数据、设备全局数组以及主机内存承担不同的职责。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>位置</th>
+<th>可见范围</th>
+<th>访问特征</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Register</td>
+<td data-col="可见范围">每个 thread 私有</td>
+<td data-col="访问特征">片上，通常容纳局部标量</td>
+</tr>
+<tr>
+<td>Local memory</td>
+<td data-col="可见范围">每个 thread 私有</td>
+<td data-col="访问特征">可能位于设备显存中，如寄存器溢出时</td>
+</tr>
+<tr>
+<td>Shared memory</td>
+<td data-col="可见范围">普通 kernel 中同一个 block</td>
+<td data-col="访问特征">片上，适合反复访问的 tile，注意 bank conflict</td>
+</tr>
+<tr>
+<td>Global memory</td>
+<td data-col="可见范围">设备上可访问该分配的线程</td>
+<td data-col="访问特征">容量较大，需关注缓存和合并访问</td>
+</tr>
+<tr>
+<td>Host memory</td>
+<td data-col="可见范围">CPU 进程</td>
+<td data-col="访问特征">独立 GPU 访问通常还涉及总线传输</td>
+</tr>
+</tbody>
+</table></div>
+<p>讲义中的速度顺序可用于理解寄存器、片上共享内存、设备显存和跨总线传输的典型差异。局部变量的作用域本身不能确定实际存放位置。把反复使用的 global 数据装入 <code>__shared__</code> 数组，能用一次加载服务多次读取。</p>
+<details class="fold"><summary>比较 global 读、shared 写、shared 复制及 global 写</summary><div>
+<pre><code class="language-cuda"><span class="line" style="--hanging:3ch"><span class="comment">// 一个 block，128 个线程。x、y 是互不重叠的全局数组</span></span>
+<span class="line" style="--hanging:3ch"><span class="keyword">__global__</span> <span class="type">void</span> foo(<wbr/><span class="keyword">const</span> <span class="type">float</span>* x,<wbr/> <span class="type">float</span>* y) {</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">const</span> <span class="type">int</span> i = <span class="built_in">threadIdx</span>.x;</span>
+<span class="line" style="--hanging:7ch">    <span class="type">float</span> t = x[i];                    <span class="comment">// global → 线程私有标量</span></span>
+<span class="line" style="--hanging:7ch">    <span class="type">__shared__</span> <span class="type">float</span> tile[<span class="number">128</span>];        <span class="comment">// block 内共享</span></span>
+<span class="line" style="--hanging:7ch">    <span class="type">__shared__</span> <span class="type">float</span> a,<wbr/> b,<wbr/> c;</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">if</span> (<wbr/>i == <span class="number">0</span>) a = x[<span class="number">0</span>];</span>
+<span class="line" style="--hanging:7ch">    tile[i] = t;                       <span class="comment">// 线程私有标量 → shared</span></span>
+<span class="line" style="--hanging:7ch">    <span class="type">__syncthreads</span>(<wbr/>);</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">if</span> (<wbr/>i == <span class="number">0</span>) {</span>
+<span class="line" style="--hanging:11ch">        b = a;                         <span class="comment">// shared → shared</span></span>
+<span class="line" style="--hanging:11ch">        c = b;</span>
+<span class="line" style="--hanging:7ch">    }</span>
+<span class="line" style="--hanging:7ch">    <span class="type">__syncthreads</span>(<wbr/>);</span>
+<span class="line" style="--hanging:7ch">    y[i] = tile[(<wbr/>i + <span class="number">1</span>) % <span class="number">128</span>] + c;    <span class="comment">// shared → global</span></span>
+<span class="line" style="--hanging:7ch">    <span class="comment">// 单纯的 global → global 复制可另测 y[i] = x[i]</span></span>
+<span class="line" style="--hanging:3ch">}</span>
+</code></pre>
+</div></details>
+<p>例中 <code>t</code> 是私有标量，<code>tile[i] = t</code> 将值写入共享数组。其他线程读取邻项之前需要同步。<code>b = a</code> 和 <code>y[i] = x[i]</code> 分别描述共享数据传递和全局复制，精确耗时还受编译优化、访问模式和缓存命中影响。</p>
+<h2 data-outline="" id="Highlight-Coalesced-Global-Memory-Access"><span class="group-anchor" id="Highlight-Coalesced-Global-Memory-Access-1"></span>Coalesced Global Memory Access</h2>
+<p>Warp 中各线程执行同一条访存指令时，硬件将地址合并到若干内存事务中。按常见的 32 B 对齐段计数，一个 <code>float</code> 占 4 B，8 个相邻元素可以恰好占满一段。</p>
+<div class="front">
+<div class="text">
+<h3 data-outline="" id="section-17">连续、跨步与散布访问</h3>
+<p>连续访问 <code>x[i]</code> 和 <code>x[i+1]</code> 都保持线程之间的单位步长，后者可能跨过额外的对齐边界。<code>x[2*i]</code> 的步长为 2，段内只有部分数据有用。随机分散的地址通常会涉及更多段。</p>
+<p>图中只画 8 个参与访问的线程。改变首地址偏移，可区分线程间的相对步长与整组地址的对齐情况。</p>
+</div>
+<div class="sketch" data-args="" data-art-from="2" data-panel="coalesceLine" id="fig-2"></div>
+</div>
+<details class="fold"><summary>三条访存指令与各自的数组范围</summary><div>
+<pre><code class="language-cuda"><span class="line" style="--hanging:3ch"><span class="comment">// 演示地址模式。按三组互不别名的数组分别观察</span></span>
+<span class="line" style="--hanging:3ch"><span class="comment">// x 长度 N，stride2 至少 2*N，shifted 至少 N+1</span></span>
+<span class="line" style="--hanging:3ch"><span class="keyword">__global__</span> <span class="type">void</span> access_patterns(<wbr/><span class="keyword">const</span> <span class="type">float</span>* x,<wbr/> <span class="type">float</span>* stride2,<wbr/></span>
+<span class="line" style="--hanging:14ch">                                <span class="type">float</span>* shifted,<wbr/> <span class="type">int</span> N) {</span>
+<span class="line" style="--hanging:7ch">    <span class="type">int</span> i = <span class="built_in">blockIdx</span>.x * <span class="built_in">blockDim</span>.x + <span class="built_in">threadIdx</span>.x;</span>
+<span class="line" style="--hanging:7ch">    <span class="keyword">if</span> (<wbr/>i &gt;= N) <span class="keyword">return</span>;</span>
+<span class="line" style="--hanging:7ch">    <span class="type">float</span> t = x[i];         <span class="comment">// 连续读取</span></span>
+<span class="line" style="--hanging:7ch">    stride2[<span class="number">2</span>*i] = t;       <span class="comment">// 步长为 2 的写入</span></span>
+<span class="line" style="--hanging:7ch">    shifted[i+<span class="number">1</span>] = t;       <span class="comment">// 连续但可能跨越对齐边界</span></span>
+<span class="line" style="--hanging:3ch">}</span>
+</code></pre>
+</div></details>
+<p>将各次写入分配给不同的数组，排除对同一输入就地改写带来的读写竞争。图中的利用率按本条指令的有效字节占所触及段的比例计算，不包含缓存重用。详见 <a href="https://docs.nvidia.com/cuda/cuda-c-best-practices-guide/index.html#coalesced-access-to-global-memory">NVIDIA CUDA Best Practices Guide · Coalesced Access</a>。</p>
+<div class="related"><a href="/post/9e13d013.html">AI中的编程 · 用 PyTorch 写 LeNet ↗</a><a href="/post/8c2d9c9a.html">AI中的编程 · 并行通信 ↗</a></div>
+</section></div></article><nav aria-label="前后篇" class="neighbours"><a href="/post/8c2d9c9a.html">← 并行通信</a><a href="/notes/#ai-code">AI中的编程目录</a></nav></main><footer><a href="/">w434’s blog</a><span>✧</span><a href="#top">回到顶部 ↑</a></footer>
+<a aria-label="回到开头" class="up" hidden="" href="#top">↑</a>
+<dialog aria-label="查看插图" id="zoom"><div class="zoom-body"><img alt=""/></div><div class="zoom-tools"><button aria-label="上一张" data-move="-1">←</button><span></span><button aria-label="下一张" data-move="1">→</button><button aria-label="切换原尺寸" id="actual">放大</button><button aria-label="关闭插图" id="exit">×</button></div></dialog></body></html>
