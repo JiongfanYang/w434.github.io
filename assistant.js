@@ -3,7 +3,6 @@
 'use strict';
 (() => {
   const service = 'https://w434-notes-api.yummymast16.chatgpt.site';
-  const shared = false;
   const article = document.querySelector('article');
   const post = location.pathname.match(/^\/post\/([a-f0-9]+)\.html$/);
   const pageId = post?.[1] || (location.pathname.startsWith('/notes')?'notes':'home');
@@ -53,8 +52,8 @@
         <p>发送时，DeepSeek 会收到问题、页面标题、附带的引文和最近几轮对话。请勿输入敏感信息。</p>
         <p>对话只保留在当前页面内存中。点「新对话」可清空。模型也会出错，关键数值与推导请对照原文。</p>
         <form class="ask-own" autocomplete="off">
-          <label for="ask-personal">使用自己的 DeepSeek API Key</label>
-          <p>只在本页生效，浏览器直接连接 DeepSeek。刷新或移除后即失效。</p>
+          <label for="ask-personal">个人 API Key（可选）</label>
+          <p>填写后由自己的 DeepSeek 账户付费，仅本页有效。刷新或移除后恢复使用本站服务。</p>
           <input id="ask-personal" type="password" autocomplete="off" spellcheck="false" autocapitalize="none" maxlength="168" aria-label="个人 DeepSeek API Key"/>
           <div class="ask-tools"><button type="submit" class="ask-apply">本页使用</button><button class="ask-forget" type="button" hidden>移除</button></div>
           <p class="ask-key-info" role="status"></p>
@@ -103,7 +102,6 @@
   const intro=get('.ask-intro'),prefs=get('#ask-prefs'),settings=get('.ask-settings'),fresh=get('.ask-new');
   const cite=get('.ask-cite'),preview=get('#ask-reference'),toggle=get('.ask-cite-toggle'),remove=get('.ask-cite-remove');
   const latest=get('.ask-latest');
-  const session=uid();
   let citation=null,history=[],personal='',task=null,mathReady=null,confirmNew=0;
   one('h2',intro).textContent=readableTitle;
   one('p',intro).textContent=article?'选中正文或公式，结合原文提问。':'在笔记中打开问答，就能引用原文和公式。';
@@ -465,13 +463,11 @@
   const errorMessages={
     invalid:'问题格式有误，请修改后重试。',too_large:'内容太长，请缩短问题或引文。',
     sensitive:'检测到疑似密钥，请先从提问中删除。',page:'当前页面暂不支持提问。',
-    busy:'请求有点密集，请稍后再试。',reader:'今天的提问次数已用完，北京时间零点重置。',
-    daily:'今天的共享额度已用完，北京时间零点重置。',offline:'问答服务暂不可用，请稍后重试。',
+    busy:'DeepSeek 暂时繁忙，请稍后重试。',offline:'问答服务暂不可用，请稍后重试。',
     timeout:'等待时间过长，请重试。',upstream:'DeepSeek 暂时没有响应，请稍后重试。',
     incomplete:'回复中断了，可重新发送。',filtered:'未能回答这个问题，请换一种表述。',
     network:'连接失败，请检查网络后重试。',personal:'个人密钥无法验证，请核对后重试。',
-    balance:'个人账户余额不足，请检查 DeepSeek 账户。',popup:'请允许本站打开连接窗口，或在设置中使用个人密钥。',
-    auth:'站主登录后，请再发送一次。其他读者可在连接设置中使用个人密钥。',abort:'已停止生成。'
+    balance:'个人账户余额不足，请检查 DeepSeek 账户。',abort:'已停止生成。'
   };
   function fault(code){
     const e=new Error(Object.hasOwn(errorMessages,code)?errorMessages[code]:errorMessages.offline);
@@ -567,68 +563,6 @@
       void reader.cancel().catch(()=>{});
     }
   }
-
-  // The private service is hosted behind a first-party login. The blog
-  // receives only the public reply via postMessage, never a login token.
-  let bridge=null;
-  function closeBridge(){
-    try{bridge?.close()}catch{}
-    bridge=null;
-  }
-  function asOwner(body,signal,receive,say){
-    return new Promise((resolve,reject)=>{
-      const id=uid(),stream=lineReader(receive);
-      let sent=false,settled=false,closedCheck,handshake=0;
-      function finish(error,result){
-        if(settled)return;
-        settled=true;
-        clearInterval(closedCheck);
-        clearTimeout(handshake);
-        if(error?.reason==='auth')closeBridge();
-        window.removeEventListener('message',message);
-        signal.removeEventListener('abort',abort);
-        if(error)reject(error);else resolve(result);
-      }
-      function relay(type){
-        bridge.postMessage({channel:'w434-read',type,id,body:type==='ask'?JSON.stringify(body):''},service);
-      }
-      function abort(){
-        if(sent&&!bridge?.closed){try{relay('abort')}catch{}}
-        if(!sent)closeBridge();
-        finish(fault('abort'));
-      }
-      function submit(){
-        if(sent||settled)return;
-        clearTimeout(handshake);
-        sent=true;say('正在回答…');
-        try{relay('ask');window.focus()}catch{finish(fault('auth'))}
-      }
-      function message(e){
-        if(e.origin!==service||e.source!==bridge||e.data?.channel!=='w434-answer')return;
-        if(e.data.ready){submit();return}
-        if(e.data.id!==id||!sent)return;
-        try{
-          if(e.data.error)throw fault(e.data.error);
-          if(typeof e.data.chunk==='string')stream.write(e.data.chunk);
-          if(e.data.eof)finish(null,stream.end());
-        }catch(err){finish(err)}
-      }
-      window.addEventListener('message',message);
-      signal.addEventListener('abort',abort,{once:true});
-      const existing=bridge&&!bridge.closed;
-      if(!existing){
-        try{bridge=window.open(service+'/?reader=1','_blank','popup,width=500,height=590')}
-        catch{finish(fault('popup'));return}
-      }
-      if(!bridge){finish(fault('popup'));return}
-      closedCheck=setInterval(()=>{if(!bridge||bridge.closed)finish(fault(sent?'incomplete':'auth'))},700);
-      if(existing){
-        say('正在连接…');
-        handshake=setTimeout(()=>finish(fault('auth')),5500);
-        try{relay('ping')}catch{finish(fault('auth'))}
-      }else say('请在新窗口登录站主账户。');
-    });
-  }
   function feedback(message){status.textContent=message||''}
   function fit(){
     input.style.height='auto';
@@ -669,15 +603,8 @@
     }
   }
   function updateMode(){
-    get('.ask-mode').textContent=personal?'当前使用个人密钥。':shared?'当前使用本站共享额度，按日限量。':'站主可在发送时登录。其他读者可在下方使用自己的密钥。';
-    const hint=get('.ask-hint');
-    hint.textContent=personal?'使用个人密钥 · 内容直发 DeepSeek':shared?'问题、引用和最近对话将发给 DeepSeek':'站主登录后发送 · ';
-    if(!personal&&!shared){
-      const access=make('button','ask-use-key','读者使用个人密钥');
-      access.type='button';
-      access.onclick=()=>{displayPrefs(true);get('#ask-personal').focus()};
-      hint.append(access);
-    }
+    get('.ask-mode').textContent=personal?'当前使用个人密钥。':'本站提供 DeepSeek 问答，所有读者均可直接提问。';
+    get('.ask-hint').textContent=personal?'使用个人密钥 · 内容直发 DeepSeek':'问题、引用和最近对话将发给 DeepSeek';
     get('.ask-forget').hidden=!personal;
     get('.ask-apply').textContent=personal?'更换':'本页使用';
     get('#ask-personal').placeholder=personal?'已设置，仅本页有效':'输入个人 API Key';
@@ -690,7 +617,7 @@
     if(!/^sk-[a-zA-Z0-9_-]{18,160}$/.test(box.value.trim())){
       get('.ask-key-info').textContent='请检查密钥格式。';box.focus();return;
     }
-    personal=box.value.trim();box.value='';closeBridge();
+    personal=box.value.trim();box.value='';
     updateMode();displayPrefs(false);feedback('已切换为个人密钥。');
   };
   get('.ask-forget').onclick=()=>{
@@ -749,7 +676,7 @@
       return;
     }
     confirmNew=0;history=[];log.replaceChildren();intro.hidden=false;latest.hidden=true;feedback('');
-    closeBridge();input.value='';autoCite=true;setCitation(currentPassage());fit();focusInput();
+    input.value='';autoCite=true;setCitation(currentPassage());fit();focusInput();
   };
   input.addEventListener('input',()=>{fit();if(!task)feedback('')});
   input.addEventListener('keydown',e=>{
@@ -763,7 +690,6 @@
     send.textContent=state?'停止':'发送';
     send.title=state?'停止回答':'发送问题';
     fresh.disabled=settings.disabled=state;
-    const access=get('.ask-use-key');if(access)access.disabled=state;
     log.setAttribute('aria-busy',String(state));
     fit();
   }
@@ -781,7 +707,7 @@
     if(task)return;
     if(/\bsk-[A-Za-z0-9_-]{20,}/.test(question)){feedback('请先从问题中移除密钥。');return}
     const where=citation;
-    const body={session,page:pageId,question,excerpt:where?.text||'',history:limitedHistory()};
+    const body={page:pageId,question,excerpt:where?.text||'',history:limitedHistory()};
     if(new TextEncoder().encode(JSON.stringify(body)).length>24576){feedback(errorMessages.too_large);return}
     if(/\bsk-[A-Za-z0-9_-]{20,}/.test(body.excerpt)){feedback(errorMessages.sensitive);return}
     confirmNew=0;
@@ -819,10 +745,8 @@
       if(!frame)frame=setTimeout(()=>draw(),Math.max(0,165-(performance.now()-rendered)));
     }
     try{
-      const owner=!personal&&!shared;
-      arm(owner?150000:75000);
-      const finish=await (owner?asOwner(body,ac.signal,receive,msg=>{busy.textContent=msg})
-                               :direct(body,ac.signal,receive));
+      arm();
+      const finish=await direct(body,ac.signal,receive);
       if(ac.signal.aborted)throw fault('abort');
       draw(true);
       const stay=atBottom();
@@ -851,12 +775,9 @@
       const message=Object.hasOwn(errorMessages,kind)?errorMessages[kind]:errorMessages.offline;
       const stay=atBottom();
       if(output)draw(true);else answer.replaceChildren();
-      if(['popup','auth'].includes(kind)&&!input.value.trim()){
-        input.value=question;setCitation(where);fit();
-      }
       const issue=make('div','ask-issue');issue.append(make('span','',message));
       if(input.value.trim()!==question)issue.append(suggestRetry(question,where));
-      if(['auth','popup','offline','personal','balance','daily','reader','network'].includes(kind)){
+      if(['offline','personal','balance','network'].includes(kind)){
         const configure=make('button','ask-retry','连接设置');
         configure.type='button';configure.onclick=()=>displayPrefs(true);issue.append(configure);
       }
@@ -874,7 +795,7 @@
     if(q)run(q);
   };
   window.addEventListener('pagehide',()=>{
-    task?.abort();personal='';get('#ask-personal').value='';closeBridge();updateMode();
+    task?.abort();personal='';get('#ask-personal').value='';updateMode();
   });
   updateMode();setCitation(null);
 })();
